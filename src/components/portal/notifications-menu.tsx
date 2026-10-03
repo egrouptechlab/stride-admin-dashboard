@@ -78,12 +78,21 @@ const badgeText = (count: number) => (count > 99 ? "99+" : String(count));
 /** Bell button with a count of waiting items and a dropdown of the work behind it. */
 export function NotificationsMenu({ status }: { status?: NavigationStatus }) {
   const notices = noticesFor(status);
-  const [read, setRead] = useState(false);
+  // How many items each notice had when it was last read, keyed by href. A notice is
+  // unread again once more work arrives behind it; fewer (work being done) stays read.
+  const [readCounts, setReadCounts] = useState<Record<string, number>>({});
   const [confirming, setConfirming] = useState(false);
   const { ref: popoverRef, open: menuOpen, toggle: toggleMenu, close: closeMenu } = usePopover();
+  const isUnread = (notice: Notice) => notice.count > (readCounts[notice.href] ?? 0);
+  const markRead = (read: Notice[]) =>
+    setReadCounts((counts) => ({
+      ...counts,
+      ...Object.fromEntries(read.map((notice) => [notice.href, notice.count])),
+    }));
+  const unreadNotices = notices.filter(isUnread);
   // The badge counts waiting items, not notices: 6 overdue reports and 5 referrals show 11.
-  const unread = read ? 0 : notices.reduce((sum, notice) => sum + notice.count, 0);
-  const urgent = notices.some((notice) => notice.tone === "crit");
+  const unread = unreadNotices.reduce((sum, notice) => sum + notice.count, 0);
+  const urgent = unreadNotices.some((notice) => notice.tone === "crit");
 
   return (
     <div ref={popoverRef} className="relative">
@@ -130,8 +139,11 @@ export function NotificationsMenu({ status }: { status?: NavigationStatus }) {
             <Link
               key={notice.href}
               href={notice.href}
-              onClick={closeMenu}
-              className="flex items-start gap-3 border-b border-[#F7F2EC] px-4 py-3 hover:bg-creaw-surface"
+              onClick={() => {
+                markRead([notice]);
+                closeMenu();
+              }}
+              className={`flex items-start gap-3 border-b border-[#F7F2EC] px-4 py-3 hover:bg-creaw-surface ${isUnread(notice) ? "" : "opacity-60"}`}
             >
               <span
                 className={`flex size-9 shrink-0 items-center justify-center rounded-full ${toneClass[notice.tone]}`}
@@ -163,7 +175,7 @@ export function NotificationsMenu({ status }: { status?: NavigationStatus }) {
           </Button>
           <Button
             onClick={() => {
-              setRead(true);
+              markRead(notices);
               setConfirming(false);
             }}
           >

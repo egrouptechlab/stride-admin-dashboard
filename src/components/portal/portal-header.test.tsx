@@ -61,6 +61,38 @@ describe("NotificationsMenu", () => {
     expect(bell).not.toHaveTextContent(/\d/);
   });
 
+  it("takes an opened notice off the count until more work arrives behind it", () => {
+    const { rerender } = render(<NotificationsMenu status={status} />);
+    fireEvent.click(screen.getByRole("button", { name: "Notifications, 8 items waiting" }));
+    fireEvent.click(screen.getByRole("link", { name: /5 field submissions awaiting review/ }));
+    const bell = screen.getByRole("button", { name: "Notifications, 3 items waiting" });
+    expect(bell).toHaveTextContent("3");
+    // Opening the overdue report leaves nothing urgent unread.
+    fireEvent.click(bell);
+    fireEvent.click(screen.getByRole("link", { name: /1 donor report overdue/ }));
+    expect(
+      screen.getByRole("button", { name: "Notifications, 2 items waiting" })
+    ).toHaveTextContent("2");
+    expect(
+      screen.getByRole("button", { name: /^Notifications, / }).querySelector("span")
+    ).not.toHaveClass("bg-creaw-danger");
+    // Fewer waiting stays read; more waiting is new again.
+    rerender(<NotificationsMenu status={{ ...status, pendingSubmissions: 4 }} />);
+    screen.getByRole("button", { name: "Notifications, 2 items waiting" });
+    rerender(<NotificationsMenu status={{ ...status, pendingSubmissions: 6 }} />);
+    screen.getByRole("button", { name: "Notifications, 8 items waiting" });
+  });
+
+  it("brings notices back after Mark all read when more work arrives", async () => {
+    const { rerender } = render(<NotificationsMenu status={status} />);
+    fireEvent.click(screen.getByRole("button", { name: "Notifications, 8 items waiting" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mark all read" }));
+    const dialog = await screen.findByRole("dialog", { name: "Mark all as read?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mark all read" }));
+    rerender(<NotificationsMenu status={{ ...status, grantsAwaiting: 3 }} />);
+    screen.getByRole("button", { name: "Notifications, 3 items waiting" });
+  });
+
   it("says when there is nothing waiting", () => {
     render(<NotificationsMenu />);
     fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
