@@ -1,10 +1,34 @@
 # CREAW MERL Portal
 
-Back-office portal for CREAW's monitoring, evaluation, research and learning (MERL) work. It covers the dashboard, field-submission review, the six pillars, participants, referrals, grants, organisation assessments, the reporting calendar, the audit log, and administration of users, roles, pipelines and lookup tables.
+Back-office portal for CREAW's monitoring, evaluation, research and learning (MERL) work. Staff use it to review what field officers capture on the mobile app, follow participants through each pillar's programme, and run grants, reporting and administration.
 
-Built with Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 and Zod. Read `AGENTS.md` before changing framework code, because this Next.js version differs from older releases.
+It covers:
+
+- **Overview:** the MERL dashboard and the field-submission review queue.
+- **Pillars:** VAWG, WEE, SRHR, WROs and Skilling, each with its own summary and programme records. (The Leadership pillar exists in the data but is hidden from the portal.)
+- **People:** participants and cross-pillar referrals.
+- **Funding and reporting:** grants, projects, donors, organisation assessments and the donor reporting calendar.
+- **Oversight:** the audit log, plus administration of users, roles and permissions, external providers, pipelines and lookup tables.
+
+Built with **Next.js 16** (App Router), **React 19**, **TypeScript**, **Tailwind CSS 4**, **Zod 4** and **Vitest**.
+
+> [!IMPORTANT]
+> This Next.js version has breaking changes from older releases. Read [`AGENTS.md`](AGENTS.md) and the guides in `node_modules/next/dist/docs/` before changing framework code. For example, request interception lives in `src/proxy.ts`, not `middleware.ts`.
+
+## Contents
+
+- [Getting started](#getting-started)
+- [Demo accounts (mock mode)](#demo-accounts-mock-mode)
+- [Configuration](#configuration)
+- [Scripts](#scripts)
+- [Project layout](#project-layout)
+- [How it works](#how-it-works)
+- [Testing](#testing)
+- [CI/CD and deployment](#cicd-and-deployment)
 
 ## Getting started
+
+**Prerequisites:** Node.js 22 and Yarn 1 (`yarn@1.22.22`).
 
 ```bash
 yarn install
@@ -12,93 +36,168 @@ cp .env.example .env.local
 yarn dev
 ```
 
-Open <http://localhost:3000>. `/` sends you to `/dashboard` if you have a valid session and to `/login` otherwise.
+Open <http://localhost:3000>. `/` sends you to `/dashboard` when you have a valid session, and to `/login` otherwise.
 
-## Demo credentials (mock mode)
+The defaults in `.env.example` run the portal in **mock mode**: no backend is needed, and every API call is answered by an in-process mock seeded with demo data.
 
-Sign-in has two steps: the password, then a 6-digit verification code. Every active seeded user signs in with the password **`creaw-demo`** (by username or staff email) and the code **`246810`**; the mock sends no SMS or email. The login page shows these values in mock mode only. The accounts are useful for checking permission gating:
+## Demo accounts (mock mode)
 
-| Username          | Roles                                          | Scope       |
-| ----------------- | ---------------------------------------------- | ----------- |
-| `judy.mwangi`     | System Administrator                           | System-wide |
-| `grace.wanjiru`   | Head of MERL                                   | All pillars |
-| `lilian.otieno`   | Pillar Lead                                    | VAWG        |
-| `samuel.ndegwa`   | Pillar Lead (acting), Grants & Finance Officer | WEE         |
-| `otieno.were`     | Pillar Lead, Grants & Finance Officer          | WROs        |
-| `cynthia.chelimo` | Case Officer, Counsellor                       | VAWG        |
-| `faith.kamau`     | Data Entry                                     | VAWG        |
+Sign-in has two steps: a password, then a 6-digit verification code. In mock mode every active account uses:
 
-`mary.njoroge` (invited) and `peter.mbugua` (inactive) cannot sign in because they are not active.
+| Field             | Value                              |
+| ----------------- | ---------------------------------- |
+| Username or email | e.g. `judy.mwangi`                 |
+| Password          | `creaw-demo`                       |
+| Verification code | `246810` (no SMS or email is sent) |
 
-Five wrong passwords lock an account for 15 minutes. "Forgot password?" walks the full reset flow: in mock mode the "Check your inbox" screen previews the email and its reset link, because none is sent. A changed password lasts until the server restarts.
+The login page shows these values in mock mode only. The seeded accounts cover a range of roles, which is useful for checking permission gating:
 
-## Environment
+| Username          | Roles                                          | Scope           |
+| ----------------- | ---------------------------------------------- | --------------- |
+| `judy.mwangi`     | System Administrator                           | System-wide     |
+| `grace.wanjiru`   | Head of MERL                                   | All pillars     |
+| `lilian.otieno`   | Pillar Lead                                    | VAWG            |
+| `samuel.ndegwa`   | Pillar Lead (acting), Grants & Finance Officer | WEE             |
+| `dennis.kiprono`  | Case Officer, Grants & Finance Officer         | WEE             |
+| `esther.mwangi`   | Pillar Lead                                    | SRHR            |
+| `otieno.were`     | Pillar Lead, Grants & Finance Officer          | WROs            |
+| `ann.kamau`       | Pillar Lead, Data Entry                        | Skilling        |
+| `cynthia.chelimo` | Case Officer, Counsellor                       | VAWG            |
+| `amina.wekesa`    | Case Officer                                   | VAWG            |
+| `faith.kamau`     | Data Entry                                     | VAWG            |
+| `mercy.chebet`    | Community Volunteer                            | SRHR            |
+| `mary.njoroge`    | Portal Viewer (invited, cannot sign in)        | All (read-only) |
+| `peter.mbugua`    | External Assessor (inactive, cannot sign in)   | WROs            |
 
-| Variable                | Default  | Purpose                                                                                                                                           |
-| ----------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PORTAL_API_MODE`       | `mock`   | `mock` serves every request from an in-process repository and makes no network calls. `live` sends the same requests to the backend with `fetch`. |
-| `PORTAL_API_BASE_URL`   | none     | Backend base URL. Required when `PORTAL_API_MODE=live`.                                                                                           |
-| `PORTAL_API_TIMEOUT_MS` | `10000`  | Per-request timeout for live mode.                                                                                                                |
-| `PORTAL_API_UTC_OFFSET` | `+03:00` | Clock the auth API's zone-less token expiry times (`2026-09-26 17:37:27`) are read in. Timestamps that carry their own offset ignore it.          |
+Things to know when testing:
 
-All four are server-only. Switching modes changes the transport only; pages, components and Server Actions stay the same.
+- `mercy.chebet` has no dashboard permission, so `/dashboard` shows "Page not found" for that account.
+- Five wrong passwords lock an account for 15 minutes.
+- **Forgot password?** runs the full reset flow. Because no email is sent, the "Check your inbox" screen previews the email and its reset link.
+- **Mock data lives in memory.** Edits, changed passwords and role changes last until the server restarts. Restarting `yarn dev` restores the seed data and signs everyone out. If permissions behave strangely after you've been editing roles in the admin pages, restart first.
 
-**Mock state is in memory.** Changes made in mock mode last only as long as the server process. Restarting `yarn dev` or `yarn start` restores the deterministic seed data and signs everyone out.
+## Configuration
 
-## API contract
+All variables are read on the server at request time, so the same build or Docker image works in every environment.
 
-Every response, mock or live, uses this envelope:
+| Variable                | Default  | Purpose                                                                                                                                       |
+| ----------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORTAL_API_MODE`       | `mock`   | `mock` answers every request in-process with no network calls. `live` sends the same requests to the backend.                                 |
+| `PORTAL_API_BASE_URL`   | none     | Backend base URL. Required when `PORTAL_API_MODE=live`.                                                                                       |
+| `PORTAL_API_TIMEOUT_MS` | `10000`  | Per-request timeout in live mode.                                                                                                             |
+| `PORTAL_API_UTC_OFFSET` | `+03:00` | Time zone used to read the auth API's token expiry times, which carry no offset (`2026-09-26 17:37:27`). Timestamps with an offset ignore it. |
 
-```json
-{ "resultCode": 200, "success": true, "message": "OK", "data": {} }
+Switching modes changes only the transport. Pages, components and Server Actions are the same in both modes.
+
+## Scripts
+
+| Command             | Purpose                                               |
+| ------------------- | ----------------------------------------------------- |
+| `yarn dev`          | Start the development server                          |
+| `yarn build`        | Create the production build (standalone output)       |
+| `yarn start`        | Serve the production build                            |
+| `yarn test`         | Run Vitest in watch mode                              |
+| `yarn test:run`     | Run the Vitest suite once                             |
+| `yarn lint`         | Run ESLint                                            |
+| `yarn typecheck`    | Generate Next.js route types, then run `tsc --noEmit` |
+| `yarn format`       | Format the codebase with Prettier                     |
+| `yarn format:check` | Check formatting without writing (what CI runs)       |
+
+Before pushing, run the same checks CI does:
+
+```bash
+yarn lint && yarn typecheck && yarn format:check && yarn test:run
 ```
-
-List endpoints return this as `data`:
-
-```json
-{ "items": [], "page": 1, "pageSize": 20, "totalItems": 0, "totalPages": 0 }
-```
-
-Envelopes are validated with Zod in `src/lib/api/contracts.ts`. Feature modules (`src/features/*/api.ts`) are the only callers of the transport. Mutations go through authenticated, permission-checked Server Actions.
-
-Sign-in is a two-step contract, and a live backend has to follow it. A `/auth/login` response that carries a token instead of a challenge is refused:
-
-| Request                                           | Success `data`                                     | Failure codes                                   |
-| ------------------------------------------------- | -------------------------------------------------- | ----------------------------------------------- |
-| `POST /auth/login` `{ username, password }`       | `{ challengeId, maskedPhone, maskedEmail }`        | `403` wrong credentials, `423` account locked   |
-| `POST /auth/otp/verify` `{ challengeId, code }`   | `{ token, user, grants, roles }`                   | `403` wrong code, `410` challenge expired       |
-| `POST /auth/otp/resend` `{ challengeId }`         | none                                               | `410` challenge expired                         |
-| `POST /auth/password/forgot` `{ email }`          | none; the same answer for known and unknown emails | none                                            |
-| `POST /auth/password/reset` `{ token, password }` | none                                               | `410` link expired or used, `422` weak password |
-
-The emailed reset link should open `/login?reset=<token>`. The portal shows each failure's `message` to the user.
-
-A few rules follow from the schema in `merl-database-schema-mysql.sql`:
-
-- Deletes are soft: they set `is_deleted`. No hard-delete path is exposed.
-- A grant application moves `ACTIVE → PREPARED → REVIEWED → APPROVED`, one officer per step. Before approval, the officer who could sign the next step may instead decline it with `PATCH /grants/:id` `{ status: "DECLINED", status_description }`. The reason is required, the same maker-checker rule applies (an officer who signed an earlier step cannot decline a later one), and a declined application is final.
-- Permissions are resolved as `user_role → role → role_permission → permission`, and a separate check applies pillar scope.
-- Sensitive fields are masked by default. Revealing, downloading, exporting or changing them writes an audit entry.
-- Server logs are structured and carry a correlation ID. They never contain credentials, tokens, contact details, identity numbers, notes, salaries or grant amounts.
-
-## Commands
-
-| Command          | Purpose                                                             |
-| ---------------- | ------------------------------------------------------------------- |
-| `yarn dev`       | Start the development server                                        |
-| `yarn test:run`  | Run the Vitest suite once (`yarn test` watches)                     |
-| `yarn lint`      | Run ESLint                                                          |
-| `yarn format`    | Format the codebase with Prettier (`yarn format:check` only checks) |
-| `yarn typecheck` | Run the TypeScript compiler without emitting                        |
-| `yarn build`     | Create the production build                                         |
 
 ## Project layout
 
-- `src/app/(auth)`: the login route.
-- `src/app/(portal)`: authenticated routes inside the shared portal shell.
-- `src/features/<feature>`: each feature's typed API, schemas, Server Actions and components.
-- `src/components`: portal shell, data table and shared UI patterns.
-- `src/lib/api`: transport interface, mock and live transports, client and logger.
-- `src/lib/mock-api`: seed data, in-memory store and request handlers for mock mode.
-- `src/lib/auth`: session resolution, effective permissions, and the sign-in, verification, password-reset and logout actions.
-- `docs/superpowers`: the design specification and implementation plan.
+```text
+src/
+├── app/
+│   ├── (auth)/login/        Sign-in, verification code and password reset
+│   ├── (portal)/            Authenticated routes inside the shared portal shell
+│   └── page.tsx             Sends `/` to the dashboard or to login
+├── features/<feature>/      Each feature's typed API, schemas, Server Actions and components
+├── components/
+│   ├── portal/              Shell, sidebar, header, navigation and notifications
+│   ├── data-table/          Shared data table: sorting, paging and location filters
+│   └── ui/                  Shared UI primitives (shadcn / Base UI)
+├── lib/
+│   ├── api/                 Transport interface, mock and live transports, client, logger
+│   ├── mock-api/            Seed data, in-memory store and request handlers for mock mode
+│   └── auth/                Sessions, tokens, effective permissions and the auth actions
+├── types/                   Database row and API types
+├── test/                    Shared test setup and cross-cutting tests
+└── proxy.ts                 Session cookie check and access-token refresh before each request
+docs/
+└── api-contract.md          The full backend API contract
+docker/                      Dockerfile, compose stack and its env template
+```
+
+## How it works
+
+### API layer
+
+The portal talks to one JSON REST API. [`docs/api-contract.md`](docs/api-contract.md) is the full reference for backend developers, covering every route, payload, error code and rule. In short:
+
+- Every response, success or failure, uses one envelope:
+
+  ```json
+  { "resultCode": 200, "success": true, "message": "OK", "data": {} }
+  ```
+
+- List endpoints return `{ "items": [], "page": 1, "pageSize": 20, "totalItems": 0, "totalPages": 0 }` as `data`.
+- Responses are validated with Zod. Feature modules (`src/features/*/api.ts`) are the only callers of the transport.
+- The mock in `src/lib/mock-api` implements the same contract, so mock and live mode behave the same way.
+
+### Authentication
+
+1. `POST /auth/login` checks the password and opens a verification challenge. It never returns tokens.
+2. `POST /auth/otp/verify` checks the 6-digit code and returns an access and refresh token pair.
+3. `GET /auth/me` returns the user, their roles and their effective grants.
+
+Tokens are stored in HTTP-only cookies. `src/proxy.ts` redirects requests without a session to `/login`, and refreshes the short-lived access token shortly before it expires. Every portal layout and Server Action re-checks the session through `/auth/me`.
+
+### Permissions
+
+- Grants are resolved as `user_role → role → role_permission → permission`, each scoped to one pillar, or to all pillars when `pillarId` is `null`.
+- The sidebar, notifications and pages show only what the user's grants allow. Pages the user can't open return "Page not found".
+- Every mutation is a Server Action that checks the session and the permission on the server.
+
+### Data rules
+
+These follow from the shared MERL database schema (`merl-database-schema-mysql.sql`, kept outside this repository):
+
+- Deletes are soft: they set `is_deleted`. No hard-delete path is exposed.
+- A grant application moves `ACTIVE → PREPARED → REVIEWED → APPROVED`, with a different officer signing each step. Until approval, the officer due to sign the next step can decline it instead, with a required reason. Declining is final.
+- Sensitive fields are masked by default. Revealing, downloading, exporting or changing them writes an audit entry.
+- Server logs are structured and carry a correlation ID. They never contain credentials, tokens, contact details, identity numbers, notes, salaries or grant amounts.
+
+## Testing
+
+Tests use Vitest with jsdom and Testing Library. They sit next to the code they cover (`*.test.ts` / `*.test.tsx`), and cross-cutting tests live in `src/test/`.
+
+```bash
+yarn test:run                     # whole suite once
+yarn test src/components/portal   # one folder, in watch mode
+```
+
+Modules that import `server-only` need `vi.mock("server-only", () => ({}))` at the top of the test file.
+
+## CI/CD and deployment
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on pull requests and pushes to `main` and `development`:
+
+1. **test:** install, lint, type check, format check, unit tests, then a production build.
+2. **build-and-push:** on pushes only, and only if `test` passed. It builds [`docker/Dockerfile`](docker/Dockerfile) and pushes it to Docker Hub:
+   - `main` → `egrouptechlab/apps:creaw-admin-dashboard-production`
+   - `development` → `egrouptechlab/apps:creaw-admin-dashboard-development`
+
+The job needs the repository secrets `DOCKER_USERNAME` and `DOCKER_TOKEN`.
+
+The image contains no environment settings. [`docker/docker-compose.yml`](docker/docker-compose.yml) runs it behind Nginx Proxy Manager, on the external `nginx-proxy-manager` network, and reads its settings from `stack.<env>.env` on the server. To set up a server:
+
+1. Copy [`docker/stack.example.env`](docker/stack.example.env) to `stack.development.env` or `stack.production.env`, and fill in the values. These files are git-ignored. Never commit them.
+2. Deploy with `ENV=development` or `ENV=production`.
+
+Changing a value in the stack file only needs a container restart, not a new image.
