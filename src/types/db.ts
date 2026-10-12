@@ -273,6 +273,54 @@ export interface LegalCase extends StandardColumns {
   closed_date: string | null;
 }
 
+/** A dispute taken into mediation for a VAWG survivor; it may later escalate to a legal case. */
+export interface MediationCase extends StandardColumns {
+  enrollment_id: number;
+  case_type_id: number;
+  opened_date: string;
+  mediator: string | null;
+  respondent_name: string | null;
+  /** resolved · unresolved · escalated · withdrawn; null while open. */
+  outcome: string | null;
+  agreement_terms: string | null;
+  escalated_to_legal_case_id: number | null;
+  closed_date: string | null;
+}
+
+/** One mediation sitting; numbered per mediation case by the server. */
+export interface MediationSession extends StandardColumns {
+  mediation_case_id: number;
+  session_no: number;
+  session_date: string;
+  /** held · adjourned */
+  outcome: string;
+  adjournment_reason: string | null;
+  next_session_date: string | null;
+  venue: string | null;
+  mediator: string | null;
+  attended_by: string | null;
+  respondent_present: boolean | null;
+  notes: string | null;
+}
+
+/** One court sitting of a legal case; numbered per case by the server. */
+export interface CourtSession extends StandardColumns {
+  legal_case_id: number;
+  session_no: number;
+  /** plea · mention · hearing · judgment */
+  session_type: string;
+  session_date: string;
+  /** held · adjourned · judgment_delivered */
+  outcome: string;
+  adjournment_reason: string | null;
+  next_session_date: string | null;
+  court_name: string | null;
+  presiding_officer: string | null;
+  attended_by: string | null;
+  accused_present: boolean | null;
+  notes: string | null;
+}
+
 export interface CounsellingSession extends StandardColumns {
   enrollment_id: number;
   session_no: number;
@@ -412,6 +460,9 @@ export interface DbTables {
   project: Project;
   referral: Referral;
   legal_case: LegalCase;
+  mediation_case: MediationCase;
+  mediation_session: MediationSession;
+  court_session: CourtSession;
   counselling_session: CounsellingSession;
   training_enrollment: TrainingEnrollment;
   activity_session: ActivitySession;

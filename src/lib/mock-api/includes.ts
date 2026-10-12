@@ -50,10 +50,34 @@ export const INCLUDES: Partial<Record<TableName, Record<string, IncludeSpec>>> =
   },
   legal_case: {
     documents: documentsOf("legal_case"),
+    court_sessions: {
+      ...childrenBy("court_session", "legal_case_id", (row) => row.id),
+      order: (a, b) => Number(a.session_no) - Number(b.session_no),
+    },
+    // The sessions of the mediation this case was escalated from.
+    mediation: {
+      table: "mediation_session",
+      children: (store, row) => {
+        const mediation = store.mediation_case.find(
+          (item) => !item.is_deleted && item.escalated_to_legal_case_id === row.id
+        );
+        return rowsFor(store, "mediation_session").filter(
+          (child) => mediation && child.mediation_case_id === mediation.id
+        );
+      },
+      order: (a, b) => Number(a.session_no) - Number(b.session_no),
+    },
     counselling: {
       ...childrenBy("counselling_session", "enrollment_id", (row) => row.enrollment_id),
       order: (a, b) => Number(a.session_no) - Number(b.session_no),
     },
+  },
+  mediation_case: {
+    sessions: {
+      ...childrenBy("mediation_session", "mediation_case_id", (row) => row.id),
+      order: (a, b) => Number(a.session_no) - Number(b.session_no),
+    },
+    documents: documentsOf("mediation_case"),
   },
   enrollment: {
     counselling: {

@@ -84,6 +84,8 @@ export const pillarSummarySchema = createEnvelopeSchema(
             concluded: z.number(),
             counselling_sessions: count,
             counselling_this_quarter: count,
+            open_mediations: count.optional().transform((value) => value ?? null),
+            mediations_resolved_this_quarter: count.optional().transform((value) => value ?? null),
           })
           .nullable(),
         sessions: z

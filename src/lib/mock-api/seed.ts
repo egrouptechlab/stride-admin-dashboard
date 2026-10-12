@@ -2,6 +2,7 @@ import type { DbTables, MockStore, TableName } from "@/types/db";
 import { tableDefinitions } from "./schema";
 import { makeRow } from "./rows";
 import { story } from "./story";
+import { caseSummary } from "./vawg-cases";
 
 export const MOCK_PASSWORD = "creaw-demo";
 /** The mock sends no SMS or email, so every login challenge accepts this code. */
@@ -47,6 +48,194 @@ export function createSeed(): MockStore {
     const row = makeRow(table, input, store[table].length + 1, SEED_DATE);
     (store[table] as DbTables[K][]).push(row);
     return row;
+  }
+
+  /**
+   * Mediation and court histories for the VAWG survivors: a resolved mediation, one that
+   * escalated into case 1, one still open; and court sessions consistent with each
+   * case's status. Each case's summary then follows from its sessions.
+   */
+  function seedMediationAndCourt() {
+    const mediation = (
+      input: Partial<DbTables["mediation_case"]>,
+      sessions: Partial<DbTables["mediation_session"]>[]
+    ) => {
+      const row = add("mediation_case", input);
+      sessions.forEach((session, index) =>
+        add("mediation_session", { ...session, mediation_case_id: row.id, session_no: index + 1 })
+      );
+      return row;
+    };
+    mediation(
+      {
+        enrollment_id: 1,
+        case_type_id: 2,
+        opened_date: "2026-01-20",
+        mediator: "Chief J. Mutua",
+        respondent_name: "Partner (name on file)",
+        outcome: "escalated",
+        escalated_to_legal_case_id: 1,
+        closed_date: "2026-02-14",
+      },
+      [
+        {
+          session_date: "2026-01-27",
+          outcome: "held",
+          venue: "Chief's office, Kibera",
+          attended_by: "Cynthia Chelimo",
+          respondent_present: true,
+          next_session_date: "2026-02-05",
+          notes: "Parties heard; no agreement.",
+        },
+        {
+          session_date: "2026-02-05",
+          outcome: "held",
+          venue: "Chief's office, Kibera",
+          attended_by: "Cynthia Chelimo",
+          respondent_present: true,
+          notes: "Violence continued; survivor chose to report.",
+        },
+      ]
+    );
+    mediation(
+      {
+        enrollment_id: 20,
+        case_type_id: 1,
+        opened_date: "2026-06-10",
+        mediator: "Grace Wanjiru",
+        respondent_name: "Child's father (name on file)",
+        outcome: "resolved",
+        agreement_terms:
+          "KES 6,000 monthly child maintenance from July 2026; father visits every other Saturday.",
+        closed_date: "2026-07-01",
+      },
+      [
+        {
+          session_date: "2026-06-17",
+          outcome: "held",
+          venue: "CREAW office, Nairobi",
+          attended_by: "Amina Wekesa",
+          respondent_present: true,
+          next_session_date: "2026-07-01",
+          notes: "Maintenance amount discussed.",
+        },
+        {
+          session_date: "2026-07-01",
+          outcome: "held",
+          venue: "CREAW office, Nairobi",
+          attended_by: "Amina Wekesa",
+          respondent_present: true,
+          notes: "Agreement signed by both parties.",
+        },
+      ]
+    );
+    mediation(
+      {
+        enrollment_id: 7,
+        case_type_id: 7,
+        opened_date: "2026-09-10",
+        mediator: "Amina Wekesa",
+      },
+      [
+        {
+          session_date: "2026-09-18",
+          outcome: "adjourned",
+          adjournment_reason: "Respondent did not attend",
+          venue: "Police gender desk, Kilimani",
+          attended_by: "Amina Wekesa",
+          respondent_present: false,
+          next_session_date: "2026-10-16",
+        },
+      ]
+    );
+    const court: [number, Partial<DbTables["court_session"]>[]][] = [
+      [
+        1,
+        [
+          {
+            session_type: "plea",
+            session_date: "2026-03-10",
+            outcome: "held",
+            next_session_date: "2026-04-14",
+          },
+          {
+            session_type: "mention",
+            session_date: "2026-04-14",
+            outcome: "adjourned",
+            adjournment_reason: "Accused absent",
+            accused_present: false,
+            next_session_date: "2026-05-19",
+          },
+          {
+            session_type: "mention",
+            session_date: "2026-05-19",
+            outcome: "held",
+            next_session_date: "2026-07-08",
+          },
+          {
+            session_type: "hearing",
+            session_date: "2026-07-08",
+            outcome: "held",
+            presiding_officer: "Hon. R. Wanjiku",
+            next_session_date: "2026-10-03",
+          },
+        ],
+      ],
+      [
+        2,
+        [
+          {
+            session_type: "plea",
+            session_date: "2026-06-03",
+            outcome: "held",
+            next_session_date: "2026-07-15",
+          },
+          {
+            session_type: "mention",
+            session_date: "2026-07-15",
+            outcome: "adjourned",
+            adjournment_reason: "Prosecution witness unavailable",
+            next_session_date: "2026-10-20",
+          },
+        ],
+      ],
+      [
+        3,
+        [
+          {
+            session_type: "plea",
+            session_date: "2026-09-20",
+            outcome: "held",
+            next_session_date: "2026-10-22",
+          },
+        ],
+      ],
+      [
+        4,
+        [
+          {
+            session_type: "hearing",
+            session_date: "2026-03-12",
+            outcome: "held",
+            next_session_date: "2026-06-10",
+          },
+          { session_type: "judgment", session_date: "2026-06-10", outcome: "judgment_delivered" },
+        ],
+      ],
+    ];
+    for (const [legalCaseId, sessions] of court) {
+      const legalCase = store.legal_case.find((row) => row.id === legalCaseId)!;
+      sessions.forEach((session, index) =>
+        add("court_session", {
+          attended_by: legalCase.assigned_officer,
+          court_name: legalCase.court_name,
+          ...session,
+          legal_case_id: legalCaseId,
+          session_no: index + 1,
+        })
+      );
+      Object.assign(legalCase, caseSummary(store, legalCase));
+    }
   }
 
   for (const user of story.users)
@@ -110,6 +299,19 @@ export function createSeed(): MockStore {
     description:
       "Edit identity fields set at registration: ID, date of birth, gender, ward, disability and refugee status.",
   });
+  add("permission", {
+    code: "MEDIATION_VIEW",
+    name: "View mediation",
+    module: "VAWG",
+    description: "View VAWG mediation cases and their sessions.",
+  });
+  add("permission", {
+    code: "MEDIATION_EDIT",
+    name: "Manage mediation",
+    module: "VAWG",
+    description:
+      "Open, edit and close VAWG mediation cases, and log, correct and remove their sessions.",
+  });
   const roleCodes: Record<number, string[]> = {
     3: [
       "DASHBOARD_VIEW",
@@ -122,6 +324,8 @@ export function createSeed(): MockStore {
       "FIELD_SUBMISSION_VIEW",
       "FIELD_SUBMISSION_REVIEW",
       "NARRATIVE_REPORT_MANAGE",
+      "MEDIATION_VIEW",
+      "MEDIATION_EDIT",
       "CASE_VIEW",
       "CASE_EDIT",
       "TRAINING_ENROLLMENT_VIEW",
@@ -140,6 +344,8 @@ export function createSeed(): MockStore {
     ],
     4: [
       "DASHBOARD_VIEW",
+      "MEDIATION_VIEW",
+      "MEDIATION_EDIT",
       "PARTICIPANT_VIEW",
       "PARTICIPANT_EDIT",
       "CASE_VIEW",
@@ -511,6 +717,7 @@ export function createSeed(): MockStore {
       notes: "Confidential counselling session.",
     })
   );
+  seedMediationAndCourt();
   add("training_enrollment", {
     enrollment_id: 4,
     pathway: "apprenticeship",

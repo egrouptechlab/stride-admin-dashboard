@@ -6,6 +6,13 @@ import { checkLookupWrite } from "../resources/lookup-writes";
 import { checkAccessControlWrite } from "../resources/rbac-writes";
 import { checkTrainingWrite, trainingSideEffects } from "../resources/training-writes";
 import { checkCounsellingWrite, nextSessionNo } from "../resources/counselling-writes";
+import {
+  checkVawgBody,
+  checkVawgWrite,
+  takeEscalation,
+  vawgCreationDefaults,
+  vawgSideEffects,
+} from "../resources/vawg-session-writes";
 import { makeRow } from "../rows";
 import { validate } from "../validation";
 import { type ApiEnvelope } from "@/types/api";
@@ -93,7 +100,8 @@ function readWriteBody(ctx: ResourceContext): Step<Row> {
   const guard =
     checkLookupWrite(ctx, body) ??
     checkAccessControlWrite(ctx, body) ??
-    checkProviderWrite(table, body);
+    checkProviderWrite(table, body) ??
+    checkVawgBody(ctx, body);
   if (guard) return { error: guard };
   // `?enroll=true&pillarId=` registers a participant and enrolls them in one step.
   if (
@@ -107,8 +115,11 @@ function readWriteBody(ctx: ResourceContext): Step<Row> {
   return { value: body };
 }
 
-/** Server-set values for a new row: a placeholder password, or a new referral's status and project. */
-function creationDefaults(store: MockStore, table: TableName, body: Row): Row {
+/** Server-set values for a new row: a placeholder password, session numbers, or a new referral's status and project. */
+function creationDefaults(ctx: ResourceContext, body: Row): Row {
+  const { store, table } = ctx;
+  if (table === "mediation_session" || table === "court_session")
+    return vawgCreationDefaults(ctx, body);
   if (table === "user") return { ...body, password_hash: "mock-only:no-real-password-hash" };
   if (table === "counselling_session")
     return { ...body, session_no: nextSessionNo(store, body.enrollment_id) };
@@ -126,10 +137,10 @@ function creationDefaults(store: MockStore, table: TableName, body: Row): Row {
 
 /** The row as it would be stored: the existing row patched, or a new row with defaults. */
 function buildNextRow(ctx: ResourceContext, body: Row, now: string): Step<Row> {
-  const { store, table, rows, existing } = ctx;
+  const { table, rows, existing } = ctx;
   if (existing) return { value: { ...existing, ...body, updated_at: now } };
   try {
-    const row = makeRow(table, creationDefaults(store, table, body), nextId(rows), now);
+    const row = makeRow(table, creationDefaults(ctx, body), nextId(rows), now);
     return { value: row as unknown as Row };
   } catch {
     return { error: envelope(422) };
@@ -356,15 +367,19 @@ export function writeResource(ctx: ResourceContext): Envelope {
   const { request, store, userId, table, rows, existing } = ctx;
   const read = readWriteBody(ctx);
   if ("error" in read) return read.error;
+  // A legal case opened from a mediation names it; that is not a column of the case.
+  const escalation = takeEscalation(ctx, read.value);
+  if ("error" in escalation) return escalation.error;
   const now = new Date().toISOString();
-  const built = buildNextRow(ctx, read.value, now);
+  const built = buildNextRow(ctx, escalation.body, now);
   if ("error" in built) return built.error;
   let next = built.value;
   if (!validate(store, table, next, existing)) return envelope(422);
   const broken =
     invariants[table]?.(store, next, existing) ??
     checkTrainingWrite(ctx, next, existing) ??
-    checkCounsellingWrite(ctx, next, existing);
+    checkCounsellingWrite(ctx, next, existing) ??
+    checkVawgWrite(ctx, next, existing);
   if (broken) return broken;
   const denied = authorizeWrite(ctx, next);
   if (denied) return denied;
@@ -386,5 +401,6 @@ export function writeResource(ctx: ResourceContext): Envelope {
   enrollOnRegistration(ctx, next, now);
   enrollOnAcceptedReferral(ctx, before, next, now);
   trainingSideEffects(ctx, before, next, now);
+  vawgSideEffects(ctx, next, now, escalation.mediationId);
   return envelope(existing ? 200 : 201, safeRow(table, next));
 }

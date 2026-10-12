@@ -22,6 +22,8 @@ export const uniqueKeys: Partial<Record<TableName, string[][]>> = {
   stage_definition: [["pipeline_id", "step_no"]],
   participant_stage_event: [["local_ref"]],
   counselling_session: [["enrollment_id", "session_no"]],
+  mediation_session: [["mediation_case_id", "session_no"]],
+  court_session: [["legal_case_id", "session_no"]],
   activity_attendance: [["session_id", "participant_id"]],
   grant_award: [["application_id"]],
   project: [["pillar_id", "name"]],

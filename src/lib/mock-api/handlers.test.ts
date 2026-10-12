@@ -491,9 +491,13 @@ describe("mock repository contracts", () => {
       outcome_notes: getMockStore().legal_case[0].outcome_notes,
     });
     expect(
-      await request({ ...target, method: "PATCH", body: { court_status: "ruled" } })
+      await request({ ...target, method: "PATCH", body: { court_name: "Milimani Law Courts" } })
     ).toMatchObject({ resultCode: 200 });
-    expect(getMockStore().legal_case[0].court_status).toBe("ruled");
+    expect(getMockStore().legal_case[0].court_name).toBe("Milimani Law Courts");
+    // The court status follows the logged court sessions.
+    expect(
+      await request({ ...target, method: "PATCH", body: { court_status: "mention" } })
+    ).toMatchObject({ resultCode: 422 });
     expect(await request({ ...target, method: "PATCH", body: { is_deleted: true } })).toMatchObject(
       { resultCode: 200 }
     );
