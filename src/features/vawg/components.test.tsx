@@ -14,7 +14,10 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: 
 vi.mock("./actions", () => ({
   viewCaseFileAction: vi.fn(),
   updateLegalCaseAction: vi.fn(),
-  setCourtStatusAction: vi.fn(),
+  closeLegalCaseAction: vi.fn(),
+  saveCourtSessionAction: vi.fn(),
+  removeSessionAction: vi.fn(),
+  escalateMediationAction: vi.fn(),
   attachCaseFileAction: vi.fn(),
   openLegalCaseAction: vi.fn(),
   listCasesAction: vi.fn(),
@@ -54,12 +57,20 @@ const legalCase: LegalCaseView = {
   outcomeNotes: null,
   created: "2026-08-01T08:00:00Z",
   updated: "2026-09-01T08:00:00Z",
+  sessionCount: 0,
+  adjournmentCount: 0,
+  lastSessionDate: null,
+  mediationCaseNumber: null,
   counselling: [],
+  courtSessions: [],
+  mediationSessions: [],
   documents: [],
   missing: [],
 };
 const detail: CaseDetail = {
   counselling: [{ number: 1, date: "2026-08-10", counsellor: "Faith Kimani" }],
+  courtSessions: [],
+  mediationSessions: [],
   documents: [{ id: 9, name: "P3 form" }],
   missing: ["Medical report"],
 };
@@ -111,6 +122,7 @@ describe("VAWG case register", () => {
       "Court",
       "Officer",
       "Next date",
+      "Sessions",
       "Status",
       "Record",
       "Updated",
@@ -208,7 +220,8 @@ describe("VAWG case register", () => {
   it("disables gated controls without permission", async () => {
     const drawer = await open(denied);
     expect(within(drawer).getByRole("button", { name: "Edit" })).toBeDisabled();
-    expect(within(drawer).getByRole("button", { name: "Status" })).toBeDisabled();
+    expect(within(drawer).getByRole("button", { name: "Log court session" })).toBeDisabled();
+    expect(within(drawer).getByRole("button", { name: "Close case" })).toBeDisabled();
     expect(within(drawer).getByRole("button", { name: "Attach" })).toBeDisabled();
     fireEvent.click(within(drawer).getByRole("tab", { name: /Documents/ }));
     expect(within(drawer).getByRole("button", { name: "View P3 form" })).toBeDisabled();

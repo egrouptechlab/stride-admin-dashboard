@@ -25,6 +25,8 @@ export const DERIVED_COLUMNS: Partial<Record<TableName, string[]>> = {
     "counselling_last_counsellor_kind",
     "legal_case_number",
     "has_legal_case",
+    "mediation_count",
+    "has_open_mediation",
   ],
   participant_stage_event: [
     "pillar_id",
@@ -34,7 +36,27 @@ export const DERIVED_COLUMNS: Partial<Record<TableName, string[]>> = {
     "place",
     "review_status",
   ],
-  legal_case: ["case_number", "case_type_route", "case_type_requires_forms"],
+  legal_case: [
+    "case_number",
+    "case_type_route",
+    "case_type_requires_forms",
+    "court_session_count",
+    "adjournment_count",
+    "last_session_date",
+    "mediation_case_id",
+    "mediation_case_number",
+  ],
+  mediation_case: [
+    "case_number",
+    "mediation_status",
+    "case_type_route",
+    "session_count",
+    "last_session_date",
+    "next_session_date",
+    "escalated_case_number",
+  ],
+  mediation_session: ["case_number"],
+  court_session: ["case_number"],
   activity_session: ["attendee_count"],
   activity_attendance: ["participant_ward_name"],
   participant: [
@@ -80,6 +102,9 @@ const WRO_PILLAR_ID = 5;
 
 const pad = (id: unknown) => String(id).padStart(4, "0");
 const caseNumberOf = (id: unknown) => `CRW-VAWG-${pad(id)}`;
+const mediationNumberOf = (id: unknown) => `CRW-MED-${pad(id)}`;
+const byDate = <T extends { session_date: string; session_no: number }>(a: T, b: T) =>
+  a.session_date.localeCompare(b.session_date) || a.session_no - b.session_no;
 
 /** "Ward · County" for a participant, or just the ward, or null. */
 function placeOf(store: MockStore, participantId: unknown) {
@@ -113,6 +138,11 @@ export function derivedFields(
     );
     const mayCase =
       !!grants && hasPermission(grants, "CASE_VIEW", { pillarId: Number(row.pillar_id) });
+    const mayMediate =
+      !!grants && hasPermission(grants, "MEDIATION_VIEW", { pillarId: Number(row.pillar_id) });
+    const mediations = store.mediation_case.filter(
+      (item) => !item.is_deleted && item.enrollment_id === row.id
+    );
     const counsellor = last?.counsellor_user_id
       ? displayName(store, "user", last.counsellor_user_id)
       : displayName(store, "external_provider", last?.counsellor_provider_id);
@@ -131,6 +161,8 @@ export function derivedFields(
         : null,
       legal_case_number: mayCase && legalCase ? caseNumberOf(legalCase.id) : null,
       has_legal_case: mayCase ? !!legalCase : null,
+      mediation_count: mayMediate ? mediations.length : null,
+      has_open_mediation: mayMediate ? mediations.some((item) => !item.closed_date) : null,
     };
   }
   if (table === "participant_stage_event") {
@@ -146,12 +178,45 @@ export function derivedFields(
   }
   if (table === "legal_case") {
     const type = store.case_type.find((item) => item.id === row.case_type_id);
+    const sessions = store.court_session
+      .filter((item) => !item.is_deleted && item.legal_case_id === row.id)
+      .sort(byDate);
+    const mediation = store.mediation_case.find(
+      (item) => !item.is_deleted && item.escalated_to_legal_case_id === row.id
+    );
     return {
       case_number: caseNumberOf(row.id),
       case_type_route: type?.default_route ?? null,
       case_type_requires_forms: type?.requires_p3_prc_forms ?? false,
+      court_session_count: sessions.length,
+      adjournment_count: sessions.filter((item) => item.outcome === "adjourned").length,
+      last_session_date: sessions.at(-1)?.session_date ?? null,
+      mediation_case_id: mediation?.id ?? null,
+      mediation_case_number: mediation ? mediationNumberOf(mediation.id) : null,
     };
   }
+  if (table === "mediation_case") {
+    const type = store.case_type.find((item) => item.id === row.case_type_id);
+    const sessions = store.mediation_session
+      .filter((item) => !item.is_deleted && item.mediation_case_id === row.id)
+      .sort(byDate);
+    const last = sessions.at(-1);
+    return {
+      case_number: mediationNumberOf(row.id),
+      // "open" while it runs, else how it ended; registers filter on it.
+      mediation_status: row.outcome ?? "open",
+      case_type_route: type?.default_route ?? null,
+      session_count: sessions.length,
+      last_session_date: last?.session_date ?? null,
+      next_session_date: row.closed_date ? null : (last?.next_session_date ?? null),
+      escalated_case_number: row.escalated_to_legal_case_id
+        ? caseNumberOf(row.escalated_to_legal_case_id)
+        : null,
+    };
+  }
+  if (table === "mediation_session")
+    return { case_number: mediationNumberOf(row.mediation_case_id) };
+  if (table === "court_session") return { case_number: caseNumberOf(row.legal_case_id) };
   if (table === "activity_session")
     return {
       attendee_count: store.activity_attendance.filter(

@@ -15,6 +15,99 @@ export const courtStatuses = [
   "closed",
 ] as const;
 
+/** Court sittings a legal case moves through. */
+export const courtSessionTypes = ["plea", "mention", "hearing", "judgment"] as const;
+export type CourtSessionType = (typeof courtSessionTypes)[number];
+export const courtSessionTypeLabels: Record<CourtSessionType, string> = {
+  plea: "Plea",
+  mention: "Mention",
+  hearing: "Hearing",
+  judgment: "Judgment",
+};
+export const courtOutcomes = ["held", "adjourned", "judgment_delivered"] as const;
+export type CourtOutcome = (typeof courtOutcomes)[number];
+export const mediationSessionOutcomes = ["held", "adjourned"] as const;
+export type MediationSessionOutcome = (typeof mediationSessionOutcomes)[number];
+export const sessionOutcomeLabels: Record<CourtOutcome, string> = {
+  held: "Held",
+  adjourned: "Adjourned",
+  judgment_delivered: "Judgment delivered",
+};
+/** How a mediation can be closed by hand; escalation happens by opening a legal case. */
+export const mediationCloseOutcomes = ["resolved", "unresolved", "withdrawn"] as const;
+export type MediationCloseOutcome = (typeof mediationCloseOutcomes)[number];
+export const mediationOutcomeLabels: Record<string, string> = {
+  resolved: "Resolved",
+  unresolved: "Unresolved",
+  escalated: "Escalated to court",
+  withdrawn: "Withdrawn",
+};
+
+/** One court sitting of a legal case. */
+export interface CourtSessionView {
+  id: number;
+  /** The case's 1st, 2nd, 3rd… sitting. */
+  number: number;
+  type: CourtSessionType;
+  date: string;
+  outcome: CourtOutcome;
+  adjournmentReason: string | null;
+  nextDate: string | null;
+  court: string | null;
+  presidingOfficer: string | null;
+  attendedBy: string | null;
+  accusedPresent: boolean | null;
+  /** As the API sends it. */
+  notes: string | null;
+}
+
+/** One mediation sitting. */
+export interface MediationSessionView {
+  id: number;
+  number: number;
+  date: string;
+  outcome: MediationSessionOutcome;
+  adjournmentReason: string | null;
+  nextDate: string | null;
+  venue: string | null;
+  mediator: string | null;
+  attendedBy: string | null;
+  respondentPresent: boolean | null;
+  notes: string | null;
+}
+
+/** A dispute in mediation, as the register and its drawer show it. */
+export interface MediationCaseView {
+  id: number;
+  /** e.g. "CRW-MED-0003". */
+  number: string;
+  survivor: string;
+  enrollmentId: number;
+  disputeType: string;
+  caseTypeId: number;
+  opened: string;
+  mediator: string | null;
+  respondent: string | null;
+  /** null while the mediation is open. */
+  outcome: string | null;
+  agreementTerms: string | null;
+  closed: string | null;
+  /** The legal case it escalated into, e.g. "CRW-VAWG-0001". */
+  escalatedCase: string | null;
+  sessionCount: number;
+  lastSessionDate: string | null;
+  nextSessionDate: string | null;
+  updated: string | null;
+  /** Loaded when the drawer opens; empty in the register. */
+  sessions: MediationSessionView[];
+}
+
+/** What a mediation's drawer loads when it opens. */
+export interface MediationDetail {
+  sessions: MediationSessionView[];
+  documents: CaseDocument[];
+}
+
 export interface CaseDocument {
   id: number;
   /** e.g. "P3 form". */
@@ -56,8 +149,17 @@ export interface LegalCaseView {
   outcomeNotes: string | null;
   created: string | null;
   updated: string | null;
-  /** Counselling, files and missing forms load with the case's detail; empty in the register. */
+  /** Court sittings logged, how many were adjourned, and the latest one's date. */
+  sessionCount: number;
+  adjournmentCount: number;
+  lastSessionDate: string | null;
+  /** The mediation this case was escalated from, e.g. "CRW-MED-0001". */
+  mediationCaseNumber: string | null;
+  /** Counselling, sessions, files and missing forms load with the case's detail; empty in the register. */
   counselling: { number: number; date: string; counsellor: string | null }[];
+  courtSessions: CourtSessionView[];
+  /** The escalated mediation's sessions, for users who may view mediation. */
+  mediationSessions: MediationSessionView[];
   documents: CaseDocument[];
   /** Forms this case type requires that are not on file, e.g. "P3 form". */
   missing: string[];
@@ -66,6 +168,8 @@ export interface LegalCaseView {
 /** What a case's drawer loads when it opens. */
 export interface CaseDetail {
   counselling: LegalCaseView["counselling"];
+  courtSessions: CourtSessionView[];
+  mediationSessions: MediationSessionView[];
   documents: CaseDocument[];
   missing: string[];
 }
@@ -124,13 +228,17 @@ export interface VawgSummary {
   sessions: number;
   sessionsThisQuarter: number;
   concluded: number;
+  /** Null when the user cannot view mediation. */
+  openMediations: number | null;
+  mediationsResolvedThisQuarter: number | null;
 }
 
 /** The options VAWG's dialogs offer, loaded when a dialog opens. */
 export interface CaseFormOptions {
   /** VAWG enrollments a new case can be opened for, labelled with the survivor. */
   survivors: { enrollmentId: number; label: string }[];
-  caseTypes: { id: number; name: string }[];
+  /** Each type's usual starting point: mediation first, or straight to court. */
+  caseTypes: { id: number; name: string; route: string | null }[];
 }
 export interface CounsellingFormOptions {
   /** Survivors, with the sessions already logged so the form can say which is next. */
@@ -144,8 +252,19 @@ export interface VawgWorkspace {
   cases: PaginatedData<LegalCaseView>;
   /** Every survivor's counselling; null when the user cannot view counselling. */
   counselling: PaginatedData<SurvivorCounselling> | null;
+  /** Mediation cases; null when the user cannot view mediation. */
+  mediations: PaginatedData<MediationCaseView> | null;
   /** The signed-in user, so a staff counsellor's own name can be the default. */
   currentUserId: number | null;
+}
+
+/** What the signed-in user may do with mediation. */
+export interface MediationPermissions {
+  edit: boolean;
+  /** May open a legal case, which escalating needs as well. */
+  openCase: boolean;
+  attach: boolean;
+  download: boolean;
 }
 
 /** What the signed-in user may do with counselling. */

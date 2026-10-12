@@ -13,6 +13,7 @@ const ENROLLED: TableName[] = [
   "referral",
   "participant_stage_event",
   "legal_case",
+  "mediation_case",
   "counselling_session",
   "training_enrollment",
 ];

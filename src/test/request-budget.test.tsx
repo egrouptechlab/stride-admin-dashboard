@@ -111,7 +111,8 @@ const pages: {
     name: `pillar ${pillar}`,
     load: () => import("@/app/(portal)/pillars/[pillar]/page"),
     params: { pillar },
-    budget: 6,
+    // VAWG shows three registers (mediation, legal cases, counselling): one page-1 call each.
+    budget: pillar === "vawg" ? 7 : 6,
   })),
 ];
 

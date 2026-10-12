@@ -223,8 +223,8 @@ function traineeCards(store: MockStore) {
   };
 }
 
-/** VAWG's case and counselling cards. */
-function vawgCards(store: MockStore, pillarId: number, counselling: boolean) {
+/** VAWG's case, mediation and counselling cards. */
+function vawgCards(store: MockStore, pillarId: number, counselling: boolean, mediation: boolean) {
   const enrollments = store.enrollment.filter(
     (row) => !row.is_deleted && row.pillar_id === pillarId
   );
@@ -233,6 +233,9 @@ function vawgCards(store: MockStore, pillarId: number, counselling: boolean) {
     (row) => !row.is_deleted && enrollmentIds.has(row.enrollment_id)
   );
   const sessions = store.counselling_session.filter(
+    (row) => !row.is_deleted && enrollmentIds.has(row.enrollment_id)
+  );
+  const mediations = store.mediation_case.filter(
     (row) => !row.is_deleted && enrollmentIds.has(row.enrollment_id)
   );
   const since = quarterStart(new Date());
@@ -244,6 +247,12 @@ function vawgCards(store: MockStore, pillarId: number, counselling: boolean) {
     counselling_sessions: counselling ? sessions.length : null,
     counselling_this_quarter: counselling
       ? sessions.filter((row) => row.session_date >= since).length
+      : null,
+    open_mediations: mediation ? mediations.filter((row) => !row.closed_date).length : null,
+    mediations_resolved_this_quarter: mediation
+      ? mediations.filter(
+          (row) => row.outcome === "resolved" && row.closed_date && row.closed_date >= since
+        ).length
       : null,
   };
 }
@@ -318,7 +327,7 @@ export function handlePillarSummary(ctx: MockContext) {
     cards: {
       vawg:
         code === "vawg" && can("CASE_VIEW")
-          ? vawgCards(store, pillar.id, can("COUNSELLING_VIEW"))
+          ? vawgCards(store, pillar.id, can("COUNSELLING_VIEW"), can("MEDIATION_VIEW"))
           : null,
       sessions:
         (code === "srhr" || code === "skilling") && can("ACTIVITY_SESSION_VIEW")
@@ -338,6 +347,7 @@ const FORMS: Record<string, { pillars: string[]; permission: string }> = {
   trainee: { pillars: ["skilling"], permission: "TRAINING_ENROLLMENT_EDIT" },
   counselling: { pillars: ["vawg"], permission: "COUNSELLING_LOG" },
   case: { pillars: ["vawg"], permission: "CASE_EDIT" },
+  mediation: { pillars: ["vawg"], permission: "MEDIATION_EDIT" },
   organisation: { pillars: ["wros"], permission: "ORGANISATION_EDIT" },
   assessment: { pillars: ["wros"], permission: "ORG_ASSESSMENT_EDIT" },
 };
@@ -366,7 +376,7 @@ function survivorOptions(store: MockStore, pillarId: number) {
 }
 
 /**
- * `GET /pillars/:pillar/form-options?form=session|trainee|counselling|case`: every
+ * `GET /pillars/:pillar/form-options?form=session|trainee|counselling|case|mediation`: every
  * option list one form needs, in one call, when the form opens. People are names
  * only. Picking participants for attendance uses `/participants?search=` instead.
  */
@@ -445,11 +455,12 @@ export function handleFormOptions(ctx: MockContext) {
             .map((item) => ({ id: item.id, label: item.label, max: item.max_score })),
         })),
     });
+  // The case and mediation forms: survivors, and case types with their usual route.
   return envelope(200, {
     survivors: enrollmentOptions(store, pillar.id, false),
     case_types: store.case_type
       .filter((row) => isActive(row) && row.pillar_id === pillar.id)
-      .map((row) => ({ id: row.id, name: row.name })),
+      .map((row) => ({ id: row.id, name: row.name, route: row.default_route })),
   });
 }
 

@@ -100,6 +100,9 @@ export const relatedTables: Record<string, TableName[]> = {
   pillars: [
     "enrollment",
     "legal_case",
+    "mediation_case",
+    "mediation_session",
+    "court_session",
     "counselling_session",
     "training_enrollment",
     "activity_session",
@@ -138,6 +141,9 @@ export const permissionCodes: Partial<Record<TableName, [string, string]>> = {
   stage_definition: ["DASHBOARD_VIEW", "PILLAR_CONFIG_MANAGE"],
   document: ["DOCUMENT_VIEW", "DOCUMENT_UPLOAD"],
   legal_case: ["CASE_VIEW", "CASE_EDIT"],
+  mediation_case: ["MEDIATION_VIEW", "MEDIATION_EDIT"],
+  mediation_session: ["MEDIATION_VIEW", "MEDIATION_EDIT"],
+  court_session: ["CASE_VIEW", "CASE_EDIT"],
   counselling_session: ["COUNSELLING_VIEW", "COUNSELLING_LOG"],
   training_enrollment: ["TRAINING_ENROLLMENT_VIEW", "TRAINING_ENROLLMENT_EDIT"],
   activity_session: ["ACTIVITY_SESSION_VIEW", "ACTIVITY_SESSION_LOG"],
@@ -181,6 +187,8 @@ export function scopes(store: MockStore, table: TableName, row: Row, depth = 0):
     ["grant_id", "grant_award"],
     ["grant_award_id", "grant_award"],
     ["session_id", "activity_session"],
+    ["mediation_case_id", "mediation_case"],
+    ["legal_case_id", "legal_case"],
   ];
   for (const [key, parentTable] of links) {
     const parent = rowsFor(store, parentTable).find(

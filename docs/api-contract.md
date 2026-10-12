@@ -1,6 +1,6 @@
 # CREAW Admin Dashboard — API Contract
 
-> **Status:** current as of 3 Oct 2026 · **Owner:** Gitau Mwangi
+> **Status:** current as of 12 Oct 2026 · **Owner:** Gitau Mwangi
 >
 > Every endpoint the CREAW MERL portal calls, with its request and response payloads and the rules the backend must enforce.
 
@@ -328,7 +328,7 @@ The header, pipeline and headline cards of one pillar page. `:pillar` is a pilla
   "enrollments": { "total": 320, "active": 290, "counties": ["Nairobi", "Kiambu"] },
   "projects": [ProjectCard],
   "cards": {
-    "vawg": { "survivors": 80, "open_cases": 22, "concluded": 9, "counselling_sessions": 140, "counselling_this_quarter": 31 },
+    "vawg": { "survivors": 80, "open_cases": 22, "concluded": 9, "counselling_sessions": 140, "counselling_this_quarter": 31, "open_mediations": 6, "mediations_resolved_this_quarter": 3 },
     "sessions": { "period": "quarter", "summary": { "sessionsHeld": 42, "peopleReached": 310, "topicsCovered": 9, "topicsPlanned": 12, "activeTypes": 3 }, "coverage": [ … ] },
     "curriculum": { "participants": 320, "buckets": [{ "label": "Not started", "count": 40 }], "behind": 12 },
     "trainees": { "enrolled": 60, "completed": 41, "dropped_out": 5, "completion_rate": 89, "in_work": 30, "in_work_rate": 73, "recommended": 12, "accepted_by_wee": 7 }
@@ -339,7 +339,7 @@ The header, pipeline and headline cards of one pillar page. `:pillar` is a pilla
 | Block | Present for | Notes |
 | --- | --- | --- |
 | `pipeline.stages[].count` | all pillars with a pipeline | Distinct enrollments with an event at that stage; `null` without `FIELD_SUBMISSION_VIEW` |
-| `cards.vawg` | VAWG | Counselling figures `null` without `COUNSELLING_VIEW` |
+| `cards.vawg` | VAWG | Counselling figures `null` without `COUNSELLING_VIEW`; mediation figures `null` without `MEDIATION_VIEW` |
 | `cards.sessions` | SRHR, Skilling | Session coverage by activity type and topic: `coverage[] = { activityTypeId, name, topics: [{ topicId, name, sequenceNo, sessions, lastDelivered }], otherTopics: [{ name, sessions, lastDelivered }] }` |
 | `cards.curriculum` | SRHR | `behind` is `null` without `FIELD_SUBMISSION_VIEW` |
 | `cards.trainees` | Skilling | Needs `TRAINING_ENROLLMENT_VIEW` |
@@ -353,7 +353,8 @@ Every option list a create form needs, in one call. People come back as names on
 | `session` | srhr, skilling | `ACTIVITY_SESSION_LOG` | `{ activity_types: [{id, name, active}], topics: [{id, activity_type_id, name, sequence_no, active}], facilitators: [PersonOption] }` |
 | `trainee` | skilling | `TRAINING_ENROLLMENT_EDIT` | `{ enrollments: [{id, label}], institutions: [{id, label}], trainers: [{id, label}] }` |
 | `counselling` | vawg | `COUNSELLING_LOG` | `{ survivors: [{id, label, sessions}], counsellors: [PersonOption] }` |
-| `case` | vawg | `CASE_EDIT` | `{ survivors: [{id, label}], case_types: [{id, name}] }` |
+| `case` | vawg | `CASE_EDIT` | `{ survivors: [{id, label}], case_types: [{id, name, route}] }`; `route` is the type's `default_route`, so the form can suggest mediation |
+| `mediation` | vawg | `MEDIATION_EDIT` | Same shape as `case` |
 | `organisation` | wros | `ORGANISATION_EDIT` | `{ wards: [{id, name: "Ward · County"}] }` |
 | `assessment` | wros | `ORG_ASSESSMENT_EDIT` | `{ organisations: [{id, name}], instruments: [{id, name, criteria: [{id, label, max}]}] }` |
 
@@ -470,7 +471,10 @@ One route family carries every pillar-scoped table: `/pillars/:pillar`, where `:
 | `activity_session` | SRHR and Skilling sessions | `ACTIVITY_SESSION_VIEW` / `ACTIVITY_SESSION_LOG` | `attendees, attendees:count, documents` |
 | `activity_attendance` | session attendee lists | same as sessions | — |
 | `counselling_session` | VAWG counselling | `COUNSELLING_VIEW` / `COUNSELLING_LOG` | — |
-| `legal_case` | VAWG cases | `CASE_VIEW` / `CASE_EDIT` | `documents, counselling` |
+| `mediation_case` | VAWG mediation | `MEDIATION_VIEW` / `MEDIATION_EDIT` | `sessions, documents` |
+| `mediation_session` | VAWG mediation sittings | `MEDIATION_VIEW` / `MEDIATION_EDIT` | — |
+| `legal_case` | VAWG cases | `CASE_VIEW` / `CASE_EDIT` (closing: `CASE_CLOSE`) | `documents, counselling, court_sessions, mediation` (the sessions of the mediation it escalated from; needs `MEDIATION_VIEW`) |
+| `court_session` | VAWG court sittings | `CASE_VIEW` / `CASE_EDIT` | — |
 | `training_enrollment` | Skilling trainees | `TRAINING_ENROLLMENT_VIEW` / `TRAINING_ENROLLMENT_EDIT` | — |
 | `organisation` | WRO register | `ORGANISATION_VIEW` / `ORGANISATION_EDIT` | `stage_events` |
 | `participant_stage_event` | WRO stage moves | `FIELD_SUBMISSION_VIEW` / `FIELD_SUBMISSION_REVIEW` | `documents` |
@@ -494,9 +498,23 @@ activity_attendance   { session_id, participant_id }
 counselling_session   { enrollment_id, session_date, session_type: "psychological_first_aid" | "follow_up",
                         counsellor_user_id? | counsellor_provider_id?, notes? }
 legal_case            { enrollment_id, case_type_id, opened_date, court_name?, assigned_officer?,
-                        next_court_date?, court_file_number?, ob_number?, counsellor?, mediation_attempted,
-                        mediation_outcome?, court_status?, ruling_date?, outcome_notes?,
-                        advocate_provider_id?, closed_date? }
+                        court_file_number?, ob_number?, counsellor?, outcome_notes?,
+                        advocate_provider_id?, court_status?: "police_investigation",
+                        escalated_from_mediation_case_id? }
+                      close: PATCH { court_status: "closed", closed_date } (CASE_CLOSE)
+court_session         { legal_case_id, session_type: "plea" | "mention" | "hearing" | "judgment",
+                        session_date, outcome: "held" | "adjourned" | "judgment_delivered",
+                        adjournment_reason?, next_session_date?, court_name?, presiding_officer?,
+                        attended_by?, accused_present?, notes? }
+                      PATCH the same fields except legal_case_id; remove: { is_deleted: true }
+mediation_case        { enrollment_id, case_type_id, opened_date, mediator?, respondent_name? }
+                      PATCH { case_type_id?, mediator?, respondent_name? }
+                      close: PATCH { outcome: "resolved" | "unresolved" | "withdrawn", closed_date,
+                                     agreement_terms? }
+mediation_session     { mediation_case_id, session_date, outcome: "held" | "adjourned",
+                        adjournment_reason?, next_session_date?, venue?, mediator?, attended_by?,
+                        respondent_present?, notes? }
+                      PATCH the same fields except mediation_case_id; remove: { is_deleted: true }
 training_enrollment   { enrollment_id, pathway, partner_institution_id?, trainer_provider_id?, course_name?,
                         start_date?, completion_date?, training_status, current_work_status?,
                         workstation?, monthly_salary?, recommended_for_grant }
@@ -510,6 +528,15 @@ participant_stage_event  { enrollment_id, stage_definition_id, stage_event_statu
 
 - **Counselling:** the server numbers sessions (`session_no`, next per enrollment, counting removed ones); clients can't set it or move a session to another survivor. At most one counsellor, and a newly linked one must be active staff with the Counsellor role or an active `counsellor` provider.
 - **Sessions:** one facilitator, staff or provider. Retired activity types and topics stay readable for history.
+- **Mediation, court and legal cases.** VAWG tracks mediation, court cases and counselling separately. A case type routed `mediation_adr_first` normally starts as a `mediation_case`; a legal case is opened when mediation fails.
+  - The server numbers `mediation_session` per mediation case and `court_session` per legal case (`session_no`, counting removed ones). Clients can't set the number or move a session to another case.
+  - An `adjourned` session needs an `adjournment_reason`; any other outcome must not have one. `next_session_date` ≥ `session_date`.
+  - `judgment_delivered` is only for a `judgment` session, and no new court session can be logged after a delivered judgment (corrections still can).
+  - Nothing can be logged, corrected or removed on a closed mediation or closed legal case. A closed mediation can't be edited.
+  - A mediation opens with no outcome. Closing sets `outcome` and `closed_date` together (`closed_date` ≥ `opened_date`); `resolved` needs `agreement_terms`, and no other outcome may carry them.
+  - **Escalation:** a mediation becomes `escalated` only when a legal case is opened with `escalated_from_mediation_case_id`. The mediation must be open and for the same enrollment, the case can't open before the mediation did, and the caller needs `MEDIATION_EDIT` as well as `CASE_EDIT`. In the same transaction the mediation closes (`closed_date` = the case's `opened_date`, `escalated_to_legal_case_id` = the new case). Closing with `outcome: "escalated"` directly → 422.
+  - **Case summary:** `legal_case.court_status`, `next_court_date`, `ruling_date`, `mediation_attempted` and `mediation_outcome` are maintained by the server; a write that changes them → 422 (except `court_status: "police_investigation"` on create and `"closed"` when closing). After every court session write, the latest live session (newest `session_date`, then highest `session_no`) sets `court_status` (`plea` → `plea_taken`, `mention` → `mention`, `hearing` → `in_hearing`, `judgment` delivered → `judgment_delivered`, an undelivered `judgment` → `in_hearing`) and `next_court_date` (its `next_session_date`); `ruling_date` is the delivered judgment's date. A closed case stays `closed`, and a case without court sessions keeps its values. A mediation escalated into a case sets `mediation_attempted: true`, `mediation_outcome: "unresolved"`.
+  - Every create, correction, removal, close and escalation is audited; the recalculated case is audited as its own change.
 - **Training:** an `ongoing` trainee has no completion date, work status, workstation or salary. `completed` and `dropped_out` need `completion_date` ≥ `start_date`. A salary (> 0) needs `current_work_status` `employed` or `self_employed`.
 - **Grant recommendation:** `recommended_for_grant: true` needs `training_status: completed` and `REFERRAL_CREATE` on Skilling. It creates a `NEW` Skilling → WEE referral; unsetting it withdraws that referral while still `NEW`, and it locks once WEE accepts. A declined or withdrawn referral clears the flag.
 - **WRO registration** takes two calls: POST `organisation` (with `pillarId`), then POST `enrollment` with the new `organisation_id`.
@@ -518,10 +545,12 @@ participant_stage_event  { enrollment_id, stage_definition_id, stage_event_statu
 
 | Table | Fields |
 | --- | --- |
-| `enrollment` | `record_name, current_stage, current_stage_date, counselling_count, counselling_last_date, counselling_last_type, counselling_last_counsellor, counselling_last_counsellor_kind, legal_case_number, has_legal_case` |
+| `enrollment` | `record_name, current_stage, current_stage_date, counselling_count, counselling_last_date, counselling_last_type, counselling_last_counsellor, counselling_last_counsellor_kind, legal_case_number, has_legal_case, mediation_count, has_open_mediation` |
 | `activity_session` | `attendee_count, facilitator_name, facilitator_kind, activity_type_name, activity_topic_name` |
 | `counselling_session` | `counsellor_name, counsellor_kind` |
-| `legal_case` | `case_number` (e.g. `CRW-VAWG-0001`), `case_type_route`, `case_type_requires_forms`, `advocate_name` |
+| `legal_case` | `case_number` (e.g. `CRW-VAWG-0001`), `case_type_route`, `case_type_requires_forms`, `advocate_name`, `court_session_count`, `adjournment_count`, `last_session_date`, `mediation_case_id`, `mediation_case_number` |
+| `mediation_case` | `case_number` (e.g. `CRW-MED-0003`), `mediation_status` (`open` or the outcome; filter on it), `case_type_route`, `session_count`, `last_session_date`, `next_session_date` (null once closed), `escalated_case_number` |
+| `mediation_session`, `court_session` | `case_number` of the mediation or legal case |
 | `training_enrollment` | `participant_name, institution_name, trainer_name, life_skills_sessions, grant_handoff` (`none`, `referred`, `declined`, `accepted`, `application_filed`, `awarded`), `grant_referral_id, grant_recommended_on, grant_decided_on, grant_application_on, grant_awarded_on` |
 | `organisation` | `county_name, enrollment_id, entry_category, current_stage_index, current_stage_name, stage_count, is_contracted, in_due_diligence` |
 
@@ -828,7 +857,10 @@ Notation: `type(maxLength)`, `?` = nullable, `→table` = foreign key, `=x` = de
 | `activity_session` | `pillar_id →pillar, enrollment_id →enrollment?, activity_type_id →activity_type_definition, activity_topic_id →activity_topic?, session_date: date, venue: string(160)?, topic: string(200)?, facilitator_user_id →user?, facilitator_provider_id →external_provider?, notes?` |
 | `activity_attendance` | `session_id →activity_session, participant_id →participant` |
 | `counselling_session` | `enrollment_id →enrollment, session_no: int, session_date: date, session_type: string (psychological_first_aid or follow_up), counsellor_provider_id →external_provider?, counsellor_user_id →user?, notes?` |
-| `legal_case` | `enrollment_id →enrollment, case_type_id →case_type, court_name: string(160)?, assigned_officer: string(160)?, next_court_date: date?, court_file_number: string(80)?, ob_number: string(80)?, counsellor: string(160)?, mediation_attempted: bool=false, mediation_outcome: string(20)?, court_status: string(20)?, ruling_date: date?, outcome_notes?, advocate_provider_id →external_provider?, opened_date: date, closed_date: date?` |
+| `legal_case` | `enrollment_id →enrollment, case_type_id →case_type, court_name: string(160)?, assigned_officer: string(160)?, next_court_date: date? (server-maintained), court_file_number: string(80)?, ob_number: string(80)?, counsellor: string(160)?, mediation_attempted: bool=false (server-maintained), mediation_outcome: string(20)? (server-maintained), court_status: string(20)? (police_investigation, mediation (older cases only), plea_taken, mention, in_hearing, judgment_delivered or closed; server-maintained), ruling_date: date? (server-maintained), outcome_notes?, advocate_provider_id →external_provider?, opened_date: date, closed_date: date?` |
+| `mediation_case` | `enrollment_id →enrollment, case_type_id →case_type, opened_date: date, mediator: string(160)?, respondent_name: string(160)? (sensitive), outcome: string(20)? (resolved, unresolved, escalated or withdrawn), agreement_terms? (sensitive), escalated_to_legal_case_id →legal_case?, closed_date: date?` |
+| `mediation_session` | `mediation_case_id →mediation_case, session_no: int, session_date: date, outcome: string(20) (held or adjourned), adjournment_reason: string(255)?, next_session_date: date?, venue: string(160)?, mediator: string(160)?, attended_by: string(160)?, respondent_present: bool?, notes? (sensitive)` |
+| `court_session` | `legal_case_id →legal_case, session_no: int, session_type: string(20) (plea, mention, hearing or judgment), session_date: date, outcome: string(30) (held, adjourned or judgment_delivered), adjournment_reason: string(255)?, next_session_date: date?, court_name: string(160)?, presiding_officer: string(160)?, attended_by: string(160)?, accused_present: bool?, notes? (sensitive)` |
 | `training_enrollment` | `enrollment_id →enrollment, pathway: string (tvet, apprenticeship, community_center or life_skills), partner_institution_id?, trainer_provider_id →external_provider?, course_name: string(160)?, start_date?, completion_date?, training_status: string=ongoing (ongoing, dropped_out or completed), current_work_status: string? (employed, self_employed, further_training, seeking_work or not_seeking_work), workstation: string(160)?, monthly_salary: decimal?, recommended_for_grant: bool=false` |
 
 ### Grants, projects and reporting
@@ -861,7 +893,7 @@ A clash → 422. Three rules apply to every key:
 | Identity | `user(username)`, `user(email)`, `role(code)`, `permission(code)`, `user_role(user_id, role_id, pillar_id)`, `role_permission(role_id, permission_id)` |
 | Lookups | `pillar(code)`, `county(name)`, `sub_county(county_id, name)`, `ward(sub_county_id, name)`, `donor(name)`, `business_sector(name)`, `case_type(name)`, `activity_type_definition(pillar_id, name)`, `activity_topic(activity_type_id, name)` |
 | People and pipelines | `participant(sync_ref)`, `pipeline_definition(pillar_id, version)`, `stage_definition(pipeline_id, step_no)`, `participant_stage_event(local_ref)` |
-| Programme records | `counselling_session(enrollment_id, session_no)`, `activity_attendance(session_id, participant_id)` |
+| Programme records | `counselling_session(enrollment_id, session_no)`, `mediation_session(mediation_case_id, session_no)`, `court_session(legal_case_id, session_no)`, `activity_attendance(session_id, participant_id)` |
 | Grants and assessments | `grant_award(application_id)`, `project(pillar_id, name)`, `assessment_instrument(code)`, `organisation_assessment_score(assessment_id, criterion_id)` |
 
 ### Reference names on read
@@ -875,7 +907,7 @@ Every `<x>_id` that points to a named row also returns `<x>_name`: a person's fi
 | Dashboard and data | `DASHBOARD_VIEW`, `ANALYST_VIEW`, `REPORT_EXPORT_CSV`, `AUDIT_LOG_VIEW` |
 | Participants and organisations | `PARTICIPANT_VIEW`, `PARTICIPANT_EDIT`, `PARTICIPANT_RECORD_MANAGE`, `ORGANISATION_VIEW`, `ORGANISATION_EDIT` |
 | Referrals and field work | `REFERRAL_VIEW`, `REFERRAL_CREATE`, `REFERRAL_ACCEPT`, `FIELD_SUBMISSION_VIEW`, `FIELD_SUBMISSION_REVIEW` |
-| Programme records | `ACTIVITY_SESSION_VIEW`, `ACTIVITY_SESSION_LOG`, `COUNSELLING_VIEW`, `COUNSELLING_LOG`, `CASE_VIEW`, `CASE_EDIT`, `TRAINING_ENROLLMENT_VIEW`, `TRAINING_ENROLLMENT_EDIT`, `BDS_VISIT_LOG` |
+| Programme records | `ACTIVITY_SESSION_VIEW`, `ACTIVITY_SESSION_LOG`, `COUNSELLING_VIEW`, `COUNSELLING_LOG`, `CASE_VIEW`, `CASE_EDIT`, `CASE_CLOSE`, `MEDIATION_VIEW`, `MEDIATION_EDIT`, `TRAINING_ENROLLMENT_VIEW`, `TRAINING_ENROLLMENT_EDIT`, `BDS_VISIT_LOG` |
 | Grants | `GRANT_APPLICATION_VIEW`, `GRANT_APPLICATION_EDIT`, `GRANT_APPLICATION_PREPARE`, `GRANT_APPLICATION_REVIEW`, `GRANT_APPLICATION_APPROVE`, `GRANT_AWARD_VIEW`, `GRANT_AWARD_MANAGE`, `GRANT_DISBURSEMENT_RECORD`, `GRANT_REPORT_VIEW`, `GRANT_REPORT_MANAGE` |
 | Reporting and assessments | `NARRATIVE_REPORT_MANAGE`, `ORG_ASSESSMENT_VIEW`, `ORG_ASSESSMENT_EDIT`, `ORG_ASSESSMENT_APPROVE`, `DUE_DILIGENCE_MANAGE` |
 | Documents | `DOCUMENT_VIEW`, `DOCUMENT_UPLOAD`, `DOCUMENT_DOWNLOAD` |

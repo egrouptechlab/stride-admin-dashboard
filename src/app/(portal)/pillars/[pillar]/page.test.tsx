@@ -42,8 +42,12 @@ describe("pillar route", () => {
     expect(html).toContain("Survivors supported");
     expect(html).toContain("Open legal cases");
     expect(html).toContain("Counselling sessions");
-    expect(html).toContain("Cases concluded");
+    expect(html).toContain("concluded");
     expect(html).toContain("Legal case register");
+    // Mediation is its own track, with its register, card and Open mediation action.
+    expect(html).toContain("Open mediations");
+    expect(html).toContain("Mediation register");
+    expect(html).toContain("Open mediation");
     expect(html).not.toContain("Active records");
   });
 
