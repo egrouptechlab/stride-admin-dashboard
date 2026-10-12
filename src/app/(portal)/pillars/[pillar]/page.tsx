@@ -18,6 +18,8 @@ import {
 import { submissionsApi } from "@/features/submissions/api";
 import { CaseRegister } from "@/features/vawg/components/case-register";
 import { CounsellingRegister } from "@/features/vawg/components/counselling-register";
+import { MediationRegister } from "@/features/vawg/components/mediation-register";
+import { OpenMediationButton } from "@/features/vawg/components/mediation-dialogs";
 import { VawgHeadingActions } from "@/features/vawg/components/heading-actions";
 import { LogCounsellingButton } from "@/features/vawg/components/counselling-dialogs";
 import { VawgSummaryCards } from "@/features/vawg/components/summary-cards";
@@ -57,6 +59,8 @@ function vawgSummary(cards: NonNullable<PillarView["cards"]["vawg"]>): VawgSumma
     sessions: cards.counselling_sessions ?? 0,
     sessionsThisQuarter: cards.counselling_this_quarter ?? 0,
     concluded: cards.concluded,
+    openMediations: cards.open_mediations,
+    mediationsResolvedThisQuarter: cards.mediations_resolved_this_quarter,
   };
 }
 
@@ -120,6 +124,13 @@ export default async function PillarPage({
     download: can("DOCUMENT_DOWNLOAD"),
     export: can("REPORT_EXPORT_CSV"),
     counsel: can("COUNSELLING_LOG"),
+    close: can("CASE_CLOSE"),
+  };
+  const mediationPermissions = {
+    edit: can("MEDIATION_EDIT"),
+    openCase: can("CASE_EDIT"),
+    attach: can("DOCUMENT_UPLOAD"),
+    download: can("DOCUMENT_DOWNLOAD"),
   };
   const counsellingPermissions = {
     log: can("COUNSELLING_LOG"),
@@ -202,6 +213,13 @@ export default async function PillarPage({
       register={
         vawg ? (
           <>
+            {workspace.mediations && (
+              <MediationRegister
+                workspace={workspace}
+                can={mediationPermissions}
+                toolbar={mediationPermissions.edit && <OpenMediationButton key="open-mediation" />}
+              />
+            )}
             <CaseRegister
               workspace={workspace}
               can={vawgPermissions}
@@ -211,6 +229,7 @@ export default async function PillarPage({
                   currentUserId={session.user.id}
                   canExport={false}
                   canOpenCase={vawgPermissions.edit}
+                  canOpenMediation={mediationPermissions.edit}
                 />
               }
             />

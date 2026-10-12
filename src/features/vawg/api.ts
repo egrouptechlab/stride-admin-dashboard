@@ -13,7 +13,14 @@ import { titleCase } from "@/lib/format";
 import type { PaginatedData } from "@/types/api";
 import {
   counsellingTypes,
+  courtSessionTypes,
   type CaseDetail,
+  type CourtOutcome,
+  type CourtSessionView,
+  type MediationCaseView,
+  type MediationDetail,
+  type MediationSessionOutcome,
+  type MediationSessionView,
   type CaseFormOptions,
   type CounsellingFormOptions,
   type CounsellingSessionView,
@@ -70,6 +77,64 @@ export const caseSchema = z.object({
     .nullish()
     .transform((value) => value ?? false),
   case_number: optionalText,
+  court_session_count: optionalNumber,
+  adjournment_count: optionalNumber,
+  last_session_date: optionalText,
+  mediation_case_number: optionalText,
+});
+const optionalFlag = z
+  .boolean()
+  .nullish()
+  .transform((value) => value ?? null);
+const courtSessionSchema = z.object({
+  id,
+  session_no: z.number(),
+  session_type: z.enum(courtSessionTypes),
+  session_date: z.string(),
+  outcome: z.enum(["held", "adjourned", "judgment_delivered"]),
+  adjournment_reason: optionalText,
+  next_session_date: optionalText,
+  court_name: optionalText,
+  presiding_officer: optionalText,
+  attended_by: optionalText,
+  accused_present: optionalFlag,
+  notes: optionalText,
+});
+const mediationSessionSchema = z.object({
+  id,
+  session_no: z.number(),
+  session_date: z.string(),
+  outcome: z.enum(["held", "adjourned"]),
+  adjournment_reason: optionalText,
+  next_session_date: optionalText,
+  venue: optionalText,
+  mediator: optionalText,
+  attended_by: optionalText,
+  respondent_present: optionalFlag,
+  notes: optionalText,
+});
+export const mediationSchema = z.object({
+  id,
+  enrollment_id: id,
+  case_type_id: id,
+  opened_date: z.string(),
+  mediator: optionalText,
+  respondent_name: optionalText,
+  outcome: optionalText,
+  agreement_terms: optionalText,
+  closed_date: optionalText,
+  updated_at: optionalText,
+  case_number: optionalText,
+  participant_name: optionalText,
+  case_type_name: optionalText,
+  session_count: optionalNumber,
+  last_session_date: optionalText,
+  next_session_date: optionalText,
+  escalated_case_number: optionalText,
+});
+const mediationDetailRowSchema = mediationSchema.extend({
+  sessions: z.array(mediationSessionSchema).default([]),
+  documents: z.array(z.object({ id, document_type: z.string() })).default([]),
 });
 const survivorSchema = z.object({
   id,
@@ -138,6 +203,8 @@ function sessionView(row: z.infer<typeof sessionSchema>): CounsellingSessionView
 export interface VawgWorkspaceOptions {
   /** Whether to read counselling (needs COUNSELLING_VIEW in VAWG). */
   canViewCounselling?: boolean;
+  /** Whether to read mediation (needs MEDIATION_VIEW in VAWG). */
+  canViewMediation?: boolean;
   /** Whether to load the counsellor picker (needs COUNSELLING_LOG in VAWG). */
   canLogCounselling?: boolean;
   currentUserId?: number;
@@ -164,6 +231,18 @@ const REQUIRED_FORMS = [
 ] as const;
 
 export const caseNumber = (caseId: number) => `CRW-VAWG-${String(caseId).padStart(4, "0")}`;
+export const mediationNumber = (mediationId: number) =>
+  `CRW-MED-${String(mediationId).padStart(4, "0")}`;
+
+/** The mediation register's column ids and the API fields they sort by. */
+export const MEDIATION_SORT_KEYS: Record<string, string> = {
+  case: "id",
+  type: "case_type_name",
+  mediator: "mediator",
+  sessions: "session_count",
+  nextDate: "next_session_date",
+  outcome: "mediation_status",
+};
 
 /** The case register's column ids and the API fields they sort by. */
 export const CASE_SORT_KEYS: Record<string, string> = {
@@ -172,6 +251,7 @@ export const CASE_SORT_KEYS: Record<string, string> = {
   court: "court_name",
   officer: "assigned_officer",
   nextDate: "next_court_date",
+  sessions: "court_session_count",
   status: "court_status",
   record: "status",
   updated: "updated_at",
@@ -216,11 +296,75 @@ function caseView(row: z.infer<typeof caseSchema>): LegalCaseView {
     outcomeNotes: row.outcome_notes,
     created: row.created_at,
     updated: row.updated_at,
+    sessionCount: row.court_session_count ?? 0,
+    adjournmentCount: row.adjournment_count ?? 0,
+    lastSessionDate: row.last_session_date,
+    mediationCaseNumber: row.mediation_case_number,
     counselling: [],
+    courtSessions: [],
+    mediationSessions: [],
     documents: [],
     missing: [],
   };
 }
+
+function courtSessionView(row: z.infer<typeof courtSessionSchema>): CourtSessionView {
+  return {
+    id: row.id,
+    number: row.session_no,
+    type: row.session_type,
+    date: row.session_date,
+    outcome: row.outcome as CourtOutcome,
+    adjournmentReason: row.adjournment_reason,
+    nextDate: row.next_session_date,
+    court: row.court_name,
+    presidingOfficer: row.presiding_officer,
+    attendedBy: row.attended_by,
+    accusedPresent: row.accused_present,
+    notes: row.notes,
+  };
+}
+
+function mediationSessionView(row: z.infer<typeof mediationSessionSchema>): MediationSessionView {
+  return {
+    id: row.id,
+    number: row.session_no,
+    date: row.session_date,
+    outcome: row.outcome as MediationSessionOutcome,
+    adjournmentReason: row.adjournment_reason,
+    nextDate: row.next_session_date,
+    venue: row.venue,
+    mediator: row.mediator,
+    attendedBy: row.attended_by,
+    respondentPresent: row.respondent_present,
+    notes: row.notes,
+  };
+}
+
+function mediationView(row: z.infer<typeof mediationSchema>): MediationCaseView {
+  return {
+    id: row.id,
+    number: row.case_number ?? mediationNumber(row.id),
+    survivor: row.participant_name ?? "Survivor record",
+    enrollmentId: row.enrollment_id,
+    disputeType: row.case_type_name ?? "Dispute",
+    caseTypeId: row.case_type_id,
+    opened: row.opened_date,
+    mediator: row.mediator,
+    respondent: row.respondent_name,
+    outcome: row.outcome,
+    agreementTerms: row.agreement_terms,
+    closed: row.closed_date,
+    escalatedCase: row.escalated_case_number,
+    sessionCount: row.session_count ?? 0,
+    lastSessionDate: row.last_session_date,
+    nextSessionDate: row.next_session_date,
+    updated: row.updated_at,
+    sessions: [],
+  };
+}
+
+const bySessionNo = <T extends { number: number }>(a: T, b: T) => a.number - b.number;
 
 function survivorView(row: z.infer<typeof survivorSchema>): SurvivorCounselling {
   return {
@@ -242,10 +386,13 @@ const caseDetailSchema = createEnvelopeSchema(
     caseSchema.extend({
       documents: z.array(documentSchema.pick({ id: true, document_type: true })).default([]),
       counselling: z.array(sessionSchema).default([]),
+      court_sessions: z.array(courtSessionSchema).default([]),
+      mediation: z.array(mediationSessionSchema).default([]),
     }),
     z.null(),
   ])
 );
+const mediationDetailSchema = createEnvelopeSchema(z.union([mediationDetailRowSchema, z.null()]));
 const survivorDetailSchema = createEnvelopeSchema(
   z.union([survivorSchema.extend({ counselling: z.array(sessionSchema).default([]) }), z.null()])
 );
@@ -253,7 +400,7 @@ const caseOptionsSchema = createEnvelopeSchema(
   z.union([
     z.object({
       survivors: z.array(z.object({ id, label: z.string() })),
-      case_types: z.array(z.object({ id, name: z.string() })),
+      case_types: z.array(z.object({ id, name: z.string(), route: optionalText })),
     }),
     z.null(),
   ])
@@ -308,6 +455,27 @@ export function createVawgApi(client: ApiClient, token: string) {
       )
       .then((result) => required(result as Envelope<T>));
 
+  type Value = string | number | boolean | null;
+  /** A POST (no id) or PATCH (with id) of one VAWG table row. */
+  function write(
+    method: "POST" | "PATCH",
+    tableName: "legal_case" | "court_session" | "mediation_case" | "mediation_session",
+    values: Record<string, Value>,
+    rowId?: number
+  ) {
+    return client.request(
+      {
+        method,
+        path: PATH,
+        routeTemplate: "/pillars/:pillar",
+        token,
+        query: rowId ? { table: tableName, id: rowId } : { table: tableName },
+        body: values,
+      },
+      vawgMutationSchema
+    );
+  }
+
   return {
     /** One page of legal cases; names and the case type's rules arrive with each row. */
     async listCases(query: ListQuery = {}): Promise<PaginatedData<LegalCaseView>> {
@@ -318,6 +486,31 @@ export function createVawgApi(client: ApiClient, token: string) {
         )
       ) as PaginatedData<z.infer<typeof caseSchema>>;
       return { ...data, items: data.items.map(caseView) };
+    },
+    /** One page of mediation cases; the survivor and dispute type arrive with each row. */
+    async listMediations(query: ListQuery = {}): Promise<PaginatedData<MediationCaseView>> {
+      const data = required(
+        await read(
+          { table: "mediation_case", ...listParams(query, MEDIATION_SORT_KEYS) },
+          page(mediationSchema) as never
+        )
+      ) as PaginatedData<z.infer<typeof mediationSchema>>;
+      return { ...data, items: data.items.map(mediationView) };
+    },
+    /** A mediation's sessions in order and its files, loaded when its drawer opens. */
+    async mediationDetail(mediationId: number): Promise<MediationDetail | null> {
+      const result = await read(
+        { table: "mediation_case", id: mediationId, include: "sessions,documents" },
+        mediationDetailSchema
+      );
+      if (!result.success || !result.data) return null;
+      return {
+        sessions: result.data.sessions.map(mediationSessionView).sort(bySessionNo),
+        documents: result.data.documents.map((doc) => ({
+          id: doc.id,
+          name: titleCase(doc.document_type),
+        })),
+      };
     },
     /** One page of VAWG survivors with their counselling summary, for users who may view it. */
     async listSurvivors(query: ListQuery = {}): Promise<PaginatedData<SurvivorCounselling>> {
@@ -330,9 +523,16 @@ export function createVawgApi(client: ApiClient, token: string) {
       return { ...data, items: data.items.map(survivorView) };
     },
     /** A case's counselling, files and missing forms, loaded when its drawer opens. */
-    async caseDetail(caseId: number): Promise<CaseDetail | null> {
+    async caseDetail(
+      caseId: number,
+      options: { mediation?: boolean } = {}
+    ): Promise<CaseDetail | null> {
       const result = await read(
-        { table: "legal_case", id: caseId, include: "documents,counselling" },
+        {
+          table: "legal_case",
+          id: caseId,
+          include: `documents,counselling,court_sessions${options.mediation ? ",mediation" : ""}`,
+        },
         caseDetailSchema
       );
       if (!result.success || !result.data) return null;
@@ -346,6 +546,8 @@ export function createVawgApi(client: ApiClient, token: string) {
             date: session.date,
             counsellor: session.counsellor.kind ? session.counsellor.name : null,
           })),
+        courtSessions: row.court_sessions.map(courtSessionView).sort(bySessionNo),
+        mediationSessions: row.mediation.map(mediationSessionView).sort(bySessionNo),
         documents: row.documents.map((doc) => ({ id: doc.id, name: titleCase(doc.document_type) })),
         missing: row.case_type_requires_forms
           ? REQUIRED_FORMS.filter(
@@ -371,6 +573,14 @@ export function createVawgApi(client: ApiClient, token: string) {
         caseTypes: data.case_types,
       };
     },
+    /** What the Open mediation and Edit mediation dialogs offer. */
+    async mediationOptions(): Promise<CaseFormOptions> {
+      const data = await formOptions("mediation", caseOptionsSchema);
+      return {
+        survivors: data.survivors.map((row) => ({ enrollmentId: row.id, label: row.label })),
+        caseTypes: data.case_types,
+      };
+    },
     /** What the Log counselling dialog offers. */
     async counsellingOptions(): Promise<CounsellingFormOptions> {
       const data = await formOptions("counselling", counsellingOptionsSchema);
@@ -385,13 +595,16 @@ export function createVawgApi(client: ApiClient, token: string) {
     },
     /** Page 1 of each register for the VAWG page. */
     async workspace(options: VawgWorkspaceOptions = {}): Promise<VawgWorkspace> {
-      const [cases, counselling] = await Promise.all([
+      const [cases, counselling, mediations] = await Promise.all([
         this.listCases({ page: 1, pageSize: 25 }),
         options.canViewCounselling
           ? this.listSurvivors({ page: 1, pageSize: 25 })
           : Promise.resolve(null),
+        options.canViewMediation
+          ? this.listMediations({ page: 1, pageSize: 25 })
+          : Promise.resolve(null),
       ]);
-      return { cases, counselling, currentUserId: options.currentUserId ?? null };
+      return { cases, counselling, mediations, currentUserId: options.currentUserId ?? null };
     },
     /** Active staff and external counsellors this user may pick; [] when the read fails. */
     async counsellors(): Promise<CounsellorOption[]> {
@@ -451,19 +664,21 @@ export function createVawgApi(client: ApiClient, token: string) {
         vawgMutationSchema
       );
     },
-    setCourtStatus(caseId: number, courtStatus: string) {
-      return client.request(
-        {
-          method: "PATCH",
-          path: PATH,
-          routeTemplate: "/pillars/:pillar",
-          token,
-          query: { table: "legal_case", id: caseId },
-          body: { court_status: courtStatus },
-        },
-        vawgMutationSchema
+    /** Closes a case; its court status and the rest of its summary are then fixed. */
+    closeCase(caseId: number, closedDate: string) {
+      return write(
+        "PATCH",
+        "legal_case",
+        { court_status: "closed", closed_date: closedDate },
+        caseId
       );
     },
+    /** Opens a legal case, optionally continuing (and closing) an open mediation. */
+    openCase(values: Record<string, Value>) {
+      return write("POST", "legal_case", values);
+    },
+    /** Creates or changes a row of a session or mediation table. */
+    write,
     updateCase(caseId: number, values: Record<string, string | number | null>) {
       return client.request(
         {
@@ -477,7 +692,12 @@ export function createVawgApi(client: ApiClient, token: string) {
         vawgMutationSchema
       );
     },
-    attach(caseId: number, documentType: string, fileUrl: string) {
+    attach(
+      ownerId: number,
+      documentType: string,
+      fileUrl: string,
+      ownerType: "legal_case" | "mediation_case" = "legal_case"
+    ) {
       return client.request(
         {
           method: "POST",
@@ -486,8 +706,8 @@ export function createVawgApi(client: ApiClient, token: string) {
           token,
           query: { table: "document" },
           body: {
-            owner_type: "legal_case",
-            owner_id: caseId,
+            owner_type: ownerType,
+            owner_id: ownerId,
             document_type: documentType,
             file_url: fileUrl,
           },

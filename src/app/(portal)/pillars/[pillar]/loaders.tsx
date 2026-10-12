@@ -39,6 +39,7 @@ export async function loadVawgWorkspace(
   return vawgApi
     .workspace({
       canViewCounselling: hasPermission(grants, "COUNSELLING_VIEW", { pillarId }),
+      canViewMediation: hasPermission(grants, "MEDIATION_VIEW", { pillarId }),
       currentUserId,
     })
     .catch(() => "failed" as const);

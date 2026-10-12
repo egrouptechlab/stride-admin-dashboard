@@ -142,12 +142,44 @@ describe("VAWG legal case register", () => {
   it("leaves counselling out for users who cannot view it", async () => {
     const workspace = await apiFor(1).workspace();
     expect(workspace.counselling).toBeNull();
+    expect(workspace.mediations).toBeNull();
   });
 
-  it("changes a court status, attaches a case file and audits opening it", async () => {
+  it("loads mediations, a case's court sessions and the mediation it escalated from", async () => {
     const api = apiFor(1);
-    expect((await api.setCourtStatus(1, "judgment_delivered")).success).toBe(true);
-    expect(getMockStore().legal_case[0].court_status).toBe("judgment_delivered");
+    const workspace = await api.workspace({ canViewMediation: true });
+    expect(workspace.mediations?.items.map((row) => row.number)).toContain("CRW-MED-0001");
+    const resolved = workspace.mediations!.items.find((row) => row.outcome === "resolved")!;
+    expect(resolved).toMatchObject({ disputeType: "Custody & maintenance", sessionCount: 2 });
+    expect(resolved.agreementTerms).toContain("maintenance");
+    const detail = await api.caseDetail(1, { mediation: true });
+    expect(detail?.courtSessions.map((row) => row.type)).toEqual([
+      "plea",
+      "mention",
+      "mention",
+      "hearing",
+    ]);
+    expect(detail?.courtSessions[1]).toMatchObject({
+      outcome: "adjourned",
+      adjournmentReason: "Accused absent",
+    });
+    expect(detail?.mediationSessions).toHaveLength(2);
+    const [listed] = (await api.listCases({ page: 1, pageSize: 1 })).items;
+    expect(listed).toMatchObject({
+      sessionCount: 4,
+      adjournmentCount: 1,
+      mediationCaseNumber: "CRW-MED-0001",
+    });
+    expect((await api.mediationDetail(3))?.sessions).toHaveLength(1);
+  });
+
+  it("closes a case, attaches a case file and audits opening it", async () => {
+    const api = apiFor(1);
+    expect((await api.closeCase(1, "2026-10-10")).success).toBe(true);
+    expect(getMockStore().legal_case[0]).toMatchObject({
+      court_status: "closed",
+      closed_date: "2026-10-10",
+    });
     const attached = await api.attach(3, "p3_form", "mock://uploads/1/p3.pdf");
     expect(attached.success).toBe(true);
     const opened = await api.viewDocument(attached.data!.id);

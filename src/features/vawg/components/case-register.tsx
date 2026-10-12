@@ -18,10 +18,16 @@ import { recordStatusColumn, updatedColumn } from "@/components/data-table/recor
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDate } from "@/lib/format";
 import { listCasesAction, loadCaseDetailAction, viewCaseFileAction } from "../actions";
-import { courtStatuses, type LegalCaseView, type VawgWorkspace } from "../model";
-import { AttachCaseFileDialog, CourtStatusDialog, EditCaseDialog } from "./case-dialogs";
+import {
+  courtStatuses,
+  type CourtSessionView,
+  type LegalCaseView,
+  type VawgWorkspace,
+} from "../model";
+import { AttachCaseFileDialog, CloseCaseDialog, EditCaseDialog } from "./case-dialogs";
 import { CaseDrawer } from "./case-drawer";
 import { CounsellingFormDialog } from "./counselling-dialogs";
+import { CourtSessionDialog, RemoveSessionDialog } from "./session-dialogs";
 import { courtStatusLabel, courtStatusTone } from "./status";
 
 const text = "font-medium text-creaw-ink-soft";
@@ -76,6 +82,19 @@ const columns: DataColumn<LegalCaseView>[] = [
     ),
   },
   {
+    id: "sessions",
+    header: "Sessions",
+    sortValue: (row) => row.sessionCount,
+    cell: (row) => (
+      <span className={text}>
+        {row.sessionCount}
+        {row.adjournmentCount > 0 && (
+          <span className="text-[12.5px] text-creaw-faint"> · {row.adjournmentCount} adj.</span>
+        )}
+      </span>
+    ),
+  },
+  {
     id: "status",
     header: "Status",
     sortValue: (row) => courtStatusLabel(row.courtStatus),
@@ -103,6 +122,8 @@ export function CaseRegister({
     export: boolean;
     /** May log counselling (shown only when the user can also view it). */
     counsel?: boolean;
+    /** May close cases. */
+    close?: boolean;
   };
   /** Extra buttons for the register's toolbar, e.g. logging a new record. */
   toolbar?: React.ReactNode;
@@ -116,10 +137,12 @@ export function CaseRegister({
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [modal, setModal] = useState<
-    | { kind: "status" }
     | { kind: "edit" }
     | { kind: "attach"; type?: string }
     | { kind: "counselling" }
+    | { kind: "session"; session: CourtSessionView | null }
+    | { kind: "remove"; session: CourtSessionView }
+    | { kind: "close" }
     | null
   >(null);
   const [viewing, setViewing] = useState<ViewedDocument | null>(null);
@@ -219,7 +242,10 @@ export function CaseRegister({
         can={can}
         onClose={() => setSelectedId(null)}
         onEdit={() => setModal({ kind: "edit" })}
-        onStatus={() => setModal({ kind: "status" })}
+        onLogSession={() => setModal({ kind: "session", session: null })}
+        onEditSession={(session) => setModal({ kind: "session", session })}
+        onRemoveSession={(session) => setModal({ kind: "remove", session })}
+        onCloseCase={() => setModal({ kind: "close" })}
         onAttach={(type) => setModal({ kind: "attach", type })}
         onView={(documentId) => void view(documentId)}
         openingId={openingId}
@@ -242,8 +268,24 @@ export function CaseRegister({
         onClose={() => setModal(null)}
         onDone={done}
       />
-      <CourtStatusDialog
-        legalCase={modal?.kind === "status" ? selected : null}
+      <CourtSessionDialog
+        key={
+          modal?.kind === "session"
+            ? `session-${selectedId}-${modal.session?.id ?? "new"}`
+            : "session-closed"
+        }
+        legalCase={modal?.kind === "session" ? selected : null}
+        session={modal?.kind === "session" ? modal.session : null}
+        onClose={() => setModal(null)}
+        onDone={done}
+      />
+      <RemoveSessionDialog
+        target={modal?.kind === "remove" ? { kind: "court", session: modal.session } : null}
+        onClose={() => setModal(null)}
+        onDone={done}
+      />
+      <CloseCaseDialog
+        legalCase={modal?.kind === "close" ? selected : null}
         onClose={() => setModal(null)}
         onDone={done}
       />

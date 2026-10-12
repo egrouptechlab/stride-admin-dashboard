@@ -1,9 +1,9 @@
-import { Brain, CircleCheck, Scale, Users } from "lucide-react";
+import { Brain, Handshake, Scale, Users } from "lucide-react";
 import { MetricCard } from "@/components/ui/metric-card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import type { VawgSummary } from "../model";
 
-/** The VAWG page's four headline cards, in the pillar's colours. */
+/** The VAWG page's headline cards, in the pillar's colours; mediation shows to those who may see it. */
 export function VawgSummaryCards({
   summary,
   color,
@@ -24,6 +24,21 @@ export function VawgSummaryCards({
         ink={color}
         detail={<StatusBadge tone="neutral">enrolled in VAWG</StatusBadge>}
       />
+      {summary.openMediations !== null && (
+        <MetricCard
+          inline
+          label="Open mediations"
+          value={summary.openMediations.toLocaleString()}
+          icon={<Handshake />}
+          tint={tint}
+          ink={color}
+          detail={
+            <StatusBadge tone="success">
+              {(summary.mediationsResolvedThisQuarter ?? 0).toLocaleString()} resolved this quarter
+            </StatusBadge>
+          }
+        />
+      )}
       <MetricCard
         inline
         label="Open legal cases"
@@ -31,7 +46,9 @@ export function VawgSummaryCards({
         icon={<Scale />}
         tint={tint}
         ink={color}
-        detail={<StatusBadge tone="info">in progress</StatusBadge>}
+        detail={
+          <StatusBadge tone="info">{summary.concluded.toLocaleString()} concluded</StatusBadge>
+        }
       />
       <MetricCard
         inline
@@ -45,15 +62,6 @@ export function VawgSummaryCards({
             {summary.sessionsThisQuarter.toLocaleString()} this quarter
           </StatusBadge>
         }
-      />
-      <MetricCard
-        inline
-        label="Cases concluded"
-        value={summary.concluded.toLocaleString()}
-        icon={<CircleCheck />}
-        tint={tint}
-        ink={color}
-        detail={<StatusBadge tone="success">closed</StatusBadge>}
       />
     </div>
   );

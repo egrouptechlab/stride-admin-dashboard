@@ -1,7 +1,7 @@
 "use server";
 /**
- * Server Actions for the VAWG page: legal case edits, court status changes, case
- * files, and logging and editing counselling sessions.
+ * Server Actions for the VAWG page: legal case edits and closing, court sessions,
+ * mediation cases and their sessions, case files, and counselling sessions.
  *
  * Each action re-checks the session, validates its input and checks the
  * permission in the VAWG pillar before calling the API, which enforces the
@@ -16,8 +16,15 @@ import { requireSession } from "@/lib/auth/session-server";
 import { hasPermission } from "@/lib/auth/permissions";
 import { titleCase } from "@/lib/format";
 import { cleanListQuery, type ListQuery } from "@/lib/api/list";
-import { caseNumber, createVawgApi } from "./api";
-import { counsellingTypes, courtStatuses, VAWG_PILLAR_ID } from "./model";
+import { caseNumber, createVawgApi, mediationNumber } from "./api";
+import {
+  counsellingTypes,
+  courtOutcomes,
+  courtSessionTypes,
+  mediationCloseOutcomes,
+  mediationSessionOutcomes,
+  VAWG_PILLAR_ID,
+} from "./model";
 
 const scope = { pillarId: VAWG_PILLAR_ID };
 const id = z.number().int().positive();
@@ -37,13 +44,13 @@ const legalCaseUpdateSchema = z.object({
   obNumber: nullableText(80).refine((value) => !value?.includes("•")),
   assignedOfficer: nullableText(160),
   counsellor: nullableText(160),
-  nextCourtDate: z
-    .string()
-    .trim()
-    .nullable()
-    .transform((value) => value || null)
-    .pipe(z.iso.date().nullable()),
 });
+const optionalDate = z
+  .string()
+  .trim()
+  .nullable()
+  .transform((value) => value || null)
+  .pipe(z.iso.date().nullable());
 
 export async function updateLegalCaseAction(input: unknown) {
   const session = await requireSession();
@@ -61,7 +68,6 @@ export async function updateLegalCaseAction(input: unknown) {
       ...(parsed.data.obNumber ? { ob_number: parsed.data.obNumber } : {}),
       assigned_officer: parsed.data.assignedOfficer,
       counsellor: parsed.data.counsellor,
-      next_court_date: parsed.data.nextCourtDate,
     });
     if (response.success) revalidatePath("/pillars/vawg");
     return actionResult(response.resultCode, response.message);
@@ -70,20 +76,283 @@ export async function updateLegalCaseAction(input: unknown) {
   }
 }
 
-export async function setCourtStatusAction(input: unknown) {
+/** Closes a legal case; its court status then stays closed. */
+export async function closeLegalCaseAction(input: unknown) {
   const session = await requireSession();
-  const parsed = z.object({ caseId: id, courtStatus: z.enum(courtStatuses) }).safeParse(input);
-  if (!parsed.success) return actionResult(422, "Choose a court status");
-  if (!hasPermission(session.grants, "CASE_EDIT", scope))
-    return actionResult(403, "You cannot update legal cases");
+  const parsed = z.object({ caseId: id, closedDate: z.iso.date() }).safeParse(input);
+  if (!parsed.success) return actionResult(422, "Enter the date the case closed");
+  if (!hasPermission(session.grants, "CASE_CLOSE", scope))
+    return actionResult(403, "You cannot close legal cases");
+  if (parsed.data.closedDate > kenyaToday())
+    return actionResult(422, "A case cannot close on a future date");
   try {
-    const response = await (
-      await api()
-    ).setCourtStatus(parsed.data.caseId, parsed.data.courtStatus);
+    const response = await (await api()).closeCase(parsed.data.caseId, parsed.data.closedDate);
     if (response.success) revalidatePath("/pillars/vawg");
     return actionResult(response.resultCode, response.message);
   } catch {
-    return actionResult(500, "Could not update the case");
+    return actionResult(500, "Could not close the case");
+  }
+}
+
+/** Fields both kinds of session share: the date, what happened, and the next date set. */
+const sessionBase = {
+  sessionId: id.optional(),
+  sessionDate: z.iso.date(),
+  adjournmentReason: nullableText(255),
+  nextSessionDate: optionalDate,
+  attendedBy: nullableText(160),
+  /** On an edit, blank keeps the notes on file. */
+  notes: z
+    .string()
+    .trim()
+    .max(4000)
+    .refine((value) => !value.includes("•"))
+    .transform((value) => value || null),
+};
+const courtSessionInput = z.object({
+  ...sessionBase,
+  caseId: id,
+  sessionType: z.enum(courtSessionTypes),
+  outcome: z.enum(courtOutcomes),
+  court: nullableText(160),
+  presidingOfficer: nullableText(160),
+  accusedPresent: z.boolean().nullable(),
+});
+const mediationSessionInput = z.object({
+  ...sessionBase,
+  mediationId: id,
+  outcome: z.enum(mediationSessionOutcomes),
+  venue: nullableText(160),
+  mediator: nullableText(160),
+  respondentPresent: z.boolean().nullable(),
+});
+
+/** Logs a court session, or corrects one when `sessionId` is given. */
+export async function saveCourtSessionAction(input: unknown) {
+  const session = await requireSession();
+  const parsed = courtSessionInput.safeParse(input);
+  if (!parsed.success) return actionResult(422, "Check the session details and try again");
+  if (!hasPermission(session.grants, "CASE_EDIT", scope))
+    return actionResult(403, "You cannot log court sessions");
+  const value = parsed.data;
+  if (value.sessionDate > kenyaToday())
+    return actionResult(422, "A session cannot be logged for a future date");
+  const body = {
+    session_type: value.sessionType,
+    session_date: value.sessionDate,
+    outcome: value.outcome,
+    adjournment_reason: value.outcome === "adjourned" ? value.adjournmentReason : null,
+    next_session_date: value.nextSessionDate,
+    court_name: value.court,
+    presiding_officer: value.presidingOfficer,
+    attended_by: value.attendedBy,
+    accused_present: value.accusedPresent,
+    ...(value.notes ? { notes: value.notes } : {}),
+  };
+  try {
+    const client = await api();
+    const response = value.sessionId
+      ? await client.write("PATCH", "court_session", body, value.sessionId)
+      : await client.write("POST", "court_session", { ...body, legal_case_id: value.caseId });
+    if (response.success) revalidatePath("/pillars/vawg");
+    return actionResult(response.resultCode, response.message);
+  } catch {
+    return actionResult(500, "Could not save the session");
+  }
+}
+
+/** Logs a mediation session, or corrects one when `sessionId` is given. */
+export async function saveMediationSessionAction(input: unknown) {
+  const session = await requireSession();
+  const parsed = mediationSessionInput.safeParse(input);
+  if (!parsed.success) return actionResult(422, "Check the session details and try again");
+  if (!hasPermission(session.grants, "MEDIATION_EDIT", scope))
+    return actionResult(403, "You cannot log mediation sessions");
+  const value = parsed.data;
+  if (value.sessionDate > kenyaToday())
+    return actionResult(422, "A session cannot be logged for a future date");
+  const body = {
+    session_date: value.sessionDate,
+    outcome: value.outcome,
+    adjournment_reason: value.outcome === "adjourned" ? value.adjournmentReason : null,
+    next_session_date: value.nextSessionDate,
+    venue: value.venue,
+    mediator: value.mediator,
+    attended_by: value.attendedBy,
+    respondent_present: value.respondentPresent,
+    ...(value.notes ? { notes: value.notes } : {}),
+  };
+  try {
+    const client = await api();
+    const response = value.sessionId
+      ? await client.write("PATCH", "mediation_session", body, value.sessionId)
+      : await client.write("POST", "mediation_session", {
+          ...body,
+          mediation_case_id: value.mediationId,
+        });
+    if (response.success) revalidatePath("/pillars/vawg");
+    return actionResult(response.resultCode, response.message);
+  } catch {
+    return actionResult(500, "Could not save the session");
+  }
+}
+
+/** Removes a court or mediation session logged by mistake; its number is not reused. */
+export async function removeSessionAction(input: unknown) {
+  const session = await requireSession();
+  const parsed = z.object({ kind: z.enum(["court", "mediation"]), sessionId: id }).safeParse(input);
+  if (!parsed.success) return actionResult(422, "Invalid session");
+  const { kind, sessionId } = parsed.data;
+  if (!hasPermission(session.grants, kind === "court" ? "CASE_EDIT" : "MEDIATION_EDIT", scope))
+    return actionResult(403, "You cannot remove this session");
+  try {
+    const response = await (
+      await api()
+    ).write(
+      "PATCH",
+      kind === "court" ? "court_session" : "mediation_session",
+      { is_deleted: true, status: "INACTIVE" },
+      sessionId
+    );
+    if (response.success) revalidatePath("/pillars/vawg");
+    return actionResult(response.resultCode, response.message);
+  } catch {
+    return actionResult(500, "Could not remove the session");
+  }
+}
+
+const mediationDetailsInput = z.object({
+  caseTypeId: id,
+  mediator: nullableText(160),
+  /** On an edit, blank keeps the respondent on file. */
+  respondent: nullableText(160).refine((value) => !value?.includes("•")),
+});
+
+/** Opens a mediation for a VAWG survivor. */
+export async function openMediationAction(input: unknown) {
+  const session = await requireSession();
+  const parsed = mediationDetailsInput
+    .extend({ enrollmentId: id, openedDate: z.iso.date() })
+    .safeParse(input);
+  if (!parsed.success) return actionResult(422, "Check the mediation details and try again");
+  if (!hasPermission(session.grants, "MEDIATION_EDIT", scope))
+    return actionResult(403, "You cannot open mediations");
+  const value = parsed.data;
+  if (value.openedDate > kenyaToday())
+    return actionResult(422, "A mediation cannot open on a future date");
+  try {
+    const client = await api();
+    if (!(await client.isSurvivor(value.enrollmentId)))
+      return actionResult(422, "Choose a survivor enrolled in VAWG");
+    const response = await client.write("POST", "mediation_case", {
+      enrollment_id: value.enrollmentId,
+      case_type_id: value.caseTypeId,
+      opened_date: value.openedDate,
+      mediator: value.mediator,
+      respondent_name: value.respondent,
+    });
+    if (response.success) revalidatePath("/pillars/vawg");
+    return actionResult(response.resultCode, response.message);
+  } catch {
+    return actionResult(500, "Could not open the mediation");
+  }
+}
+
+/** Edits an open mediation's dispute type, mediator and respondent. */
+export async function updateMediationAction(input: unknown) {
+  const session = await requireSession();
+  const parsed = mediationDetailsInput.extend({ mediationId: id }).safeParse(input);
+  if (!parsed.success) return actionResult(422, "Check the mediation details and try again");
+  if (!hasPermission(session.grants, "MEDIATION_EDIT", scope))
+    return actionResult(403, "You cannot edit mediations");
+  const value = parsed.data;
+  try {
+    const response = await (
+      await api()
+    ).write(
+      "PATCH",
+      "mediation_case",
+      {
+        case_type_id: value.caseTypeId,
+        mediator: value.mediator,
+        ...(value.respondent ? { respondent_name: value.respondent } : {}),
+      },
+      value.mediationId
+    );
+    if (response.success) revalidatePath("/pillars/vawg");
+    return actionResult(response.resultCode, response.message);
+  } catch {
+    return actionResult(500, "Could not update the mediation");
+  }
+}
+
+/** Closes a mediation as resolved (with the agreement), unresolved or withdrawn. */
+export async function closeMediationAction(input: unknown) {
+  const session = await requireSession();
+  const parsed = z
+    .object({
+      mediationId: id,
+      outcome: z.enum(mediationCloseOutcomes),
+      closedDate: z.iso.date(),
+      agreementTerms: nullableText(4000),
+    })
+    .safeParse(input);
+  if (!parsed.success) return actionResult(422, "Check the outcome and date and try again");
+  if (!hasPermission(session.grants, "MEDIATION_EDIT", scope))
+    return actionResult(403, "You cannot close mediations");
+  const value = parsed.data;
+  if (value.closedDate > kenyaToday())
+    return actionResult(422, "A mediation cannot close on a future date");
+  if (value.outcome === "resolved" && !value.agreementTerms)
+    return actionResult(422, "Record the agreement the parties reached");
+  try {
+    const response = await (
+      await api()
+    ).write(
+      "PATCH",
+      "mediation_case",
+      {
+        outcome: value.outcome,
+        closed_date: value.closedDate,
+        agreement_terms: value.outcome === "resolved" ? value.agreementTerms : null,
+      },
+      value.mediationId
+    );
+    if (response.success) revalidatePath("/pillars/vawg");
+    return actionResult(response.resultCode, response.message);
+  } catch {
+    return actionResult(500, "Could not close the mediation");
+  }
+}
+
+/** Opens a legal case that continues an open mediation, which closes as escalated. */
+export async function escalateMediationAction(input: unknown) {
+  const session = await requireSession();
+  const parsed = z
+    .object({ mediationId: id, enrollmentId: id, caseTypeId: id, openedDate: z.iso.date() })
+    .safeParse(input);
+  if (!parsed.success) return actionResult(422, "Check the case details and try again");
+  if (
+    !hasPermission(session.grants, "MEDIATION_EDIT", scope) ||
+    !hasPermission(session.grants, "CASE_EDIT", scope)
+  )
+    return actionResult(403, "You cannot escalate mediations to court");
+  const value = parsed.data;
+  if (value.openedDate > kenyaToday())
+    return actionResult(422, "A case cannot open on a future date");
+  try {
+    const response = await (
+      await api()
+    ).openCase({
+      enrollment_id: value.enrollmentId,
+      case_type_id: value.caseTypeId,
+      opened_date: value.openedDate,
+      escalated_from_mediation_case_id: value.mediationId,
+    });
+    if (response.success) revalidatePath("/pillars/vawg");
+    return actionResult(response.resultCode, response.message);
+  } catch {
+    return actionResult(500, "Could not open the legal case");
   }
 }
 
@@ -92,6 +361,7 @@ export async function attachCaseFileAction(input: unknown) {
   const parsed = z
     .object({
       caseId: id,
+      ownerType: z.enum(["legal_case", "mediation_case"]).default("legal_case"),
       documentType: z.string().regex(/^[a-z0-9_]{2,60}$/),
       fileUrl: z
         .string()
@@ -105,7 +375,12 @@ export async function attachCaseFileAction(input: unknown) {
   try {
     const response = await (
       await api()
-    ).attach(parsed.data.caseId, parsed.data.documentType, parsed.data.fileUrl);
+    ).attach(
+      parsed.data.caseId,
+      parsed.data.documentType,
+      parsed.data.fileUrl,
+      parsed.data.ownerType
+    );
     if (response.success) revalidatePath("/pillars/vawg");
     return actionResult(response.resultCode, response.message);
   } catch {
@@ -114,17 +389,22 @@ export async function attachCaseFileAction(input: unknown) {
 }
 
 /** Opens a case file in the document viewer; the read is audited. */
-export async function viewCaseFileAction(caseId: number, documentId: number) {
+export async function viewCaseFileAction(
+  caseId: number,
+  documentId: number,
+  ownerType: "legal_case" | "mediation_case" = "legal_case"
+) {
   const session = await requireSession();
   const fail = (message: string) => ({ success: false as const, message, document: null });
   if (![caseId, documentId].every((value) => Number.isSafeInteger(value) && value > 0))
     return fail("Invalid document");
+  if (ownerType !== "legal_case" && ownerType !== "mediation_case") return fail("Invalid document");
   if (!hasPermission(session.grants, "DOCUMENT_DOWNLOAD", scope))
     return fail("You cannot open case files");
   try {
     const response = await (await api()).viewDocument(documentId);
     const file = response.success ? response.data : null;
-    if (!file || file.owner_type !== "legal_case" || file.owner_id !== caseId)
+    if (!file || file.owner_type !== ownerType || file.owner_id !== caseId)
       return fail(response.message || "Document not found");
     return {
       success: true as const,
@@ -134,7 +414,10 @@ export async function viewCaseFileAction(caseId: number, documentId: number) {
         name: titleCase(file.document_type),
         documentType: file.document_type,
         fileUrl: file.file_url,
-        linkedRecord: `Legal case ${caseNumber(caseId)}`,
+        linkedRecord:
+          ownerType === "legal_case"
+            ? `Legal case ${caseNumber(caseId)}`
+            : `Mediation ${mediationNumber(caseId)}`,
       } satisfies ViewedDocument,
     };
   } catch {
@@ -244,7 +527,17 @@ export async function listCasesAction(query: ListQuery) {
         await api()
       ).listCases(
         cleanListQuery(query, {
-          sort: ["case", "type", "court", "officer", "nextDate", "status", "record", "updated"],
+          sort: [
+            "case",
+            "type",
+            "court",
+            "officer",
+            "nextDate",
+            "sessions",
+            "status",
+            "record",
+            "updated",
+          ],
           filters: ["court_status"],
         })
       ),
@@ -262,7 +555,9 @@ export async function loadCaseDetailAction(caseId: number) {
   if (!hasPermission(session.grants, "CASE_VIEW", scope))
     return { success: false, message: "You cannot view legal cases.", data: null };
   try {
-    const detail = await (await api()).caseDetail(caseId);
+    const detail = await (
+      await api()
+    ).caseDetail(caseId, { mediation: hasPermission(session.grants, "MEDIATION_VIEW", scope) });
     return detail
       ? { success: true, message: "OK", data: detail }
       : { success: false, message: "Case not found.", data: null };
@@ -331,6 +626,58 @@ export async function loadCounsellingOptionsAction() {
     return { success: false, message: "You cannot log counselling sessions.", data: null };
   try {
     return { success: true, message: "OK", data: await (await api()).counsellingOptions() };
+  } catch {
+    return { success: false, message: "Could not load the options.", data: null };
+  }
+}
+
+/** One page of mediation cases for the mediation register. */
+export async function listMediationsAction(query: ListQuery) {
+  const session = await requireSession();
+  if (!hasPermission(session.grants, "MEDIATION_VIEW", scope))
+    return { success: false, message: "You cannot view mediation.", data: null };
+  try {
+    return {
+      success: true,
+      message: "OK",
+      data: await (
+        await api()
+      ).listMediations(
+        cleanListQuery(query, {
+          sort: ["case", "type", "mediator", "sessions", "nextDate", "outcome"],
+          filters: ["mediation_status"],
+        })
+      ),
+    };
+  } catch {
+    return { success: false, message: "Could not load the mediation register.", data: null };
+  }
+}
+
+/** A mediation's sessions, for its drawer. */
+export async function loadMediationDetailAction(mediationId: number) {
+  const session = await requireSession();
+  if (!Number.isSafeInteger(mediationId) || mediationId < 1)
+    return { success: false, message: "Invalid mediation.", data: null };
+  if (!hasPermission(session.grants, "MEDIATION_VIEW", scope))
+    return { success: false, message: "You cannot view mediation.", data: null };
+  try {
+    const detail = await (await api()).mediationDetail(mediationId);
+    return detail
+      ? { success: true, message: "OK", data: detail }
+      : { success: false, message: "Mediation not found.", data: null };
+  } catch {
+    return { success: false, message: "Could not load the mediation.", data: null };
+  }
+}
+
+/** The survivors and dispute types the mediation dialogs offer, loaded when a dialog opens. */
+export async function loadMediationOptionsAction() {
+  const session = await requireSession();
+  if (!hasPermission(session.grants, "MEDIATION_EDIT", scope))
+    return { success: false, message: "You cannot edit mediations.", data: null };
+  try {
+    return { success: true, message: "OK", data: await (await api()).mediationOptions() };
   } catch {
     return { success: false, message: "Could not load the options.", data: null };
   }
