@@ -6,6 +6,8 @@ import { useActionSubmit } from "@/components/ui/use-action-submit";
 import { FileDropField } from "@/components/ui/file-drop-field";
 import { ActionDialog } from "@/components/ui/action-dialog";
 import { Button } from "@/components/ui/button";
+import { FieldGrid } from "@/components/ui/record-parts";
+import { formatDate } from "@/lib/format";
 import { addDeadlineAction, submitReportAction } from "../actions";
 import type { ReportView } from "../api";
 
@@ -154,6 +156,77 @@ export function SubmitReportDialog({
           </Button>
         </div>
       </form>
+    </ActionDialog>
+  );
+}
+
+/**
+ * A submitted report's details: when it was sent and for which period, with its
+ * document when one was attached. Opening the document is audited by the server.
+ */
+export function ReportDetailsDialog({
+  report,
+  onClose,
+  onViewDocument,
+}: {
+  report: ReportView | null;
+  onClose: () => void;
+  /** Opens the attached document; resolves with an error message when it cannot. */
+  onViewDocument: (report: ReportView) => Promise<string | null>;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function view() {
+    if (!report) return;
+    setBusy(true);
+    setError("");
+    try {
+      setError((await onViewDocument(report)) ?? "");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <ActionDialog
+      open={report !== null}
+      busy={busy}
+      onClose={() => {
+        setError("");
+        onClose();
+      }}
+      title={report?.title ?? "Report"}
+      description={
+        report
+          ? `${report.project} · ${report.type === "grant" ? "Grant compliance" : "Narrative report"}`
+          : undefined
+      }
+      error={error}
+      className="sm:max-w-[560px]"
+    >
+      {report && (
+        <div className="flex flex-col gap-4">
+          <FieldGrid
+            fields={[
+              ["Pillar", report.pillar],
+              ["Owner", report.ownerName ?? "—"],
+              ["Period", `${formatDate(report.periodStart)} – ${formatDate(report.periodEnd)}`],
+              ["Due", formatDate(report.dueDate)],
+              ["Submitted", report.submittedDate ? formatDate(report.submittedDate) : "—"],
+            ]}
+          />
+          {report.documentId ? (
+            <div>
+              <Button disabled={busy} onClick={() => void view()}>
+                View document
+              </Button>
+            </div>
+          ) : (
+            <p className="text-[13.5px] text-creaw-faint">
+              No document was attached to this submission.
+            </p>
+          )}
+        </div>
+      )}
     </ActionDialog>
   );
 }

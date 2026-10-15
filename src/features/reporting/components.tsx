@@ -17,7 +17,11 @@ import type { ReportPage, ReportQuery, ReportView } from "./api";
 import { exportReportsAction, listReportsAction, viewReportDocumentAction } from "./actions";
 import { reportColumns } from "./calendar/columns";
 import { ReportSummaryCards } from "./calendar/summary-cards";
-import { AddDeadlineDialog, SubmitReportDialog } from "./calendar/report-dialogs";
+import {
+  AddDeadlineDialog,
+  ReportDetailsDialog,
+  SubmitReportDialog,
+} from "./calendar/report-dialogs";
 
 type Catalog = {
   projects: { id: number; pillar_id: number; name: string; donor_id: number | null }[];
@@ -60,7 +64,7 @@ export function ReportingContent({
   const [feedback, setFeedback] = useState("");
   const [viewing, setViewing] = useState<ViewedDocument | null>(null);
   const [actionError, setActionError] = useState("");
-  const [modal, setModal] = useState<"deadline" | "submit" | null>(null);
+  const [modal, setModal] = useState<"deadline" | "submit" | "details" | null>(null);
   const [selected, setSelected] = useState<ReportView | null>(null);
   // Every overdue report in scope, not only this page's; the page's own when the API gives no counts.
   const overdue =
@@ -80,16 +84,27 @@ export function ReportingContent({
     void list.refresh();
   };
 
+  /** Opens a report's document over its details; the error message when it cannot. */
   async function viewDocument(row: ReportView) {
-    setActionError("");
-    const response = await viewReportDocumentAction(row.type, row.id);
-    if (response.success && response.document) setViewing(response.document);
-    else setActionError(response.message);
+    try {
+      const response = await viewReportDocumentAction(row.type, row.id);
+      if (response.success && response.document) {
+        setModal(null);
+        setViewing(response.document);
+        return null;
+      }
+      return response.message || "Could not open the document";
+    } catch {
+      return "Could not open the document. Please try again.";
+    }
   }
 
   function openReport(row: ReportView) {
+    setActionError("");
+    // A submitted report always opens its details, with the document when one was attached.
     if (row.status === "submitted") {
-      if (row.documentId) void viewDocument(row);
+      setSelected(row);
+      setModal("details");
     } else if (canSubmit(row)) {
       setSelected(row);
       setModal("submit");
@@ -219,6 +234,12 @@ export function ReportingContent({
         )}
         onClose={() => setModal(null)}
         onDone={done}
+      />
+      <ReportDetailsDialog
+        key={modal === "details" ? (selected?.key ?? "details") : "details-closed"}
+        report={modal === "details" ? selected : null}
+        onClose={() => setModal(null)}
+        onViewDocument={viewDocument}
       />
       <SubmitReportDialog
         report={modal === "submit" ? selected : null}
