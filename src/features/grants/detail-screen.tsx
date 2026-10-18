@@ -3,14 +3,28 @@ import { requireSession } from "@/lib/auth/session-server";
 import { hasModulePermission, hasPermission } from "@/lib/auth/permissions";
 import { grantsApi } from "@/features/grants/api";
 import { GrantDetailContent } from "@/features/grants/components";
-export default async function GrantDetailPage({ params }: { params: Promise<{ id: string }> }) {
+/**
+ * One grant application's sign-off page, for the cross-pillar grants console or, with
+ * `pillarId`, a pillar workspace (an application from another pillar is then not found).
+ */
+export async function GrantDetailScreen({
+  id,
+  pillarId,
+  backHref = "/grants",
+  section = "Records",
+}: {
+  id: string;
+  pillarId?: number;
+  backHref?: string;
+  section?: string;
+}) {
   const session = await requireSession();
   if (!hasModulePermission(session.grants, "GRANT_APPLICATION_VIEW")) notFound();
-  const { id } = await params;
   if (!/^\d+$/.test(id)) notFound();
   const detail = await grantsApi.get(Number(id));
   if (
     !detail ||
+    (pillarId !== undefined && detail.pillarId !== pillarId) ||
     !hasPermission(session.grants, "GRANT_APPLICATION_VIEW", { pillarId: detail.pillarId })
   )
     notFound();
@@ -31,10 +45,11 @@ export default async function GrantDetailPage({ params }: { params: Promise<{ id
     <GrantDetailContent
       heading={{
         title: "Grant application",
-        section: "Records",
+        section,
         description: `${detail.applicant} · ${detail.project}`,
       }}
       detail={detail}
+      backHref={backHref}
       canAdvance={Boolean(
         code && distinctActor && hasPermission(session.grants, code, { pillarId: detail.pillarId })
       )}

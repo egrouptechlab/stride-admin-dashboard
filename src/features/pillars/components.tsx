@@ -6,65 +6,33 @@ import { formatDayMonth } from "@/lib/format";
 import { MetricCard } from "@/components/ui/metric-card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import type { PillarView } from "./api";
-import type { PillarCode } from "./schemas";
 import type { SubmissionRow } from "@/features/submissions/api";
-import { PillarDomainTable } from "./domain-table";
-import { PillarRecordsTable } from "./records-table";
 import { PipelineFunnel } from "./overview/pipeline-funnel";
-import { isPillarShown } from "@/components/portal/pillars";
 import { ProjectsPanel } from "@/features/projects/projects-panel";
 import { PageHeading, type PageHeadingText } from "@/components/portal/page-heading";
 
-/** What one row of each pillar's register is. */
-const recordKinds: Record<PillarCode, string> = {
-  vawg: "Legal case",
-  wee: "Grant application",
-  srhr: "Outreach session",
-  leadership: "Record",
-  wros: "Organisation",
-  skilling: "Trainee enrollment",
-};
-
 /**
- * One pillar's overview: target progress, headline counts, pipeline funnel,
- * recent field submissions, the pillar's domain register and its records.
+ * One pillar's dashboard: target progress, headline counts, pipeline funnel, recent
+ * field submissions and its projects. The pillar's registers have pages of their own.
  */
-export function PillarContent({
+export function PillarOverview({
   heading,
   pillar,
-  canCreate,
   canViewSubmissions = true,
-  actions,
-  domainActions,
-  availableCodes,
-  canEditRecords = false,
+  submissionsHref,
   submissions = [],
-  register,
-  workspace,
-  showDomainTable = true,
   kpis,
   headingActions,
 }: {
-  /** Page heading; the create action renders beside it. */
   heading?: PageHeadingText;
   pillar: PillarView;
-  canCreate: boolean;
   canViewSubmissions?: boolean;
-  actions?: React.ReactNode;
-  domainActions?: React.ReactNode;
-  availableCodes?: readonly PillarCode[];
-  /** Whether each programme record gets an Edit control. */
-  canEditRecords?: boolean;
+  /** The pillar's own field-submissions page, for "View all". */
+  submissionsHref?: string;
   submissions?: readonly SubmissionRow[];
-  /** A dedicated register shown in place of the generic domain table, e.g. WRO organisations. */
-  register?: React.ReactNode;
-  /** A dedicated workspace shown above the register, e.g. SRHR sessions. */
-  workspace?: React.ReactNode;
-  /** False hides the generic domain table when a workspace replaces it. */
-  showDomainTable?: boolean;
   /** The pillar's own headline cards, in place of the generic record counts. */
   kpis?: React.ReactNode;
-  /** The page's own workspace buttons (log a session, open a case…), as a slim row. */
+  /** The page's own workspace buttons, as a slim row. */
   headingActions?: React.ReactNode;
 }) {
   const reached = pillar.recordCount;
@@ -75,35 +43,6 @@ export function PillarContent({
   return (
     <div className="flex flex-col gap-[22px]">
       {heading && <PageHeading {...heading} actions={headingActions} />}
-      <div className="flex flex-wrap items-center gap-2" aria-label="Pillar navigation">
-        {(
-          availableCodes ??
-          (["vawg", "wee", "srhr", "leadership", "wros", "skilling"] as const).filter(isPillarShown)
-        ).map((code) => {
-          const tab = pillarLookBySlug(code);
-          const on = code === pillar.code;
-          return (
-            <Link
-              key={code}
-              href={`/pillars/${code}`}
-              aria-current={on ? "page" : undefined}
-              className="flex items-center gap-2 rounded-[10px] border border-creaw-line-strong bg-white px-4 py-[9px] text-sm font-semibold text-creaw-body"
-              style={
-                on
-                  ? { backgroundColor: pillar.tint, color: pillar.color, borderColor: pillar.color }
-                  : undefined
-              }
-            >
-              <span
-                aria-hidden="true"
-                className="size-[9px] rounded-full"
-                style={{ backgroundColor: tab?.color }}
-              />
-              {tab?.name ?? code}
-            </Link>
-          );
-        })}
-      </div>
       {!pillar.hasPipeline && (
         <AlertBanner tone="info">
           <strong>No pipeline configured.</strong> This pillar exists in the registry but has no
@@ -223,7 +162,10 @@ export function PillarContent({
               </p>
             </div>
             {canViewSubmissions && (
-              <Link href="/field-submissions" className="text-sm font-semibold text-primary">
+              <Link
+                href={submissionsHref ?? "/field-submissions"}
+                className="text-sm font-semibold text-primary"
+              >
                 View all
               </Link>
             )}
@@ -263,36 +205,12 @@ export function PillarContent({
         </section>
       </div>
       {pillar.projects.length > 0 && (
-        <ProjectsPanel projects={pillar.projects} subtitle={`${pillar.name} funded initiatives`} />
-      )}
-      {workspace}
-      {register}
-      {!register && showDomainTable && pillar.domain && (
-        <PillarDomainTable
-          code={pillar.code}
-          domain={pillar.domain}
-          actions={domainActions}
-          recordKind={recordKinds[pillar.code]}
-          pillarName={pillar.name}
-          accent={pillar.color}
-          tint={pillar.tint}
-          // A grant application is worked on its own sign-off page.
-          recordPath={pillar.code === "wee" ? "/grants/" : undefined}
+        <ProjectsPanel
+          projects={pillar.projects}
+          subtitle={`${pillar.name} funded initiatives`}
+          href={`/pillars/${pillar.code}/projects`}
         />
       )}
-      <PillarRecordsTable
-        code={pillar.code}
-        initial={{
-          items: pillar.records,
-          page: 1,
-          pageSize: 25,
-          totalItems: pillar.recordCount,
-          totalPages: Math.max(1, Math.ceil(pillar.recordCount / 25)),
-        }}
-        label={`${pillar.name} programme records`}
-        headerActions={canCreate ? actions : undefined}
-        canEdit={canEditRecords}
-      />
     </div>
   );
 }

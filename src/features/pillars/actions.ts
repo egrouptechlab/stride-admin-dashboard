@@ -9,6 +9,7 @@
  */
 
 import { revalidatePath } from "next/cache";
+import { revalidatePillarPages } from "./revalidate";
 import { readSessionToken } from "@/lib/api/session-api";
 import { requireSession } from "@/lib/auth/session-server";
 import { hasPermission } from "@/lib/auth/permissions";
@@ -47,7 +48,7 @@ export async function createPillarRecordAction(
       entryCategory: input.data.entryCategory,
     });
     if (!result.success) return { success: false, message: result.message };
-    revalidatePath(`/pillars/${pillar.code}`);
+    revalidatePillarPages();
     revalidatePath("/dashboard");
     return { success: true, message: "Pillar record created." };
   } catch {
@@ -74,7 +75,7 @@ export async function updatePillarRecordAction(
       return { success: false, message: "Record not found in this pillar." };
     const result = await api.updateEnrollment(pillar.code, input.data.id, input.data.entryCategory);
     if (!result.success) return { success: false, message: result.message };
-    revalidatePath(`/pillars/${pillar.code}`);
+    revalidatePillarPages();
     return { success: true, message: "Pillar record updated." };
   } catch {
     return { success: false, message: "Could not update the pillar record." };
@@ -175,7 +176,7 @@ export async function createPillarDomainAction(
       }
     }
     if (!result.success) return { success: false, message: result.message };
-    revalidatePath(`/pillars/${code}`);
+    revalidatePillarPages();
     revalidatePath("/dashboard");
     return { success: true, message: "Pillar record created." };
   } catch {

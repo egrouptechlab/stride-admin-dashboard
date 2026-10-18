@@ -108,11 +108,32 @@ const pages: {
     budget: 4,
   },
   ...["vawg", "wee", "srhr", "skilling", "wros"].map((pillar) => ({
-    name: `pillar ${pillar}`,
+    name: `pillar ${pillar} dashboard`,
     load: () => import("@/app/(portal)/pillars/[pillar]/page"),
     params: { pillar },
-    // VAWG shows three registers (mediation, legal cases, counselling): one page-1 call each.
-    budget: pillar === "vawg" ? 7 : 6,
+    budget: 6,
+  })),
+  ...(
+    [
+      ["vawg", "cases"],
+      ["vawg", "counselling"],
+      ["vawg", "mediation"],
+      ["srhr", "sessions"],
+      ["skilling", "trainees"],
+      ["wros", "organisations"],
+      ["wee", "grants"],
+      ["wee", "beneficiaries"],
+      ["wee", "beneficiaries/enrolments"],
+      ["wee", "projects"],
+      ["vawg", "referrals"],
+      ["vawg", "submissions"],
+    ] as const
+  ).map(([pillar, section]) => ({
+    name: `pillar ${pillar} ${section}`,
+    load: () => import(`@/app/(portal)/pillars/[pillar]/${section}/page`),
+    params: { pillar },
+    // A VAWG page loads the whole case workspace: its three registers' page 1 each.
+    budget: pillar === "vawg" && ["cases", "counselling", "mediation"].includes(section) ? 7 : 6,
   })),
 ];
 

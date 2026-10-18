@@ -7,7 +7,7 @@
  * permission in the VAWG pillar before calling the API, which enforces the
  * same rules again and writes the audit entry.
  */
-import { revalidatePath } from "next/cache";
+import { revalidatePillarPages } from "@/features/pillars/revalidate";
 import { z } from "zod";
 import type { ViewedDocument } from "@/components/ui/document-viewer";
 import { actionResult } from "@/lib/api/action-result";
@@ -69,7 +69,7 @@ export async function updateLegalCaseAction(input: unknown) {
       assigned_officer: parsed.data.assignedOfficer,
       counsellor: parsed.data.counsellor,
     });
-    if (response.success) revalidatePath("/pillars/vawg");
+    if (response.success) revalidatePillarPages();
     return actionResult(response.resultCode, response.message);
   } catch {
     return actionResult(500, "Could not update the case");
@@ -87,7 +87,7 @@ export async function closeLegalCaseAction(input: unknown) {
     return actionResult(422, "A case cannot close on a future date");
   try {
     const response = await (await api()).closeCase(parsed.data.caseId, parsed.data.closedDate);
-    if (response.success) revalidatePath("/pillars/vawg");
+    if (response.success) revalidatePillarPages();
     return actionResult(response.resultCode, response.message);
   } catch {
     return actionResult(500, "Could not close the case");
@@ -154,7 +154,7 @@ export async function saveCourtSessionAction(input: unknown) {
     const response = value.sessionId
       ? await client.write("PATCH", "court_session", body, value.sessionId)
       : await client.write("POST", "court_session", { ...body, legal_case_id: value.caseId });
-    if (response.success) revalidatePath("/pillars/vawg");
+    if (response.success) revalidatePillarPages();
     return actionResult(response.resultCode, response.message);
   } catch {
     return actionResult(500, "Could not save the session");
@@ -190,7 +190,7 @@ export async function saveMediationSessionAction(input: unknown) {
           ...body,
           mediation_case_id: value.mediationId,
         });
-    if (response.success) revalidatePath("/pillars/vawg");
+    if (response.success) revalidatePillarPages();
     return actionResult(response.resultCode, response.message);
   } catch {
     return actionResult(500, "Could not save the session");
@@ -214,7 +214,7 @@ export async function removeSessionAction(input: unknown) {
       { is_deleted: true, status: "INACTIVE" },
       sessionId
     );
-    if (response.success) revalidatePath("/pillars/vawg");
+    if (response.success) revalidatePillarPages();
     return actionResult(response.resultCode, response.message);
   } catch {
     return actionResult(500, "Could not remove the session");
@@ -251,7 +251,7 @@ export async function openMediationAction(input: unknown) {
       mediator: value.mediator,
       respondent_name: value.respondent,
     });
-    if (response.success) revalidatePath("/pillars/vawg");
+    if (response.success) revalidatePillarPages();
     return actionResult(response.resultCode, response.message);
   } catch {
     return actionResult(500, "Could not open the mediation");
@@ -279,7 +279,7 @@ export async function updateMediationAction(input: unknown) {
       },
       value.mediationId
     );
-    if (response.success) revalidatePath("/pillars/vawg");
+    if (response.success) revalidatePillarPages();
     return actionResult(response.resultCode, response.message);
   } catch {
     return actionResult(500, "Could not update the mediation");
@@ -318,7 +318,7 @@ export async function closeMediationAction(input: unknown) {
       },
       value.mediationId
     );
-    if (response.success) revalidatePath("/pillars/vawg");
+    if (response.success) revalidatePillarPages();
     return actionResult(response.resultCode, response.message);
   } catch {
     return actionResult(500, "Could not close the mediation");
@@ -349,7 +349,7 @@ export async function escalateMediationAction(input: unknown) {
       opened_date: value.openedDate,
       escalated_from_mediation_case_id: value.mediationId,
     });
-    if (response.success) revalidatePath("/pillars/vawg");
+    if (response.success) revalidatePillarPages();
     return actionResult(response.resultCode, response.message);
   } catch {
     return actionResult(500, "Could not open the legal case");
@@ -381,7 +381,7 @@ export async function attachCaseFileAction(input: unknown) {
       parsed.data.fileUrl,
       parsed.data.ownerType
     );
-    if (response.success) revalidatePath("/pillars/vawg");
+    if (response.success) revalidatePillarPages();
     return actionResult(response.resultCode, response.message);
   } catch {
     return actionResult(500, "Could not attach the file");
@@ -491,7 +491,7 @@ export async function logCounsellingAction(input: unknown) {
       ...checked.body,
       enrollment_id: enrollmentId,
     });
-    if (response.success) revalidatePath("/pillars/vawg");
+    if (response.success) revalidatePillarPages();
     return actionResult(response.resultCode, response.message);
   } catch {
     return actionResult(500, "Could not log the session");
@@ -504,7 +504,7 @@ export async function updateCounsellingAction(input: unknown) {
     if (checked.error) return checked.error;
     if (!checked.value.sessionId) return actionResult(422, "Check the session details");
     const response = await checked.client.updateCounselling(checked.value.sessionId, checked.body);
-    if (response.success) revalidatePath("/pillars/vawg");
+    if (response.success) revalidatePillarPages();
     return actionResult(response.resultCode, response.message);
   } catch {
     return actionResult(500, "Could not update the session");

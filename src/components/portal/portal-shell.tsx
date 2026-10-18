@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/compone
 import { PortalSidebar } from "./portal-sidebar";
 import { PortalHeader } from "./portal-header";
 import { PageTitleProvider } from "./page-title";
-import type { NavigationStatus } from "./navigation";
+import { navigationContext, type NavigationStatus } from "./navigation";
 import { PortalNavigationProvider } from "./portal-navigation";
 
 export function PortalShell({
@@ -26,6 +26,8 @@ export function PortalShell({
   const [collapsed, setCollapsed] = useState(false),
     [mobileOpen, setMobileOpen] = useState(false);
   const sidebarProps = { grants: session.grants, pathname, availableRoutes, status };
+  // The workspace picker is where a user chooses a sidebar, so it has none of its own.
+  const withSidebar = navigationContext(pathname).kind !== "picker";
   return (
     <PageTitleProvider>
       <PortalNavigationProvider>
@@ -37,14 +39,16 @@ export function PortalShell({
             >
               Skip to content
             </a>
-            <aside
-              className={cn(
-                "sticky top-0 hidden h-screen shrink-0 border-r border-creaw-line transition-[width] duration-200 lg:block",
-                collapsed ? "w-[84px]" : "w-[264px]"
-              )}
-            >
-              <PortalSidebar {...sidebarProps} collapsed={collapsed} />
-            </aside>
+            {withSidebar && (
+              <aside
+                className={cn(
+                  "sticky top-0 hidden h-screen shrink-0 border-r border-creaw-line transition-[width] duration-200 lg:block",
+                  collapsed ? "w-[84px]" : "w-[264px]"
+                )}
+              >
+                <PortalSidebar {...sidebarProps} collapsed={collapsed} />
+              </aside>
+            )}
             <div className="min-w-0 flex-1">
               <PortalHeader
                 user={session.user}
@@ -53,6 +57,7 @@ export function PortalShell({
                 onOpenMobile={() => setMobileOpen(true)}
                 grants={session.grants}
                 status={status}
+                withSidebar={withSidebar}
               />
               {pending && (
                 <div

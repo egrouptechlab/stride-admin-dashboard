@@ -8,6 +8,7 @@
  * enforces the same rules again and writes the audit entry.
  */
 import { revalidatePath } from "next/cache";
+import { revalidatePillarPages } from "@/features/pillars/revalidate";
 import { actionResult } from "@/lib/api/action-result";
 import { withSessionApi } from "@/lib/api/session-api";
 import { requireSession } from "@/lib/auth/session-server";
@@ -18,7 +19,7 @@ import { organisationRegistrationSchema, stageMoveSchema } from "./schemas";
 
 const scope = { pillarId: WRO_PILLAR_ID };
 const refresh = () => {
-  revalidatePath("/pillars/wros");
+  revalidatePillarPages();
   revalidatePath("/assessments");
   revalidatePath("/dashboard");
 };

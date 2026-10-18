@@ -9,6 +9,7 @@ import type { ViewedDocument } from "@/components/ui/document-viewer";
  * rules again and writes the audit entry; these checks only fail fast.
  */
 import { revalidatePath } from "next/cache";
+import { revalidatePillarPages } from "@/features/pillars/revalidate";
 import { actionResult } from "@/lib/api/action-result";
 import { withSessionApi } from "@/lib/api/session-api";
 import { requireSession } from "@/lib/auth/session-server";
@@ -41,7 +42,7 @@ export async function recordAssessmentAction(input: unknown) {
     const response = await (await api()).record(parsed.data, withChecks);
     if (response.success) {
       revalidatePath("/assessments");
-      revalidatePath("/pillars/wros");
+      revalidatePillarPages();
     }
     return actionResult(response.resultCode, response.message);
   } catch {

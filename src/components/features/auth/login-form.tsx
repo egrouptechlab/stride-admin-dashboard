@@ -12,12 +12,13 @@ import { SignInView } from "./views/sign-in-view";
 import { WelcomeView } from "./views/welcome-view";
 
 export function safeRedirectTarget(value: string | null): string {
-  if (!value || !value.startsWith("/")) return "/dashboard";
+  // "/" sends the user on to their workspace (see app/page.tsx).
+  if (!value || !value.startsWith("/")) return "/";
   // Resolve the way the browser will: URL parsing drops tabs and newlines, so
   // "/\t/evil.com" becomes "//evil.com". Only a same-origin result is safe.
   const base = "http://portal.invalid";
   const url = new URL(value, base);
-  return url.origin === base ? `${url.pathname}${url.search}${url.hash}` : "/dashboard";
+  return url.origin === base ? `${url.pathname}${url.search}${url.hash}` : "/";
 }
 
 /** Mock-mode credentials shown under the form so the prototype can be walked through. */

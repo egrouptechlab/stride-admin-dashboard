@@ -1,17 +1,18 @@
-import { afterEach, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { PortalSidebar } from "./portal-sidebar";
-import { navigationGroups } from "./navigation";
+import { adminGroups, navigationGroups, overviewGroups } from "./navigation";
 
 afterEach(cleanup);
-it("preserves the designer's five groups", () => {
-  expect(navigationGroups.map((group) => group.label)).toEqual([
+it("keeps the overview's groups and puts admin pages in their own workspace", () => {
+  expect(overviewGroups.map((group) => group.label)).toEqual([
     "Overview",
     "Pillars",
     "Records",
     "Reporting",
-    "Admin",
   ]);
+  expect(adminGroups.map((group) => group.label)).toEqual(["Administration", "Oversight"]);
+  expect(navigationGroups).toEqual([...overviewGroups, ...adminGroups]);
 });
 it("uses the planned UI routes for reporting, audit and lookup pages", () => {
   const items = navigationGroups.flatMap((group) => group.items);
@@ -211,4 +212,107 @@ it("leaves the hidden Leadership pillar out of the navigation", () => {
   );
   expect(screen.queryByRole("link", { name: "Leadership" })).not.toBeInTheDocument();
   expect(screen.getByRole("link", { name: "VAWG" })).toBeInTheDocument();
+});
+
+const vawgLead = [
+  { permissionCode: "DASHBOARD_VIEW", pillarId: 1 },
+  { permissionCode: "CASE_VIEW", pillarId: 1 },
+  { permissionCode: "PARTICIPANT_VIEW", pillarId: 1 },
+  { permissionCode: "MEDIATION_VIEW", pillarId: 1 },
+  { permissionCode: "REFERRAL_VIEW", pillarId: 1 },
+];
+
+describe("pillar workspace menu", () => {
+  it("names the pillar and lists only its own work", () => {
+    render(<PortalSidebar pathname="/pillars/vawg" grants={vawgLead} />);
+    expect(screen.getByText("Violence Against Women & Girls")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Dashboard" })).toHaveAttribute(
+      "href",
+      "/pillars/vawg"
+    );
+    expect(screen.getByRole("link", { name: "Legal cases" })).toHaveAttribute(
+      "href",
+      "/pillars/vawg/cases"
+    );
+    expect(screen.getByRole("link", { name: "Mediation" })).toBeInTheDocument();
+    // Counselling needs COUNSELLING_VIEW, which this role lacks.
+    expect(screen.queryByRole("link", { name: "Counselling" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Referrals" })).toHaveAttribute(
+      "href",
+      "/pillars/vawg/referrals"
+    );
+    // No cross-pillar or admin pages in a pillar's menu.
+    expect(screen.queryByRole("link", { name: "WEE" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Participants" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Switch workspace" })).toHaveAttribute(
+      "href",
+      "/pillars"
+    );
+  });
+
+  it("lights only the deepest matching page", () => {
+    render(<PortalSidebar pathname="/pillars/vawg/cases" grants={vawgLead} />);
+    expect(screen.getByRole("link", { name: "Legal cases" })).toHaveAttribute(
+      "aria-current",
+      "page"
+    );
+    expect(screen.getByRole("link", { name: "Dashboard" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("opens a menu item's sub-pages while the user is in it", () => {
+    const { rerender } = render(<PortalSidebar pathname="/pillars/vawg" grants={vawgLead} />);
+    expect(screen.queryByRole("link", { name: "Donors" })).not.toBeInTheDocument();
+    rerender(<PortalSidebar pathname="/pillars/vawg/projects/donors" grants={vawgLead} />);
+    expect(screen.getByRole("link", { name: "Donors" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "All projects" })).toHaveAttribute(
+      "href",
+      "/pillars/vawg/projects"
+    );
+    expect(screen.getByRole("link", { name: "Projects" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("folds a lone sub-page into its parent", () => {
+    render(
+      <PortalSidebar
+        pathname="/pillars/srhr/beneficiaries"
+        grants={[{ permissionCode: "PARTICIPANT_VIEW", pillarId: 3 }]}
+      />
+    );
+    expect(screen.getByRole("link", { name: "Beneficiaries" })).toHaveAttribute(
+      "aria-current",
+      "page"
+    );
+    expect(screen.queryByRole("link", { name: "Registry" })).not.toBeInTheDocument();
+  });
+
+  it("does not offer another pillar's menu to a grant scoped elsewhere", () => {
+    render(<PortalSidebar pathname="/pillars/wee" grants={vawgLead} />);
+    expect(screen.queryByRole("link", { name: "Dashboard" })).not.toBeInTheDocument();
+    expect(screen.getByText("No accessible pages.")).toBeInTheDocument();
+  });
+
+  it("shows no organisation-wide badges in a pillar's menu", () => {
+    render(
+      <PortalSidebar
+        pathname="/pillars/vawg"
+        grants={vawgLead}
+        status={{ pendingSubmissions: 0, newReferrals: 4, grantsAwaiting: 0, overdueReports: 0 }}
+      />
+    );
+    expect(screen.getByRole("link", { name: "Referrals" })).not.toHaveTextContent("4");
+  });
+
+  it("shows the Administration menu on admin pages", () => {
+    render(
+      <PortalSidebar
+        pathname="/audit"
+        grants={[
+          { permissionCode: "AUDIT_LOG_VIEW", pillarId: null },
+          { permissionCode: "DASHBOARD_VIEW", pillarId: null },
+        ]}
+      />
+    );
+    expect(screen.getByRole("link", { name: "Audit log" })).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByRole("link", { name: "Dashboard" })).not.toBeInTheDocument();
+  });
 });

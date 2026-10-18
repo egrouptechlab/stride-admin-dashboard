@@ -38,6 +38,7 @@ export function SubmissionsContent({
   reviewablePillarIds = [],
   canExport = false,
   exportablePillarIds,
+  pillarId,
 }: {
   heading?: PageHeadingText;
   /** The first page, rendered by the server. */
@@ -47,11 +48,13 @@ export function SubmissionsContent({
   canExport?: boolean;
   /** Pillars whose submissions the user may export; export shows only when every shown card is exportable. */
   exportablePillarIds?: readonly number[];
+  /** Pins the list to one pillar (a pillar workspace): its filter is fixed and not shown. */
+  pillarId?: number;
 }) {
   const router = useRouter();
   const list = usePagedList<SubmissionRow, SubmissionQuery>(
     initial,
-    { page: 1, pageSize: initial.pageSize },
+    { page: 1, pageSize: initial.pageSize, pillarId },
     listSubmissionsAction
   );
   const active = (list.query.status ?? "All") as "All" | SubmissionStatus;
@@ -107,6 +110,7 @@ export function SubmissionsContent({
           routeTemplate: "/field-submissions",
           query: {
             stage_event_status: active === "All" ? undefined : stageStatusOf[active],
+            pillarId,
             ...locationParams(list.query),
           },
         })

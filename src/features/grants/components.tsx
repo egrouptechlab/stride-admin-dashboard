@@ -87,16 +87,22 @@ export function GrantsContent({
   initial,
   pillars,
   canExport,
+  pillarId,
+  detailPath = "/grants",
 }: {
   heading?: PageHeadingText;
   initial: GrantPage;
   pillars: { id: number; name: string }[];
   canExport: boolean;
+  /** Pins the list to one pillar (a pillar workspace): its filter is fixed and not shown. */
+  pillarId?: number;
+  /** Where an application's sign-off page lives, so a pillar workspace keeps its menu. */
+  detailPath?: string;
 }) {
   const router = useRouter();
   const list = usePagedList<GrantRow, GrantQuery>(
     initial,
-    { page: 1, pageSize: 25 },
+    { page: 1, pageSize: 25, pillarId },
     listGrantsAction
   );
   const [search, setSearch] = useState("");
@@ -129,21 +135,23 @@ export function GrantsContent({
         ]}
         filters={
           <>
-            <select
-              aria-label="Pillar"
-              value={list.query.pillarId ?? ""}
-              onChange={(event) =>
-                list.filter({ pillarId: Number(event.target.value) || undefined })
-              }
-              className={filterSelectClass}
-            >
-              <option value="">All pillars</option>
-              {pillars.map((pillar) => (
-                <option key={pillar.id} value={pillar.id}>
-                  {pillar.name}
-                </option>
-              ))}
-            </select>
+            {!pillarId && (
+              <select
+                aria-label="Pillar"
+                value={list.query.pillarId ?? ""}
+                onChange={(event) =>
+                  list.filter({ pillarId: Number(event.target.value) || undefined })
+                }
+                className={filterSelectClass}
+              >
+                <option value="">All pillars</option>
+                {pillars.map((pillar) => (
+                  <option key={pillar.id} value={pillar.id}>
+                    {pillar.name}
+                  </option>
+                ))}
+              </select>
+            )}
             <LocationFilter value={list.query} onChange={(location) => list.filter(location)} />
           </>
         }
@@ -176,9 +184,12 @@ export function GrantsContent({
           getRowId={(row) => row.id}
           loading={list.loading}
           filtered={Boolean(
-            list.query.pillarId || list.query.status || list.query.search || hasLocation(list.query)
+            (list.query.pillarId && !pillarId) ||
+            list.query.status ||
+            list.query.search ||
+            hasLocation(list.query)
           )}
-          onRowOpen={(row) => router.push(`/grants/${row.id}`)}
+          onRowOpen={(row) => router.push(`${detailPath}/${row.id}`)}
           rowOpenLabel={(row) => `Open application from ${row.applicant}`}
         />
       </TableCard>

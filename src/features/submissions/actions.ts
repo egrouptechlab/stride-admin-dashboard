@@ -116,6 +116,7 @@ export async function listSubmissionsAction(query: SubmissionQuery) {
           ? (query.status as SubmissionStatus)
           : undefined,
         search: typeof query.search === "string" ? query.search.slice(0, 120) : undefined,
+        pillarId: Number.isInteger(query.pillarId) ? query.pillarId : undefined,
         ...cleanLocation(query),
       }),
     };
