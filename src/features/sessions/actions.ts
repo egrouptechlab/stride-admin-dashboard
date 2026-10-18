@@ -7,7 +7,7 @@
  * in the session's pillar before calling the API, which enforces the same rules
  * again and writes the audit entry.
  */
-import { revalidatePath } from "next/cache";
+import { revalidatePillarPages } from "@/features/pillars/revalidate";
 import { z } from "zod";
 import type { ViewedDocument } from "@/components/ui/document-viewer";
 import { actionResult } from "@/lib/api/action-result";
@@ -56,7 +56,7 @@ const done = (
   code: SessionPillar,
   response: { success: boolean; resultCode: number; message: string }
 ) => {
-  if (response.success) revalidatePath(`/pillars/${code}`);
+  if (response.success) revalidatePillarPages();
   return actionResult(response.resultCode, response.message);
 };
 

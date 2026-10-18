@@ -26,7 +26,7 @@ export function WelcomeView({ user, onOpen }: WelcomeViewProps) {
         </span>
         <h2 className="font-heading text-4xl font-bold">Welcome back, {user.firstName}</h2>
         <p className="text-[15.5px] text-creaw-faint">
-          {user.role ? `Signed in as ${user.role}. ` : ""}Taking you to your dashboard…
+          {user.role ? `Signed in as ${user.role}. ` : ""}Taking you to your workspace…
         </p>
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-[#F4EEE8]">
@@ -37,7 +37,7 @@ export function WelcomeView({ user, onOpen }: WelcomeViewProps) {
         onClick={onOpen}
         className="flex h-[52px] w-full items-center justify-center gap-2 rounded-[10px] bg-creaw-orange text-base font-semibold text-white hover:bg-[#8C3F20]"
       >
-        Open dashboard now
+        Continue now
         <ArrowRight size={20} aria-hidden />
       </button>
     </>

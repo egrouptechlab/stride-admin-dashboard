@@ -9,6 +9,7 @@
  * same rules again and writes the audit entry.
  */
 import { revalidatePath } from "next/cache";
+import { revalidatePillarPages } from "@/features/pillars/revalidate";
 import { z } from "zod";
 import { actionResult } from "@/lib/api/action-result";
 import { withSessionApi } from "@/lib/api/session-api";
@@ -60,7 +61,7 @@ const recommendInput = z.object({ traineeId: id, recommend: z.boolean() });
 const api = () => withSessionApi(createTrainingApi);
 const done = (response: { success: boolean; resultCode: number; message: string }) => {
   if (response.success) {
-    revalidatePath("/pillars/skilling");
+    revalidatePillarPages();
     revalidatePath("/referrals");
   }
   return actionResult(response.resultCode, response.message);

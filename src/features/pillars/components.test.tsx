@@ -1,6 +1,6 @@
 import { vi, describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { PillarContent } from "./components";
+import { PillarOverview } from "./components";
 import type { PillarView } from "./api";
 // Grant rows navigate to their sign-off page with the app router.
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
@@ -32,38 +32,14 @@ describe("pillar screen", () => {
       projects: [],
       cards: { vawg: null, sessions: null, curriculum: null, trainees: null },
     };
-    const html = renderToStaticMarkup(<PillarContent pillar={pillar} canCreate={false} />);
+    const html = renderToStaticMarkup(<PillarOverview pillar={pillar} />);
     expect(html).toContain("Leadership");
     expect(html).toContain("No pipeline configured");
     expect(html).toContain("Programme records");
     expect(html).toContain("No target set");
+    // No pillar tabs: the sidebar names the pillar and switches it.
+    expect(html).not.toContain('aria-label="Pillar navigation"');
     expect(html).not.toContain("designer programme target");
-  });
-  it("only links to pillars in the caller's scope", () => {
-    const pillar: PillarView = {
-      id: 1,
-      code: "vawg",
-      name: "VAWG",
-      fullName: "Violence Against Women & Girls",
-      leadUserId: 5,
-      color: "#B4552E",
-      tint: "#FBEDE5",
-      target: 450,
-      records: [],
-      stages: ["Intake"],
-      hasPipeline: true,
-      recordCount: 0,
-      activeCount: 0,
-      pipelineStages: [],
-      projects: [],
-      cards: { vawg: null, sessions: null, curriculum: null, trainees: null },
-    };
-    const html = renderToStaticMarkup(
-      <PillarContent pillar={pillar} canCreate={false} availableCodes={["vawg"]} />
-    );
-    expect(html).toContain('href="/pillars/vawg"');
-    expect(html).not.toContain('href="/pillars/wee"');
-    expect(html).toContain("VAWG</a>");
   });
   it("shows mobile submissions in a pillar preview", () => {
     const pillar: PillarView = {
@@ -85,9 +61,9 @@ describe("pillar screen", () => {
       cards: { vawg: null, sessions: null, curriculum: null, trainees: null },
     };
     const html = renderToStaticMarkup(
-      <PillarContent
+      <PillarOverview
         pillar={pillar}
-        canCreate={false}
+
         submissions={[
           {
             id: 1,
@@ -126,21 +102,19 @@ describe("pillar screen", () => {
       cards: { vawg: null, sessions: null, curriculum: null, trainees: null },
     };
     expect(
-      renderToStaticMarkup(
-        <PillarContent pillar={pillar} canCreate={false} canViewSubmissions={false} />
-      )
+      renderToStaticMarkup(<PillarOverview pillar={pillar} canViewSubmissions={false} />)
     ).not.toContain('href="/field-submissions"');
   });
-  it("shows the grant applications as the primary searchable workflow", () => {
+  it("links View all to the pillar's own submissions page", () => {
     const pillar: PillarView = {
-      id: 2,
-      code: "wee",
-      name: "WEE",
-      fullName: "Women's Economic Empowerment",
-      leadUserId: 3,
-      color: "#D9772B",
-      tint: "#FDF1DE",
-      target: 300,
+      id: 1,
+      code: "vawg",
+      name: "VAWG",
+      fullName: "Violence Against Women & Girls",
+      leadUserId: 5,
+      color: "#B4552E",
+      tint: "#FBEDE5",
+      target: 450,
       records: [],
       stages: ["Intake"],
       hasPipeline: true,
@@ -149,37 +123,14 @@ describe("pillar screen", () => {
       pipelineStages: [],
       projects: [],
       cards: { vawg: null, sessions: null, curriculum: null, trainees: null },
-      domain: {
-        title: "Grant applications",
-        subtitle: "Prepared → Reviewed → Approved sign-off chain",
-        columns: ["Applicant", "Business", "Requested"],
-        rows: [
-          {
-            id: 1,
-            title: "Application #1",
-            values: ["Rehema Karisa", "Posho mill", "KES 120,000"],
-            status: "PREPARED",
-            updated: "2026-09-20T08:00:00Z",
-          },
-        ],
-        totalItems: 1,
-        statuses: ["ACTIVE", "PREPARED"],
-      },
     };
-    const html = renderToStaticMarkup(
-      <PillarContent
-        pillar={pillar}
-        canCreate={false}
-        domainActions={<span>New application</span>}
-      />
-    );
-    expect(html).toContain("Grant applications");
-    expect(html).toContain("Rehema Karisa");
-    expect(html).toContain("Search grant applications");
-    expect(html).toContain("New application");
+    expect(
+      renderToStaticMarkup(
+        <PillarOverview pillar={pillar} submissionsHref="/pillars/vawg/submissions" />
+      )
+    ).toContain('href="/pillars/vawg/submissions"');
   });
-
-  it("shows the pipeline as a progression funnel, with create in the records toolbar and no heading block", () => {
+  it("shows the pipeline as a progression funnel, with no heading block and no registers", () => {
     const pillar: PillarView = {
       id: 2,
       code: "wee",
@@ -204,11 +155,9 @@ describe("pillar screen", () => {
       ],
     };
     const html = renderToStaticMarkup(
-      <PillarContent
+      <PillarOverview
         heading={{ title: pillar.fullName, section: "Pillars", description: "WEE pillar" }}
         pillar={pillar}
-        canCreate
-        actions={<button type="button">New application</button>}
       />
     );
     expect(html).toContain("WEE pipeline");
@@ -220,7 +169,8 @@ describe("pillar screen", () => {
     expect(html).toContain("Home");
     expect(html).toContain("Pillars");
     expect(html).not.toContain("WEE pillar");
-    // Create sits with the records, not in the heading.
-    expect(html.indexOf("New application")).toBeGreaterThan(html.indexOf("WEE pipeline"));
+    // The registers have pages of their own in the pillar's menu.
+    expect(html).not.toContain("programme records");
+    expect(html).not.toContain("<table");
   });
 });

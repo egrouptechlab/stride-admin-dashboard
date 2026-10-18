@@ -14,11 +14,33 @@ vi.mock("next/navigation", () => ({
 const root = join(process.cwd(), "src");
 const app = join(root, "app");
 
-// The designer's 13 authenticated screen types plus the provider directory, projects and donors; dynamic variants count once.
+// The designer's 13 authenticated screen types plus the provider directory, projects, donors
+// and the workspace picker; dynamic variants count once. A pillar workspace is one screen
+// type: its dashboard and the pages of its menu.
 const screenRoutes: Record<string, string[]> = {
   dashboard: ["(portal)/dashboard/page.tsx"],
   fieldSubmissions: ["(portal)/field-submissions/page.tsx"],
-  pillar: ["(portal)/pillars/[pillar]/page.tsx"],
+  picker: ["(portal)/pillars/page.tsx"],
+  pillar: [
+    "(portal)/pillars/[pillar]/page.tsx",
+    ...[
+      "cases",
+      "counselling",
+      "mediation",
+      "sessions",
+      "trainees",
+      "organisations",
+      "assessments",
+      "grants",
+      "grants/[id]",
+      "beneficiaries",
+      "beneficiaries/enrolments",
+      "projects",
+      "projects/donors",
+      "referrals",
+      "submissions",
+    ].map((section) => `(portal)/pillars/[pillar]/${section}/page.tsx`),
+  ],
   participants: ["(portal)/participants/page.tsx"],
   referrals: ["(portal)/referrals/page.tsx"],
   grants: ["(portal)/grants/page.tsx", "(portal)/grants/[id]/page.tsx"],
@@ -47,12 +69,14 @@ beforeEach(() => {
 });
 
 describe("route inventory", () => {
-  it("implements exactly the 16 authenticated screen types plus login and root", () => {
-    expect(Object.keys(screenRoutes)).toHaveLength(16);
+  it("implements exactly the 17 authenticated screen types plus login and two redirects", () => {
+    expect(Object.keys(screenRoutes)).toHaveLength(17);
     const expected = [
       ...Object.values(screenRoutes).flat(),
       "(auth)/login/page.tsx",
+      // Redirects: the root to the user's workspace, /admin to its first page.
       "page.tsx",
+      "(portal)/admin/page.tsx",
     ].sort();
     expect(pageFiles(app).sort()).toEqual(expected);
   });
@@ -72,10 +96,22 @@ describe("route inventory", () => {
 });
 
 describe("root route", () => {
-  it("sends a signed-in user to the dashboard", async () => {
-    getSession.mockResolvedValue({ user: { id: 1 }, grants: [] });
+  it("sends a signed-in user to the workspace picker", async () => {
+    getSession.mockResolvedValue({
+      user: { id: 1 },
+      grants: [{ permissionCode: "DASHBOARD_VIEW", pillarId: null }],
+    });
     const { default: Home } = await import("@/app/page");
-    await expect(Home()).rejects.toThrow("REDIRECT:/dashboard");
+    await expect(Home()).rejects.toThrow("REDIRECT:/pillars");
+  });
+
+  it("sends a user with a single pillar straight into it", async () => {
+    getSession.mockResolvedValue({
+      user: { id: 5 },
+      grants: [{ permissionCode: "DASHBOARD_VIEW", pillarId: 1 }],
+    });
+    const { default: Home } = await import("@/app/page");
+    await expect(Home()).rejects.toThrow("REDIRECT:/pillars/vawg");
   });
 
   it("sends a visitor without a valid session to login", async () => {

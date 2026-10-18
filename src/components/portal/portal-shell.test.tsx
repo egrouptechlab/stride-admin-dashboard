@@ -96,3 +96,16 @@ it("keeps a page's own buttons as a slim row under the breadcrumb, without a big
   const crumb = screen.getByText(/^Home/);
   expect(crumb).toHaveTextContent("Home / Records / Participants");
 });
+
+it("shows the picker without a sidebar or its toggles", () => {
+  navigation.pathname = "/pillars";
+  render(
+    <PortalShell session={session}>
+      <p>Choose a pillar</p>
+    </PortalShell>
+  );
+  expect(screen.queryByRole("navigation", { name: "Main navigation" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Collapse sidebar" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Open navigation" })).not.toBeInTheDocument();
+  expect(screen.getByRole("img", { name: /CREAW/ })).toBeInTheDocument();
+});

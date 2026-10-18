@@ -38,6 +38,7 @@ export function GrantDetailContent({
   canDisburse,
   canDownload,
   canLogReport,
+  backHref = "/grants",
 }: {
   heading?: PageHeadingText;
   detail: GrantDetail;
@@ -53,6 +54,8 @@ export function GrantDetailContent({
   canDisburse: boolean;
   canDownload: boolean;
   canLogReport: boolean;
+  /** The applications queue this page was opened from. */
+  backHref?: string;
 }) {
   const router = useRouter();
   const [modal, setModal] = useState<
@@ -114,7 +117,7 @@ export function GrantDetailContent({
     <div className="space-y-5">
       {heading && <PageHeading {...heading} />}
       <Link
-        href="/grants"
+        href={backHref}
         className="inline-flex items-center gap-2 text-sm font-semibold text-creaw-body"
       >
         <ArrowLeft size={16} />

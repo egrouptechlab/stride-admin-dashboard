@@ -36,7 +36,7 @@ cp .env.example .env.local
 yarn dev
 ```
 
-Open <http://localhost:3000>. `/` sends you to `/dashboard` when you have a valid session, and to `/login` otherwise.
+Open <http://localhost:3000>. Without a valid session, `/` sends you to `/login`. With one, it sends you to your workspace: straight into your pillar if it's the only one you can open, otherwise to the pillar picker at `/pillars`.
 
 The defaults in `.env.example` run the portal in **mock mode**: no backend is needed, and every API call is answered by an in-process mock seeded with demo data.
 
@@ -71,7 +71,8 @@ The login page shows these values in mock mode only. The seeded accounts cover a
 
 Things to know when testing:
 
-- `mercy.chebet` has no dashboard permission, so `/dashboard` shows "Page not found" for that account.
+- `mercy.chebet` has no dashboard permission: she lands on SRHR's beneficiary registry, the one SRHR page her role opens, and `/dashboard` shows "Page not found".
+- `lilian.otieno` (VAWG) and `samuel.ndegwa` (WEE) can each open one pillar, so they skip the picker; `judy.mwangi` sees every pillar plus the overview and Administration.
 - Five wrong passwords lock an account for 15 minutes.
 - **Forgot password?** runs the full reset flow. Because no email is sent, the "Check your inbox" screen previews the email and its reset link.
 - **Mock data lives in memory.** Edits, changed passwords and role changes last until the server restarts. Restarting `yarn dev` restores the seed data and signs everyone out. If permissions behave strangely after you've been editing roles in the admin pages, restart first.
@@ -162,6 +163,14 @@ Tokens are stored in HTTP-only cookies. `src/proxy.ts` redirects requests withou
 
 - Grants are resolved as `user_role → role → role_permission → permission`, each scoped to one pillar, or to all pillars when `pillarId` is `null`.
 - The sidebar, notifications and pages show only what the user's grants allow. Pages the user can't open return "Page not found".
+
+### Workspaces
+
+After sign-in the user picks a workspace, and the sidebar shows that workspace's menu (`src/components/portal/navigation.ts`):
+
+- **A pillar** (`/pillars/<pillar>/…`): its dashboard, its own work (VAWG legal cases, counselling and mediation; WEE grant applications; SRHR and Skilling sessions; Skilling trainees; WRO organisations, assessments and sub-grants), then beneficiaries, projects (with donors as a sub-page), referrals and field submissions, each limited to that pillar. A pillar card is enabled when the pillar's menu has a page the user may open, and leads to the first of them; the rest show as locked.
+- **All-pillar overview** (`/dashboard` and the cross-pillar registers): offered when the user can open more than one pillar.
+- **Administration** (`/admin/…`, `/audit`): users, providers, roles and permissions, pipelines, lookups and the audit log.
 - Every mutation is a Server Action that checks the session and the permission on the server.
 
 ### Data rules

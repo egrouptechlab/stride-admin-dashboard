@@ -138,8 +138,8 @@ describe("verification step", () => {
     expect(await screen.findByRole("heading", { name: "Welcome back, Judy" })).toBeInTheDocument();
     expect(screen.getByText(/Signed in as System Administrator/)).toBeInTheDocument();
     expect(mocks.verifyOtpAction).toHaveBeenCalledWith("246810");
-    fireEvent.click(screen.getByRole("button", { name: "Open dashboard now" }));
-    expect(mocks.push).toHaveBeenCalledExactlyOnceWith("/dashboard");
+    fireEvent.click(screen.getByRole("button", { name: "Continue now" }));
+    expect(mocks.push).toHaveBeenCalledExactlyOnceWith("/");
   });
 
   it("opens the requested page once verified", async () => {
@@ -148,7 +148,7 @@ describe("verification step", () => {
     await reachCodeStep();
     enterCode("246810");
     fireEvent.click(screen.getByRole("button", { name: "Verify and sign in" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Open dashboard now" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Continue now" }));
     expect(mocks.push).toHaveBeenCalledWith("/participants?page=2");
   });
 
@@ -251,12 +251,12 @@ describe("password reset", () => {
 describe("safeRedirectTarget", () => {
   it.each([
     ["/participants?page=2#top", "/participants?page=2#top"],
-    ["/\t/evil.com", "/dashboard"],
-    ["/\n/evil.com", "/dashboard"],
-    ["//evil.com", "/dashboard"],
-    ["/\\evil.com", "/dashboard"],
-    ["https://evil.com", "/dashboard"],
-    [null, "/dashboard"],
+    ["/\t/evil.com", "/"],
+    ["/\n/evil.com", "/"],
+    ["//evil.com", "/"],
+    ["/\\evil.com", "/"],
+    ["https://evil.com", "/"],
+    [null, "/"],
   ])("sends %j to %j", (input, expected) => {
     expect(safeRedirectTarget(input)).toBe(expected);
   });

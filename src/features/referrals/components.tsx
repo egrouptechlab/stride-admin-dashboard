@@ -43,16 +43,19 @@ export function ReferralsContent({
   pillars,
   catalog = { internalPillarIds: [], partnerInstitutions: [] },
   grants,
+  pillarId,
 }: {
   heading?: PageHeadingText;
   initial: ReferralPage;
   pillars: { id: number; name: string }[];
   catalog?: ReferralDestinationCatalog;
   grants: EffectiveGrant[];
+  /** Pins the list to one pillar (a pillar workspace): its filter is fixed and not shown. */
+  pillarId?: number;
 }) {
   const list = usePagedList<ReferralView, ReferralQuery>(
     initial,
-    { page: 1, pageSize: 25 },
+    { page: 1, pageSize: 25, pillarId },
     listReferralsAction
   );
   const [search, setSearch] = useState("");
@@ -111,21 +114,23 @@ export function ReferralsContent({
         ]}
         filters={
           <>
-            <select
-              aria-label="Pillar"
-              value={list.query.pillarId ?? ""}
-              onChange={(event) =>
-                list.filter({ pillarId: Number(event.target.value) || undefined })
-              }
-              className={filterSelectClass}
-            >
-              <option value="">All pillars</option>
-              {pillars.map((pillar) => (
-                <option key={pillar.id} value={pillar.id}>
-                  {pillar.name}
-                </option>
-              ))}
-            </select>
+            {!pillarId && (
+              <select
+                aria-label="Pillar"
+                value={list.query.pillarId ?? ""}
+                onChange={(event) =>
+                  list.filter({ pillarId: Number(event.target.value) || undefined })
+                }
+                className={filterSelectClass}
+              >
+                <option value="">All pillars</option>
+                {pillars.map((pillar) => (
+                  <option key={pillar.id} value={pillar.id}>
+                    {pillar.name}
+                  </option>
+                ))}
+              </select>
+            )}
             <LocationFilter value={list.query} onChange={(location) => list.filter(location)} />
           </>
         }
@@ -158,7 +163,10 @@ export function ReferralsContent({
           getRowId={(row) => row.id}
           loading={list.loading}
           filtered={Boolean(
-            list.query.status || list.query.pillarId || list.query.search || hasLocation(list.query)
+            list.query.status ||
+            (list.query.pillarId && !pillarId) ||
+            list.query.search ||
+            hasLocation(list.query)
           )}
           // A new referral opens its decision; others fall back to editing when allowed.
           onRowOpen={(referral) => {

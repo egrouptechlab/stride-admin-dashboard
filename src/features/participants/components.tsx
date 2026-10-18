@@ -31,16 +31,19 @@ export function ParticipantsContent({
   initial,
   catalog,
   grants,
+  pillarId,
 }: {
   /** Page heading; the registry's actions render beside it. */
   heading?: PageHeadingText;
   initial: ParticipantPage;
   catalog: ParticipantCatalog;
   grants: EffectiveGrant[];
+  /** Pins the registry to one pillar's participants (a pillar workspace): no pillar chips. */
+  pillarId?: number;
 }) {
   const list = usePagedList<ParticipantView, ParticipantQuery>(
     initial,
-    { page: 1, pageSize: 25 },
+    { page: 1, pageSize: 25, pillarId },
     listParticipantsAction
   );
   const [search, setSearch] = useState("");
@@ -71,38 +74,47 @@ export function ParticipantsContent({
       <TableCard
         actions={actions}
         title="Participant registry"
-        subtitle="One registry across every pillar"
+        subtitle={
+          pillarId
+            ? `Everyone enrolled in ${pillarName(pillarId)}`
+            : "One registry across every pillar"
+        }
         chipsLabel="Pillar filter"
-        chips={[
-          {
-            label: "All",
-            active: !list.query.pillarId,
-            onSelect: () => list.filter({ pillarId: undefined }),
-          },
-          ...catalog.pillars.map((pillar) => ({
-            label: pillarName(pillar.id),
-            active: list.query.pillarId === pillar.id,
-            onSelect: () => list.filter({ pillarId: pillar.id }),
-          })),
-        ]}
+        chips={
+          pillarId
+            ? undefined
+            : [
+                {
+                  label: "All",
+                  active: !list.query.pillarId,
+                  onSelect: () => list.filter({ pillarId: undefined }),
+                },
+                ...catalog.pillars.map((pillar) => ({
+                  label: pillarName(pillar.id),
+                  active: list.query.pillarId === pillar.id,
+                  onSelect: () => list.filter({ pillarId: pillar.id }),
+                })),
+              ]
+        }
         filters={
           <>
-            {hasPermission(grants, "PARTICIPANT_VIEW", { pillarId: SRHR_PILLAR_ID }) && (
-              <label className="flex items-center gap-2 text-sm">
-                <span className="sr-only">Curriculum</span>
-                <select
-                  aria-label="Curriculum"
-                  value={list.query.behind ? "behind" : ""}
-                  onChange={(event) =>
-                    list.filter({ behind: event.target.value === "behind" ? true : undefined })
-                  }
-                  className={filterSelectClass}
-                >
-                  <option value="">All progress</option>
-                  <option value="behind">Behind on curriculum</option>
-                </select>
-              </label>
-            )}
+            {(pillarId === undefined || pillarId === SRHR_PILLAR_ID) &&
+              hasPermission(grants, "PARTICIPANT_VIEW", { pillarId: SRHR_PILLAR_ID }) && (
+                <label className="flex items-center gap-2 text-sm">
+                  <span className="sr-only">Curriculum</span>
+                  <select
+                    aria-label="Curriculum"
+                    value={list.query.behind ? "behind" : ""}
+                    onChange={(event) =>
+                      list.filter({ behind: event.target.value === "behind" ? true : undefined })
+                    }
+                    className={filterSelectClass}
+                  >
+                    <option value="">All progress</option>
+                    <option value="behind">Behind on curriculum</option>
+                  </select>
+                </label>
+              )}
             <label className="flex items-center gap-2 text-sm">
               <span className="sr-only">Disability</span>
               <select
@@ -149,7 +161,7 @@ export function ParticipantsContent({
           getRowId={(row) => row.id}
           loading={list.loading}
           filtered={Boolean(
-            list.query.pillarId ||
+            (list.query.pillarId && !pillarId) ||
             hasLocation(list.query) ||
             list.query.search ||
             list.query.behind ||

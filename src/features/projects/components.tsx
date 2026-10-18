@@ -540,17 +540,20 @@ export function ProjectsContent({
   initial,
   pillars,
   grants,
+  pillarId,
 }: {
   heading?: PageHeadingText;
   initial: PaginatedData<ProjectView>;
   /** Pillars to filter by. */
   pillars: { id: number; name: string }[];
   grants: readonly EffectiveGrant[];
+  /** Pins the list to one pillar (a pillar workspace): its filter is fixed and not shown. */
+  pillarId?: number;
 }) {
   const router = useRouter();
   const list = usePagedList<ProjectView, ListQuery>(
     initial,
-    { page: 1, pageSize: 25 },
+    { page: 1, pageSize: 25, ...(pillarId ? { filters: { pillar_id: pillarId } } : {}) },
     listProjectsAction
   );
   const [search, setSearch] = useState("");
@@ -608,18 +611,22 @@ export function ProjectsContent({
         title="Projects"
         subtitle="Funded initiatives — grants, awards and reports attach to a project"
         chipsLabel="Pillar filter"
-        chips={[
-          {
-            label: "All",
-            active: !pillarFilter,
-            onSelect: () => filterBy({ pillar_id: undefined }),
-          },
-          ...pillars.map((pillar) => ({
-            label: pillarLook(pillar.id)?.name ?? pillar.name,
-            active: String(pillarFilter) === String(pillar.id),
-            onSelect: () => filterBy({ pillar_id: pillar.id }),
-          })),
-        ]}
+        chips={
+          pillarId
+            ? undefined
+            : [
+                {
+                  label: "All",
+                  active: !pillarFilter,
+                  onSelect: () => filterBy({ pillar_id: undefined }),
+                },
+                ...pillars.map((pillar) => ({
+                  label: pillarLook(pillar.id)?.name ?? pillar.name,
+                  active: String(pillarFilter) === String(pillar.id),
+                  onSelect: () => filterBy({ pillar_id: pillar.id }),
+                })),
+              ]
+        }
         filters={
           <label className="flex items-center gap-2 text-sm">
             <span className="sr-only">Status</span>
@@ -663,7 +670,12 @@ export function ProjectsContent({
           rows={list.data.items}
           getRowId={(row) => row.id}
           loading={list.loading}
-          filtered={Boolean(list.query.search || list.query.filters)}
+          filtered={Boolean(
+            list.query.search ||
+            Object.entries(list.query.filters ?? {}).some(
+              ([key, value]) => value !== undefined && !(pillarId && key === "pillar_id")
+            )
+          )}
           onRowOpen={(row) => setSelectedId(row.id)}
           rowOpenLabel={(row) => `Open project ${row.name}`}
         />

@@ -15,12 +15,15 @@ export function ProjectsPanel({
   title = "Projects",
   subtitle = "Active funded initiatives",
   showPillar = false,
+  href = "/projects",
 }: {
   projects: readonly ProjectCard[];
   title?: string;
   subtitle?: string;
   /** Show each project's pillar chip (when the list spans several pillars). */
   showPillar?: boolean;
+  /** The full project list "All projects" opens; a pillar's own inside its workspace. */
+  href?: string;
 }) {
   return (
     <section
@@ -32,7 +35,7 @@ export function ProjectsPanel({
           <h2 className="font-heading text-[22px] font-bold">{title}</h2>
           <p className="mt-0.5 text-[13.5px] text-creaw-faint">{subtitle}</p>
         </div>
-        <Link href="/projects" className="text-sm font-semibold text-primary">
+        <Link href={href} className="text-sm font-semibold text-primary">
           All projects
         </Link>
       </div>
