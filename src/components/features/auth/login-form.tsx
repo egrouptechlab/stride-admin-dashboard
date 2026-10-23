@@ -67,17 +67,20 @@ export function LoginForm({ demo }: { demo?: DemoCredentials }) {
 
   return (
     <AuthShell>
-      {view === "login" && (
-        <SignInView
-          email={email}
-          onEmailChange={setEmail}
-          notice={notice}
-          onChallenge={(sentTo) => {
-            setChannels(sentTo);
-            setView("otp");
-          }}
-          onForgot={() => setView("forgot")}
-        />
+      {(view === "login" || view === "otp") && (
+        <div hidden={view !== "login"}>
+          <SignInView
+            key={notice}
+            email={email}
+            onEmailChange={setEmail}
+            notice={notice}
+            onChallenge={(sentTo) => {
+              setChannels(sentTo);
+              setView("otp");
+            }}
+            onForgot={() => setView("forgot")}
+          />
+        </div>
       )}
       {view === "otp" && channels && (
         <OtpView

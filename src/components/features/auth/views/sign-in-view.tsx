@@ -45,7 +45,11 @@ export function SignInView({
     setLoading(true);
     try {
       const result = await loginAction(email, password, remember);
-      if (result.success && result.challenge) return onChallenge(result.challenge);
+      if (result.success && result.challenge) {
+        setPassword("");
+        onChallenge(result.challenge);
+        return;
+      }
       setError({
         message: result.error ?? "Sign in failed. Please try again.",
         tone: result.locked ? "warn" : "crit",
