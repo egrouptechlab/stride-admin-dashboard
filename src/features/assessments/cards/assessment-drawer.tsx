@@ -4,17 +4,18 @@ import { Button } from "@/components/ui/button";
 import { RecordDrawer } from "@/components/ui/record-drawer";
 import { StatusBadge } from "@/components/ui/status-badge";
 import type { AssessmentView } from "../api";
+import type { AssessmentRecommendation } from "../schemas";
 import { scoreColor, scorePercent } from "./assessment-card";
 import { DocumentRow } from "@/components/ui/record-parts";
 
 /** Labels for assessment.overall_recommendation values. */
-export const recommendationLabels: Record<string, string> = {
+export const recommendationLabels: Record<AssessmentRecommendation, string> = {
   award: "Proceed to sub-grant",
   capacity_support: "Proceed with capacity support",
   defer: "Defer and reassess",
   decline: "Do not proceed",
 };
-const labelOf = (value: string | null, fallback: string) =>
+const labelOf = (value: AssessmentRecommendation | null, fallback: string) =>
   value ? (recommendationLabels[value] ?? value) : fallback;
 
 /** An organisation's capacity assessment, recommendation workflow and due-diligence documents. */

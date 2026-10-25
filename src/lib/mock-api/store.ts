@@ -7,7 +7,7 @@ import { createSeed } from "./seed";
 // server clears it; production mock processes also remain isolated from each other.
 // Bump the version in the key whenever MockStore gains or loses a field, or a
 // running dev server keeps serving a store built with the old shape.
-const globalStore = globalThis as typeof globalThis & { __creawMockStoreV6?: MockStore };
+const globalStore = globalThis as typeof globalThis & { __creawMockStoreV7?: MockStore };
 
 export const ACCESS_TOKEN_MS = 30 * 60_000;
 export const REFRESH_TOKEN_MS = 7 * 24 * 60 * 60_000;
@@ -102,9 +102,14 @@ export function revokeMockTokensFor(userId: number): void {
     if (record.userId === userId) refreshTokens.delete(token);
 }
 
+/** Ends every refresh/access session when a user chooses sign out on all devices. */
+export function revokeMockTokensEverywhere(userId: number): void {
+  revokeMockTokensFor(userId);
+}
+
 export function getMockStore(): MockStore {
-  return (globalStore.__creawMockStoreV6 ??= createSeed());
+  return (globalStore.__creawMockStoreV7 ??= createSeed());
 }
 export function resetMockStore(): MockStore {
-  return (globalStore.__creawMockStoreV6 = createSeed());
+  return (globalStore.__creawMockStoreV7 = createSeed());
 }

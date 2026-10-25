@@ -33,12 +33,23 @@ describe("assessment workflows", () => {
 
   it("keeps recommendation separate from approval and blocks non-approvers on POST and PATCH", async () => {
     const assessor = apiFor(14);
+    const wroLead = apiFor(8);
     const lead = apiFor(1);
     expect(
       (await assessor.create({ organisationId: 1, instrumentId: 1, recommendation: "award" }))
         .resultCode
     ).toBe(403);
     expect((await assessor.approve(1, "award")).resultCode).toBe(403);
+    expect((await wroLead.recommend(1, "defer")).resultCode).toBe(200);
+    expect(getMockStore().organisation_assessment[0]).toMatchObject({
+      proposed_recommendation: "defer",
+      overall_recommendation: "award",
+      status_description: null,
+    });
+    expect(await wroLead.get(1)).toMatchObject({
+      proposedRecommendation: "defer",
+      recommendation: "award",
+    });
     expect((await lead.approve(1, "award")).resultCode).toBe(200);
     expect(getMockStore().organisation_assessment[0].overall_recommendation).toBe("award");
   });

@@ -5,48 +5,68 @@ import { postAuth, SERVICE_UNREACHABLE, type AuthActionResult } from "./auth-req
 import { isStrongPassword } from "./password-rules";
 
 export interface PasswordResetRequestResult extends AuthActionResult {
-  /** Mock mode only: the token the emailed link would carry, so the flow can be walked through. */
-  previewToken?: string;
+  maskedPhone?: string;
+  expiresAt?: string;
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const preview = z.object({ previewToken: z.string().min(1) });
+const requestData = z.object({
+  maskedPhone: z.string(),
+  expiresAt: z.iso.datetime(),
+});
 
-/**
- * Requests a reset link. The answer is the same whether or not the email
- * belongs to an account, so it cannot be used to discover staff addresses.
- */
+/** Starts the shared email-identified, SMS-code password reset flow. */
 export async function requestPasswordResetAction(
   email: string
 ): Promise<PasswordResetRequestResult> {
   if (typeof email !== "string" || !EMAIL.test(email.trim()))
     return { success: false, error: "Enter a valid work email address." };
   try {
-    const response = await postAuth("/auth/password/forgot", { email: email.trim() });
+    const response = await postAuth("/auth/password-reset/request", { email: email.trim() });
     if (!response.success) return { success: false, error: response.message };
-    // A real backend emails the link. Only the mock hands the token back, and
-    // it is never passed on in any other mode.
-    const data = preview.safeParse(response.data);
-    const mock = (process.env.PORTAL_API_MODE ?? "mock") === "mock";
-    return mock && data.success
-      ? { success: true, previewToken: data.data.previewToken }
-      : { success: true };
+    const parsed = requestData.safeParse(response.data);
+    if (!parsed.success)
+      return { success: false, error: "Could not start password reset. Please try again." };
+    return { success: true, ...parsed.data };
   } catch {
     return SERVICE_UNREACHABLE;
   }
 }
 
-/** Redeems a reset link's token for a new password. */
-export async function resetPasswordAction(
-  token: string,
-  password: string
+/** Verifies the reset code before the user chooses a replacement password. */
+export async function verifyPasswordResetAction(
+  email: string,
+  code: string
 ): Promise<AuthActionResult> {
-  if (typeof token !== "string" || !token || typeof password !== "string")
-    return { success: false, error: "This reset link is not valid. Request a new one." };
-  if (!isStrongPassword(password))
+  if (typeof email !== "string" || !EMAIL.test(email.trim()) || !/^\d{6}$/.test(code))
+    return { success: false, error: "Enter the six-digit code sent to your registered phone." };
+  try {
+    const response = await postAuth("/auth/password-reset/verify", {
+      email: email.trim(),
+      code,
+    });
+    return response.success ? { success: true } : { success: false, error: response.message };
+  } catch {
+    return SERVICE_UNREACHABLE;
+  }
+}
+
+/** Confirms the new password; the backend must recheck and consume the verified code atomically. */
+export async function confirmPasswordResetAction(
+  email: string,
+  code: string,
+  newPassword: string
+): Promise<AuthActionResult> {
+  if (typeof email !== "string" || !EMAIL.test(email.trim()) || !/^\d{6}$/.test(code))
+    return { success: false, error: "This verification code is not valid. Request a new code." };
+  if (!isStrongPassword(newPassword))
     return { success: false, error: "Choose a password that meets every requirement." };
   try {
-    const response = await postAuth("/auth/password/reset", { token, password });
+    const response = await postAuth("/auth/password-reset/confirm", {
+      email: email.trim(),
+      code,
+      newPassword,
+    });
     return response.success ? { success: true } : { success: false, error: response.message };
   } catch {
     return SERVICE_UNREACHABLE;

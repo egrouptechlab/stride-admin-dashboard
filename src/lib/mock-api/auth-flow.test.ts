@@ -138,57 +138,79 @@ describe("verification step", () => {
 });
 
 describe("password reset", () => {
-  const forgot = (email: string) => call("POST", "/auth/password/forgot", { email });
-  const reset = (token: string, password: string) =>
-    call("POST", "/auth/password/reset", { token, password });
-  const previewToken = async (email: string) =>
-    ((await forgot(email)).data as { previewToken: string }).previewToken;
+  const requestCode = (email: string) =>
+    call("POST", "/auth/password-reset/request", { email });
+  const verifyCode = (email: string, code = MOCK_OTP_CODE) =>
+    call("POST", "/auth/password-reset/verify", { email, code });
+  const confirm = (email: string, code: string, newPassword: string) =>
+    call("POST", "/auth/password-reset/confirm", { email, code, newPassword });
+  const verifiedCode = async (email = "judy.mwangi@creaw.org") => {
+    await requestCode(email);
+    await verifyCode(email);
+    return MOCK_OTP_CODE;
+  };
 
-  it("answers known and unknown emails identically", async () => {
-    const known = await forgot("judy.mwangi@creaw.org");
-    const unknown = await forgot("nobody@creaw.org");
+  it("answers known and unknown emails with the same generic response", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-09-30T08:00:00Z"));
+    const known = await requestCode("judy.mwangi@creaw.org");
+    const unknown = await requestCode("nobody@creaw.org");
     expect(known.resultCode).toBe(200);
     expect(unknown.resultCode).toBe(200);
-    expect(Object.keys(unknown.data as object)).toEqual(Object.keys(known.data as object));
-    expect(
-      (await reset(await previewToken("nobody@creaw.org"), "Str0ng!Passw0rd")).resultCode
-    ).toBe(410);
+    expect(unknown.data).toEqual(known.data);
+    expect((unknown.data as { maskedPhone: string }).maskedPhone).toBe("•••• ••••");
+    expect((await verifyCode("nobody@creaw.org")).resultCode).toBe(401);
   });
 
-  it("replaces the password, ends existing sessions and works once", async () => {
+  it("requires verification, resets once and ends existing sessions", async () => {
     const session = (await verify(await challengeFor(), MOCK_OTP_CODE)).data as {
       token: string;
       refreshToken: string;
     };
-    const token = await previewToken("judy.mwangi@creaw.org");
-    expect((await reset(token, "Str0ng!Passw0rd")).resultCode).toBe(200);
+    const email = "judy.mwangi@creaw.org";
+    await requestCode(email);
+    expect((await confirm(email, MOCK_OTP_CODE, "Str0ng!Passw0rd")).resultCode).toBe(401);
+    expect((await verifyCode(email)).resultCode).toBe(200);
+    expect((await confirm(email, MOCK_OTP_CODE, "Str0ng!Passw0rd")).resultCode).toBe(200);
     expect((await call("GET", "/auth/me", undefined, session.token)).resultCode).toBe(401);
     expect(
       (await call("POST", "/auth/refresh", { refreshToken: session.refreshToken })).resultCode
     ).toBe(401);
     expect((await signIn("judy.mwangi", "creaw-demo")).resultCode).toBe(403);
     expect((await signIn("judy.mwangi", "Str0ng!Passw0rd")).resultCode).toBe(200);
-    expect((await reset(token, "An0ther!Passw0rd")).resultCode).toBe(410);
+    expect((await confirm(email, MOCK_OTP_CODE, "An0ther!Passw0rd")).resultCode).toBe(401);
   });
 
   it("unlocks a locked account", async () => {
     for (let attempt = 0; attempt < 5; attempt++) await signIn("judy.mwangi", "wrong");
     expect((await signIn()).resultCode).toBe(423);
-    await reset(await previewToken("judy.mwangi@creaw.org"), "Str0ng!Passw0rd");
+    const email = "judy.mwangi@creaw.org";
+    const code = await verifiedCode(email);
+    await confirm(email, code, "Str0ng!Passw0rd");
     expect((await signIn("judy.mwangi", "Str0ng!Passw0rd")).resultCode).toBe(200);
   });
 
-  it("refuses a weak password and keeps the link usable", async () => {
-    const token = await previewToken("judy.mwangi@creaw.org");
-    expect((await reset(token, "short")).resultCode).toBe(422);
-    expect((await reset(token, "Str0ng!Passw0rd")).resultCode).toBe(200);
+  it("refuses a weak password but keeps the verified code usable", async () => {
+    const email = "judy.mwangi@creaw.org";
+    const code = await verifiedCode(email);
+    expect((await confirm(email, code, "short")).resultCode).toBe(422);
+    expect((await confirm(email, code, "Str0ng!Passw0rd")).resultCode).toBe(200);
   });
 
-  it("expires a reset link after 30 minutes", async () => {
+  it("rejects previously used passwords", async () => {
+    const email = "judy.mwangi@creaw.org";
+    const firstCode = await verifiedCode(email);
+    expect((await confirm(email, firstCode, "Str0ng!Passw0rd")).resultCode).toBe(200);
+    const secondCode = await verifiedCode(email);
+    expect((await confirm(email, secondCode, "Str0ng!Passw0rd")).resultCode).toBe(422);
+  });
+
+  it("expires a reset code after 30 minutes", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-09-30T08:00:00Z"));
-    const token = await previewToken("judy.mwangi@creaw.org");
+    const email = "judy.mwangi@creaw.org";
+    await requestCode(email);
     vi.setSystemTime(new Date("2026-09-30T08:30:01Z"));
-    expect((await reset(token, "Str0ng!Passw0rd")).resultCode).toBe(410);
+    expect((await verifyCode(email)).resultCode).toBe(401);
   });
 });

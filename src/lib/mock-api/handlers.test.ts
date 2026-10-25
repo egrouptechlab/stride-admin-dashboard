@@ -427,6 +427,25 @@ describe("mock repository contracts", () => {
       resultCode: 403,
     });
   });
+  it("stores a proposed recommendation separately and validates its choice", async () => {
+    const target = {
+      token: "mock-user-8",
+      path: "/assessments/3",
+      routeTemplate: "/assessments/:id" as const,
+      method: "PATCH" as const,
+    };
+    expect(
+      await request({ ...target, body: { proposed_recommendation: "capacity_support" } })
+    ).toMatchObject({ resultCode: 200 });
+    expect(getMockStore().organisation_assessment[2]).toMatchObject({
+      proposed_recommendation: "capacity_support",
+      overall_recommendation: null,
+      status_description: null,
+    });
+    expect(
+      await request({ ...target, body: { proposed_recommendation: "not-a-choice" } })
+    ).toMatchObject({ resultCode: 422 });
+  });
   it("requires approval permission to create an assessment with a recommendation", async () => {
     const target = {
       token: "mock-user-8",

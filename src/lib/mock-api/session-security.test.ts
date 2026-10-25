@@ -136,4 +136,19 @@ describe("refresh tokens", () => {
     expect((await refresh(refreshToken)).resultCode).toBe(401);
     expect((await call("POST", "/auth/logout", "mock-user-1")).resultCode).toBe(200);
   });
+
+  it("revokes every device session when allDevices is true", async () => {
+    const current = await loginPair();
+    const otherDevice = await loginPair();
+    expect(
+      (await call("POST", "/auth/logout", current.token, {
+        refreshToken: current.refreshToken,
+        allDevices: true,
+      })).resultCode
+    ).toBe(200);
+    expect((await call("GET", "/auth/me", current.token)).resultCode).toBe(401);
+    expect((await call("GET", "/auth/me", otherDevice.token)).resultCode).toBe(401);
+    expect((await refresh(current.refreshToken)).resultCode).toBe(401);
+    expect((await refresh(otherDevice.refreshToken)).resultCode).toBe(401);
+  });
 });

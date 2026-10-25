@@ -74,7 +74,7 @@ Things to know when testing:
 - `mercy.chebet` has no dashboard permission: she lands on SRHR's beneficiary registry, the one SRHR page her role opens, and `/dashboard` shows "Page not found".
 - `lilian.otieno` (VAWG) and `samuel.ndegwa` (WEE) can each open one pillar, so they skip the picker; `judy.mwangi` sees every pillar plus the overview and Administration.
 - Five wrong passwords lock an account for 15 minutes.
-- **Forgot password?** runs the full reset flow. Because no email is sent, the "Check your inbox" screen previews the email and its reset link.
+- **Forgot password?** requests and verifies a one-time code sent to the registered phone, then lets the user set a new password. Mock mode uses the demo OTP shown below the sign-in form.
 - **Mock data lives in memory.** Edits, changed passwords and role changes last until the server restarts. Restarting `yarn dev` restores the seed data and signs everyone out. If permissions behave strangely after you've been editing roles in the admin pages, restart first.
 
 ## Configuration
@@ -89,6 +89,38 @@ All variables are read on the server at request time, so the same build or Docke
 | `PORTAL_API_UTC_OFFSET` | `+03:00` | Time zone used to read the auth API's token expiry times, which carry no offset (`2026-09-26 17:37:27`). Timestamps with an offset ignore it. |
 
 Switching modes changes only the transport. Pages, components and Server Actions are the same in both modes.
+
+### Recreating the demo database
+
+[`docs/sql/creaw.sql`](docs/sql/creaw.sql) is the current field-app schema and demo seed: it builds 53 tables and inserts seeded records, including typed mobile workflows, with no generic raw-form or `reference_list`/`reference_item` tables. Enum values are supplied by the backend. Pillar-exclusive tables use `vawg_`, `wee_`, `wros_` or `skilling_` prefixes; shared tables stay shared. It creates a separate database named `creaw_merl_platform`; run it only in a new development/demo database:
+
+```bash
+mysql -u <user> -p < docs/sql/creaw.sql
+```
+
+The script preserves hard-delete cascades for participant-owned records and prevents a participant from being enrolled in the same pillar more than once. It uses mock credentials and `mock://` document paths; it is not production data. The participant-linked `document` metadata cascades, but actual files in object storage and identifying data in retained audit records need corresponding application-level erasure handling.
+
+For an existing database created from the previous expanded schema, back it up, select that database, and apply [`docs/sql/2026-10-25-pillar-prefixes-and-assessment.sql`](docs/sql/2026-10-25-pillar-prefixes-and-assessment.sql) once. It renames the pillar-specific and programme-activity tables/columns, drops `reference_item` and `reference_list` (including their stored enum values), and adds/backfills the separate proposed-assessment recommendation field; it does not reload seed data. Export any custom reference values you need before running it.
+
+```bash
+mysql -u <user> -p <database_name> < docs/sql/2026-10-25-pillar-prefixes-and-assessment.sql
+```
+
+[`docs/sql/2026-10-23-complete-rebuild.sql`](docs/sql/2026-10-23-complete-rebuild.sql) creates a separate `creaw_merl_seed` MySQL 8 database with the portal's current schema and 721 rows generated from the mock API seed. Run it only in a development/demo environment:
+
+```bash
+mysql -u <user> -p < docs/sql/2026-10-23-complete-rebuild.sql
+```
+
+If the schema is already imported into a database named `creaw`, load only the demo rows with [`docs/sql/2026-10-25-demo-seed-data.sql`](docs/sql/2026-10-25-demo-seed-data.sql):
+
+```bash
+mysql -u <user> -p creaw < docs/sql/2026-10-25-demo-seed-data.sql
+```
+
+The seed-only file is for empty tables and should be run once; it inserts explicit IDs and does not clear existing rows. It describes the earlier 44-table portal schema and does not include the field-app tables; use `docs/sql/creaw.sql` for the current expanded rebuild.
+
+This is a reconstruction from the checked-in models, mock seed and migrations, not a recovery of the original schema dump or production records. The user rows deliberately contain placeholder password hashes, and document URLs use `mock://`; replace credentials and configure real OTP delivery and file storage before connecting a live service.
 
 ## Scripts
 
@@ -141,6 +173,7 @@ docker/                      Dockerfile, compose stack and its env template
 
 The portal talks to one JSON REST API. [`docs/api-contract.md`](docs/api-contract.md) is the full reference for backend developers, covering every route, payload, error code and rule. In short:
 
+- [`docs/backend-task-01-identity-access.md`](docs/backend-task-01-identity-access.md) turns the authentication and user/role/permission requirements into the first backend implementation task.
 - Every response, success or failure, uses one envelope:
 
   ```json

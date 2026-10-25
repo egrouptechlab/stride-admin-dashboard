@@ -43,6 +43,7 @@ const PROVIDER_COLUMNS = [
   "status",
 ];
 const PROVIDER_TYPES = ["counsellor", "nurse", "trainer", "advocate", "facilitator", "other"];
+const ASSESSMENT_RECOMMENDATIONS = new Set(["award", "capacity_support", "defer", "decline"]);
 
 /** Directory rules for external providers: writable columns, type and status values, contact formats. */
 function checkProviderWrite(table: TableName, body: Row): Envelope | undefined {
@@ -78,6 +79,16 @@ function readWriteBody(ctx: ResourceContext): Step<Row> {
   const body = request.body as Row;
   if (Object.keys(body).some((key) => SERVER_COLUMNS.includes(key)))
     return { error: envelope(422) };
+  if (
+    table === "organisation_assessment" &&
+    ["proposed_recommendation", "overall_recommendation"].some(
+      (key) =>
+        key in body &&
+        body[key] !== null &&
+        !ASSESSMENT_RECOMMENDATIONS.has(String(body[key]))
+    )
+  )
+    return { error: envelope(422, null, "Choose a valid assessment recommendation") };
   if (table === "pipeline_definition" || table === "stage_definition")
     return { error: envelope(422, null, "Use pipeline configuration commands") };
   // The server numbers a survivor's counselling sessions.

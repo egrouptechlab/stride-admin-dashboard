@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { createEnvelopeSchema, createPaginatedSchema } from "@/lib/api/contracts";
 const id = z.number().int().positive();
+export const assessmentRecommendations = ["award", "capacity_support", "defer", "decline"] as const;
+export type AssessmentRecommendation = (typeof assessmentRecommendations)[number];
 const optionalText = z
   .string()
   .nullish()
@@ -31,7 +33,8 @@ export const assessmentSchema = z.object({
   organisation_id: id,
   instrument_id: id,
   donor_id: id.nullable(),
-  overall_recommendation: z.string().nullable(),
+  proposed_recommendation: z.enum(assessmentRecommendations).nullable(),
+  overall_recommendation: z.enum(assessmentRecommendations).nullable(),
   status_description: z.string().nullable(),
   status: z.string(),
   recorded_by: id.nullable(),
@@ -132,7 +135,7 @@ export const assessmentRecordSchema = z.object({
 export type AssessmentRecord = z.infer<typeof assessmentRecordSchema>;
 export const recommendationSchema = z.object({
   id,
-  recommendation: z.string().trim().min(1).max(60),
+  recommendation: z.enum(assessmentRecommendations),
 });
 export const attachSchema = z.object({
   checkId: id,

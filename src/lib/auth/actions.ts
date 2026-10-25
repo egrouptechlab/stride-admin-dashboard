@@ -8,12 +8,16 @@ import {
   LOGIN_CHALLENGE_COOKIE_NAME,
   REFRESH_COOKIE_NAME,
   SESSION_COOKIE_NAME,
+  SESSION_META_COOKIE_NAME,
   toPortalSessionUser,
 } from "./session";
 import {
   clearSessionCookies,
+  needsRefresh,
   parseTokenPair,
   protectedCookie,
+  readSessionMeta,
+  refreshSession,
   writeSessionCookies,
 } from "./tokens";
 
@@ -171,7 +175,11 @@ async function abandonSignIn(pair?: {
 }): Promise<VerifyOtpActionResult> {
   if (pair) {
     try {
-      await postAuth("/auth/logout", { refreshToken: pair.refreshToken }, pair.token);
+      await postAuth(
+        "/auth/logout",
+        { refreshToken: pair.refreshToken, allDevices: false },
+        pair.token
+      );
     } catch {
       // Unused tokens still expire on their own; the user must not be left stuck.
     }
@@ -203,13 +211,28 @@ export async function resendOtpAction(): Promise<OtpActionResult> {
 }
 
 /** Revokes the access and refresh tokens upstream, then clears every session cookie. */
-export async function logoutAction(): Promise<void> {
+export async function logoutAction(allDevices = false): Promise<void> {
   const cookieStore = await cookies();
-  const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  const refreshToken = cookieStore.get(REFRESH_COOKIE_NAME)?.value;
+  let token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  let refreshToken = cookieStore.get(REFRESH_COOKIE_NAME)?.value;
+  if (
+    allDevices &&
+    refreshToken &&
+    needsRefresh(token, readSessionMeta(cookieStore.get(SESSION_META_COOKIE_NAME)?.value))
+  ) {
+    const outcome = await refreshSession(refreshToken);
+    if (outcome.status === "refreshed") {
+      token = outcome.pair.token;
+      refreshToken = outcome.pair.refreshToken;
+    }
+  }
   if (token || refreshToken) {
     try {
-      await postAuth("/auth/logout", refreshToken ? { refreshToken } : undefined, token);
+      await postAuth(
+        "/auth/logout",
+        { ...(refreshToken ? { refreshToken } : {}), allDevices },
+        token
+      );
     } catch {
       // A failed upstream logout must not leave the browser signed in.
     }

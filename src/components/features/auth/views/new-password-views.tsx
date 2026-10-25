@@ -10,7 +10,7 @@ import {
   LockKeyhole,
   RotateCcwKey,
 } from "lucide-react";
-import { resetPasswordAction } from "@/lib/auth/password-actions";
+import { confirmPasswordResetAction } from "@/lib/auth/password-actions";
 import { PASSWORD_RULES, passwordScore } from "@/lib/auth/password-rules";
 import { cn } from "@/lib/utils";
 import { AuthAlert, AuthField, AuthHeading, FieldError, SubmitButton } from "../auth-ui";
@@ -25,16 +25,14 @@ const STRENGTH = [
 ];
 
 interface ResetViewProps {
-  /** The one-time token carried by the reset link. */
-  token: string;
-  /** Known when the user arrived from the forgot-password step on this device. */
-  email?: string;
+  email: string;
+  code: string;
   onDone: () => void;
-  onRequestNewLink: () => void;
+  onRequestNewCode: () => void;
 }
 
-/** Sets a new password from a reset link, with the design's strength meter and rule checklist. */
-export function ResetView({ token, email, onDone, onRequestNewLink }: ResetViewProps) {
+/** Sets a new password after the reset code has been verified. */
+export function ResetView({ email, code, onDone, onRequestNewCode }: ResetViewProps) {
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -51,7 +49,7 @@ export function ResetView({ token, email, onDone, onRequestNewLink }: ResetViewP
     setError("");
     setLoading(true);
     try {
-      const result = await resetPasswordAction(token, password);
+      const result = await confirmPasswordResetAction(email, code, password);
       if (result.success) return onDone();
       setError(result.error ?? "Could not update the password. Please try again.");
     } catch {
@@ -64,13 +62,13 @@ export function ResetView({ token, email, onDone, onRequestNewLink }: ResetViewP
   return (
     <>
       <AuthHeading title="Choose a new password">
-        For {email || "your CREAW staff account"}
+        For {email}
       </AuthHeading>
       {error && (
         <AuthAlert>
           {error}{" "}
-          <button type="button" onClick={onRequestNewLink} className="font-semibold underline">
-            Request a new link
+          <button type="button" onClick={onRequestNewCode} className="font-semibold underline">
+            Request a new code
           </button>
         </AuthAlert>
       )}

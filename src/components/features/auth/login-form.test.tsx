@@ -8,7 +8,8 @@ const mocks = vi.hoisted(() => ({
   verifyOtpAction: vi.fn(),
   resendOtpAction: vi.fn(),
   requestPasswordResetAction: vi.fn(),
-  resetPasswordAction: vi.fn(),
+  verifyPasswordResetAction: vi.fn(),
+  confirmPasswordResetAction: vi.fn(),
   params: {} as Record<string, string>,
 }));
 vi.mock("next/navigation", () => ({
@@ -22,7 +23,8 @@ vi.mock("@/lib/auth/actions", () => ({
 }));
 vi.mock("@/lib/auth/password-actions", () => ({
   requestPasswordResetAction: mocks.requestPasswordResetAction,
-  resetPasswordAction: mocks.resetPasswordAction,
+  verifyPasswordResetAction: mocks.verifyPasswordResetAction,
+  confirmPasswordResetAction: mocks.confirmPasswordResetAction,
 }));
 import { LoginForm, safeRedirectTarget } from "./login-form";
 
@@ -186,27 +188,37 @@ describe("verification step", () => {
 });
 
 describe("password reset", () => {
-  async function reachInbox(previewToken?: string) {
-    mocks.requestPasswordResetAction.mockResolvedValue({ success: true, previewToken });
+  async function reachInbox() {
+    mocks.requestPasswordResetAction.mockResolvedValue({
+      success: true,
+      maskedPhone: "•••• ••••",
+      expiresAt: new Date(Date.now() + 30 * 60_000).toISOString(),
+    });
     render(<LoginForm />);
     fireEvent.click(screen.getByRole("button", { name: "Forgot password?" }));
     fireEvent.change(screen.getByLabelText("Work email"), {
       target: { value: "judy.mwangi@creaw.org" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Send reset link" }));
-    await screen.findByRole("heading", { name: "Check your inbox" });
+    fireEvent.click(screen.getByRole("button", { name: "Send verification code" }));
+    await screen.findByRole("heading", { name: "Check your phone" });
   }
 
-  it("confirms the request without an email preview outside mock mode", async () => {
+  it("requests a code without exposing a reset link or token", async () => {
     await reachInbox();
     expect(mocks.requestPasswordResetAction).toHaveBeenCalledWith("judy.mwangi@creaw.org");
-    expect(screen.queryByRole("button", { name: "Reset password" })).not.toBeInTheDocument();
+    expect(screen.getByText(/•••• ••••/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Six-digit verification code")).toBeInTheDocument();
   });
 
-  it("walks from the mock email preview to a new password and back to sign in", async () => {
-    mocks.resetPasswordAction.mockResolvedValue({ success: true });
-    await reachInbox("preview-token");
-    fireEvent.click(screen.getByRole("button", { name: "Reset password" }));
+  it("verifies the code, updates the password and returns to sign in", async () => {
+    mocks.verifyPasswordResetAction.mockResolvedValue({ success: true });
+    mocks.confirmPasswordResetAction.mockResolvedValue({ success: true });
+    await reachInbox();
+    fireEvent.change(screen.getByLabelText("Six-digit verification code"), {
+      target: { value: "246810" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Verify code" }));
+    await screen.findByRole("heading", { name: "Choose a new password" });
     expect(screen.getByRole("heading", { name: "Choose a new password" })).toBeInTheDocument();
     const update = screen.getByRole("button", { name: "Update password" });
     expect(update).toBeDisabled();
@@ -224,27 +236,31 @@ describe("password reset", () => {
     });
     fireEvent.click(update);
     expect(await screen.findByRole("heading", { name: "Password updated" })).toBeInTheDocument();
-    expect(mocks.resetPasswordAction).toHaveBeenCalledWith("preview-token", "Str0ng!Passw0rd");
+    expect(mocks.verifyPasswordResetAction).toHaveBeenCalledWith(
+      "judy.mwangi@creaw.org",
+      "246810"
+    );
+    expect(mocks.confirmPasswordResetAction).toHaveBeenCalledWith(
+      "judy.mwangi@creaw.org",
+      "246810",
+      "Str0ng!Passw0rd"
+    );
     fireEvent.click(screen.getByRole("button", { name: "Continue to sign in" }));
     expect(screen.getByRole("heading", { name: "Sign in" })).toBeInTheDocument();
   });
 
-  it("opens the new-password screen from an emailed link and reports a dead link", async () => {
-    mocks.params = { reset: "emailed-token" };
-    mocks.resetPasswordAction.mockResolvedValue({
+  it("reports a wrong code without proceeding to set a password", async () => {
+    mocks.verifyPasswordResetAction.mockResolvedValue({
       success: false,
-      error: "This link has expired.",
+      error: "The reset code is not valid.",
     });
-    render(<LoginForm />);
-    fireEvent.change(screen.getByLabelText("New password"), {
-      target: { value: "Str0ng!Passw0rd" },
+    await reachInbox();
+    fireEvent.change(screen.getByLabelText("Six-digit verification code"), {
+      target: { value: "000000" },
     });
-    fireEvent.change(screen.getByLabelText("Confirm new password"), {
-      target: { value: "Str0ng!Passw0rd" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Update password" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("This link has expired.");
-    expect(mocks.resetPasswordAction).toHaveBeenCalledWith("emailed-token", "Str0ng!Passw0rd");
+    fireEvent.click(screen.getByRole("button", { name: "Verify code" }));
+    expect(await screen.findByText("The reset code is not valid.")).toBeInTheDocument();
+    expect(screen.queryByLabelText("New password")).not.toBeInTheDocument();
   });
 });
 

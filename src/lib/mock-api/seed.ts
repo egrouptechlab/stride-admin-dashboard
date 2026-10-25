@@ -42,8 +42,9 @@ export function createSeed(): MockStore {
   store.refreshTokens = new Map();
   store.loginChallenges = new Map();
   store.failedLogins = new Map();
-  store.resetTokens = new Map();
+  store.resetChallenges = new Map();
   store.passwords = new Map();
+  store.passwordHistory = new Map();
   function add<K extends TableName>(table: K, input: Partial<DbTables[K]>) {
     const row = makeRow(table, input, store[table].length + 1, SEED_DATE);
     (store[table] as DbTables[K][]).push(row);

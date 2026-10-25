@@ -53,7 +53,7 @@ The portal calls one JSON REST API through a closed list of 42 route templates. 
 | `401` | Missing, expired or revoked access token; the portal refreshes once, then signs the user out |
 | `403` | Permission denied, or wrong credentials at sign-in |
 | `404` | Record or route not found, including a row outside the caller's pillar |
-| `410` | Expired sign-in code or password-reset link |
+| `410` | Expired sign-in code |
 | `422` | Malformed query or body, unknown field, duplicate unique key, or a broken business rule |
 | `423` | Account locked after repeated failed sign-ins |
 
@@ -137,7 +137,7 @@ These work on every list endpoint unless a section says otherwise.
 
 ## Authentication
 
-Sign-in has two steps: a password, then a one-time code sent by SMS or email. Only `/auth/otp/verify` issues tokens. Every `/auth/*` route except `/auth/me` is a `POST` that needs no token; any other method → 422.
+Sign-in has two steps: a password, then a one-time code sent by SMS or email. Only `/auth/otp/verify` issues tokens. Every `/auth/*` route is a `POST` except `/auth/me`, which is a `GET`. All auth routes except `/auth/me` and `/auth/logout` are public and need no token; logout requires an access token. Any other method → 422.
 
 ### Sign-in, step by step
 
@@ -171,12 +171,15 @@ Sign-in has two steps: a password, then a one-time code sent by SMS or email. On
 | POST | `/auth/otp/verify` | `{ "challengeId", "code": "123456" }` | `TokenPair` | 403 wrong code · 410 expired, or 5 wrong codes |
 | POST | `/auth/otp/resend` | `{ "challengeId" }` | `null` | 410 expired |
 | POST | `/auth/refresh` | `{ "refreshToken" }` (no `Authorization` header) | a new `TokenPair` | 401 refresh token expired, revoked or reused |
-| POST | `/auth/password/forgot` | `{ "email" }` | `null` (emails a reset link). The mock returns `{ previewToken }` for testing only; see Open questions | Always 200, so it never reveals whether an account exists |
-| POST | `/auth/password/reset` | `{ "token", "password" }` | `null` | 410 link expired or used · 422 weak password |
-| POST | `/auth/logout` | `{ "refreshToken" }` + access token in the header | `null` | Always 200; revokes both tokens when valid |
+| POST | `/auth/password-reset/request` | `{ "email" }` | `{ "maskedPhone", "expiresAt" }` | Always the same 200 response shape and generic phone mask, whether or not the email is registered |
+| POST | `/auth/password-reset/verify` | `{ "email", "code" }` | `null` | 401 invalid, expired, unrecognized or locked-after-five-attempts code |
+| POST | `/auth/password-reset/confirm` | `{ "email", "code", "newPassword" }` | `null` | 401 invalid/unverified code · 422 `PASSWORD_TOO_WEAK` or `PASSWORD_REUSED` |
+| POST | `/auth/logout` | `{ "refreshToken", "allDevices": false }` + access token in the header | `null` | Always 200; revokes this token family, or all user sessions when `allDevices` is `true` |
 | GET | `/auth/me` | — | `{ "user", "grants": Grant[], "roles": string[] }` (own email unmasked) | 401 |
 
 `Grant` = `{ "permissionCode": "PARTICIPANT_VIEW", "pillarId": 2 }`, where `pillarId: null` means all pillars. Grants come from the user's active role assignments on active roles and pillars.
+
+Password reset is the same for portal and mobile: request a code using the account email, verify the code, then confirm with the same email/code and the new password. Codes are single-use, expire after 30 minutes and are invalidated after five incorrect verification attempts. A successful reset atomically consumes the verified code, clears failed-login lockout, and revokes all sessions and outstanding sign-in challenges. Responses must not reveal whether the email is registered; use a generic phone mask and equivalent status/body for known and unknown addresses.
 
 ### Tokens
 
@@ -209,7 +212,7 @@ Only two calls return a `TokenPair` as their `data`: `POST /auth/otp/verify` (st
 - Only active, non-deleted users can sign in.
 - 5 wrong passwords lock the account for 15 min (423). Unknown usernames are counted too, so replies never reveal which accounts exist. A password reset clears the lock.
 - A sign-in code lives 10 min; 5 wrong codes end the challenge. Resend restarts the 10 min and the wrong-code count.
-- A reset link lives 30 min and works once. A reset revokes all of the user's tokens and open challenges.
+- A reset code lives 30 min, must be verified before confirmation, and works once. A reset revokes all of the user's tokens and open challenges.
 - Passwords need at least 10 characters, upper and lower case, a digit and a symbol.
 - `GET /auth/me` must succeed straight after `/auth/otp/verify`. If it fails (e.g. 403 for a user with no active role), the portal logs out the new tokens and returns to the password step, so logout must accept tokens never used for anything else.
 
@@ -470,15 +473,15 @@ One route family carries every pillar-scoped table: `/pillars/:pillar`, where `:
 | `enrollment` | every pillar register | `PARTICIPANT_VIEW` / `PARTICIPANT_EDIT` | `counselling, legal_cases, training` |
 | `activity_session` | SRHR and Skilling sessions | `ACTIVITY_SESSION_VIEW` / `ACTIVITY_SESSION_LOG` | `attendees, attendees:count, documents` |
 | `activity_attendance` | session attendee lists | same as sessions | — |
-| `counselling_session` | VAWG counselling | `COUNSELLING_VIEW` / `COUNSELLING_LOG` | — |
-| `mediation_case` | VAWG mediation | `MEDIATION_VIEW` / `MEDIATION_EDIT` | `sessions, documents` |
-| `mediation_session` | VAWG mediation sittings | `MEDIATION_VIEW` / `MEDIATION_EDIT` | — |
-| `legal_case` | VAWG cases | `CASE_VIEW` / `CASE_EDIT` (closing: `CASE_CLOSE`) | `documents, counselling, court_sessions, mediation` (the sessions of the mediation it escalated from; needs `MEDIATION_VIEW`) |
-| `court_session` | VAWG court sittings | `CASE_VIEW` / `CASE_EDIT` | — |
-| `training_enrollment` | Skilling trainees | `TRAINING_ENROLLMENT_VIEW` / `TRAINING_ENROLLMENT_EDIT` | — |
+| `counselling_session` | VAWG counselling (`vawg_counselling_sessions`) | `COUNSELLING_VIEW` / `COUNSELLING_LOG` | — |
+| `mediation_case` | VAWG mediation (`vawg_mediation_cases`) | `MEDIATION_VIEW` / `MEDIATION_EDIT` | `sessions, documents` |
+| `mediation_session` | VAWG mediation sittings (`vawg_mediation_sessions`) | `MEDIATION_VIEW` / `MEDIATION_EDIT` | — |
+| `legal_case` | VAWG cases (`vawg_legal_cases`) | `CASE_VIEW` / `CASE_EDIT` (closing: `CASE_CLOSE`) | `documents, counselling, court_sessions, mediation` (the sessions of the mediation it escalated from; needs `MEDIATION_VIEW`) |
+| `court_session` | VAWG court sittings (`vawg_court_sessions`) | `CASE_VIEW` / `CASE_EDIT` | — |
+| `training_enrollment` | Skilling trainees (`skilling_training_enrollments`) | `TRAINING_ENROLLMENT_VIEW` / `TRAINING_ENROLLMENT_EDIT` | — |
 | `organisation` | WRO register | `ORGANISATION_VIEW` / `ORGANISATION_EDIT` | `stage_events` |
 | `participant_stage_event` | WRO stage moves | `FIELD_SUBMISSION_VIEW` / `FIELD_SUBMISSION_REVIEW` | `documents` |
-| `grant_application` | WEE grants tab | see Grants | see Grants |
+| `grant_application` | WEE grants tab (`wee_grants`) | see Grants | see Grants |
 
 Also readable through this route: `pipeline_definition`, `stage_definition`, `document`.
 
@@ -562,7 +565,7 @@ Every row linked to an enrollment also gets `participant_id, participant_name, o
 
 ### Grants — `/grants`
 
-Table `grant_application`. Related tables through `?table=`: `grant_award`, `grant_disbursement`, `grant_report`, `document`.
+Physical tables: `wee_grants`, `wee_grant_awards`, `wee_grant_disbursements`, `wee_grant_reports`. The API's `table=` values remain the unprefixed logical names for compatibility. Shared related tables: `project`, `document`.
 
 | Call | Query or body | Permission |
 | --- | --- | --- |
@@ -624,19 +627,21 @@ Unique `name`. Derived: `projects_count, active_projects_count, awarded_total`.
 
 ### Organisation assessments — `/assessments`
 
-Table `organisation_assessment`. Related tables: `organisation`, `organisation_assessment_score`, `assessment_document_check`, `assessment_criterion`, `assessment_instrument`, `document`.
+Physical tables: `wros_assessments`, `wros_assessment_scores`, `wros_assessment_document_checks`, `wros_assessment_criteria`, `wros_assessment_instruments`. The API's `table=` values remain the unprefixed logical names for compatibility. Shared related tables: `organisation`, `document`.
 
 | Call | Query or body | Permission |
 | --- | --- | --- |
 | GET `/assessments?include=scores,checks` | list params | `ORG_ASSESSMENT_VIEW` |
 | GET `/assessments/:id?include=scores,checks,documents` | — | `ORG_ASSESSMENT_VIEW` |
-| POST `/assessments` | `{ organisation_id, instrument_id, section_comments?: { assessor_notes, follow_up_visit }, overall_recommendation? }` | `ORG_ASSESSMENT_EDIT`; `ORG_ASSESSMENT_APPROVE` when a recommendation is set |
+| POST `/assessments` | `{ organisation_id, instrument_id, section_comments?: { assessor_notes, follow_up_visit }, proposed_recommendation? }` | `ORG_ASSESSMENT_EDIT` |
 | POST `/assessments?table=organisation_assessment_score` | `{ assessment_id, criterion_id, score }` | `ORG_ASSESSMENT_EDIT`; one per assessment and criterion |
 | POST `/assessments?table=assessment_document_check` | `{ assessment_id, document_name, document_check_status: "not_obtained" }` | `DUE_DILIGENCE_MANAGE` |
-| PATCH `/assessments/:id` | `{ status_description: "<proposed recommendation>" }` | `ORG_ASSESSMENT_EDIT` |
+| PATCH `/assessments/:id` | `{ proposed_recommendation }` (`award`, `capacity_support`, `defer` or `decline`) | `ORG_ASSESSMENT_EDIT` |
 | PATCH `/assessments/:id` | `{ overall_recommendation }` | `ORG_ASSESSMENT_APPROVE` |
 | POST `/assessments?table=document` | `{ owner_type: "organisation_assessment", owner_id, document_type, file_url }` | `DOCUMENT_UPLOAD` |
 | PATCH `/assessments/:checkId?table=assessment_document_check` | `{ document_id, document_check_status: "obtained" }` | `DUE_DILIGENCE_MANAGE`; the document must belong to that assessment |
+
+The proposed value and approved value are stored separately. `status_description` remains reserved for the assessment's status reason. Fresh databases created from `creaw.sql` include the column; existing databases use the [pillar-prefix and assessment migration](./sql/2026-10-25-pillar-prefixes-and-assessment.sql).
 
 Derived: `organisation_due_diligence`; scores get `criterion_label, criterion_max`.
 
@@ -807,9 +812,42 @@ Applied when writing and when reading:
 
 ## Data models
 
-The 40 tables below are copied from the SQL DDL the front end was built against (`src/lib/mock-api/schema.ts`). Unless marked, every table also has the standard columns `id` (int), `created_at`, `updated_at` (datetime), `status` (string(30), default `ACTIVE`), `status_description` (string(255)?), `is_deleted` (bool, default false).
+The MySQL physical names below match `docs/sql/creaw.sql`. API route and `?table=` names remain logical resource names for compatibility; the backend maps them to physical names. The schema has 53 tables, including field-app-only tables. Unless marked, every table also has the standard columns `id` (int), `created_at`, `updated_at` (datetime), `status` (string(30), default `ACTIVE`), `status_description` (string(255)?), `is_deleted` (bool, default false).
 
-Notation: `type(maxLength)`, `?` = nullable, `→table` = foreign key, `=x` = default. Payloads send and return these names as-is.
+### Logical-to-physical table mapping
+
+Only tables exclusive to one pillar are prefixed. Cross-pillar tables (including `participant`, `enrollment`, `project`, `programme_activity_sessions`, `programme_activity_attendance` and `document`) remain shared. The API keeps the logical names on the left; the backend maps each to its physical MySQL table:
+
+| API logical table | Physical MySQL table |
+| --- | --- |
+| `legal_case` | `vawg_legal_cases` |
+| `mediation_case` | `vawg_mediation_cases` |
+| `mediation_session` | `vawg_mediation_sessions` |
+| `court_session` | `vawg_court_sessions` |
+| `counselling_session` | `vawg_counselling_sessions` |
+| `enrollment_service_path` | `vawg_enrollment_service_paths` |
+| `risk_assessment` | `vawg_risk_assessments` |
+| `grant_application` | `wee_grants` |
+| `grant_award` | `wee_grant_awards` |
+| `grant_disbursement` | `wee_grant_disbursements` |
+| `grant_report` | `wee_grant_reports` |
+| `bds_visit` | `wee_bds_visits` |
+| `graduation` | `wee_graduations` |
+| `assessment_instrument` | `wros_assessment_instruments` |
+| `assessment_criterion` | `wros_assessment_criteria` |
+| `organisation_assessment` | `wros_assessments` |
+| `organisation_assessment_score` | `wros_assessment_scores` |
+| `assessment_document_check` | `wros_assessment_document_checks` |
+| `training_enrollment` | `skilling_training_enrollments` |
+| `training_attendance` | `skilling_training_attendance` |
+| `activity_type_definition` | `programme_activities` |
+| `activity_topic` | `programme_activity_contents` |
+| `activity_session` | `programme_activity_sessions` |
+| `activity_attendance` | `programme_activity_attendance` |
+
+Notation: `type(maxLength)`, `?` = nullable, `→table` = foreign key, `=x` = default. Column names in API payloads remain unchanged; physical table names map as listed above.
+
+For programme activity resources, the backend also maps API columns `activity_type_id`, `activity_topic_id` and `topic` to physical columns `programme_activity_id`, `programme_activity_content_id` and `content_summary`.
 
 ### Identity and access
 
@@ -833,8 +871,8 @@ Notation: `type(maxLength)`, `?` = nullable, `→table` = foreign key, `=x` = de
 | `business_sector` | `name: string(80)` |
 | `case_type` | `pillar_id →pillar?, name: string(120), requires_p3_prc_forms: bool=false, default_route: string(30)` |
 | `partner_institution` | `name: string(160), institution_type: string(30), county_id →county?, contact_details: string(255)?` |
-| `activity_type_definition` | `pillar_id →pillar, name: string(120), description?` |
-| `activity_topic` | `activity_type_id →activity_type_definition, name: string(160), description?, sequence_no: int` |
+| `programme_activities` | `pillar_id →pillar, name: string(120), description?` |
+| `programme_activity_contents` | `programme_activity_id →programme_activities, name: string(160), description?, sequence_no: int` |
 | `external_provider` | `first_name: string(80), middle_name?, last_name: string(80), provider_type: string(40), service_description: string(255)?, affiliated_institution_id →partner_institution?, phone_number: string(30)?, email: string(160)?, notes?` |
 
 ### People, organisations and pipelines
@@ -847,37 +885,37 @@ Notation: `type(maxLength)`, `?` = nullable, `→table` = foreign key, `=x` = de
 | `pipeline_definition` | `pillar_id →pillar, name: string(160), version: int=1` |
 | `stage_definition` | `pipeline_id →pipeline_definition, step_no: int, name: string(160), description?, trigger_description?, key_activities?, documents_needed?, system_tool: string(120)?, typical_duration: string(80)?, completion_criteria?, leads_to_pillar_id →pillar?` |
 | `participant_stage_event` | `enrollment_id →enrollment, stage_definition_id →stage_definition, local_ref: string(80)?, event_date: datetime, stage_event_status: string(20)=recorded, source_channel: string(20)=mobile, notes?` |
-| `referral` | `enrollment_id →enrollment, from_pillar_id →pillar, to_pillar_id →pillar, from_stage_id →stage_definition?, to_project_id →project?, to_partner_institution_id →partner_institution?, trigger_reason?, notes?, source_training_enrollment_id →training_enrollment?` (`status`: NEW/ACCEPTED/DECLINED/WITHDRAWN) |
-| `document` | `owner_type: string(40)` (a table name), `owner_id: int, document_type: string(60), file_url: string(500)` |
+| `referral` | `enrollment_id →enrollment, from_pillar_id →pillar, to_pillar_id →pillar, from_stage_id →stage_definition?, to_project_id →project?, to_partner_institution_id →partner_institution?, trigger_reason?, notes?, source_training_enrollment_id →skilling_training_enrollments?` (`status`: NEW/ACCEPTED/DECLINED/WITHDRAWN) |
+| `document` | `owner_type: string(40)` (logical API resource name, mapped to the physical table), `owner_id: int, document_type: string(60), file_url: string(500)` |
 
 ### Programme records
 
 | Table | Columns |
 | --- | --- |
-| `activity_session` | `pillar_id →pillar, enrollment_id →enrollment?, activity_type_id →activity_type_definition, activity_topic_id →activity_topic?, session_date: date, venue: string(160)?, topic: string(200)?, facilitator_user_id →user?, facilitator_provider_id →external_provider?, notes?` |
-| `activity_attendance` | `session_id →activity_session, participant_id →participant` |
-| `counselling_session` | `enrollment_id →enrollment, session_no: int, session_date: date, session_type: string (psychological_first_aid or follow_up), counsellor_provider_id →external_provider?, counsellor_user_id →user?, notes?` |
-| `legal_case` | `enrollment_id →enrollment, case_type_id →case_type, court_name: string(160)?, assigned_officer: string(160)?, next_court_date: date? (server-maintained), court_file_number: string(80)?, ob_number: string(80)?, counsellor: string(160)?, mediation_attempted: bool=false (server-maintained), mediation_outcome: string(20)? (server-maintained), court_status: string(20)? (police_investigation, mediation (older cases only), plea_taken, mention, in_hearing, judgment_delivered or closed; server-maintained), ruling_date: date? (server-maintained), outcome_notes?, advocate_provider_id →external_provider?, opened_date: date, closed_date: date?` |
-| `mediation_case` | `enrollment_id →enrollment, case_type_id →case_type, opened_date: date, mediator: string(160)?, respondent_name: string(160)? (sensitive), outcome: string(20)? (resolved, unresolved, escalated or withdrawn), agreement_terms? (sensitive), escalated_to_legal_case_id →legal_case?, closed_date: date?` |
-| `mediation_session` | `mediation_case_id →mediation_case, session_no: int, session_date: date, outcome: string(20) (held or adjourned), adjournment_reason: string(255)?, next_session_date: date?, venue: string(160)?, mediator: string(160)?, attended_by: string(160)?, respondent_present: bool?, notes? (sensitive)` |
-| `court_session` | `legal_case_id →legal_case, session_no: int, session_type: string(20) (plea, mention, hearing or judgment), session_date: date, outcome: string(30) (held, adjourned or judgment_delivered), adjournment_reason: string(255)?, next_session_date: date?, court_name: string(160)?, presiding_officer: string(160)?, attended_by: string(160)?, accused_present: bool?, notes? (sensitive)` |
-| `training_enrollment` | `enrollment_id →enrollment, pathway: string (tvet, apprenticeship, community_center or life_skills), partner_institution_id?, trainer_provider_id →external_provider?, course_name: string(160)?, start_date?, completion_date?, training_status: string=ongoing (ongoing, dropped_out or completed), current_work_status: string? (employed, self_employed, further_training, seeking_work or not_seeking_work), workstation: string(160)?, monthly_salary: decimal?, recommended_for_grant: bool=false` |
+| `programme_activity_sessions` | `pillar_id →pillar, enrollment_id →enrollment?, programme_activity_id →programme_activities?, programme_activity_content_id →programme_activity_contents?, session_date: date, venue: string(160)?, content_summary: string(200)?, facilitator_user_id →user?, facilitator_provider_id →external_provider?, notes?` |
+| `programme_activity_attendance` | `session_id →programme_activity_sessions, participant_id →participant` |
+| `vawg_counselling_sessions` | `enrollment_id →enrollment, session_no: int, session_date: date, session_type: string (psychological_first_aid or follow_up), counsellor_provider_id →external_provider?, counsellor_user_id →user?, notes?` |
+| `vawg_legal_cases` | `enrollment_id →enrollment, case_type_id →case_type, court_name: string(160)?, assigned_officer: string(160)?, next_court_date: date? (server-maintained), court_file_number: string(80)?, ob_number: string(80)?, counsellor: string(160)?, mediation_attempted: bool=false (server-maintained), mediation_outcome: string(20)? (server-maintained), court_status: string(20)? (police_investigation, mediation (older cases only), plea_taken, mention, in_hearing, judgment_delivered or closed; server-maintained), ruling_date: date? (server-maintained), outcome_notes?, advocate_provider_id →external_provider?, opened_date: date, closed_date: date?` |
+| `vawg_mediation_cases` | `enrollment_id →enrollment, case_type_id →case_type, opened_date: date, mediator: string(160)?, respondent_name: string(160)? (sensitive), outcome: string(20)? (resolved, unresolved, escalated or withdrawn), agreement_terms? (sensitive), escalated_to_legal_case_id →vawg_legal_cases?, closed_date: date?` |
+| `vawg_mediation_sessions` | `mediation_case_id →vawg_mediation_cases, session_no: int, session_date: date, outcome: string(20) (held or adjourned), adjournment_reason: string(255)?, next_session_date: date?, venue: string(160)?, mediator: string(160)?, attended_by: string(160)?, respondent_present: bool?, notes? (sensitive)` |
+| `vawg_court_sessions` | `legal_case_id →vawg_legal_cases, session_no: int, session_type: string(20) (plea, mention, hearing or judgment), session_date: date, outcome: string(30) (held, adjourned or judgment_delivered), adjournment_reason: string(255)?, next_session_date: date?, court_name: string(160)?, presiding_officer: string(160)?, attended_by: string(160)?, accused_present: bool?, notes? (sensitive)` |
+| `skilling_training_enrollments` | `enrollment_id →enrollment, pathway: string (tvet, apprenticeship, community_center or life_skills), partner_institution_id?, trainer_provider_id →external_provider?, course_name: string(160)?, start_date?, completion_date?, training_status: string=ongoing (ongoing, dropped_out or completed), current_work_status: string? (employed, self_employed, further_training, seeking_work or not_seeking_work), workstation: string(160)?, monthly_salary: decimal?, recommended_for_grant: bool=false` |
 
 ### Grants, projects and reporting
 
 | Table | Columns |
 | --- | --- |
 | `project` | `pillar_id →pillar, name: string(200), notes?, donor_id →donor?, start_date?, end_date?` |
-| `grant_application` | `project_id →project, participant_id →participant?, organisation_id →organisation?, requested_amount: decimal, grant_type: string(30), application_document_id →document?, notes?` (`status`: ACTIVE/PREPARED/REVIEWED/APPROVED/DECLINED) |
-| `grant_award` | `application_id →grant_application, amount_awarded: decimal, currency: string(10)=KES, sector_id →business_sector?, contract_start?, contract_end?, grant_lifecycle_status: string(20)=active, contract_document_id →document?` |
-| `grant_disbursement` | `grant_id →grant_award, amount: decimal, percentage_of_total: decimal?, disbursement_date?, notes?` |
-| `grant_report` | `grant_award_id →grant_award, reporting_period_start: date, reporting_period_end: date, due_date: date, submitted_date?, document_id →document?, notes?` |
+| `wee_grants` | `project_id →project, participant_id →participant?, organisation_id →organisation?, requested_amount: decimal, grant_type: string(30), application_document_id →document?, notes?` (`status`: ACTIVE/PREPARED/REVIEWED/APPROVED/DECLINED) |
+| `wee_grant_awards` | `application_id →wee_grants, amount_awarded: decimal, currency: string(10)=KES, sector_id →business_sector?, contract_start?, contract_end?, grant_lifecycle_status: string(20)=active, contract_document_id →document?` |
+| `wee_grant_disbursements` | `grant_id →wee_grant_awards, amount: decimal, percentage_of_total: decimal?, disbursement_date?, notes?` |
+| `wee_grant_reports` | `grant_award_id →wee_grant_awards, reporting_period_start: date, reporting_period_end: date, due_date: date, submitted_date?, document_id →document?, notes?` |
 | `narrative_report` | `project_id →project, reporting_period_start, reporting_period_end, submitted_date?, report_status: string(20)=pending, notes?` |
-| `assessment_instrument` | `code: string(30), name: string(160), notes: string(160), scoring_scale: string(20)?` |
-| `assessment_criterion` | `instrument_id →assessment_instrument, section: string(120), label: string(200), max_score: int?, sort_order: int=0` |
-| `organisation_assessment` | `organisation_id →organisation, instrument_id →assessment_instrument, donor_id →donor?, respondent_names: json?, section_comments: json?, overall_recommendation: string(60)?, recorded_by →user?` |
-| `organisation_assessment_score` | `assessment_id, criterion_id, score: int?, notes?` |
-| `assessment_document_check` | `assessment_id, document_name: string(160), document_check_status: string(20)=not_obtained, document_id →document?, notes?` |
+| `wros_assessment_instruments` | `code: string(30), name: string(160), notes: string(160), scoring_scale: string(20)?` |
+| `wros_assessment_criteria` | `instrument_id →wros_assessment_instruments, section: string(120), label: string(200), max_score: int?, sort_order: int=0` |
+| `wros_assessments` | `organisation_id →organisation, instrument_id →wros_assessment_instruments, donor_id →donor?, respondent_names: json?, section_comments: json?, proposed_recommendation: string(60)?, overall_recommendation: string(60)?, recorded_by →user?` |
+| `wros_assessment_scores` | `assessment_id →wros_assessments, criterion_id →wros_assessment_criteria, score: int?, notes?` |
+| `wros_assessment_document_checks` | `assessment_id →wros_assessments, document_name: string(160), document_check_status: string(20)=not_obtained, document_id →document?, notes?` |
 | `audit_logs` (no standard columns) | `id, entity_type: string(255)?, entity_id: int?, action: string(50), source: string? (HTTP or KAFKA), performed_by: int?, performed_at: datetime, endpoint: string(255)?, event_name: string(255)?, input_payload?, previous_state?, new_state?` |
 
 ### Unique keys
@@ -891,10 +929,10 @@ A clash → 422. Three rules apply to every key:
 | Area | Unique keys |
 | --- | --- |
 | Identity | `user(username)`, `user(email)`, `role(code)`, `permission(code)`, `user_role(user_id, role_id, pillar_id)`, `role_permission(role_id, permission_id)` |
-| Lookups | `pillar(code)`, `county(name)`, `sub_county(county_id, name)`, `ward(sub_county_id, name)`, `donor(name)`, `business_sector(name)`, `case_type(name)`, `activity_type_definition(pillar_id, name)`, `activity_topic(activity_type_id, name)` |
+| Lookups | `pillar(code)`, `county(name)`, `sub_county(county_id, name)`, `ward(sub_county_id, name)`, `donor(name)`, `business_sector(name)`, `case_type(name)`, `programme_activities(pillar_id, name)`, `programme_activity_contents(programme_activity_id, name)` |
 | People and pipelines | `participant(sync_ref)`, `pipeline_definition(pillar_id, version)`, `stage_definition(pipeline_id, step_no)`, `participant_stage_event(local_ref)` |
-| Programme records | `counselling_session(enrollment_id, session_no)`, `mediation_session(mediation_case_id, session_no)`, `court_session(legal_case_id, session_no)`, `activity_attendance(session_id, participant_id)` |
-| Grants and assessments | `grant_award(application_id)`, `project(pillar_id, name)`, `assessment_instrument(code)`, `organisation_assessment_score(assessment_id, criterion_id)` |
+| Programme records | `vawg_counselling_sessions(enrollment_id, session_no)`, `vawg_mediation_sessions(mediation_case_id, session_no)`, `vawg_court_sessions(legal_case_id, session_no)`, `programme_activity_attendance(session_id, participant_id)` |
+| Grants and assessments | `wee_grant_awards(application_id)`, `project(pillar_id, name)`, `wros_assessment_instruments(code)`, `wros_assessment_scores(assessment_id, criterion_id)` |
 
 ### Reference names on read
 
@@ -920,12 +958,11 @@ Every `<x>_id` that points to a named row also returns `<x>_name`: a person's fi
 Gaps and mock-only shortcuts that need a decision before or during the build.
 
 - [ ] **File storage.** Documents are metadata only: the client sends a `file_url`, and downloads return a URL marked `simulated: true`. We need an upload mechanism (e.g. a pre-signed upload URL endpoint) and short-lived signed download URLs.
-- [ ] **Password on user creation.** `POST /admin/users` sends no password; the mock stores a placeholder. Proposal: email a set-password link that reuses the reset-token flow.
-- [ ] **Forgot-password delivery.** The mock returns `previewToken` for testing. Production must email the link and return `data: null`.
+- [ ] **Password on user creation.** `POST /admin/users` sends no password; the mock stores a placeholder. Proposal: send a one-time set-password code through the same verified password-reset flow.
+- [ ] **Password-reset delivery.** Choose and configure the SMS delivery provider. The mock code is fixed for local testing only and must never be returned by the production API.
 - [ ] **Sign-in code delivery.** Which SMS or email provider sends codes, and how long is a code?
 - [ ] **Token timestamps.** `expireAt` and `refreshExpireAt` arrive as `"2026-09-26 17:37:27"` with no timezone. Please send ISO-8601 with an offset (`2026-09-26T17:37:27+03:00`) or UTC, or add `expiresIn` in seconds. Until then the portal reads them as East Africa Time (`PORTAL_API_UTC_OFFSET`, default `+03:00`).
 - [ ] **Session length.** Does a refresh extend `refreshExpireAt`, or must users sign in again 7 days after first signing in?
-- [ ] **Draft assessment recommendation.** There is no column for it, so the portal stores the proposal in `status_description` until an approver sets `overall_recommendation`. Add a `proposed_recommendation` column?
 - [ ] **Dashboard dates.** Confirm registrations are dated by `participant.created_at` and completions by the `event_date` of verified stage events.
 - [ ] **Generic filters.** The mock accepts any returned field as a filter or sort key. If the backend prefers an allow-list per resource, share it so the portal can match.
 - [ ] **Composite view limits.** `catalog=origins` stops at 100 and `form-options` is unpaged. Confirm these hold at production volumes.
@@ -940,3 +977,4 @@ Gaps and mock-only shortcuts that need a decision before or during the build.
 | Sign-in code | Kept: `/auth/login` returns a challenge, and `/auth/otp/verify` returns the `TokenPair`. |
 | Dashboard period | The overview takes `from` and `to` instead of `year`. |
 | Parallel refreshes | A rotated refresh token returns the same new pair for 10 s, then counts as reuse. |
+| Assessment recommendations | Store the assessor's `proposed_recommendation` separately from the approver's `overall_recommendation`; `status_description` is not used for either. |

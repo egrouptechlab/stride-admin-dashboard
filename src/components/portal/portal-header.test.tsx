@@ -1,12 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 
-const logoutAction = vi.fn(async () => undefined);
+const logoutAction = vi.fn(async (_allDevices = false) => undefined);
 vi.mock("next/navigation", () => ({
   usePathname: () => "/dashboard",
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
-vi.mock("@/lib/auth/actions", () => ({ logoutAction: () => logoutAction() }));
+vi.mock("@/lib/auth/actions", () => ({
+  logoutAction: (allDevices?: boolean) => logoutAction(allDevices),
+}));
 
 import { NotificationsMenu } from "./notifications-menu";
 import { UserMenu } from "./user-menu";
@@ -138,10 +140,20 @@ describe("UserMenu", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
     const dialog = await screen.findByRole("dialog", { name: "Sign out?" });
     expect(dialog).toHaveTextContent(
-      "Sign out of the MERL Portal on this device? Unsaved changes will be lost."
+      "Sign out on this device or end every active session? Unsaved changes will be lost."
     );
     expect(logoutAction).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "Sign out" }));
     expect(logoutAction).toHaveBeenCalledOnce();
+    expect(logoutAction).toHaveBeenCalledWith(false);
+  });
+
+  it("can end every active session", async () => {
+    render(<UserMenu user={user} canManageUsers canViewAudit />);
+    fireEvent.click(screen.getByRole("button", { name: "Account for Judy Mwangi" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    const dialog = await screen.findByRole("dialog", { name: "Sign out?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Sign out all devices" }));
+    expect(logoutAction).toHaveBeenCalledWith(true);
   });
 });

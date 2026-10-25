@@ -407,6 +407,7 @@ export const tableDefinitions: Record<TableName, Record<string, ColumnDefinition
     },
     respondent_names: { kind: "json", nullable: true },
     section_comments: { kind: "json", nullable: true },
+    proposed_recommendation: { kind: "string", nullable: true, maxLength: 60 },
     overall_recommendation: { kind: "string", nullable: true, maxLength: 60 },
     recorded_by: {
       kind: "number",

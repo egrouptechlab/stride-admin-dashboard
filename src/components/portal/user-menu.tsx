@@ -40,10 +40,10 @@ export function UserMenu({
     setDialog(next);
   };
 
-  async function signOut() {
+  async function signOut(allDevices = false) {
     setSigningOut(true);
     try {
-      await logoutAction();
+      await logoutAction(allDevices);
       router.push("/login");
       router.refresh();
     } catch {
@@ -164,12 +164,19 @@ export function UserMenu({
         busy={signingOut}
         onClose={() => setDialog(null)}
         title="Sign out?"
-        description="Sign out of the MERL Portal on this device? Unsaved changes will be lost."
+        description="Sign out on this device or end every active session? Unsaved changes will be lost."
         error={error}
       >
         <div className="flex justify-end gap-2">
           <Button variant="outline" disabled={signingOut} onClick={() => setDialog(null)}>
             Cancel
+          </Button>
+          <Button
+            variant="outline"
+            disabled={signingOut}
+            onClick={() => void signOut(true)}
+          >
+            Sign out all devices
           </Button>
           <Button disabled={signingOut} onClick={() => void signOut()}>
             {signingOut ? "Signing out…" : "Sign out"}

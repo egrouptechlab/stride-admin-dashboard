@@ -13,8 +13,12 @@ const cookieStore = {
 vi.mock("next/headers", () => ({ cookies: vi.fn(async () => cookieStore) }));
 
 import { loginAction, logoutAction, resendOtpAction, verifyOtpAction } from "./actions";
-import { requestPasswordResetAction, resetPasswordAction } from "./password-actions";
-import { resetMockStore } from "../mock-api/store";
+import {
+  confirmPasswordResetAction,
+  requestPasswordResetAction,
+  verifyPasswordResetAction,
+} from "./password-actions";
+import { issueMockSession, resetMockStore } from "../mock-api/store";
 import { createPortalApiClient } from "../api/portal-client";
 import { createEnvelopeSchema } from "../api/contracts";
 import { z } from "zod";
@@ -255,7 +259,10 @@ describe("verification step", () => {
     const [logoutUrl, logout] = fetchSpy.mock.calls[2];
     expect(String(logoutUrl)).toBe("https://example.test/auth/logout");
     expect(logout.headers.Authorization).toBe("Bearer issued-access");
-    expect(JSON.parse(logout.body)).toEqual({ refreshToken: "issued-refresh" });
+    expect(JSON.parse(logout.body)).toEqual({
+      refreshToken: "issued-refresh",
+      allDevices: false,
+    });
     expect(jar.has("creaw_session")).toBe(false);
     expect(jar.has("creaw_refresh")).toBe(false);
     expect(jar.has("creaw_login_challenge")).toBe(false);
@@ -324,27 +331,86 @@ describe("logout", () => {
     expect(newToken).not.toBe(oldToken);
     expect((await me(newToken)).resultCode).toBe(200);
   });
+
+  it("supports signing out every device", async () => {
+    const currentToken = await signIn();
+    const otherSession = issueMockSession(1);
+    await logoutAction(true);
+    expect((await me(currentToken)).resultCode).toBe(401);
+    const refreshed = await createPortalApiClient().request(
+      {
+        method: "POST",
+        path: "/auth/refresh",
+        routeTemplate: "/auth/refresh",
+        body: { refreshToken: otherSession.refreshToken },
+      },
+      createEnvelopeSchema(z.unknown())
+    );
+    expect(refreshed.resultCode).toBe(401);
+  });
+
+  it("refreshes an expired access token before signing out every device", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-09-30T08:00:00Z"));
+    const currentToken = await signIn();
+    const currentRefreshToken = jar.get("creaw_refresh")!;
+    const otherSession = issueMockSession(1);
+    vi.setSystemTime(new Date("2026-09-30T08:31:00Z"));
+
+    await logoutAction(true);
+
+    expect((await me(currentToken)).resultCode).toBe(401);
+    expect((await me(otherSession.token)).resultCode).toBe(401);
+    for (const refreshToken of [currentRefreshToken, otherSession.refreshToken]) {
+      const response = await createPortalApiClient().request(
+        {
+          method: "POST",
+          path: "/auth/refresh",
+          routeTemplate: "/auth/refresh",
+          body: { refreshToken },
+        },
+        createEnvelopeSchema(z.unknown())
+      );
+      expect(response.resultCode).toBe(401);
+    }
+  });
 });
 
 describe("password reset", () => {
-  it("returns the mock's preview link and replaces the password", async () => {
+  it("requests and verifies a code, then replaces the password", async () => {
     const sent = await requestPasswordResetAction("judy.mwangi@creaw.org");
-    expect(sent).toEqual({ success: true, previewToken: expect.any(String) });
-    expect(await resetPasswordAction(sent.previewToken!, "Str0ng!Passw0rd")).toEqual({
+    expect(sent).toMatchObject({
+      success: true,
+      maskedPhone: "•••• ••••",
+      expiresAt: expect.any(String),
+    });
+    expect(await verifyPasswordResetAction("judy.mwangi@creaw.org", OTP)).toEqual({
       success: true,
     });
+    expect(
+      await confirmPasswordResetAction("judy.mwangi@creaw.org", OTP, "Str0ng!Passw0rd")
+    ).toEqual({ success: true });
     expect(await loginAction("judy.mwangi", "creaw-demo")).toMatchObject({ success: false });
     expect(await loginAction("judy.mwangi", "Str0ng!Passw0rd")).toMatchObject({ success: true });
   });
 
-  it("never forwards a reset token outside mock mode", async () => {
-    stubLiveResponse(200, {
+  it("uses the common reset endpoint and does not expose reset secrets", async () => {
+    vi.stubEnv("PORTAL_API_MODE", "live");
+    vi.stubEnv("PORTAL_API_BASE_URL", "https://example.test");
+    const fetchSpy = vi.fn().mockResolvedValue(new Response(JSON.stringify({
       resultCode: 200,
       success: true,
       message: "OK",
-      data: { previewToken: "leaked" },
+      data: { maskedPhone: "•••• ••••", expiresAt: "2026-09-30T08:30:00.000Z" },
+    })));
+    vi.stubGlobal("fetch", fetchSpy);
+    expect(await requestPasswordResetAction("judy.mwangi@creaw.org")).toMatchObject({
+      success: true,
+      maskedPhone: "•••• ••••",
     });
-    expect(await requestPasswordResetAction("judy.mwangi@creaw.org")).toEqual({ success: true });
+    const [url, request] = fetchSpy.mock.calls[0];
+    expect(String(url)).toBe("https://example.test/auth/password-reset/request");
+    expect(JSON.parse(request.body)).toEqual({ email: "judy.mwangi@creaw.org" });
   });
 
   it("rejects an invalid email and a weak password before calling the API", async () => {
@@ -354,17 +420,23 @@ describe("password reset", () => {
       success: false,
       error: "Enter a valid work email address.",
     });
-    expect(await resetPasswordAction("any-token", "short")).toEqual({
+    expect(await verifyPasswordResetAction("judy.mwangi@creaw.org", "bad")).toEqual({
+      success: false,
+      error: "Enter the six-digit code sent to your registered phone.",
+    });
+    expect(
+      await confirmPasswordResetAction("judy.mwangi@creaw.org", OTP, "short")
+    ).toEqual({
       success: false,
       error: "Choose a password that meets every requirement.",
     });
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("reports an expired or reused link", async () => {
-    expect(await resetPasswordAction(crypto.randomUUID(), "Str0ng!Passw0rd")).toEqual({
+  it("reports an invalid or expired verification code", async () => {
+    expect(await verifyPasswordResetAction("judy.mwangi@creaw.org", OTP)).toEqual({
       success: false,
-      error: "This reset link has expired or was already used. Request a new one.",
+      error: "The reset code is not valid.",
     });
   });
 });

@@ -15,6 +15,7 @@ import {
   mutationSchema,
   checkSchema,
   type assessmentSchema,
+  type AssessmentRecommendation,
   type AssessmentRecord,
 } from "./schemas";
 import { createEnvelopeSchema } from "@/lib/api/contracts";
@@ -49,8 +50,8 @@ export interface AssessmentView {
   scores: { label: string; score: number; max: number | null }[];
   documents: { id: number; name: string; status: string; documentId: number | null }[];
   status: string;
-  recommendation: string | null;
-  proposedRecommendation: string | null;
+  recommendation: AssessmentRecommendation | null;
+  proposedRecommendation: AssessmentRecommendation | null;
   /** The assessor's notes on strengths and gaps. */
   notes: string | null;
   /** The assessor asked for a follow-up visit. */
@@ -118,7 +119,7 @@ export function createAssessmentsApi(client: ApiClient, token: string) {
         })),
         status: row.status,
         recommendation: row.overall_recommendation,
-        proposedRecommendation: row.status_description,
+        proposedRecommendation: row.proposed_recommendation,
         notes: row.section_comments?.assessor_notes ?? null,
         followUp: row.section_comments?.follow_up_visit ?? false,
         recordedAt: row.created_at,
@@ -178,7 +179,7 @@ export function createAssessmentsApi(client: ApiClient, token: string) {
           body: {
             organisation_id: input.organisationId,
             instrument_id: input.instrumentId,
-            ...(input.recommendation ? { overall_recommendation: input.recommendation } : {}),
+            ...(input.recommendation ? { proposed_recommendation: input.recommendation } : {}),
           },
         },
         mutationSchema
@@ -228,20 +229,19 @@ export function createAssessmentsApi(client: ApiClient, token: string) {
         }
       return created;
     },
-    // TODO(schema): there is no separate recommendation/draft column; status_description holds a proposed value until an approver writes overall_recommendation.
-    recommend(id: number, recommendation: string) {
+    recommend(id: number, recommendation: AssessmentRecommendation) {
       return request<z.infer<typeof mutationSchema>>(
         {
           method: "PATCH",
           path: `/assessments/${id}`,
           routeTemplate: "/assessments/:id",
           token,
-          body: { status_description: recommendation },
+          body: { proposed_recommendation: recommendation },
         },
         mutationSchema
       );
     },
-    approve(id: number, recommendation: string) {
+    approve(id: number, recommendation: AssessmentRecommendation) {
       return request<z.infer<typeof mutationSchema>>(
         {
           method: "PATCH",

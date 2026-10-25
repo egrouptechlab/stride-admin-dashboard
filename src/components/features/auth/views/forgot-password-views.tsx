@@ -1,8 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Inbox, KeyRound, Mail, MailCheck } from "lucide-react";
-import { requestPasswordResetAction } from "@/lib/auth/password-actions";
+import { KeyRound, Mail, MailCheck, Smartphone } from "lucide-react";
+import {
+  requestPasswordResetAction,
+  verifyPasswordResetAction,
+  type PasswordResetRequestResult,
+} from "@/lib/auth/password-actions";
 import {
   AuthField,
   AuthHeading,
@@ -16,12 +20,11 @@ import {
 interface ForgotViewProps {
   email: string;
   onEmailChange: (value: string) => void;
-  /** `previewToken` is only present in mock mode, where no email is really sent. */
-  onSent: (previewToken?: string) => void;
+  onSent: (maskedPhone: string, expiresAt: string) => void;
   onBack: () => void;
 }
 
-/** Asks for the work email a reset link should go to. */
+/** Requests a password-reset code using the account email. */
 export function ForgotView({ email, onEmailChange, onSent, onBack }: ForgotViewProps) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -30,10 +33,12 @@ export function ForgotView({ email, onEmailChange, onSent, onBack }: ForgotViewP
     event.preventDefault();
     if (loading) return;
     setLoading(true);
+    setError("");
     try {
       const result = await requestPasswordResetAction(email);
-      if (result.success) return onSent(result.previewToken);
-      setError(result.error ?? "Could not send the reset link. Please try again.");
+      if (result.success && result.maskedPhone && result.expiresAt)
+        return onSent(result.maskedPhone, result.expiresAt);
+      setError(result.error ?? "Could not request a verification code. Please try again.");
     } catch {
       setError("An unexpected error occurred. Please try again.");
     } finally {
@@ -45,7 +50,7 @@ export function ForgotView({ email, onEmailChange, onSent, onBack }: ForgotViewP
     <>
       <BackToSignIn onClick={onBack} />
       <AuthHeading title="Reset your password" icon={KeyRound}>
-        Enter your work email and we&apos;ll send a reset link. The link expires in 30 minutes.
+        Enter your work email and we&apos;ll send a verification code to your registered phone.
       </AuthHeading>
       <form onSubmit={handleSubmit} className="flex flex-col gap-[18px]" noValidate>
         <AuthField
@@ -64,7 +69,7 @@ export function ForgotView({ email, onEmailChange, onSent, onBack }: ForgotViewP
         >
           {error && <FieldError>{error}</FieldError>}
         </AuthField>
-        <SubmitButton loading={loading}>Send reset link</SubmitButton>
+        <SubmitButton loading={loading}>Send verification code</SubmitButton>
       </form>
     </>
   );
@@ -72,25 +77,53 @@ export function ForgotView({ email, onEmailChange, onSent, onBack }: ForgotViewP
 
 interface SentViewProps {
   email: string;
-  previewToken?: string;
-  /** A resend issues a new link, so the preview has to follow it. */
-  onResent: (previewToken?: string) => void;
-  onOpenReset: () => void;
+  maskedPhone: string;
+  expiresAt: string;
+  onResent: (result: PasswordResetRequestResult) => void;
+  onVerified: (code: string) => void;
   onBack: () => void;
 }
 
-/** Confirms the request. In mock mode it also previews the email, since none is sent. */
-export function SentView({ email, previewToken, onResent, onOpenReset, onBack }: SentViewProps) {
+/** Verifies the password-reset OTP and supports requesting a replacement code. */
+export function SentView({
+  email,
+  maskedPhone,
+  expiresAt,
+  onResent,
+  onVerified,
+  onBack,
+}: SentViewProps) {
   const [cooldown, restartCooldown] = useCooldown();
+  const [code, setCode] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function handleVerify(event: React.FormEvent) {
+    event.preventDefault();
+    if (loading) return;
+    setLoading(true);
+    setError("");
+    try {
+      const result = await verifyPasswordResetAction(email, code);
+      if (result.success) return onVerified(code);
+      setError(result.error ?? "That code could not be verified. Check it and try again.");
+    } catch {
+      setError("An unexpected error occurred. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   async function handleResend() {
     restartCooldown();
     setError("");
     try {
       const result = await requestPasswordResetAction(email);
-      if (result.success) return onResent(result.previewToken);
-      setError(result.error ?? "Could not resend the link. Please try again.");
+      if (result.success && result.maskedPhone && result.expiresAt) {
+        setCode("");
+        return onResent(result);
+      }
+      setError(result.error ?? "Could not resend the code. Please try again.");
     } catch {
       setError("An unexpected error occurred. Please try again.");
     }
@@ -98,40 +131,35 @@ export function SentView({ email, previewToken, onResent, onOpenReset, onBack }:
 
   return (
     <>
-      <AuthHeading title="Check your inbox" icon={MailCheck} tone="success">
-        If <b className="text-creaw-ink">{email}</b> matches a CREAW account, a reset link is on its
-        way. It expires in 30 minutes. Check spam if it hasn&apos;t arrived.
+      <AuthHeading title="Check your phone" icon={MailCheck} tone="success">
+        If <b className="text-creaw-ink">{email}</b> matches a CREAW account, a verification code
+        was sent to {maskedPhone}. The code expires at{" "}
+        {new Date(expiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.
       </AuthHeading>
-      {previewToken && (
-        <div className="overflow-hidden rounded-[14px] border border-creaw-line">
-          <div className="flex items-center gap-2.5 border-b border-creaw-line bg-creaw-surface px-3.5 py-3 text-[13px] text-creaw-body">
-            <Inbox size={18} className="shrink-0 text-creaw-faint" aria-hidden />
-            <b className="text-creaw-ink">CREAW MERL Portal</b>
-            <span className="ml-auto">just now</span>
-          </div>
-          <div className="flex flex-col gap-2.5 p-3.5 text-sm text-creaw-ink-soft">
-            <b className="text-creaw-ink">Reset your MERL Portal password</b>
-            <span className="leading-normal">
-              We received a request to reset the password for {email}. This link works once and
-              expires in 30 minutes.
-            </span>
-            <button
-              type="button"
-              onClick={onOpenReset}
-              className="h-10 self-start rounded-[9px] bg-creaw-orange px-4 text-sm font-semibold text-white hover:bg-[#8C3F20]"
-            >
-              Reset password
-            </button>
-            <span className="text-xs text-[#A39A92]">
-              Demo preview of the email · no message is sent in mock mode
-            </span>
-          </div>
-        </div>
-      )}
-      {error && <FieldError>{error}</FieldError>}
+      <form onSubmit={handleVerify} className="flex flex-col gap-[18px]" noValidate>
+        <AuthField
+          label="Six-digit verification code"
+          icon={Smartphone}
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          placeholder="••••••"
+          value={code}
+          onChange={(event) => {
+            setCode(event.target.value.replace(/\D/g, "").slice(0, 6));
+            setError("");
+          }}
+          invalid={!!error}
+          disabled={loading}
+        >
+          {error && <FieldError>{error}</FieldError>}
+        </AuthField>
+        <SubmitButton loading={loading} disabled={code.length !== 6}>
+          Verify code
+        </SubmitButton>
+      </form>
       <div className="flex flex-wrap items-center justify-between gap-2.5 text-sm text-creaw-faint">
         <span>Didn&apos;t get it?</span>
-        <ResendButton label="Resend link" cooldown={cooldown} onClick={handleResend} />
+        <ResendButton label="Resend code" cooldown={cooldown} onClick={handleResend} />
       </div>
       <button
         type="button"

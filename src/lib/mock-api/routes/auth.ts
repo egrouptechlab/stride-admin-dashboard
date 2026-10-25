@@ -4,11 +4,17 @@ import { MOCK_OTP_CODE, MOCK_PASSWORD } from "../seed";
 import {
   issueMockSession,
   refreshMockSession,
+  revokeMockTokensEverywhere,
   revokeMockRefreshToken,
   revokeMockToken,
+  resolveMockToken,
 } from "../store";
 import { findAccount, stringFields } from "./accounts";
-import { forgotPassword, resetPassword } from "./password-reset";
+import {
+  confirmPasswordReset,
+  requestPasswordReset,
+  verifyPasswordReset,
+} from "./password-reset";
 import { type ApiEnvelope } from "@/types/api";
 import { type MockStore } from "@/types/db";
 
@@ -26,8 +32,9 @@ const publicRoutes: Record<string, PublicRoute> = {
   "/auth/otp/verify": verifyOtp,
   "/auth/otp/resend": resendOtp,
   "/auth/refresh": refresh,
-  "/auth/password/forgot": forgotPassword,
-  "/auth/password/reset": resetPassword,
+  "/auth/password-reset/request": requestPasswordReset,
+  "/auth/password-reset/verify": verifyPasswordReset,
+  "/auth/password-reset/confirm": confirmPasswordReset,
   "/auth/logout": logout,
 };
 
@@ -139,11 +146,23 @@ function resendOtp({ request, store }: MockContext): ApiEnvelope<unknown> {
   return envelope(200);
 }
 
-/** `POST /auth/logout`: ends the access token and its refresh token; always succeeds. */
+/** `POST /auth/logout`: ends this session or every session for the authenticated user. */
 function logout({ request }: MockContext): ApiEnvelope<unknown> {
-  if (request.token) revokeMockToken(request.token);
-  const body = stringFields(request.body, "refreshToken");
-  if (body) revokeMockRefreshToken(body.refreshToken);
+  const body = request.body as { refreshToken?: unknown; allDevices?: unknown } | null;
+  if (
+    body != null &&
+    (typeof body !== "object" ||
+      (body.refreshToken !== undefined && typeof body.refreshToken !== "string") ||
+      (body.allDevices !== undefined && typeof body.allDevices !== "boolean"))
+  )
+    return envelope(422);
+  if (body?.allDevices === true && request.token) {
+    const userId = resolveMockToken(request.token);
+    if (userId !== undefined) revokeMockTokensEverywhere(userId);
+  } else {
+    if (request.token) revokeMockToken(request.token);
+    if (typeof body?.refreshToken === "string") revokeMockRefreshToken(body.refreshToken);
+  }
   return envelope(200);
 }
 
