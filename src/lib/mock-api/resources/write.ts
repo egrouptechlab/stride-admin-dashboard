@@ -83,9 +83,7 @@ function readWriteBody(ctx: ResourceContext): Step<Row> {
     table === "organisation_assessment" &&
     ["proposed_recommendation", "overall_recommendation"].some(
       (key) =>
-        key in body &&
-        body[key] !== null &&
-        !ASSESSMENT_RECOMMENDATIONS.has(String(body[key]))
+        key in body && body[key] !== null && !ASSESSMENT_RECOMMENDATIONS.has(String(body[key]))
     )
   )
     return { error: envelope(422, null, "Choose a valid assessment recommendation") };

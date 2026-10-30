@@ -91,9 +91,9 @@ export function OtpView({ channels, onVerified, onExpired, onBack }: OtpViewProp
               key={index}
               aria-hidden
               className={cn(
-                "grid h-[60px] place-items-center rounded-xl border-[1.5px] font-heading text-3xl font-bold",
+                "grid h-[60px] place-items-center rounded-xl border font-heading text-3xl font-bold",
                 index === code.length
-                  ? "border-creaw-orange bg-white group-focus-within:ring-2 group-focus-within:ring-[#F0CDBB]"
+                  ? "border-creaw-orange bg-white"
                   : code[index]
                     ? "border-[#D3C9BF] bg-creaw-surface"
                     : "border-creaw-line-strong bg-white"

@@ -505,13 +505,16 @@ export type MockStore = { [K in TableName]: DbTables[K][] } & {
   sessions: Map<string, MockAccessToken>;
   refreshTokens: Map<string, MockRefreshToken>;
   loginChallenges: Map<string, MockLoginChallenge>;
-  resetChallenges: Map<string, {
-    userId: number | null;
-    code: string;
-    expiresAt: number;
-    verifiedAt: number | null;
-    wrongCodes: number;
-  }>;
+  resetChallenges: Map<
+    string,
+    {
+      userId: number | null;
+      code: string;
+      expiresAt: number;
+      verifiedAt: number | null;
+      wrongCodes: number;
+    }
+  >;
   /** Failed password attempts per account; `lockedUntil` is 0 while unlocked. */
   failedLogins: Map<string, { count: number; lockedUntil: number }>;
   /** Passwords changed through a reset; everyone else keeps the shared mock password. */

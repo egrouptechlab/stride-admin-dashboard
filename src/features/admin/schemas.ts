@@ -33,6 +33,9 @@ export const userSchema = z.object({
     .array(userRoleSchema)
     .nullish()
     .transform((value) => value ?? []),
+  /** Derived by the API: active role names and their scopes, e.g. "Pillar Lead, Counsellor". */
+  role_names: z.string().nullish(),
+  scope_names: z.string().nullish(),
 });
 export const roleSchema = z.object({
   ...standard,

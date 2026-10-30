@@ -141,10 +141,12 @@ describe("refresh tokens", () => {
     const current = await loginPair();
     const otherDevice = await loginPair();
     expect(
-      (await call("POST", "/auth/logout", current.token, {
-        refreshToken: current.refreshToken,
-        allDevices: true,
-      })).resultCode
+      (
+        await call("POST", "/auth/logout", current.token, {
+          refreshToken: current.refreshToken,
+          allDevices: true,
+        })
+      ).resultCode
     ).toBe(200);
     expect((await call("GET", "/auth/me", current.token)).resultCode).toBe(401);
     expect((await call("GET", "/auth/me", otherDevice.token)).resultCode).toBe(401);

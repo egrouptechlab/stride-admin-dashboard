@@ -61,9 +61,7 @@ export function ResetView({ email, code, onDone, onRequestNewCode }: ResetViewPr
 
   return (
     <>
-      <AuthHeading title="Choose a new password">
-        For {email}
-      </AuthHeading>
+      <AuthHeading title="Choose a new password">For {email}</AuthHeading>
       {error && (
         <AuthAlert>
           {error}{" "}
@@ -164,7 +162,7 @@ export function ResetDoneView({ onContinue }: { onContinue: () => void }) {
       <button
         type="button"
         onClick={onContinue}
-        className="h-[52px] rounded-[10px] bg-creaw-orange text-base font-semibold text-white hover:bg-[#8C3F20]"
+        className="h-[52px] rounded-[10px] bg-creaw-ink text-base font-semibold text-white hover:bg-black"
       >
         Continue to sign in
       </button>

@@ -397,12 +397,16 @@ describe("password reset", () => {
   it("uses the common reset endpoint and does not expose reset secrets", async () => {
     vi.stubEnv("PORTAL_API_MODE", "live");
     vi.stubEnv("PORTAL_API_BASE_URL", "https://example.test");
-    const fetchSpy = vi.fn().mockResolvedValue(new Response(JSON.stringify({
-      resultCode: 200,
-      success: true,
-      message: "OK",
-      data: { maskedPhone: "•••• ••••", expiresAt: "2026-09-30T08:30:00.000Z" },
-    })));
+    const fetchSpy = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          resultCode: 200,
+          success: true,
+          message: "OK",
+          data: { maskedPhone: "•••• ••••", expiresAt: "2026-09-30T08:30:00.000Z" },
+        })
+      )
+    );
     vi.stubGlobal("fetch", fetchSpy);
     expect(await requestPasswordResetAction("judy.mwangi@creaw.org")).toMatchObject({
       success: true,
@@ -424,9 +428,7 @@ describe("password reset", () => {
       success: false,
       error: "Enter the six-digit code sent to your registered phone.",
     });
-    expect(
-      await confirmPasswordResetAction("judy.mwangi@creaw.org", OTP, "short")
-    ).toEqual({
+    expect(await confirmPasswordResetAction("judy.mwangi@creaw.org", OTP, "short")).toEqual({
       success: false,
       error: "Choose a password that meets every requirement.",
     });

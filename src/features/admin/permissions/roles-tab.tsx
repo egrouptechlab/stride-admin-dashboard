@@ -113,7 +113,10 @@ export function RolesTab({
             />
           </label>
         </div>
-        <div className="flex max-h-[calc(100vh-300px)] min-h-60 flex-col gap-0.5 overflow-y-auto p-2">
+        <p className="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[.12em] text-creaw-faint">
+          {visibleRoles.length} role{visibleRoles.length === 1 ? "" : "s"}
+        </p>
+        <div className="flex max-h-[calc(100vh-320px)] min-h-60 flex-col gap-0.5 overflow-y-auto px-2 pb-2">
           {visibleRoles.map((role) => {
             const on = selected?.id === role.id;
             const unsaved = permissions.some((permission) => isUnsaved(role, permission));
@@ -124,29 +127,49 @@ export function RolesTab({
                 type="button"
                 onClick={() => onSelect(role.id)}
                 aria-current={on ? "true" : undefined}
-                className={`flex flex-col gap-[3px] rounded-[10px] border px-3 py-2.5 text-left hover:border-[#F0CDBB] ${on ? "border-[#F0CDBB] bg-creaw-orange-soft" : "border-transparent bg-white"}`}
+                className={`relative flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-left transition-colors ${on ? "bg-creaw-orange-soft" : "hover:bg-creaw-surface"}`}
               >
-                <span className="flex w-full items-center gap-2">
+                {on && (
                   <span
-                    className={`min-w-0 flex-1 text-[14.5px] font-semibold ${on ? "text-primary" : "text-creaw-ink"}`}
-                  >
-                    {role.name}
-                  </span>
-                  {role.is_system_role && (
-                    <span className="flex items-center gap-[3px] whitespace-nowrap rounded-full bg-creaw-divider px-2 py-0.5 text-xs font-semibold text-creaw-body">
-                      <LockKeyhole size={12} aria-hidden="true" />
-                      System
-                    </span>
-                  )}
-                  {unsaved && (
+                    aria-hidden="true"
+                    className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-primary"
+                  />
+                )}
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="flex items-center gap-1.5">
                     <span
-                      title="Unsaved changes"
-                      className="size-2 shrink-0 rounded-full bg-[#E0822F]"
-                    />
-                  )}
+                      className={`truncate text-[14px] font-semibold ${on ? "text-primary" : "text-creaw-ink"}`}
+                    >
+                      {role.name}
+                    </span>
+                    {role.is_system_role && (
+                      <LockKeyhole
+                        size={13}
+                        aria-label="System role"
+                        className="shrink-0 text-creaw-faint"
+                      />
+                    )}
+                    {unsaved && (
+                      <span
+                        title="Unsaved changes"
+                        className="size-2 shrink-0 rounded-full bg-[#E0822F]"
+                      />
+                    )}
+                  </span>
+                  <span className="text-[12px] text-creaw-faint">
+                    {count} permission{count === 1 ? "" : "s"}
+                  </span>
                 </span>
-                <span className="text-[12.5px] text-creaw-faint">
-                  {count} permission{count === 1 ? "" : "s"}
+                <span
+                  aria-hidden="true"
+                  className="h-1 w-12 shrink-0 overflow-hidden rounded-full bg-creaw-divider"
+                >
+                  <span
+                    className={`block h-full rounded-full ${on ? "bg-[#43B02A]" : "bg-[#A7D99A]"}`}
+                    style={{
+                      width: `${permissions.length ? (count / permissions.length) * 100 : 0}%`,
+                    }}
+                  />
                 </span>
               </button>
             );
@@ -263,9 +286,9 @@ export function RolesTab({
                       <section
                         key={group.module}
                         aria-label={name}
-                        className="overflow-hidden rounded-xl border border-creaw-divider"
+                        className={`group/module overflow-hidden rounded-xl border bg-white transition-colors ${opened ? "border-creaw-line-strong shadow-[0_6px_18px_-14px_rgba(74,44,24,.3)]" : "border-creaw-line hover:border-creaw-line-strong"}`}
                       >
-                        <div className="flex items-center gap-2 bg-creaw-surface pr-3.5">
+                        <div className="flex items-center gap-2 pr-3.5">
                           <button
                             type="button"
                             aria-expanded={opened}
@@ -278,20 +301,20 @@ export function RolesTab({
                               className={`shrink-0 text-creaw-faint transition-transform ${opened ? "rotate-90" : ""}`}
                             />
                             <span className="min-w-0 flex-1">
-                              <span className="block truncate font-heading text-base font-bold tracking-[.03em]">
+                              <span className="block truncate text-[13.5px] font-semibold tracking-[.04em] text-creaw-ink">
                                 {name}
                               </span>
                               <span
                                 aria-hidden="true"
-                                className="mt-1 block h-1 overflow-hidden rounded-full bg-[#EDE6DE]"
+                                className="mt-1.5 block h-[3px] overflow-hidden rounded-full bg-creaw-divider"
                               >
                                 <span
-                                  className="block h-full rounded-full bg-primary"
+                                  className={`block h-full rounded-full ${full ? "bg-[#43B02A]" : "bg-[#8CCB7B]"}`}
                                   style={{ width: `${percent}%` }}
                                 />
                               </span>
                             </span>
-                            <span className="shrink-0 text-[12.5px] tabular-nums text-creaw-faint">
+                            <span className="shrink-0 rounded-full bg-creaw-surface px-2 py-0.5 text-[12px] font-medium tabular-nums text-creaw-body">
                               {held.length} of {group.all.length}
                             </span>
                           </button>
@@ -303,7 +326,7 @@ export function RolesTab({
                                   .filter((permission) => granted(permission) === full)
                                   .forEach((permission) => onToggle(selected, permission))
                               }
-                              className="shrink-0 text-[13px] font-semibold text-primary"
+                              className={`shrink-0 text-[12.5px] font-semibold text-primary transition-opacity hover:underline focus-visible:opacity-100 ${opened ? "" : "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/module:opacity-100"}`}
                             >
                               {full ? "Revoke all" : "Grant all"}
                             </button>
@@ -321,15 +344,20 @@ export function RolesTab({
                                 aria-pressed={on}
                                 title={permission.description ?? undefined}
                                 onClick={() => onToggle(selected, permission)}
-                                className={`flex w-full items-center gap-2.5 border-t border-creaw-divider px-3.5 py-2 text-left hover:bg-creaw-surface disabled:cursor-not-allowed ${changed ? "bg-[#FFF8F2]" : "bg-white"}`}
+                                className={`flex w-full items-center gap-3 border-t border-creaw-divider px-3.5 py-2.5 text-left hover:bg-creaw-surface disabled:cursor-not-allowed ${changed ? "bg-[#FFF8F2]" : "bg-white"}`}
                               >
                                 <span
                                   className={`flex size-[20px] shrink-0 items-center justify-center rounded-md border-[1.5px] text-white ${on ? (selected.is_system_role ? "border-[#C9C0B7] bg-[#C9C0B7]" : "border-primary bg-primary") : "border-[#CFC6BC] bg-white"}`}
                                 >
                                   {on && <Check size={14} aria-hidden="true" />}
                                 </span>
-                                <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-creaw-ink">
-                                  {permission.name}
+                                <span className="flex min-w-0 flex-1 flex-col">
+                                  <span className="text-[13.5px] font-medium leading-snug text-creaw-ink">
+                                    {permission.name}
+                                  </span>
+                                  <span className="truncate font-mono text-[11px] text-creaw-faint">
+                                    {permission.code}
+                                  </span>
                                 </span>
                                 {permission.description && (
                                   <span className="sr-only">{permission.description}</span>
@@ -339,9 +367,6 @@ export function RolesTab({
                                     {on ? "Will be granted" : "Will be revoked"}
                                   </span>
                                 )}
-                                <span className="shrink-0 font-mono text-[11.5px] text-creaw-faint">
-                                  {permission.code}
-                                </span>
                               </button>
                             );
                           })}

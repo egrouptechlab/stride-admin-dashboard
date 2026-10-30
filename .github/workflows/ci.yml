@@ -1,11 +1,24 @@
 # CI/CD for the CREAW admin dashboard (Next.js).
 #
-# Two jobs run in sequence:
+# Three jobs run in sequence:
 #   1. test           – every PR and push: lint, type check, format check, unit tests, build.
 #   2. build-and-push – pushes to main/development only, and only if `test` passed:
 #                       builds docker/Dockerfile and pushes the image to Docker Hub.
+#   3. deploy         – calls the Portainer stack webhook, which pulls the image and
+#                       restarts the container:
+#                         development: automatically, after each push's image is pushed.
+#                         production:  only when someone runs this workflow by hand on main
+#                                      (Actions → this workflow → Run workflow). It deploys the
+#                                      image the latest push to main built; nothing is rebuilt.
 #
-# Required repository secrets: DOCKER_USERNAME, DOCKER_TOKEN.
+# Branch → environment: main → production, development → development.
+#
+# Setup (Settings → Secrets and variables → Actions):
+#   - Secrets: DOCKER_USERNAME, DOCKER_TOKEN, PORTAINER_WEBHOOK_DEVELOPMENT and
+#     PORTAINER_WEBHOOK_PRODUCTION (each stack's webhook, with "Re-pull image" enabled
+#     in Portainer).
+#   - Optional variables APP_URL_DEVELOPMENT and APP_URL_PRODUCTION (e.g.
+#     https://creaw.example.org) turn on a check that the site answers after a deploy.
 
 name: CREAW Admin Dashboard CI/CD
 
@@ -19,19 +32,29 @@ on:
     branches:
       - main
       - development
+  # The production release button; on development it redeploys the current dev image.
+  workflow_dispatch:
 
 # Least privilege: the workflow only needs to read the code.
 permissions:
   contents: read
 
-# A newer commit on the same branch/PR cancels the run still in progress for the older one.
+# A newer commit on the same PR cancels the run still in progress for the older one.
+# Pushes and manual runs are never cancelled, so a deploy is not cut off halfway.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  IMAGE: egrouptechlab/apps
+  # main → production, development → development.
+  DEPLOY_ENV: ${{ github.ref_name == 'main' && 'production' || 'development' }}
 
 jobs:
   # Quality gate. Any failing step stops the pipeline, so no image is published.
   test:
+    # A manual run only deploys an image that an earlier, tested push already built.
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
 
     steps:
@@ -91,7 +114,9 @@ jobs:
           password: ${{ secrets.DOCKER_TOKEN }}
 
       # The Dockerfile installs, builds and packages the standalone Next.js server itself.
-      # Tag: main -> creaw-admin-dashboard-production, development -> creaw-admin-dashboard-development.
+      # Two tags: the moving one the server's compose file runs
+      # (creaw-admin-dashboard-production / -development), and one fixed to this commit
+      # (…-production-<sha>) to roll back to.
       # The image has no environment baked in: PORTAL_API_* variables are supplied at `docker run`.
       - name: "Build and push Docker image"
         uses: docker/build-push-action@v7
@@ -99,7 +124,55 @@ jobs:
           context: .
           file: ./docker/Dockerfile
           push: true
-          tags: egrouptechlab/apps:creaw-admin-dashboard-${{ github.ref_name == 'main' && 'production' || github.ref_name }}
+          tags: |
+            ${{ env.IMAGE }}:creaw-admin-dashboard-${{ env.DEPLOY_ENV }}
+            ${{ env.IMAGE }}:creaw-admin-dashboard-${{ env.DEPLOY_ENV }}-${{ github.sha }}
           # Reuse unchanged image layers from previous runs to speed up builds.
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  # Rollout: have Portainer pull the new image and restart the stack.
+  deploy:
+    needs: build-and-push
+    # Development after its push is built; production (and a dev redeploy) on a manual run.
+    # On a manual run the earlier jobs are skipped, so only a failure or cancellation stops this.
+    if: ${{ !cancelled() && !failure() && ((github.event_name == 'push' && github.ref_name == 'development') || (github.event_name == 'workflow_dispatch' && (github.ref_name == 'main' || github.ref_name == 'development'))) }}
+    runs-on: ubuntu-latest
+    # One deploy per environment at a time; a newer one queues behind it instead of cancelling it.
+    concurrency:
+      group: deploy-${{ github.ref_name }}
+      cancel-in-progress: false
+
+    steps:
+      # The webhook URL is a credential: it is passed through the environment, never echoed.
+      - name: "Trigger Portainer redeploy"
+        env:
+          WEBHOOK: ${{ github.ref_name == 'main' && secrets.PORTAINER_WEBHOOK_PRODUCTION || secrets.PORTAINER_WEBHOOK_DEVELOPMENT }}
+          SECRET_NAME: PORTAINER_WEBHOOK_${{ github.ref_name == 'main' && 'PRODUCTION' || 'DEVELOPMENT' }}
+        run: |
+          if [ -z "$WEBHOOK" ]; then
+            echo "::error::The repository secret ${SECRET_NAME} is not set"
+            exit 1
+          fi
+          curl --fail --silent --show-error --max-time 120 -X POST "$WEBHOOK"
+          echo "Redeploy requested for ${DEPLOY_ENV}"
+
+      # /login is the one public page (the container's healthcheck uses it too).
+      # Skipped when the environment's APP_URL_* variable is not set.
+      - name: "Wait for the app to respond"
+        env:
+          APP_URL: ${{ github.ref_name == 'main' && vars.APP_URL_PRODUCTION || vars.APP_URL_DEVELOPMENT }}
+        run: |
+          if [ -z "$APP_URL" ]; then
+            echo "No APP_URL_* variable for ${DEPLOY_ENV}; skipping the check"
+            exit 0
+          fi
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --output /dev/null --max-time 10 "${APP_URL%/}/login"; then
+              echo "${APP_URL} is up (attempt ${attempt})"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::${APP_URL}/login did not respond within 5 minutes"
+          exit 1

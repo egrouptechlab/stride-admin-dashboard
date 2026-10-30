@@ -1,6 +1,6 @@
 "use client";
 import { FormBanner } from "@/components/ui/form-banner";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   BadgeCheck,
@@ -17,10 +17,11 @@ import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/data-table/data-table";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { RowActions } from "@/components/data-table/row-actions";
-import { TableCard } from "@/components/data-table/table-card";
+import { ListStats } from "@/components/data-table/list-stats";
+import { ListToolbar, toolbarSelectClass } from "@/components/data-table/list-toolbar";
 import { usePagedList } from "@/components/data-table/use-paged-list";
 import { PageHeading, type PageHeadingText } from "@/components/portal/page-heading";
-import { listUsersAction } from "./actions";
+import { listUsersAction, userGrantsAction } from "./actions";
 import type { SortState } from "@/components/data-table/sorting";
 import type { AdminPage, RoleView, UserRoleView, UserView } from "./api";
 import { staffColumns, statusLabel } from "./users/columns";
@@ -73,6 +74,7 @@ export function UsersContent({
     listUsersAction
   );
   const [modal, setModal] = useState<Modal>(null);
+  const [selected, setSelected] = useState<Set<string | number>>(new Set());
   const [feedback, setFeedback] = useState("");
 
   // Each user arrives with their role grants, so only the shown page's are held here.
@@ -89,8 +91,32 @@ export function UsersContent({
   };
   const userFor = (kind: "roles" | "status") => (modal?.kind === kind ? modal.user : null);
 
+  // The list may carry only derived role names; the grants dialog then loads the user's grants.
+  const rolesUser = userFor("roles");
+  const [loadedGrants, setLoadedGrants] = useState<{ userId: number; rows: UserRoleView[] }>();
+  const needsGrants = Boolean(rolesUser && !grantsOf(rolesUser.id).length && rolesUser.role_names);
+  useEffect(() => {
+    if (!rolesUser || !needsGrants) return;
+    let current = true;
+    void userGrantsAction(rolesUser.id).then((result) => {
+      if (current && result.data) setLoadedGrants({ userId: rolesUser.id, rows: result.data });
+    });
+    return () => {
+      current = false;
+    };
+  }, [rolesUser, needsGrants]);
+  const dialogGrants = !rolesUser
+    ? []
+    : needsGrants
+      ? loadedGrants?.userId === rolesUser.id
+        ? loadedGrants.rows
+        : []
+      : grantsOf(rolesUser.id);
+
   const addButton = (
     <Button
+      size="lg"
+      className="h-11 px-4"
       disabled={!canManageUsers}
       title={!canManageUsers ? "User management permission required" : undefined}
       onClick={() => setModal({ kind: "add" })}
@@ -109,65 +135,66 @@ export function UsersContent({
   return (
     <div className="space-y-5">
       {heading && <PageHeading {...heading} />}
-      <div className="grid gap-[18px] sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map(({ icon: Icon, value, label }) => (
-          <div
-            key={label}
-            className="flex items-center gap-4 rounded-2xl border border-creaw-line bg-white p-5"
-          >
-            <span className="flex size-[46px] shrink-0 items-center justify-center rounded-xl bg-[#F7E6DC] text-creaw-orange">
-              <Icon size={23} aria-hidden="true" />
-            </span>
-            <div className="flex flex-col">
-              <strong className="font-heading text-[28px] leading-[1.05]">{value}</strong>
-              <p className="text-[13.5px] text-creaw-faint">{label}</p>
-            </div>
-          </div>
-        ))}
-      </div>
+      <ListStats items={stats} />
       <FormBanner tone="success">{feedback}</FormBanner>
       {!modal && <FormBanner tone="error">{list.error}</FormBanner>}
-      <TableCard
-        actions={addButton}
-        title="Staff accounts"
-        subtitle="Multiple roles combine their permitted modules and pillar scopes."
-        chipsLabel="Staff status"
-        chips={[
-          {
-            label: "All",
-            active: !list.query.status,
-            onSelect: () => list.filter({ status: undefined }),
-          },
-          ...statuses.map((status) => ({
-            label: statusLabel(status),
-            active: list.query.status === status,
-            onSelect: () => list.filter({ status }),
-          })),
-        ]}
+      <ListToolbar
         search={{
           value: list.query.search ?? "",
           label: "Search staff",
+          placeholder: "Search by name, username or email",
           onChange: (value) => list.filter({ search: value || undefined }),
         }}
-        footer={
-          <Pagination
-            page={list.data.page}
-            pageSize={list.data.pageSize as PageSize}
-            totalItems={list.data.totalItems}
-            hint="Multi-role users see the union of their roles’ modules"
-            onPageChange={(page) => list.filter({ page }, false)}
-            onPageSizeChange={(pageSize) => list.filter({ pageSize })}
-          />
+        actions={addButton}
+        filters={
+          <label>
+            <span className="sr-only">Staff status</span>
+            <select
+              value={list.query.status ?? ""}
+              onChange={(event) => list.filter({ status: event.target.value || undefined })}
+              className={toolbarSelectClass}
+            >
+              <option value="">All statuses</option>
+              {statuses.map((status) => (
+                <option key={status} value={status}>
+                  {statusLabel(status)}
+                </option>
+              ))}
+            </select>
+          </label>
         }
-      >
+      />
+      <section className="overflow-hidden rounded-2xl border border-creaw-line bg-white">
+        {selected.size > 0 && (
+          <div
+            role="status"
+            className="flex items-center gap-3 border-b border-[#F0CDBB] bg-creaw-orange-soft px-5 py-2.5 text-[13.5px]"
+          >
+            <span className="font-semibold text-primary">{selected.size} selected</span>
+            <button
+              type="button"
+              onClick={() => setSelected(new Set())}
+              className="font-semibold text-creaw-body underline-offset-2 hover:underline"
+            >
+              Clear selection
+            </button>
+          </div>
+        )}
         <DataTable
           framed={false}
+          look="modern"
           label="Staff"
-          columns={staffColumns(lookups)}
+          columns={staffColumns(
+            lookups,
+            canManageUsers ? (user) => setModal({ kind: "edit", user }) : undefined
+          )}
           sort={list.query.sort}
           onSortChange={(sort) => list.filter({ sort })}
           rows={list.data.items}
           getRowId={(user) => user.id}
+          selectedIds={selected}
+          onSelectionChange={setSelected}
+          rowLabel={(user) => `${user.first_name} ${user.last_name}`}
           loading={list.loading}
           filtered={Boolean(list.query.search || list.query.status)}
           rowActions={(user) => (
@@ -198,7 +225,18 @@ export function UsersContent({
             />
           )}
         />
-      </TableCard>
+        <div className="border-t border-creaw-divider px-5">
+          <Pagination
+            layout="centered"
+            page={list.data.page}
+            pageSize={list.data.pageSize as PageSize}
+            totalItems={list.data.totalItems}
+            hint="Multi-role users see the union of their roles’ modules"
+            onPageChange={(page) => list.filter({ page }, false)}
+            onPageSizeChange={(pageSize) => list.filter({ pageSize })}
+          />
+        </div>
+      </section>
       <StaffDialog
         open={modal?.kind === "add" || modal?.kind === "edit"}
         user={modal?.kind === "edit" ? modal.user : null}
@@ -207,7 +245,7 @@ export function UsersContent({
       />
       <RoleGrantsDialog
         user={userFor("roles")}
-        grants={userFor("roles") ? grantsOf(userFor("roles")!.id) : []}
+        grants={dialogGrants}
         roles={roles}
         pillars={pillars}
         roleName={roleName}

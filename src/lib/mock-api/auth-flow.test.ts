@@ -138,8 +138,7 @@ describe("verification step", () => {
 });
 
 describe("password reset", () => {
-  const requestCode = (email: string) =>
-    call("POST", "/auth/password-reset/request", { email });
+  const requestCode = (email: string) => call("POST", "/auth/password-reset/request", { email });
   const verifyCode = (email: string, code = MOCK_OTP_CODE) =>
     call("POST", "/auth/password-reset/verify", { email, code });
   const confirm = (email: string, code: string, newPassword: string) =>

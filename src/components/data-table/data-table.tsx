@@ -1,4 +1,4 @@
-import { Fragment, type MouseEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ariaSort, SortHeader } from "./sort-header";
@@ -39,6 +39,45 @@ export interface DataTableProps<T> {
   /** The active sort. The table only shows it; the caller sorts `rows`. */
   sort?: SortState;
   onSortChange?: (sort: SortState | undefined) => void;
+  /**
+   * "modern": a tinted header row, roomier rows and an "Actions" column pinned to the
+   * right edge while the table scrolls sideways.
+   */
+  look?: "classic" | "modern";
+  /** Checked rows' ids. With `onSelectionChange` it adds a checkbox column. */
+  selectedIds?: ReadonlySet<string | number>;
+  /** Receives the new set of checked ids; the header box checks or clears the shown rows. */
+  onSelectionChange?: (ids: Set<string | number>) => void;
+  /** Names a row for its checkbox, e.g. "Grace Wanjiru". */
+  rowLabel?: (row: T) => string;
+}
+
+/** A checkbox that can show the "some rows checked" state. */
+function SelectBox({
+  checked,
+  indeterminate = false,
+  label,
+  onChange,
+}: {
+  checked: boolean;
+  indeterminate?: boolean;
+  label: string;
+  onChange: (checked: boolean) => void;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = indeterminate;
+  }, [indeterminate]);
+  return (
+    <input
+      ref={ref}
+      type="checkbox"
+      aria-label={label}
+      checked={checked}
+      onChange={(event) => onChange(event.target.checked)}
+      className="size-4 cursor-pointer rounded accent-primary"
+    />
+  );
 }
 
 /** Clicks on a row's own controls (menus, links, buttons) must not also open it. */
@@ -62,9 +101,29 @@ export function DataTable<T>({
   renderExpanded,
   sort,
   onSortChange,
+  look = "classic",
+  selectedIds,
+  onSelectionChange,
+  rowLabel,
 }: DataTableProps<T>) {
+  const selectable = Boolean(onSelectionChange);
+  const chosen = selectedIds ?? new Set<string | number>();
+  const shownIds = rows.map(getRowId);
+  const shownChosen = shownIds.filter((id) => chosen.has(id)).length;
+  const setShown = (on: boolean) => {
+    const next = new Set(chosen);
+    shownIds.forEach((id) => (on ? next.add(id) : next.delete(id)));
+    onSelectionChange?.(next);
+  };
+  const setOne = (id: string | number, on: boolean) => {
+    const next = new Set(chosen);
+    if (on) next.add(id);
+    else next.delete(id);
+    onSelectionChange?.(next);
+  };
+  const modern = look === "modern";
   const chevron = Boolean(onRowOpen && openButton);
-  const span = columns.length + (rowActions ? 1 : 0) + (chevron ? 1 : 0);
+  const span = columns.length + (rowActions ? 1 : 0) + (chevron ? 1 : 0) + (selectable ? 1 : 0);
   return (
     <div className={cn("overflow-hidden bg-white", framed && "rounded-2xl border")}>
       {loading || error || !rows.length ? (
@@ -72,8 +131,25 @@ export function DataTable<T>({
       ) : (
         <div className="overflow-x-auto" role="region" aria-label={`${label} table`} tabIndex={0}>
           <table aria-label={label} className="w-full min-w-[640px] text-left text-[14.5px]">
-            <thead className="border-b border-creaw-divider bg-creaw-surface text-[13px] font-semibold text-creaw-faint">
+            <thead
+              className={cn(
+                "border-b border-creaw-divider font-semibold",
+                modern
+                  ? "bg-[#FBF1EA] text-[13.5px] text-creaw-ink-soft"
+                  : "bg-creaw-surface text-[13px] text-creaw-faint"
+              )}
+            >
               <tr>
+                {selectable && (
+                  <th scope="col" className="w-px py-3 pl-5 pr-1">
+                    <SelectBox
+                      label={`Select all shown ${label.toLowerCase()}`}
+                      checked={shownIds.length > 0 && shownChosen === shownIds.length}
+                      indeterminate={shownChosen > 0 && shownChosen < shownIds.length}
+                      onChange={setShown}
+                    />
+                  </th>
+                )}
                 {columns.map((column) => {
                   const sortable = Boolean(column.sortValue && onSortChange);
                   return (
@@ -81,7 +157,7 @@ export function DataTable<T>({
                       key={column.id}
                       scope="col"
                       aria-sort={sortable ? ariaSort(sort, column.id) : undefined}
-                      className={`whitespace-nowrap px-3.5 py-3 first:pl-5 ${column.className ?? ""}`}
+                      className={`whitespace-nowrap px-3.5 first:pl-5 ${modern ? "py-3.5" : "py-3"} ${column.className ?? ""}`}
                     >
                       {sortable ? (
                         <SortHeader id={column.id} sort={sort} onSortChange={onSortChange!}>
@@ -93,11 +169,19 @@ export function DataTable<T>({
                     </th>
                   );
                 })}
-                {rowActions && (
-                  <th scope="col" className="px-3.5 py-3">
-                    <span className="sr-only">Actions</span>
-                  </th>
-                )}
+                {rowActions &&
+                  (modern ? (
+                    <th
+                      scope="col"
+                      className="sticky right-0 bg-[#FBF1EA] px-3.5 py-3.5 text-center shadow-[-8px_0_12px_-10px_rgba(74,44,24,.25)]"
+                    >
+                      Actions
+                    </th>
+                  ) : (
+                    <th scope="col" className="px-3.5 py-3">
+                      <span className="sr-only">Actions</span>
+                    </th>
+                  ))}
                 {chevron && (
                   <th scope="col" className="w-10">
                     <span className="sr-only">Open</span>
@@ -115,19 +199,38 @@ export function DataTable<T>({
                         onRowOpen ? (event) => fromControl(event) || onRowOpen(row) : undefined
                       }
                       className={cn(
-                        "border-b border-creaw-divider last:border-b-0 hover:bg-creaw-surface",
+                        "group/row border-b border-creaw-divider last:border-b-0 hover:bg-creaw-surface",
                         onRowOpen && "cursor-pointer"
                       )}
                     >
+                      {selectable && (
+                        <td className="w-px py-3 pl-5 pr-1 align-middle">
+                          <SelectBox
+                            label={`Select ${rowLabel?.(row) ?? "row"}`}
+                            checked={chosen.has(getRowId(row))}
+                            onChange={(on) => setOne(getRowId(row), on)}
+                          />
+                        </td>
+                      )}
                       {columns.map((column) => (
                         <td
                           key={column.id}
-                          className={`px-3.5 py-3 align-middle first:pl-5 ${column.className ?? ""}`}
+                          className={`px-3.5 align-middle first:pl-5 ${modern ? "py-4" : "py-3"} ${column.className ?? ""}`}
                         >
                           {column.cell(row)}
                         </td>
                       ))}
-                      {rowActions && <td className="px-3 py-2 text-right">{rowActions(row)}</td>}
+                      {rowActions && (
+                        <td
+                          className={
+                            modern
+                              ? "sticky right-0 bg-white px-3 py-2 text-center shadow-[-8px_0_12px_-10px_rgba(74,44,24,.25)] group-hover/row:bg-creaw-surface"
+                              : "px-3 py-2 text-right"
+                          }
+                        >
+                          {rowActions(row)}
+                        </td>
+                      )}
                       {chevron && (
                         <td className="py-3 pr-3.5 text-right">
                           <button

@@ -116,7 +116,7 @@ export function AuthField({
       </div>
       <div
         className={cn(
-          "flex h-[50px] items-center gap-2.5 rounded-[10px] border-[1.5px] bg-white pl-3.5 focus-within:border-creaw-orange focus-within:ring-2 focus-within:ring-[#F0CDBB]",
+          "flex h-[50px] items-center gap-2.5 rounded-[10px] border bg-white pl-3.5 focus-within:border-creaw-orange",
           trailing ? "pr-1.5" : "pr-3.5",
           invalid ? "border-[#E8A59C]" : "border-creaw-line-strong"
         )}
@@ -160,10 +160,10 @@ export function SubmitButton({
       className={cn(
         "flex h-[52px] w-full items-center justify-center gap-2.5 rounded-[10px] text-base font-semibold text-white",
         loading
-          ? "cursor-wait bg-creaw-orange"
+          ? "cursor-wait bg-creaw-ink"
           : disabled
             ? "cursor-not-allowed bg-[#D9CFC6]"
-            : "bg-creaw-orange hover:bg-[#8C3F20]"
+            : "bg-creaw-ink hover:bg-black"
       )}
     >
       {loading && (

@@ -35,7 +35,7 @@ export function WelcomeView({ user, onOpen }: WelcomeViewProps) {
       <button
         type="button"
         onClick={onOpen}
-        className="flex h-[52px] w-full items-center justify-center gap-2 rounded-[10px] bg-creaw-orange text-base font-semibold text-white hover:bg-[#8C3F20]"
+        className="flex h-[52px] w-full items-center justify-center gap-2 rounded-[10px] bg-creaw-ink text-base font-semibold text-white hover:bg-black"
       >
         Continue now
         <ArrowRight size={20} aria-hidden />

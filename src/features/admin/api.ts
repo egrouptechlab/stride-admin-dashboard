@@ -77,6 +77,9 @@ type UserListQuery = {
 /** The staff table's column ids and the API fields they sort by. */
 export const USER_SORT_KEYS: Record<string, string> = {
   staff: "first_name,last_name",
+  username: "username",
+  email: "email",
+  phone: "phone_number",
   roles: "role_names",
   scope: "scope_names",
   status: "status",
@@ -173,8 +176,6 @@ export function createAdminApi(client: ApiClient, token: string) {
     roles: () => getAll("/admin/roles", undefined, roleListSchema),
     permissions: () => getAll("/admin/permissions", undefined, permissionListSchema),
     userRoles: () => getAll("/admin/users", "user_role", userRoleListSchema),
-    rolePermissions: () =>
-      getAll("/admin/permissions", "role_permission", rolePermissionListSchema),
     async pillars() {
       return required(
         await client.request(
@@ -536,7 +537,6 @@ export const adminApi = {
   roles: async () => (await bound()).roles(),
   permissions: async () => (await bound()).permissions(),
   userRoles: async () => (await bound()).userRoles(),
-  rolePermissions: async () => (await bound()).rolePermissions(),
   pillars: async () => (await bound()).pillars(),
   access: async () => (await bound()).access(),
   matrix: async () => (await bound()).matrix(),

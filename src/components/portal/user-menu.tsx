@@ -171,11 +171,7 @@ export function UserMenu({
           <Button variant="outline" disabled={signingOut} onClick={() => setDialog(null)}>
             Cancel
           </Button>
-          <Button
-            variant="outline"
-            disabled={signingOut}
-            onClick={() => void signOut(true)}
-          >
+          <Button variant="outline" disabled={signingOut} onClick={() => void signOut(true)}>
             Sign out all devices
           </Button>
           <Button disabled={signingOut} onClick={() => void signOut()}>

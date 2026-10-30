@@ -10,11 +10,7 @@ import {
   resolveMockToken,
 } from "../store";
 import { findAccount, stringFields } from "./accounts";
-import {
-  confirmPasswordReset,
-  requestPasswordReset,
-  verifyPasswordReset,
-} from "./password-reset";
+import { confirmPasswordReset, requestPasswordReset, verifyPasswordReset } from "./password-reset";
 import { type ApiEnvelope } from "@/types/api";
 import { type MockStore } from "@/types/db";
 

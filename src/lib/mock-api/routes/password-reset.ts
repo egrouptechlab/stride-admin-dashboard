@@ -63,7 +63,11 @@ export function confirmPasswordReset({ request, store }: MockContext): ApiEnvelo
   )
     return envelope(401, null, INVALID_CODE);
   if (!isStrongPassword(body.newPassword))
-    return envelope(422, null, "PASSWORD_TOO_WEAK: Choose a password that meets every requirement.");
+    return envelope(
+      422,
+      null,
+      "PASSWORD_TOO_WEAK: Choose a password that meets every requirement."
+    );
 
   const { userId } = challenge;
   const history = store.passwordHistory.get(userId) ?? [

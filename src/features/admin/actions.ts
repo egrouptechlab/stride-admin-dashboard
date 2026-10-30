@@ -62,7 +62,7 @@ export async function listUsersAction(query: {
   try {
     const clean = cleanListQuery(
       { page, pageSize, search: query.search, sort: query.sort as SortState | undefined },
-      { sort: ["staff", "roles", "scope", "status", "updated"] }
+      { sort: ["staff", "username", "email", "phone", "roles", "scope", "status", "updated"] }
     );
     return {
       ...actionResult(200, "OK"),
@@ -70,6 +70,28 @@ export async function listUsersAction(query: {
     };
   } catch {
     return { ...actionResult(500, "Could not load staff"), data: null };
+  }
+}
+
+/**
+ * A user's active role grants, for the role grants dialog when the user list arrived
+ * without them (the API may send only the derived `role_names`).
+ */
+export async function userGrantsAction(userId: unknown) {
+  const session = await requireSession();
+  if (!allowed(session.grants, "ROLE_MANAGE")) return { ...denied(), data: null };
+  if (typeof userId !== "number" || !Number.isSafeInteger(userId) || userId < 1)
+    return { ...actionResult(422, "Check the staff member"), data: null };
+  try {
+    const rows = await (await admin()).userRoles();
+    return {
+      ...actionResult(200, "OK"),
+      data: rows.filter(
+        (row) => row.user_id === userId && !row.is_deleted && row.status === "ACTIVE"
+      ),
+    };
+  } catch {
+    return { ...actionResult(500, "Could not load role grants"), data: null };
   }
 }
 
@@ -202,7 +224,8 @@ export async function setRolePermissionAction(input: unknown) {
   if (!parsed.success) return actionResult(422, "Check the permission grant");
   try {
     const client = await admin();
-    const existing = (await client.rolePermissions()).find(
+    // The matrix lists every grant, retired ones included, in a single call.
+    const existing = (await client.matrix()).grants.find(
       (row) => row.role_id === parsed.data.roleId && row.permission_id === parsed.data.permissionId
     );
     if (

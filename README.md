@@ -81,14 +81,23 @@ Things to know when testing:
 
 All variables are read on the server at request time, so the same build or Docker image works in every environment.
 
-| Variable                | Default  | Purpose                                                                                                                                       |
-| ----------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PORTAL_API_MODE`       | `mock`   | `mock` answers every request in-process with no network calls. `live` sends the same requests to the backend.                                 |
-| `PORTAL_API_BASE_URL`   | none     | Backend base URL. Required when `PORTAL_API_MODE=live`.                                                                                       |
-| `PORTAL_API_TIMEOUT_MS` | `10000`  | Per-request timeout in live mode.                                                                                                             |
-| `PORTAL_API_UTC_OFFSET` | `+03:00` | Time zone used to read the auth API's token expiry times, which carry no offset (`2026-09-26 17:37:27`). Timestamps with an offset ignore it. |
+| Variable                 | Default  | Purpose                                                                                                                                                                                                      |
+| ------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PORTAL_API_MODE`        | `mock`   | `mock` answers every request in-process with no network calls. `live` sends the same requests to the backend. `hybrid` sends the routes in `PORTAL_API_LIVE_ROUTES` to the backend and the rest to the mock. |
+| `PORTAL_API_BASE_URL`    | none     | Backend base URL. Required when `PORTAL_API_MODE` is `live` or `hybrid`.                                                                                                                                     |
+| `PORTAL_API_LIVE_ROUTES` | none     | Hybrid mode only: comma-separated route prefixes the backend serves, e.g. `/auth,/admin/users`. A prefix matches whole path segments.                                                                        |
+| `PORTAL_API_TIMEOUT_MS`  | `10000`  | Per-request timeout in live mode.                                                                                                                                                                            |
+| `PORTAL_API_UTC_OFFSET`  | `+03:00` | Time zone used to read the auth API's token expiry times, which carry no offset (`2026-09-26 17:37:27`). Timestamps with an offset ignore it.                                                                |
 
-Switching modes changes only the transport. Pages, components and Server Actions are the same in both modes.
+Switching modes changes only the transport. Pages, components and Server Actions are the same in every mode.
+
+**Hybrid mode** lets modules go live as the backend builds them. Sign-in happens on the backend; requests to mock routes then carry a mock session for the mock user with the same username (looked up once per access token through the backend's `/auth/me`). A backend user the mock seed doesn't know gets 401 on mock routes. Mock routes check the mock user's own roles, so a role change made through the backend shows in live screens straight away but not in mock-backed ones. To use the dev backend for sign-in, staff, roles, permissions and the audit log:
+
+```bash
+PORTAL_API_MODE=hybrid
+PORTAL_API_BASE_URL=https://dev-creaw-merl-backend-service.egroup.co.ke/api/v1
+PORTAL_API_LIVE_ROUTES=/auth,/admin/users,/admin/roles,/admin/permissions,/audit-logs
+```
 
 ### Recreating the demo database
 

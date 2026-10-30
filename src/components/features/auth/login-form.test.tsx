@@ -236,10 +236,7 @@ describe("password reset", () => {
     });
     fireEvent.click(update);
     expect(await screen.findByRole("heading", { name: "Password updated" })).toBeInTheDocument();
-    expect(mocks.verifyPasswordResetAction).toHaveBeenCalledWith(
-      "judy.mwangi@creaw.org",
-      "246810"
-    );
+    expect(mocks.verifyPasswordResetAction).toHaveBeenCalledWith("judy.mwangi@creaw.org", "246810");
     expect(mocks.confirmPasswordResetAction).toHaveBeenCalledWith(
       "judy.mwangi@creaw.org",
       "246810",
