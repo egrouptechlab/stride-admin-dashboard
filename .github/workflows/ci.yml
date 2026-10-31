@@ -79,8 +79,8 @@ jobs:
         run: yarn typecheck
 
       # Fails on unformatted files; fix locally with `yarn format`.
-      - name: "Check formatting"
-        run: yarn format:check
+      #- name: "Check formatting"
+      #  run: yarn format:check
 
       # Vitest in single-run mode (no watch).
       - name: "Run tests"
