@@ -21,7 +21,7 @@ services:
       HOSTNAME: "0.0.0.0"
     restart: unless-stopped # Better than 'no' for production
     networks:
-      - nginx-proxy-manager
+      - creaw-admin-dashboard-network
     healthcheck:
       # The image is Alpine (busybox wget, no curl). /login is the one public page.
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/login"]
@@ -31,5 +31,5 @@ services:
       start_period: 20s
 
 networks:
-  nginx-proxy-manager:
-    external: true # must already exist — created by NPM's own docker-compose
+  creaw-admin-dashboard-network:
+    driver: bridge
