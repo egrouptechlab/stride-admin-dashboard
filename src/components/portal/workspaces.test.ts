@@ -11,7 +11,7 @@ const grant = (permissionCode: string, pillarId: number | null) => ({ permission
 
 describe("pillar workspaces", () => {
   it("lists every shown pillar, opening only those the grants cover", () => {
-    const pillars = pillarWorkspaces([grant("DASHBOARD_VIEW", 1), grant("CASE_VIEW", 2)]);
+    const pillars = pillarWorkspaces([grant("REPORT_READ", 1), grant("SENSITIVE_REVEAL", 2)]);
     expect(pillars.map((pillar) => pillar.look.slug)).toEqual([
       "vawg",
       "wee",
@@ -25,29 +25,29 @@ describe("pillar workspaces", () => {
   });
 
   it("opens every pillar for a platform-wide grant", () => {
-    expect(pillarWorkspaces([grant("DASHBOARD_VIEW", null)]).every((p) => p.enabled)).toBe(true);
+    expect(pillarWorkspaces([grant("REPORT_READ", null)]).every((p) => p.enabled)).toBe(true);
   });
 
   it("offers the overview once the user sees more than one pillar", () => {
-    expect(canOpenOverview([grant("DASHBOARD_VIEW", 1)])).toBe(false);
-    expect(canOpenOverview([grant("DASHBOARD_VIEW", 1), grant("DASHBOARD_VIEW", 3)])).toBe(true);
-    expect(canOpenOverview([grant("DASHBOARD_VIEW", null)])).toBe(true);
+    expect(canOpenOverview([grant("REPORT_READ", 1)])).toBe(false);
+    expect(canOpenOverview([grant("REPORT_READ", 1), grant("REPORT_READ", 3)])).toBe(true);
+    expect(canOpenOverview([grant("REPORT_READ", null)])).toBe(true);
   });
 
   it("opens Administration for platform-wide admin grants or a scoped pipeline grant", () => {
-    expect(canOpenAdministration([grant("USER_MANAGE", null)])).toBe(true);
-    expect(canOpenAdministration([grant("USER_MANAGE", 2)])).toBe(false);
-    expect(canOpenAdministration([grant("PILLAR_CONFIG_MANAGE", 2)])).toBe(true);
-    expect(canOpenAdministration([grant("DASHBOARD_VIEW", null)])).toBe(false);
+    expect(canOpenAdministration([grant("USER_WRITE", null)])).toBe(true);
+    expect(canOpenAdministration([grant("USER_WRITE", 2)])).toBe(false);
+    expect(canOpenAdministration([grant("MASTER_DATA_WRITE", 2)])).toBe(true);
+    expect(canOpenAdministration([grant("REPORT_READ", null)])).toBe(false);
   });
 });
 
 describe("roles without the pillar dashboard", () => {
   // A community volunteer: participants and sessions in SRHR, no dashboard there.
   const volunteer = [
-    grant("PARTICIPANT_VIEW", 3),
-    grant("ACTIVITY_SESSION_VIEW", 3),
-    grant("ACTIVITY_SESSION_LOG", 3),
+    grant("PARTICIPANT_READ", 3),
+    grant("RECORD_READ", 3),
+    grant("RECORD_WRITE", 3),
   ];
 
   it("opens the pillar at the first page their role can use", () => {
@@ -57,19 +57,19 @@ describe("roles without the pillar dashboard", () => {
   });
 
   it("keeps a pillar locked when no page of it opens", () => {
-    expect(pillarWorkspaces([grant("CASE_VIEW", 1)])[0].enabled).toBe(false);
+    expect(pillarWorkspaces([grant("RECORD_READ", 1)])[0].enabled).toBe(false);
   });
 });
 
 describe("landing after sign-in", () => {
   it("skips the picker when there is only one workspace to open", () => {
-    expect(landingPath([grant("DASHBOARD_VIEW", 3)])).toBe("/pillars/srhr");
-    expect(landingPath([grant("USER_MANAGE", null)])).toBe("/admin");
+    expect(landingPath([grant("REPORT_READ", 3)])).toBe("/pillars/srhr");
+    expect(landingPath([grant("USER_WRITE", null)])).toBe("/admin");
   });
 
   it("shows the picker when there is a choice, or nothing to open", () => {
-    expect(landingPath([grant("DASHBOARD_VIEW", 3), grant("USER_MANAGE", null)])).toBe("/pillars");
-    expect(landingPath([grant("DASHBOARD_VIEW", null)])).toBe("/pillars");
+    expect(landingPath([grant("REPORT_READ", 3), grant("USER_WRITE", null)])).toBe("/pillars");
+    expect(landingPath([grant("REPORT_READ", null)])).toBe("/pillars");
     expect(landingPath([])).toBe("/pillars");
   });
 });

@@ -87,7 +87,7 @@ export function ParticipantDrawer({
         </span>
       }
       actions={
-        (inAnyPillar("PARTICIPANT_EDIT") || inAnyPillar("PARTICIPANT_RECORD_MANAGE")) && (
+        (inAnyPillar("PARTICIPANT_UPDATE") || inAnyPillar("PARTICIPANT_UPDATE")) && (
           <Button variant="outline" size="sm" aria-label="Edit participant" onClick={onEdit}>
             <Pencil aria-hidden="true" />
             Edit

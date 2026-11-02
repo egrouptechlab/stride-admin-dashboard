@@ -23,8 +23,8 @@ function api() {
 export async function listReportsAction(query: ReportQuery) {
   const session = await requireSession();
   if (
-    !hasModulePermission(session.grants, "NARRATIVE_REPORT_MANAGE") &&
-    !hasModulePermission(session.grants, "GRANT_REPORT_VIEW")
+    !hasModulePermission(session.grants, "REPORT_WRITE") &&
+    !hasModulePermission(session.grants, "REPORT_READ")
   )
     return { ...actionResult(403, "Permission denied"), data: null };
   try {
@@ -47,7 +47,7 @@ export async function addDeadlineAction(input: unknown) {
       (item) => item.id === parsed.data.projectId
     );
     if (!project) return actionResult(404, "Project not found");
-    if (!hasPermission(session.grants, "NARRATIVE_REPORT_MANAGE", { pillarId: project.pillar_id }))
+    if (!hasPermission(session.grants, "REPORT_WRITE", { pillarId: project.pillar_id }))
       return actionResult(403, "Permission denied");
     const response = await client.addDeadline(parsed.data);
     if (response.success) revalidatePath("/reporting");
@@ -64,13 +64,7 @@ export async function submitReportAction(input: unknown) {
     const client = await api();
     const report = await client.get(parsed.data.type, parsed.data.id);
     if (!report) return actionResult(404, "Report not found");
-    const permission =
-      parsed.data.type === "grant" ? "GRANT_REPORT_MANAGE" : "NARRATIVE_REPORT_MANAGE";
-    if (
-      !hasPermission(session.grants, permission, { pillarId: report.pillarId }) ||
-      (parsed.data.fileUrl &&
-        !hasPermission(session.grants, "DOCUMENT_UPLOAD", { pillarId: report.pillarId }))
-    )
+    if (!hasPermission(session.grants, "REPORT_WRITE", { pillarId: report.pillarId }))
       return actionResult(403, "Permission denied");
     const response = await client.submit(
       parsed.data.type,
@@ -87,9 +81,9 @@ export async function submitReportAction(input: unknown) {
 export async function exportReportsAction(query: ReportQuery) {
   const session = await requireSession();
   if (
-    !hasModulePermission(session.grants, "REPORT_EXPORT_CSV") ||
-    (!hasModulePermission(session.grants, "NARRATIVE_REPORT_MANAGE") &&
-      !hasModulePermission(session.grants, "GRANT_REPORT_VIEW"))
+    !hasModulePermission(session.grants, "REPORT_READ") ||
+    (!hasModulePermission(session.grants, "REPORT_WRITE") &&
+      !hasModulePermission(session.grants, "REPORT_READ"))
   )
     return { success: false as const, error: "Permission denied" };
   try {
@@ -110,14 +104,7 @@ export async function viewReportDocumentAction(type: "narrative" | "grant", id: 
     const report = await client.get(type, id);
     if (!report || !report.documentId)
       return { ...actionResult(404, "Document not found"), document: null };
-    if (
-      !hasPermission(
-        session.grants,
-        type === "grant" ? "GRANT_REPORT_VIEW" : "NARRATIVE_REPORT_MANAGE",
-        { pillarId: report.pillarId }
-      ) ||
-      !hasPermission(session.grants, "DOCUMENT_DOWNLOAD", { pillarId: report.pillarId })
-    )
+    if (!hasPermission(session.grants, "REPORT_READ", { pillarId: report.pillarId }))
       return { ...actionResult(403, "Permission denied"), document: null };
     const response = await client.viewDocument(report.documentId);
     const file = response.success ? response.data : null;

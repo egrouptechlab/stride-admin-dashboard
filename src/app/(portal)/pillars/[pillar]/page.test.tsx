@@ -16,6 +16,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { issueMockToken, resetMockStore } from "@/lib/mock-api/store";
+import { revokeCodes } from "@/test/mock-grants";
 import { vawgApi } from "@/features/vawg/api";
 import { sessionsApi } from "@/features/sessions/api";
 import { trainingApi } from "@/features/training/api";
@@ -131,13 +132,13 @@ describe("VAWG case work pages", () => {
     expect(html).not.toContain("Legal case register");
   });
 
-  it("explains the counselling page to VAWG staff without counselling access", async () => {
-    // Lilian Otieno (user 5): VAWG lead with case access but no counselling permissions.
+  it("explains the counselling page to VAWG staff without record access", async () => {
+    // Lilian Otieno (user 5) leads VAWG; counselling shares VAWG's RECORD_READ with cases.
+    revokeCodes(5, ["RECORD_READ"]);
     cookieStore.get.mockReturnValue({ value: issueMockToken(5) });
     const html = await render(CounsellingPage, "vawg");
     expect(html).toContain("Your role doesn&#x27;t include counselling in VAWG");
     expect(html).not.toContain("Log counselling");
-    expect(await render(CasesPage, "vawg")).toContain("Legal case register");
   });
 
   it("gives mediation its own page with Open mediation", async () => {

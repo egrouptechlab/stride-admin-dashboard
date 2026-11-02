@@ -63,8 +63,8 @@ export function ReferralsContent({
   const [modal, setModal] = useState<Modal | null>(null);
   // Who the user may refer is read when the dialog opens; the button needs the grants only.
   const canCreate =
-    hasModulePermission(grants, "REFERRAL_CREATE") &&
-    hasModulePermission(grants, "PARTICIPANT_VIEW");
+    hasModulePermission(grants, "PARTICIPANT_WRITE") &&
+    hasModulePermission(grants, "PARTICIPANT_READ");
 
   const close = () => setModal(null);
   const done = (message: string) => {
@@ -77,7 +77,7 @@ export function ReferralsContent({
 
   const actions = (
     <>
-      {hasModulePermission(grants, "REPORT_EXPORT_CSV") && (
+      {hasModulePermission(grants, "REPORT_READ") && (
         <ExportButton exportAction={() => exportReferralsAction(list.query)} />
       )}
       {canCreate && (

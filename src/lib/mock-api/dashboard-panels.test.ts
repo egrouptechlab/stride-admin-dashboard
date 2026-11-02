@@ -39,7 +39,7 @@ describe("referral oversight", () => {
       { status: "NEW", created: 7 },
       { status: "ACCEPTED", created: 30 },
     ]);
-    const panel = referralOversight(getMockStore(), everywhere("REFERRAL_VIEW"), NOW)!;
+    const panel = referralOversight(getMockStore(), everywhere("PARTICIPANT_READ"), NOW)!;
     expect(panel.open).toBe(4);
     // Exactly seven days is not yet overdue.
     expect(panel.overdue).toBe(2);
@@ -59,17 +59,17 @@ describe("referral oversight", () => {
       { status: "WITHDRAWN", created: 1, updated: 0 },
       { status: "DECLINED", created: 200, updated: Math.ceil(sinceQuarter) + 1 },
     ]);
-    const panel = referralOversight(getMockStore(), everywhere("REFERRAL_VIEW"), NOW)!;
+    const panel = referralOversight(getMockStore(), everywhere("PARTICIPANT_READ"), NOW)!;
     expect(panel.decided_in_period).toBe(3);
     expect(panel.accepted_rate).toBe(67);
   });
 
   it("has no rate before anything is decided, and nothing without referral access", () => {
     referrals([{ status: "NEW", created: 1 }]);
-    expect(referralOversight(getMockStore(), everywhere("REFERRAL_VIEW"), NOW)?.accepted_rate).toBe(
-      null
-    );
-    expect(referralOversight(getMockStore(), everywhere("DASHBOARD_VIEW"), NOW)).toBeNull();
+    expect(
+      referralOversight(getMockStore(), everywhere("PARTICIPANT_READ"), NOW)?.accepted_rate
+    ).toBe(null);
+    expect(referralOversight(getMockStore(), everywhere("REPORT_READ"), NOW)).toBeNull();
   });
 
   it("only counts referrals inside the dashboard's location", () => {
@@ -78,7 +78,12 @@ describe("referral oversight", () => {
       { status: "NEW", created: 2 },
     ]);
     const firstOnly = (_table: string, row: { id: number }) => row.id === 1;
-    const panel = referralOversight(getMockStore(), everywhere("REFERRAL_VIEW"), NOW, firstOnly)!;
+    const panel = referralOversight(
+      getMockStore(),
+      everywhere("PARTICIPANT_READ"),
+      NOW,
+      firstOnly
+    )!;
     expect(panel.open).toBe(1);
     expect(panel.oldest.map((row) => row.id)).toEqual([1]);
   });
@@ -90,7 +95,7 @@ describe("referral oversight", () => {
     ]);
     // Pillar 1 is every referral's origin, so scoping to pillar 3 alone excludes the first.
     getMockStore().referral[0].from_pillar_id = 4;
-    const grants = [{ permissionCode: "REFERRAL_VIEW", pillarId: 3 }];
+    const grants = [{ permissionCode: "PARTICIPANT_READ", pillarId: 3 }];
     expect(referralOversight(getMockStore(), grants, NOW)?.open).toBe(1);
   });
 });
@@ -129,7 +134,7 @@ describe("pipeline funnel", () => {
         is_deleted: true,
       },
     ].map((row) => ({ ...row, is_deleted: row.is_deleted ?? false }));
-    const funnel = pipelineFunnel(store, everywhere("FIELD_SUBMISSION_VIEW"), [pillar.id], "vawg")!;
+    const funnel = pipelineFunnel(store, everywhere("PARTICIPANT_READ"), [pillar.id], "vawg")!;
     expect(funnel.stages.slice(0, 5).map((row) => row.reached)).toEqual([2, 1, 1, 0, 0]);
     expect(funnel.code).toBe("vawg");
   });
@@ -137,14 +142,14 @@ describe("pipeline funnel", () => {
   it("falls back to the first visible pillar, and is null without stage-event access", () => {
     const store = getMockStore();
     const ids = store.pillar.map((row) => row.id);
-    const grants = everywhere("FIELD_SUBMISSION_VIEW");
+    const grants = everywhere("PARTICIPANT_READ");
     expect(pipelineFunnel(store, grants, ids, "nonsense")?.code).toBe(
       pipelineFunnel(store, grants, ids, null)?.code
     );
     // Leadership has no pipeline, so it is never offered.
     expect(pipelineFunnel(store, grants, ids, null)?.available).not.toContain("leadership");
-    expect(pipelineFunnel(store, everywhere("DASHBOARD_VIEW"), ids, null)).toBeNull();
-    const scoped = [{ permissionCode: "FIELD_SUBMISSION_VIEW", pillarId: vawg().id }];
+    expect(pipelineFunnel(store, everywhere("REPORT_READ"), ids, null)).toBeNull();
+    const scoped = [{ permissionCode: "PARTICIPANT_READ", pillarId: vawg().id }];
     expect(pipelineFunnel(store, scoped, ids, "srhr")?.available).toEqual(["vawg"]);
   });
 });

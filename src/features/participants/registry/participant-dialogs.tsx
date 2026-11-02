@@ -36,9 +36,9 @@ export function EditParticipantDialog({
   /** The participant being edited; the dialog is open while this is set. */
   participant: ParticipantView | null;
   catalog: ParticipantCatalog;
-  /** Holds PARTICIPANT_EDIT in one of the participant's pillars. */
+  /** Holds PARTICIPANT_UPDATE in one of the participant's pillars. */
   canEdit: boolean;
-  /** Holds PARTICIPANT_RECORD_MANAGE in one of the participant's pillars. */
+  /** Holds PARTICIPANT_UPDATE (identity corrections) in one of the participant's pillars. */
   canCorrectIdentity: boolean;
   onClose: () => void;
   onDone: (message: string) => void;

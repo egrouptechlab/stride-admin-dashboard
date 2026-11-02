@@ -5,6 +5,7 @@ import { createApiClient } from "@/lib/api/client";
 import { MockApiTransport } from "@/lib/api/mock-transport";
 import { handleMockRequest } from "@/lib/mock-api/handlers";
 import { getMockStore, issueMockToken, resetMockStore } from "@/lib/mock-api/store";
+import { revokeCodes } from "@/test/mock-grants";
 
 beforeEach(() => resetMockStore());
 const client = createApiClient(new MockApiTransport(handleMockRequest));
@@ -144,14 +145,13 @@ describe("list query conventions", () => {
   });
 
   it("filters embedded children by the caller's own permission", async () => {
-    // Lilian Otieno (user 5) reads VAWG cases but not counselling.
-    const cases = await get(
-      "/pillars/vawg",
-      "/pillars/:pillar",
-      { table: "legal_case", include: "counselling" },
-      5
-    );
-    expect(cases.data.items.every((row: any) => row.counselling.length === 0)).toBe(true);
+    // A grant is RECORD_READ but its compliance reports are REPORT_READ. User 4 works in WEE.
+    const withReports = await get("/grants/1", "/grants/:id", { include: "reports" }, 4);
+    expect(withReports.data.reports.length).toBeGreaterThan(0);
+    revokeCodes(4, ["REPORT_READ", "REPORT_WRITE"]);
+    const without = await get("/grants/1", "/grants/:id", { include: "reports" }, 4);
+    expect(without.resultCode).toBe(200);
+    expect(without.data.reports).toEqual([]);
   });
 });
 
@@ -179,9 +179,10 @@ describe("pillar summary", () => {
   });
 
   it("leaves out blocks the caller cannot see and refuses pillars outside scope", async () => {
-    // Lilian Otieno (user 5): VAWG case access but no counselling.
+    // Lilian Otieno (user 5) leads VAWG; without VAWG record access the case card is left out.
+    revokeCodes(5, ["RECORD_READ"]);
     const vawg = await get("/pillars/vawg/summary", "/pillars/:pillar/summary", {}, 5);
-    expect(vawg.data.cards.vawg).toMatchObject({ counselling_sessions: null });
+    expect(vawg.data.cards.vawg).toBeNull();
     expect((await get("/pillars/srhr/summary", "/pillars/:pillar/summary", {}, 5)).resultCode).toBe(
       403
     );
@@ -218,6 +219,8 @@ describe("form options", () => {
       (await get("/pillars/wee/form-options", "/pillars/:pillar/form-options", { form: "session" }))
         .resultCode
     ).toBe(422);
+    // Amina Wekesa (user 7) without VAWG record-write rights cannot use the counselling form.
+    revokeCodes(7, ["RECORD_WRITE"]);
     expect(
       (
         await get(

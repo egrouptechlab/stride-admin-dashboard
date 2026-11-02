@@ -287,120 +287,52 @@ export function createSeed(): MockStore {
     })
   );
   story.permissions.forEach((permission) => add("permission", permission));
-  // Extra catalogue entries represent explicit prototype actions absent from SQL's
-  // illustrative INSERT list. They add data, never columns or role-name checks.
-  ["SENSITIVE_REVEAL", "FIELD_SUBMISSION_VIEW", "FIELD_SUBMISSION_REVIEW", "LOOKUP_MANAGE"].forEach(
-    (code) =>
-      add("permission", { code, name: code.replaceAll("_", " "), module: code.split("_")[0] })
-  );
-  add("permission", {
-    code: "PARTICIPANT_RECORD_MANAGE",
-    name: "Correct participant identity details",
-    module: "PARTICIPANT",
-    description:
-      "Edit identity fields set at registration: ID, date of birth, gender, ward, disability and refugee status.",
-  });
-  add("permission", {
-    code: "MEDIATION_VIEW",
-    name: "View mediation",
-    module: "VAWG",
-    description: "View VAWG mediation cases and their sessions.",
-  });
-  add("permission", {
-    code: "MEDIATION_EDIT",
-    name: "Manage mediation",
-    module: "VAWG",
-    description:
-      "Open, edit and close VAWG mediation cases, and log, correct and remove their sessions.",
-  });
   const roleCodes: Record<number, string[]> = {
     3: [
-      "DASHBOARD_VIEW",
-      "PARTICIPANT_VIEW",
-      "PARTICIPANT_EDIT",
+      "REPORT_READ",
+      "PARTICIPANT_READ",
+      "PARTICIPANT_UPDATE",
       "SENSITIVE_REVEAL",
-      "REFERRAL_VIEW",
-      "REFERRAL_CREATE",
-      "REFERRAL_ACCEPT",
-      "FIELD_SUBMISSION_VIEW",
+      "PARTICIPANT_WRITE",
       "FIELD_SUBMISSION_REVIEW",
-      "NARRATIVE_REPORT_MANAGE",
-      "MEDIATION_VIEW",
-      "MEDIATION_EDIT",
-      "CASE_VIEW",
-      "CASE_EDIT",
-      "TRAINING_ENROLLMENT_VIEW",
-      "TRAINING_ENROLLMENT_EDIT",
-      "ACTIVITY_SESSION_VIEW",
-      "ACTIVITY_SESSION_LOG",
-      "GRANT_APPLICATION_VIEW",
-      "GRANT_APPLICATION_REVIEW",
-      "ORG_ASSESSMENT_VIEW",
-      "ORG_ASSESSMENT_EDIT",
-      "DUE_DILIGENCE_MANAGE",
-      "DOCUMENT_VIEW",
-      "DOCUMENT_UPLOAD",
-      "DOCUMENT_DOWNLOAD",
-      "REPORT_EXPORT_CSV",
+      "REPORT_WRITE",
+      "RECORD_READ",
+      "RECORD_UPDATE",
+      "RECORD_WRITE",
+      "GRANT_REVIEW",
     ],
     4: [
-      "DASHBOARD_VIEW",
-      "MEDIATION_VIEW",
-      "MEDIATION_EDIT",
-      "PARTICIPANT_VIEW",
-      "PARTICIPANT_EDIT",
-      "CASE_VIEW",
-      "CASE_EDIT",
-      "CASE_CLOSE",
-      "REFERRAL_VIEW",
-      "REFERRAL_CREATE",
-      "DOCUMENT_VIEW",
-      "DOCUMENT_UPLOAD",
+      "REPORT_READ",
+      "RECORD_READ",
+      "RECORD_UPDATE",
+      "PARTICIPANT_READ",
+      "PARTICIPANT_UPDATE",
+      "RECORD_WRITE",
+      "PARTICIPANT_WRITE",
     ],
-    5: ["PARTICIPANT_VIEW", "COUNSELLING_VIEW", "COUNSELLING_LOG", "SENSITIVE_REVEAL"],
-    6: [
-      "DASHBOARD_VIEW",
-      "PARTICIPANT_VIEW",
-      "FIELD_SUBMISSION_VIEW",
-      "FIELD_SUBMISSION_REVIEW",
-      "REPORT_EXPORT_CSV",
-    ],
+    5: ["PARTICIPANT_READ", "RECORD_READ", "RECORD_WRITE", "SENSITIVE_REVEAL"],
+    6: ["REPORT_READ", "PARTICIPANT_READ", "FIELD_SUBMISSION_REVIEW"],
     7: [
-      "DASHBOARD_VIEW",
-      "PARTICIPANT_VIEW",
-      "GRANT_APPLICATION_VIEW",
-      "GRANT_APPLICATION_EDIT",
-      "GRANT_APPLICATION_PREPARE",
-      "GRANT_APPLICATION_REVIEW",
-      "GRANT_AWARD_VIEW",
-      "GRANT_AWARD_MANAGE",
-      "GRANT_DISBURSEMENT_RECORD",
-      "GRANT_REPORT_VIEW",
-      "GRANT_REPORT_MANAGE",
-      "DOCUMENT_VIEW",
-      "DOCUMENT_UPLOAD",
-      "DOCUMENT_DOWNLOAD",
+      "REPORT_READ",
+      "PARTICIPANT_READ",
+      "RECORD_READ",
+      "RECORD_UPDATE",
+      "GRANT_PREPARE",
+      "GRANT_REVIEW",
+      "RECORD_WRITE",
+      "REPORT_WRITE",
     ],
-    8: ["PARTICIPANT_VIEW", "PARTICIPANT_EDIT", "ACTIVITY_SESSION_VIEW", "ACTIVITY_SESSION_LOG"],
-    9: [
-      "ORGANISATION_VIEW",
-      "ORG_ASSESSMENT_VIEW",
-      "ORG_ASSESSMENT_EDIT",
-      "DUE_DILIGENCE_MANAGE",
-      "DOCUMENT_VIEW",
-      "DOCUMENT_UPLOAD",
-      "DOCUMENT_DOWNLOAD",
-    ],
-    10: ["PARTICIPANT_VIEW", "ACTIVITY_SESSION_VIEW", "ACTIVITY_SESSION_LOG"],
-    11: ["DASHBOARD_VIEW", "PARTICIPANT_VIEW", "REFERRAL_VIEW"],
+    8: ["PARTICIPANT_READ", "PARTICIPANT_UPDATE", "RECORD_READ", "RECORD_WRITE"],
+    9: ["PARTICIPANT_READ", "RECORD_READ", "RECORD_UPDATE", "RECORD_WRITE"],
+    10: ["PARTICIPANT_READ", "RECORD_READ", "RECORD_WRITE"],
+    11: ["REPORT_READ", "PARTICIPANT_READ"],
   };
   for (const role of store.role)
     for (const permission of store.permission) {
       const granted =
         role.id === 1 ||
         (role.id === 2 &&
-          permission.module !== "ADMIN" &&
-          !["LOOKUP_MANAGE", "PARTICIPANT_RECORD_MANAGE"].includes(permission.code)) ||
+          !["USER", "ACCESS", "AUDIT", "MASTER_DATA"].includes(permission.module)) ||
         roleCodes[role.id]?.includes(permission.code);
       if (granted) add("role_permission", { role_id: role.id, permission_id: permission.id });
     }
@@ -864,7 +796,7 @@ export function createSeed(): MockStore {
       requested_amount: Number(amount),
       grant_type: "staggered_by_milestone",
       notes: String(notes),
-      status: ["APPROVED", "REVIEWED", "PREPARED", "PREPARED"][i],
+      status: ["APPROVED", "REVIEWED", "PREPARED"][i],
     })
   );
   // Historical seed statuses need the same accountable transition evidence as new approvals.

@@ -14,7 +14,7 @@ export default async function PillarEnrolmentsPage({
   if (!canEnter) return <NoPillarAccess title={title} section={look.name} />;
   const pillar = await loadPillar(code, "quarter");
   if (!pillar) return <NoPillarAccess title={title} section={look.name} />;
-  const canEdit = can("PARTICIPANT_EDIT");
+  const canEdit = can("PARTICIPANT_UPDATE");
   // WRO organisations are registered from their own register, with their profile.
   const canCreate = canEdit && pillar.hasPipeline && code !== "wros";
   return (

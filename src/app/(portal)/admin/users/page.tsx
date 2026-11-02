@@ -6,8 +6,8 @@ import { UsersContent } from "@/features/admin/users-components";
 
 export default async function UsersPage() {
   const session = await requireSession();
-  const canManageUsers = hasPermission(session.grants, "USER_MANAGE"),
-    canManageRoles = hasPermission(session.grants, "ROLE_MANAGE");
+  const canManageUsers = hasPermission(session.grants, "USER_WRITE"),
+    canManageRoles = hasPermission(session.grants, "USER_WRITE");
   if (!canManageUsers) notFound();
   const [initial, access] = await Promise.all([
     adminApi.users({ page: 1, pageSize: 25 }),

@@ -5,6 +5,7 @@ import { createApiClient } from "@/lib/api/client";
 import { MockApiTransport } from "@/lib/api/mock-transport";
 import { handleMockRequest } from "@/lib/mock-api/handlers";
 import { getMockStore, issueMockToken, resetMockStore } from "@/lib/mock-api/store";
+import { revokeCodes } from "@/test/mock-grants";
 
 beforeEach(() => resetMockStore());
 const client = createApiClient(new MockApiTransport(handleMockRequest));
@@ -95,7 +96,8 @@ describe("logging counselling", () => {
     expect((await edit(session.id, { session_type: "follow_up" }, 1)).success).toBe(true);
   });
 
-  it("refuses users without counselling log rights", async () => {
+  it("refuses users without record-write rights in VAWG", async () => {
+    revokeCodes(CASE_OFFICER, ["RECORD_WRITE"]);
     expect((await log({}, CASE_OFFICER)).resultCode).toBe(403);
   });
 });
@@ -126,6 +128,7 @@ describe("reading counselling", () => {
       expect.objectContaining({ kind: "provider", id: 1, name: "Faith Kimani" }),
     ]);
     expect(JSON.stringify(options.data)).not.toMatch(/@|07\d\d/);
+    revokeCodes(CASE_OFFICER, ["RECORD_WRITE"]);
     const denied = await raw(CASE_OFFICER, {
       method: "GET",
       ...pillar,

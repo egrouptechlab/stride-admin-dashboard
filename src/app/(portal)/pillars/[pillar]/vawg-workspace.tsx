@@ -35,11 +35,11 @@ export async function vawgSection(params: Promise<{ pillar: string }>, section: 
   const fail = (view: React.ReactNode) => ({ view, workspace: undefined, heading, ...context });
   if (!canEnter) return fail(<NoPillarAccess title={text.title} section={look.name} />);
   const sectionPermission = {
-    cases: "CASE_VIEW",
-    counselling: "COUNSELLING_VIEW",
-    mediation: "MEDIATION_VIEW",
+    cases: "RECORD_READ",
+    counselling: "RECORD_READ",
+    mediation: "RECORD_READ",
   }[section];
-  if (!can(sectionPermission) || !can("CASE_VIEW") || !can("PARTICIPANT_VIEW"))
+  if (!can(sectionPermission) || !can("RECORD_READ") || !can("PARTICIPANT_READ"))
     return fail(<NoSectionAccess title={text.title} section={look.name} what={text.what} />);
   const pillar = await loadPillar(code, "quarter");
   if (!pillar) return fail(<NoPillarAccess title={text.title} section={look.name} />);

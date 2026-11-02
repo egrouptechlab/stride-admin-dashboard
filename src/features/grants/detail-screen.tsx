@@ -19,20 +19,20 @@ export async function GrantDetailScreen({
   section?: string;
 }) {
   const session = await requireSession();
-  if (!hasModulePermission(session.grants, "GRANT_APPLICATION_VIEW")) notFound();
+  if (!hasModulePermission(session.grants, "RECORD_READ")) notFound();
   if (!/^\d+$/.test(id)) notFound();
   const detail = await grantsApi.get(Number(id));
   if (
     !detail ||
     (pillarId !== undefined && detail.pillarId !== pillarId) ||
-    !hasPermission(session.grants, "GRANT_APPLICATION_VIEW", { pillarId: detail.pillarId })
+    !hasPermission(session.grants, "RECORD_READ", { pillarId: detail.pillarId })
   )
     notFound();
   const code = detail.nextStatus
     ? {
-        PREPARED: "GRANT_APPLICATION_PREPARE",
-        REVIEWED: "GRANT_APPLICATION_REVIEW",
-        APPROVED: "GRANT_APPLICATION_APPROVE",
+        PREPARED: "GRANT_PREPARE",
+        REVIEWED: "GRANT_REVIEW",
+        APPROVED: "GRANT_APPROVE",
       }[detail.nextStatus]
     : "";
   const distinctActor =
@@ -58,24 +58,24 @@ export async function GrantDetailScreen({
         hasPermission(
           session.grants,
           {
-            PREPARED: "GRANT_APPLICATION_PREPARE",
-            REVIEWED: "GRANT_APPLICATION_REVIEW",
-            APPROVED: "GRANT_APPLICATION_APPROVE",
+            PREPARED: "GRANT_PREPARE",
+            REVIEWED: "GRANT_REVIEW",
+            APPROVED: "GRANT_APPROVE",
           }[detail.status as "PREPARED" | "REVIEWED" | "APPROVED"] ?? "",
           { pillarId: detail.pillarId }
         )
       }
       canEditAward={
         detail.award !== null &&
-        hasPermission(session.grants, "GRANT_APPLICATION_APPROVE", { pillarId: detail.pillarId })
+        hasPermission(session.grants, "GRANT_APPROVE", { pillarId: detail.pillarId })
       }
-      canDisburse={hasPermission(session.grants, "GRANT_DISBURSEMENT_RECORD", {
+      canDisburse={hasPermission(session.grants, "RECORD_WRITE", {
         pillarId: detail.pillarId,
       })}
-      canDownload={hasPermission(session.grants, "DOCUMENT_DOWNLOAD", {
+      canDownload={hasPermission(session.grants, "RECORD_READ", {
         pillarId: detail.pillarId,
       })}
-      canLogReport={hasPermission(session.grants, "GRANT_REPORT_MANAGE", {
+      canLogReport={hasPermission(session.grants, "REPORT_WRITE", {
         pillarId: detail.pillarId,
       })}
     />

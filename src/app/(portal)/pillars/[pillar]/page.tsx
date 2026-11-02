@@ -13,7 +13,7 @@ import { loadPillar, NoPillarAccess, pillarContext } from "./context";
 
 /** This pillar's newest field submissions, or none when the user can't view them here. */
 async function loadSubmissions(grants: readonly EffectiveGrant[], pillarId: number) {
-  if (!hasPermission(grants, "FIELD_SUBMISSION_VIEW", { pillarId })) return [];
+  if (!hasPermission(grants, "PARTICIPANT_READ", { pillarId })) return [];
   return submissionsApi
     .list({ pillarId, page: 1, pageSize: 3 })
     .then((list) => list.items)
@@ -37,11 +37,11 @@ function vawgSummary(cards: NonNullable<PillarView["cards"]["vawg"]>): VawgSumma
 function pillarKpis(pillar: PillarView, can: (code: string) => boolean) {
   const look = { color: pillar.color, tint: pillar.tint };
   const { vawg, trainees, sessions, curriculum } = pillar.cards;
-  if (pillar.code === "vawg" && vawg && can("CASE_VIEW") && can("PARTICIPANT_VIEW"))
+  if (pillar.code === "vawg" && vawg && can("RECORD_READ") && can("PARTICIPANT_READ"))
     return <VawgSummaryCards summary={vawgSummary(vawg)} {...look} />;
-  if (pillar.code === "skilling" && trainees && can("TRAINING_ENROLLMENT_VIEW"))
+  if (pillar.code === "skilling" && trainees && can("RECORD_READ"))
     return <TrainingSummaryCards summary={summaryFromCards(trainees)} {...look} />;
-  if (sessions && can("ACTIVITY_SESSION_VIEW"))
+  if (sessions && can("RECORD_READ"))
     return (
       <>
         <SessionSummaryCards summary={sessions.summary} {...look} />
@@ -73,7 +73,7 @@ export default async function PillarDashboardPage({
       }}
       pillar={pillar}
       kpis={pillarKpis(pillar, can)}
-      canViewSubmissions={can("FIELD_SUBMISSION_VIEW")}
+      canViewSubmissions={can("PARTICIPANT_READ")}
       submissionsHref={`/pillars/${code}/submissions`}
       submissions={submissions}
     />

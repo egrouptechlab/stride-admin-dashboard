@@ -11,7 +11,7 @@ export default async function AuditPage({
   searchParams: Promise<{ module?: string; targetId?: string; userId?: string }>;
 }) {
   const session = await requireSession();
-  if (!hasPermission(session.grants, "AUDIT_LOG_VIEW")) notFound();
+  if (!hasPermission(session.grants, "AUDIT_READ")) notFound();
   const params = await searchParams;
   const parsed = auditQuerySchema.safeParse({
     page: 1,
@@ -32,7 +32,7 @@ export default async function AuditPage({
       }}
       initial={initial}
       initialQuery={parsed.data}
-      canExport={hasPermission(session.grants, "REPORT_EXPORT_CSV")}
+      canExport={hasPermission(session.grants, "AUDIT_READ")}
     />
   );
 }

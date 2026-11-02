@@ -35,7 +35,7 @@ function api() {
 
 export async function listGrantsAction(query: GrantQuery) {
   const session = await requireSession();
-  if (!hasModulePermission(session.grants, "GRANT_APPLICATION_VIEW"))
+  if (!hasModulePermission(session.grants, "RECORD_READ"))
     return { ...actionResult(403, "Permission denied"), data: null };
   try {
     const clean = cleanListQuery(
@@ -63,7 +63,7 @@ export async function listGrantsAction(query: GrantQuery) {
  */
 export async function listGrantRecommendationsAction() {
   const session = await requireSession();
-  if (!hasModulePermission(session.grants, "GRANT_APPLICATION_PREPARE"))
+  if (!hasModulePermission(session.grants, "GRANT_PREPARE"))
     return { ...actionResult(403, "Permission denied"), data: null };
   try {
     return { ...actionResult(200, "OK"), data: await (await api()).recommendations() };
@@ -86,9 +86,7 @@ export async function createGrantApplicationAction(input: unknown) {
     const client = await api();
     const programme = (await client.programmes()).find((item) => item.id === parsed.data.projectId);
     if (!programme) return actionResult(404, "Programme not found");
-    if (
-      !hasPermission(session.grants, "GRANT_APPLICATION_PREPARE", { pillarId: programme.pillarId })
-    )
+    if (!hasPermission(session.grants, "GRANT_PREPARE", { pillarId: programme.pillarId }))
       return actionResult(403, "You cannot file applications for this programme");
     const applicant = await (
       await withSessionApi(createParticipantsApi)
@@ -108,9 +106,9 @@ export async function createGrantApplicationAction(input: unknown) {
 
 /** Permission needed to sign each step; declining needs the next step's permission. */
 const STEP_PERMISSION = {
-  PREPARED: "GRANT_APPLICATION_PREPARE",
-  REVIEWED: "GRANT_APPLICATION_REVIEW",
-  APPROVED: "GRANT_APPLICATION_APPROVE",
+  PREPARED: "GRANT_PREPARE",
+  REVIEWED: "GRANT_REVIEW",
+  APPROVED: "GRANT_APPROVE",
 } as const;
 
 /** Maker-checker: an officer who signed an earlier step cannot also decide the next one. */
@@ -231,7 +229,7 @@ export async function recordDisbursementAction(input: unknown) {
     const client = await api();
     const grant = await client.get(parsed.data.applicationId);
     if (!grant) return actionResult(404, "Application not found");
-    if (!hasPermission(session.grants, "GRANT_DISBURSEMENT_RECORD", { pillarId: grant.pillarId }))
+    if (!hasPermission(session.grants, "RECORD_WRITE", { pillarId: grant.pillarId }))
       return actionResult(403, "You cannot record this payment");
     if (grant.status !== "APPROVED" || !grant.award)
       return actionResult(422, "The application must be approved first");
@@ -256,7 +254,7 @@ export async function updateAwardAction(input: unknown) {
     const client = await api();
     const grant = await client.get(parsed.data.applicationId);
     if (!grant) return actionResult(404, "Application not found");
-    if (!hasPermission(session.grants, "GRANT_APPLICATION_APPROVE", { pillarId: grant.pillarId }))
+    if (!hasPermission(session.grants, "GRANT_APPROVE", { pillarId: grant.pillarId }))
       return actionResult(403, "You cannot change the awarded amount");
     if (grant.status !== "APPROVED" || !grant.award)
       return actionResult(422, "The application has no award to change");
@@ -281,7 +279,7 @@ export async function updateDisbursementAction(input: unknown) {
     const client = await api();
     const grant = await client.get(parsed.data.applicationId);
     if (!grant) return actionResult(404, "Application not found");
-    if (!hasPermission(session.grants, "GRANT_DISBURSEMENT_RECORD", { pillarId: grant.pillarId }))
+    if (!hasPermission(session.grants, "RECORD_WRITE", { pillarId: grant.pillarId }))
       return actionResult(403, "You cannot change this payment");
     // The payment must belong to this application's award.
     if (!grant.disbursements.some((item) => item.id === parsed.data.disbursementId))
@@ -312,7 +310,7 @@ export async function logGrantReportAction(input: unknown) {
       (item) => item.applicationId === parsed.data.applicationId
     );
     if (!award) return actionResult(404, "Approved award not found");
-    if (!hasPermission(session.grants, "GRANT_REPORT_MANAGE", { pillarId: award.pillarId }))
+    if (!hasPermission(session.grants, "REPORT_WRITE", { pillarId: award.pillarId }))
       return actionResult(403, "Permission denied");
     const response = await (await api()).addGrantPeriod(award.id, parsed.data);
     if (response.success) {
@@ -332,8 +330,8 @@ export async function downloadGrantPackAction(id: number) {
     const grant = await client.get(id);
     if (!grant) return actionResult(404, "Application not found");
     if (
-      !hasPermission(session.grants, "GRANT_APPLICATION_VIEW", { pillarId: grant.pillarId }) ||
-      !hasPermission(session.grants, "DOCUMENT_DOWNLOAD", { pillarId: grant.pillarId })
+      !hasPermission(session.grants, "RECORD_READ", { pillarId: grant.pillarId }) ||
+      !hasPermission(session.grants, "RECORD_READ", { pillarId: grant.pillarId })
     )
       return actionResult(403, "Permission denied");
     const response = await client.downloadPack(id);
@@ -352,8 +350,8 @@ export async function viewGrantDocumentAction(applicationId: number, documentId:
     if (!grant || !grant.documents.some((document) => document.id === documentId))
       return { ...actionResult(404, "Document not found"), document: null };
     if (
-      !hasPermission(session.grants, "DOCUMENT_DOWNLOAD", { pillarId: grant.pillarId }) ||
-      !hasPermission(session.grants, "GRANT_APPLICATION_VIEW", { pillarId: grant.pillarId })
+      !hasPermission(session.grants, "RECORD_READ", { pillarId: grant.pillarId }) ||
+      !hasPermission(session.grants, "RECORD_READ", { pillarId: grant.pillarId })
     )
       return { ...actionResult(403, "Permission denied"), document: null };
     const response = await client.viewDocument(documentId);
@@ -377,8 +375,8 @@ export async function viewGrantDocumentAction(applicationId: number, documentId:
 export async function exportGrantsAction(query: GrantQuery) {
   const session = await requireSession();
   if (
-    !hasModulePermission(session.grants, "GRANT_APPLICATION_VIEW") ||
-    !hasModulePermission(session.grants, "REPORT_EXPORT_CSV")
+    !hasModulePermission(session.grants, "RECORD_READ") ||
+    !hasModulePermission(session.grants, "REPORT_READ")
   )
     return { success: false as const, error: "Permission denied" };
   try {

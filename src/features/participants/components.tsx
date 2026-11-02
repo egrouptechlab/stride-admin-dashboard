@@ -61,7 +61,7 @@ export function ParticipantsContent({
     void list.refresh();
   };
 
-  const actions = hasModulePermission(grants, "REPORT_EXPORT_CSV") && (
+  const actions = hasModulePermission(grants, "REPORT_READ") && (
     <ExportButton exportAction={() => exportParticipantsAction(list.query)} />
   );
 
@@ -99,7 +99,7 @@ export function ParticipantsContent({
         filters={
           <>
             {(pillarId === undefined || pillarId === SRHR_PILLAR_ID) &&
-              hasPermission(grants, "PARTICIPANT_VIEW", { pillarId: SRHR_PILLAR_ID }) && (
+              hasPermission(grants, "PARTICIPANT_READ", { pillarId: SRHR_PILLAR_ID }) && (
                 <label className="flex items-center gap-2 text-sm">
                   <span className="sr-only">Curriculum</span>
                   <select
@@ -183,12 +183,12 @@ export function ParticipantsContent({
         catalog={catalog}
         canEdit={Boolean(
           selected?.pillarIds.some((pillarId) =>
-            hasPermission(grants, "PARTICIPANT_EDIT", { pillarId })
+            hasPermission(grants, "PARTICIPANT_UPDATE", { pillarId })
           )
         )}
         canCorrectIdentity={Boolean(
           selected?.pillarIds.some((pillarId) =>
-            hasPermission(grants, "PARTICIPANT_RECORD_MANAGE", { pillarId })
+            hasPermission(grants, "PARTICIPANT_UPDATE", { pillarId })
           )
         )}
         onClose={() => setModal(null)}

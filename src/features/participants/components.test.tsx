@@ -62,8 +62,8 @@ function renderRegistry() {
       initial={{ items: [faith], page: 1, pageSize: 25, totalItems: 1, totalPages: 1 }}
       catalog={{ pillars: [{ id: 1, name: "VAWG" }], counties: [], wards: [] }}
       grants={[
-        { permissionCode: "PARTICIPANT_EDIT", pillarId: 1 },
-        { permissionCode: "REPORT_EXPORT_CSV", pillarId: null },
+        { permissionCode: "PARTICIPANT_UPDATE", pillarId: 1 },
+        { permissionCode: "REPORT_READ", pillarId: null },
       ]}
     />
   );
@@ -111,8 +111,8 @@ const amina = {
   curriculum: { done: 6, total: 14, lastAttended: "2026-06-01", behind: true },
 };
 const srhrGrants = [
-  { permissionCode: "PARTICIPANT_VIEW", pillarId: 3 },
-  { permissionCode: "PARTICIPANT_EDIT", pillarId: 3 },
+  { permissionCode: "PARTICIPANT_READ", pillarId: 3 },
+  { permissionCode: "PARTICIPANT_UPDATE", pillarId: 3 },
 ];
 function renderSrhr(grants = srhrGrants) {
   render(
@@ -169,7 +169,7 @@ it("filters to participants who are behind, only for those who may view SRHR par
     )
   );
   cleanup();
-  renderSrhr([{ permissionCode: "PARTICIPANT_VIEW", pillarId: 1 }]);
+  renderSrhr([{ permissionCode: "PARTICIPANT_READ", pillarId: 1 }]);
   expect(screen.queryByRole("combobox", { name: "Curriculum" })).not.toBeInTheDocument();
 });
 

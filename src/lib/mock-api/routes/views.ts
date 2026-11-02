@@ -61,12 +61,12 @@ export function handleLookupBatch(ctx: MockContext) {
     names.some((name) => !lookups.includes(name as TableName))
   )
     return envelope(422);
-  const manager = hasPermission(grants, "LOOKUP_MANAGE");
+  const manager = hasPermission(grants, "MASTER_DATA_WRITE");
   const tables: Record<string, Row[]> = {};
   const denied: string[] = [];
   const all: Row[] = [];
   for (const name of names as TableName[]) {
-    const permission = manager ? "LOOKUP_MANAGE" : "DASHBOARD_VIEW";
+    const permission = manager ? "MASTER_DATA_WRITE" : "REPORT_READ";
     if (!hasModulePermission(grants, permission) && !readableAsReference(grants, name)) {
       denied.push(name);
       continue;
@@ -76,11 +76,11 @@ export function handleLookupBatch(ctx: MockContext) {
       query.get("includeDeleted") === "true" &&
       (manager ||
         ((name === "activity_topic" || name === "activity_type_definition") &&
-          hasModulePermission(grants, "ACTIVITY_SESSION_VIEW")));
+          hasModulePermission(grants, "RECORD_READ")));
     const rows = rowsFor(store, name).filter(
       (row) =>
         (visible(row) || withDeleted) &&
-        (manager || allowed(store, grants, "DASHBOARD_VIEW", name, row))
+        (manager || allowed(store, grants, "REPORT_READ", name, row))
     );
     all.push(...rows);
     tables[name] = rows.map((row) => presentRow(store, name, row));
@@ -270,7 +270,7 @@ export function handlePillarSummary(ctx: MockContext) {
   const pillar = pillarOf(store, parts[1]);
   if (!pillar) return envelope(404);
   const scope = { pillarId: pillar.id };
-  if (!hasPermission(grants, "DASHBOARD_VIEW", scope)) return envelope(403);
+  if (!hasPermission(grants, "REPORT_READ", scope)) return envelope(403);
   const can = (code: string) => hasPermission(grants, code, scope);
   const pipeline = store.pipeline_definition.find(
     (row) => !row.is_deleted && row.pillar_id === pillar.id
@@ -303,7 +303,7 @@ export function handlePillarSummary(ctx: MockContext) {
             step_no: stage.step_no,
             name: stage.name,
             // Distinct enrollments with an event at the stage; needs field-submission access.
-            count: can("FIELD_SUBMISSION_VIEW")
+            count: can("PARTICIPANT_READ")
               ? new Set(
                   events
                     .filter((event) => event.stage_definition_id === stage.id)
@@ -313,7 +313,7 @@ export function handlePillarSummary(ctx: MockContext) {
           })),
         }
       : null,
-    enrollments: can("PARTICIPANT_VIEW")
+    enrollments: can("PARTICIPANT_READ")
       ? {
           total: enrollments.length,
           active: enrollments.filter((row) => row.status === "ACTIVE").length,
@@ -326,30 +326,30 @@ export function handlePillarSummary(ctx: MockContext) {
     projects: projectCards(store, grants, [pillar.id]),
     cards: {
       vawg:
-        code === "vawg" && can("CASE_VIEW")
-          ? vawgCards(store, pillar.id, can("COUNSELLING_VIEW"), can("MEDIATION_VIEW"))
+        code === "vawg" && can("RECORD_READ")
+          ? vawgCards(store, pillar.id, can("RECORD_READ"), can("RECORD_READ"))
           : null,
       sessions:
-        (code === "srhr" || code === "skilling") && can("ACTIVITY_SESSION_VIEW")
+        (code === "srhr" || code === "skilling") && can("RECORD_READ")
           ? sessionCards(store, pillar.id, query.get("period"))
           : null,
       curriculum:
-        code === "srhr" && can("PARTICIPANT_VIEW")
-          ? curriculumCards(store, pillar.id, can("FIELD_SUBMISSION_VIEW"))
+        code === "srhr" && can("PARTICIPANT_READ")
+          ? curriculumCards(store, pillar.id, can("PARTICIPANT_READ"))
           : null,
-      trainees: code === "skilling" && can("TRAINING_ENROLLMENT_VIEW") ? traineeCards(store) : null,
+      trainees: code === "skilling" && can("RECORD_READ") ? traineeCards(store) : null,
     },
   });
 }
 
 const FORMS: Record<string, { pillars: string[]; permission: string }> = {
-  session: { pillars: ["srhr", "skilling"], permission: "ACTIVITY_SESSION_LOG" },
-  trainee: { pillars: ["skilling"], permission: "TRAINING_ENROLLMENT_EDIT" },
-  counselling: { pillars: ["vawg"], permission: "COUNSELLING_LOG" },
-  case: { pillars: ["vawg"], permission: "CASE_EDIT" },
-  mediation: { pillars: ["vawg"], permission: "MEDIATION_EDIT" },
-  organisation: { pillars: ["wros"], permission: "ORGANISATION_EDIT" },
-  assessment: { pillars: ["wros"], permission: "ORG_ASSESSMENT_EDIT" },
+  session: { pillars: ["srhr", "skilling"], permission: "RECORD_WRITE" },
+  trainee: { pillars: ["skilling"], permission: "RECORD_UPDATE" },
+  counselling: { pillars: ["vawg"], permission: "RECORD_WRITE" },
+  case: { pillars: ["vawg"], permission: "RECORD_UPDATE" },
+  mediation: { pillars: ["vawg"], permission: "RECORD_UPDATE" },
+  organisation: { pillars: ["wros"], permission: "PARTICIPANT_UPDATE" },
+  assessment: { pillars: ["wros"], permission: "RECORD_UPDATE" },
 };
 
 /** Enrollments of a pillar as `{id, label}`: the person's name, plus the entry category. */
@@ -493,18 +493,17 @@ export function handleDashboardOverview(ctx: MockContext) {
   const before = previousPeriod(period);
   const inArea = inLocation(store, location);
   const pillars = store.pillar.filter(
-    (pillar) =>
-      !pillar.is_deleted && hasPermission(grants, "DASHBOARD_VIEW", { pillarId: pillar.id })
+    (pillar) => !pillar.is_deleted && hasPermission(grants, "REPORT_READ", { pillarId: pillar.id })
   );
   if (!pillars.length) return envelope(403);
   const participants = store.participant.filter(
     (row) =>
       !row.is_deleted &&
-      allowed(store, grants, "PARTICIPANT_VIEW", "participant", row as unknown as Row) &&
+      allowed(store, grants, "PARTICIPANT_READ", "participant", row as unknown as Row) &&
       inArea("participant", row as unknown as Row)
   );
   const enrollmentsOf = (pillarId: number) =>
-    hasPermission(grants, "PARTICIPANT_VIEW", { pillarId })
+    hasPermission(grants, "PARTICIPANT_READ", { pillarId })
       ? store.enrollment.filter(
           (row) =>
             !row.is_deleted &&
@@ -512,7 +511,7 @@ export function handleDashboardOverview(ctx: MockContext) {
             inArea("enrollment", row as unknown as Row)
         )
       : [];
-  const canSubmissions = hasModulePermission(grants, "FIELD_SUBMISSION_VIEW");
+  const canSubmissions = hasModulePermission(grants, "PARTICIPANT_READ");
   const submissions = canSubmissions
     ? store.participant_stage_event.filter(
         (row) =>
@@ -520,7 +519,7 @@ export function handleDashboardOverview(ctx: MockContext) {
           allowed(
             store,
             grants,
-            "FIELD_SUBMISSION_VIEW",
+            "PARTICIPANT_READ",
             "participant_stage_event",
             row as unknown as Row
           ) &&
@@ -544,8 +543,8 @@ export function handleDashboardOverview(ctx: MockContext) {
     .map((row) => row.event_date);
   const registeredIn = (range: typeof period) =>
     participants.filter((row) => inPeriod(range, row.created_at)).length;
-  const canReports = ["NARRATIVE_REPORT_MANAGE", "GRANT_REPORT_VIEW", "GRANT_REPORT_MANAGE"].some(
-    (code) => hasModulePermission(grants, code)
+  const canReports = ["REPORT_WRITE", "REPORT_READ"].some((code) =>
+    hasModulePermission(grants, code)
   );
   const reports = canReports ? calendarRows(store, grants) : null;
   const enrollmentPillar = new Map(store.enrollment.map((row) => [row.id, row]));
@@ -623,7 +622,7 @@ export function handleDashboardOverview(ctx: MockContext) {
       query.get("funnel"),
       inArea
     ),
-    recent_activity: hasPermission(grants, "AUDIT_LOG_VIEW")
+    recent_activity: hasPermission(grants, "AUDIT_READ")
       ? [...store.audit_logs]
           .sort((a, b) => b.performed_at.localeCompare(a.performed_at) || b.id - a.id)
           .slice(0, 5)

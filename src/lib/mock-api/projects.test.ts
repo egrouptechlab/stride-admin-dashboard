@@ -4,6 +4,7 @@ import { createApiClient } from "@/lib/api/client";
 import { MockApiTransport } from "@/lib/api/mock-transport";
 import { handleMockRequest } from "./handlers";
 import { getMockStore, issueMockToken, resetMockStore } from "./store";
+import { revokeCodes } from "@/test/mock-grants";
 
 beforeEach(() => resetMockStore());
 
@@ -59,19 +60,23 @@ describe("projects", () => {
   });
 
   it("shows only the figures the caller's grants allow, and only their pillars' projects", async () => {
-    // Lilian (5) leads VAWG: she sees applications but holds no award permission.
+    // Lilian (5) leads VAWG: RECORD_READ there shows application and award figures.
     const lead = await call(5, "GET", "/projects", { pageSize: 100 });
     expect(lead.resultCode).toBe(200);
     expect(lead.data.items.every((row: Json) => row.pillar_id === 1)).toBe(true);
     expect(lead.data.items[0]).toMatchObject({
       applications_count: expect.any(Number),
+      awards_count: expect.any(Number),
+    });
+    // Without RECORD_READ she still sees her pillar's projects, but none of the grant figures.
+    revokeCodes(5, ["RECORD_READ"]);
+    const reportsOnly = await call(5, "GET", "/projects", { pageSize: 100 });
+    expect(reportsOnly.data.items[0]).toMatchObject({
+      applications_count: null,
+      awards_count: null,
       awarded_total: null,
       disbursed_total: null,
-      reports_overdue: null,
     });
-    // Cynthia (6) is a counsellor with dashboard access only.
-    const staff = await call(6, "GET", "/projects", { pageSize: 100 });
-    expect(staff.data.items[0]).toMatchObject({ applications_count: null, awards_count: null });
   });
 
   it("sorts and filters on the server, and counts overdue reports", async () => {

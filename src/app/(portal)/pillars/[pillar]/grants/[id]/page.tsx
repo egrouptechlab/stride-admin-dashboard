@@ -8,7 +8,7 @@ export default async function PillarGrantDetailPage({
 }) {
   const context = await pillarContext(params, ["wee", "wros"]);
   const { code, pillarId, look } = context;
-  const gate = sectionGate(context, "GRANT_APPLICATION_VIEW", "Grant application", "grants");
+  const gate = sectionGate(context, "RECORD_READ", "Grant application", "grants");
   if (gate) return gate;
   return GrantDetailScreen({
     id: (await params).id,

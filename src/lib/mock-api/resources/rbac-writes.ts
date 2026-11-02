@@ -54,9 +54,9 @@ function withStatusChange(
   };
 }
 
-/** The caller would no longer hold PERMISSION_MANAGE anywhere, so nobody could undo this. */
+/** The caller would no longer hold USER_WRITE anywhere, so nobody could undo this. */
 const losesPermissionManage = (userId: number, hypothetical: MockStore) =>
-  !hasPermission(getEffectiveGrants(userId, hypothetical), "PERMISSION_MANAGE");
+  !hasPermission(getEffectiveGrants(userId, hypothetical), "USER_WRITE");
 
 /** Codes a role confers; System Administrator implicitly holds every active permission. */
 function roleCodes(store: MockStore, role: MockStore["role"][number]): string[] {
@@ -112,8 +112,8 @@ const checkRole: Check = (ctx, body) => {
     if (holders.some((link) => addsGrantsBeyondActor(store, hypothetical, link.user_id, grants)))
       return envelope(403, null, "Role exceeds your grants");
   }
-  // Disabling the role that carries the caller's only global PERMISSION_MANAGE locks everyone out.
-  if (existing && isDeactivating(body) && hasPermission(grants, "PERMISSION_MANAGE")) {
+  // Disabling the role that carries the caller's only global USER_WRITE locks everyone out.
+  if (existing && isDeactivating(body) && hasPermission(grants, "USER_WRITE")) {
     const hypothetical = withStatusChange(store, "role", existing.id, body);
     if (losesPermissionManage(userId, hypothetical)) return envelope(403, null, LAST_ADMIN);
   }
@@ -173,11 +173,7 @@ const checkRolePermission: Check = (ctx, body) => {
   if (!permission) return envelope(422);
   if (becomesActive(ctx, body) && !hasPermission(grants, permission.code))
     return envelope(403, null, "Permission exceeds your grants");
-  if (
-    request.method === "PATCH" &&
-    isDeactivating(body) &&
-    permission.code === "PERMISSION_MANAGE"
-  ) {
+  if (request.method === "PATCH" && isDeactivating(body) && permission.code === "USER_WRITE") {
     const hypothetical = withStatusChange(store, "role_permission", existing?.id, body);
     if (losesPermissionManage(userId, hypothetical)) return envelope(403, null, LAST_ADMIN);
   }

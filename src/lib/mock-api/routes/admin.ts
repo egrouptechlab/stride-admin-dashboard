@@ -38,7 +38,7 @@ const nameTaken = (stages: Stage[], name: string, exceptId?: number) =>
 /** Pillars for the user-role scope picker. */
 function pillarCatalog({ request, store, query, grants }: MockContext): Envelope {
   if (!isStrictGet(request, query, ["catalog"])) return envelope(422);
-  if (!hasPermission(grants, "ROLE_MANAGE")) return envelope(403);
+  if (!hasPermission(grants, "USER_WRITE")) return envelope(403);
   return envelope(200, store.pillar.filter(isActive).map(pillarOption));
 }
 
@@ -49,7 +49,7 @@ function pillarCatalog({ request, store, query, grants }: MockContext): Envelope
  */
 function accessCatalog({ request, store, query, grants }: MockContext): Envelope {
   if (!isStrictGet(request, query, ["catalog"])) return envelope(422);
-  if (!hasPermission(grants, "ROLE_MANAGE")) return envelope(403);
+  if (!hasPermission(grants, "USER_WRITE")) return envelope(403);
   const holders = new Map<number, number>();
   for (const link of store.user_role)
     if (!link.is_deleted && link.status === "ACTIVE")
@@ -59,7 +59,7 @@ function accessCatalog({ request, store, query, grants }: MockContext): Envelope
     roles: store.role
       .filter((row) => !row.is_deleted)
       .map((row) => safeRow("role", row as unknown as Row)),
-    permission_count: hasPermission(grants, "PERMISSION_MANAGE")
+    permission_count: hasPermission(grants, "USER_WRITE")
       ? store.permission.filter((row) => !row.is_deleted).length
       : null,
     multi_role_users: [...holders.values()].filter((count) => count > 1).length,
@@ -73,8 +73,8 @@ function accessCatalog({ request, store, query, grants }: MockContext): Envelope
  */
 function accessMatrix({ request, store, query, grants }: MockContext): Envelope {
   if (!isStrictGet(request, query, ["catalog"])) return envelope(422);
-  const mayRoles = hasPermission(grants, "ROLE_MANAGE");
-  const mayPermissions = hasPermission(grants, "PERMISSION_MANAGE");
+  const mayRoles = hasPermission(grants, "USER_WRITE");
+  const mayPermissions = hasPermission(grants, "USER_WRITE");
   if (!mayRoles && !mayPermissions) return envelope(403);
   return envelope(200, {
     roles: store.role
@@ -94,13 +94,12 @@ function accessMatrix({ request, store, query, grants }: MockContext): Envelope 
 /** Pillars whose pipelines the caller may configure. */
 function pipelineCatalog({ request, store, query, grants }: MockContext): Envelope {
   if (!isStrictGet(request, query, ["catalog"])) return envelope(422);
-  if (!hasModulePermission(grants, "PILLAR_CONFIG_MANAGE")) return envelope(403);
+  if (!hasModulePermission(grants, "MASTER_DATA_WRITE")) return envelope(403);
   return envelope(
     200,
     store.pillar
       .filter(
-        (row) =>
-          isActive(row) && hasPermission(grants, "PILLAR_CONFIG_MANAGE", { pillarId: row.id })
+        (row) => isActive(row) && hasPermission(grants, "MASTER_DATA_WRITE", { pillarId: row.id })
       )
       .map(pillarOption)
   );
@@ -121,7 +120,7 @@ function createPipeline({ request, store, userId, grants }: MockContext): Envelo
     return envelope(422);
   const pillar = store.pillar.find((row) => row.id === body.pillar_id && isActive(row));
   if (!pillar) return envelope(422);
-  if (!hasPermission(grants, "PILLAR_CONFIG_MANAGE", { pillarId: pillar.id })) return envelope(403);
+  if (!hasPermission(grants, "MASTER_DATA_WRITE", { pillarId: pillar.id })) return envelope(403);
   if (store.pipeline_definition.some((row) => row.pillar_id === pillar.id && !row.is_deleted))
     return envelope(422, null, "A pipeline already exists for this pillar");
 
@@ -245,7 +244,7 @@ function stageCommand({ request, store, query, parts, userId, grants }: MockCont
     (row) => row.id === Number(parts[2]) && isActive(row)
   );
   if (!pipeline) return envelope(404);
-  if (!hasPermission(grants, "PILLAR_CONFIG_MANAGE", { pillarId: pipeline.pillar_id }))
+  if (!hasPermission(grants, "MASTER_DATA_WRITE", { pillarId: pipeline.pillar_id }))
     return envelope(403);
   const body = objectBody(request.body);
   if (!body || typeof body.action !== "string") return envelope(422);

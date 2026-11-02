@@ -14,7 +14,7 @@ import {
   viewSessionFileAction,
 } from "./actions";
 
-// Samuel Ndegwa (user 3): Pillar Lead in pillar 2 (WEE) only, so he holds ACTIVITY_SESSION_LOG there but not in SRHR (pillar 3).
+// Samuel Ndegwa (user 3): Pillar Lead in pillar 2 (WEE) only, so he holds RECORD_WRITE there but not in SRHR (pillar 3).
 const NO_SESSION_LOG_USER = 3;
 
 const typeId = (name: string) =>

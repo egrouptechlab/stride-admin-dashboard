@@ -27,8 +27,8 @@ export async function SubmissionsScreen({
   const session = await requireSession();
   if (
     pillarId === undefined
-      ? !hasModulePermission(session.grants, "FIELD_SUBMISSION_VIEW")
-      : !hasPermission(session.grants, "FIELD_SUBMISSION_VIEW", { pillarId })
+      ? !hasModulePermission(session.grants, "PARTICIPANT_READ")
+      : !hasPermission(session.grants, "PARTICIPANT_READ", { pillarId })
   )
     notFound();
   const initial = await submissionsApi.list({ page: 1, pageSize: 12, pillarId });
@@ -38,8 +38,8 @@ export async function SubmissionsScreen({
       initial={initial}
       pillarId={pillarId}
       reviewablePillarIds={pillarsWith(session.grants, "FIELD_SUBMISSION_REVIEW")}
-      canExport={hasModulePermission(session.grants, "REPORT_EXPORT_CSV")}
-      exportablePillarIds={pillarsWith(session.grants, "REPORT_EXPORT_CSV")}
+      canExport={hasModulePermission(session.grants, "REPORT_READ")}
+      exportablePillarIds={pillarsWith(session.grants, "REPORT_READ")}
     />
   );
 }

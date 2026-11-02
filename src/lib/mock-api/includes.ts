@@ -99,7 +99,7 @@ export const INCLUDES: Partial<Record<TableName, Record<string, IncludeSpec>>> =
     reports: {
       table: "grant_report",
       // Report managers may see a grant's periods without the wider report-view grant.
-      permissions: ["GRANT_REPORT_VIEW", "GRANT_REPORT_MANAGE"],
+      permissions: ["REPORT_READ", "REPORT_WRITE"],
       children: (store, row) =>
         rowsFor(store, "grant_report").filter((child) =>
           awardIds(store, row).includes(Number(child.grant_award_id))
@@ -146,7 +146,7 @@ export const INCLUDES: Partial<Record<TableName, Record<string, IncludeSpec>>> =
     },
     reports: {
       table: "grant_report",
-      permissions: ["GRANT_REPORT_VIEW", "GRANT_REPORT_MANAGE"],
+      permissions: ["REPORT_READ", "REPORT_WRITE"],
       children: (store, row) => {
         const applicationIds = store.grant_application
           .filter((application) => application.project_id === row.id)
@@ -167,7 +167,7 @@ export const INCLUDES: Partial<Record<TableName, Record<string, IncludeSpec>>> =
     // so only callers who may view participants there receive them.
     curriculum: {
       table: "activity_topic",
-      permissions: ["PARTICIPANT_VIEW"],
+      permissions: ["PARTICIPANT_READ"],
       children: (store, row) =>
         srhrEnrollment(store, row.id)
           ? curriculumProgress(store, row.id).topics.map((topic) => ({
@@ -182,7 +182,7 @@ export const INCLUDES: Partial<Record<TableName, Record<string, IncludeSpec>>> =
     },
     curriculum_milestones: {
       table: "participant_stage_event",
-      permissions: ["FIELD_SUBMISSION_VIEW"],
+      permissions: ["PARTICIPANT_READ"],
       children: (store, row) => {
         const enrolment = srhrEnrollment(store, row.id);
         return enrolment
@@ -244,7 +244,7 @@ export function withIncludes(
   const result: Row = { ...row };
   for (const { name, count } of requests) {
     const spec = INCLUDES[table]![name];
-    const permissions = spec.permissions ?? [permissionCodes[spec.table]?.[0] ?? "DASHBOARD_VIEW"];
+    const permissions = spec.permissions ?? [permissionCodes[spec.table]?.[0] ?? "REPORT_READ"];
     const children = spec
       .children(store, row)
       .filter(

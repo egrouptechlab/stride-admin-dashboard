@@ -46,7 +46,7 @@ export async function listUsersAction(query: {
   sort?: unknown;
 }) {
   const session = await requireSession();
-  if (!allowed(session.grants, "USER_MANAGE")) return { ...denied(), data: null };
+  if (!allowed(session.grants, "USER_WRITE")) return { ...denied(), data: null };
   const page = query.page ?? 1,
     pageSize = query.pageSize ?? 25;
   if (
@@ -79,7 +79,7 @@ export async function listUsersAction(query: {
  */
 export async function userGrantsAction(userId: unknown) {
   const session = await requireSession();
-  if (!allowed(session.grants, "ROLE_MANAGE")) return { ...denied(), data: null };
+  if (!allowed(session.grants, "USER_WRITE")) return { ...denied(), data: null };
   if (typeof userId !== "number" || !Number.isSafeInteger(userId) || userId < 1)
     return { ...actionResult(422, "Check the staff member"), data: null };
   try {
@@ -97,7 +97,7 @@ export async function userGrantsAction(userId: unknown) {
 
 export async function createUserAction(input: unknown) {
   const session = await requireSession();
-  if (!allowed(session.grants, "USER_MANAGE")) return denied();
+  if (!allowed(session.grants, "USER_WRITE")) return denied();
   const parsed = userInputSchema.safeParse(input);
   if (!parsed.success) return actionResult(422, "Check the staff details");
   try {
@@ -118,7 +118,7 @@ export async function createUserAction(input: unknown) {
 }
 export async function updateUserAction(input: unknown) {
   const session = await requireSession();
-  if (!allowed(session.grants, "USER_MANAGE")) return denied();
+  if (!allowed(session.grants, "USER_WRITE")) return denied();
   const parsed = userUpdateSchema.safeParse(input);
   if (!parsed.success) return actionResult(422, "Check the staff details");
   if (parsed.data.id === session.user.id && parsed.data.status && parsed.data.status !== "ACTIVE")
@@ -145,7 +145,7 @@ export async function updateUserAction(input: unknown) {
 }
 export async function setUserRoleAction(input: unknown) {
   const session = await requireSession();
-  if (!allowed(session.grants, "ROLE_MANAGE")) return denied();
+  if (!allowed(session.grants, "USER_WRITE")) return denied();
   const parsed = userRoleInputSchema.safeParse(input);
   if (!parsed.success) return actionResult(422, "Check the role grant");
   if (parsed.data.userId === session.user.id && !parsed.data.enabled)
@@ -178,7 +178,7 @@ export async function setUserRoleAction(input: unknown) {
 }
 export async function createRoleAction(input: unknown) {
   const session = await requireSession();
-  if (!allowed(session.grants, "ROLE_MANAGE")) return denied();
+  if (!allowed(session.grants, "USER_WRITE")) return denied();
   const parsed = roleInputSchema.safeParse(input);
   if (!parsed.success) return actionResult(422, "Check the role details");
   try {
@@ -191,7 +191,7 @@ export async function createRoleAction(input: unknown) {
 }
 export async function updateRoleAction(input: unknown) {
   const session = await requireSession();
-  if (!allowed(session.grants, "ROLE_MANAGE")) return denied();
+  if (!allowed(session.grants, "USER_WRITE")) return denied();
   const parsed = roleUpdateSchema.safeParse(input);
   if (!parsed.success) return actionResult(422, "Check the role details");
   try {
@@ -206,7 +206,7 @@ export async function updateRoleAction(input: unknown) {
 }
 export async function createPermissionAction(input: unknown) {
   const session = await requireSession();
-  if (!allowed(session.grants, "PERMISSION_MANAGE")) return denied();
+  if (!allowed(session.grants, "USER_WRITE")) return denied();
   const parsed = permissionInputSchema.safeParse(input);
   if (!parsed.success) return actionResult(422, "Check the permission details");
   try {
@@ -219,7 +219,7 @@ export async function createPermissionAction(input: unknown) {
 }
 export async function setRolePermissionAction(input: unknown) {
   const session = await requireSession();
-  if (!allowed(session.grants, "PERMISSION_MANAGE")) return denied();
+  if (!allowed(session.grants, "USER_WRITE")) return denied();
   const parsed = rolePermissionInputSchema.safeParse(input);
   if (!parsed.success) return actionResult(422, "Check the permission grant");
   try {

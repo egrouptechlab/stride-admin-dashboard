@@ -21,7 +21,7 @@ const refresh = () => {
 
 export async function listDonorsAction(query: ListQuery) {
   const session = await requireSession();
-  if (!hasModulePermission(session.grants, "DASHBOARD_VIEW"))
+  if (!hasModulePermission(session.grants, "REPORT_READ"))
     return { ...actionResult(403, "Permission denied"), data: null };
   try {
     const clean = cleanListQuery(query, {
@@ -38,7 +38,7 @@ export async function loadDonorDetailAction(id: number) {
   const session = await requireSession();
   if (!Number.isSafeInteger(id) || id < 1)
     return { ...actionResult(422, "Invalid donor"), data: null };
-  if (!hasModulePermission(session.grants, "DASHBOARD_VIEW"))
+  if (!hasModulePermission(session.grants, "REPORT_READ"))
     return { ...actionResult(403, "Permission denied"), data: null };
   try {
     const detail = await (await api()).detail(id);
@@ -51,7 +51,7 @@ export async function loadDonorDetailAction(id: number) {
 }
 
 const mayManage = (grants: Parameters<typeof hasPermission>[0]) =>
-  hasPermission(grants, "LOOKUP_MANAGE");
+  hasPermission(grants, "MASTER_DATA_WRITE");
 
 export async function saveDonorAction(input: unknown) {
   const session = await requireSession();

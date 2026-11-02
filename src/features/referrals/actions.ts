@@ -25,7 +25,7 @@ function api() {
 
 export async function listReferralsAction(query: ReferralQuery) {
   const session = await requireSession();
-  if (!hasModulePermission(session.grants, "REFERRAL_VIEW"))
+  if (!hasModulePermission(session.grants, "PARTICIPANT_READ"))
     return { ...actionResult(403, "Permission denied"), data: null };
   try {
     const clean = cleanListQuery(
@@ -55,7 +55,7 @@ export async function createReferralAction(input: unknown) {
   const session = await requireSession();
   const parsed = referralCreateSchema.safeParse(input);
   if (!parsed.success) return actionResult(422, "Check the referral details and try again");
-  if (!hasPermission(session.grants, "REFERRAL_CREATE", { pillarId: parsed.data.fromPillarId }))
+  if (!hasPermission(session.grants, "PARTICIPANT_WRITE", { pillarId: parsed.data.fromPillarId }))
     return actionResult(403, "You cannot refer from this pillar");
   try {
     const client = await api();
@@ -78,7 +78,7 @@ export async function respondReferralAction(input: unknown) {
     const client = await api();
     const referral = await client.getRaw(parsed.data.id);
     if (!referral) return actionResult(404, "Referral not found");
-    if (!hasPermission(session.grants, "REFERRAL_ACCEPT", { pillarId: referral.to_pillar_id }))
+    if (!hasPermission(session.grants, "PARTICIPANT_WRITE", { pillarId: referral.to_pillar_id }))
       return actionResult(403, "Only the receiving pillar can decide this referral");
     if (referral.status !== "NEW") return actionResult(422, "Referral already decided");
     const response = await client.respond(parsed.data.id, parsed.data.decision, parsed.data.note);
@@ -100,7 +100,7 @@ export async function editReferralAction(input: unknown) {
     const client = await api();
     const referral = await client.getRaw(parsed.data.id);
     if (!referral) return actionResult(404, "Referral not found");
-    if (!hasPermission(session.grants, "REFERRAL_CREATE", { pillarId: referral.from_pillar_id }))
+    if (!hasPermission(session.grants, "PARTICIPANT_WRITE", { pillarId: referral.from_pillar_id }))
       return actionResult(403, "Only the referring pillar can edit this referral");
     const response = await client.edit(parsed.data.id, parsed.data.reason);
     if (response.success) revalidatePath("/referrals");
@@ -117,7 +117,7 @@ export async function withdrawReferralAction(id: number) {
     const client = await api();
     const referral = await client.getRaw(id);
     if (!referral) return actionResult(404, "Referral not found");
-    if (!hasPermission(session.grants, "REFERRAL_CREATE", { pillarId: referral.from_pillar_id }))
+    if (!hasPermission(session.grants, "PARTICIPANT_WRITE", { pillarId: referral.from_pillar_id }))
       return actionResult(403, "Only the referring pillar can withdraw this referral");
     const response = await client.withdraw(id);
     if (response.success) revalidatePath("/referrals");
@@ -130,8 +130,8 @@ export async function withdrawReferralAction(id: number) {
 export async function exportReferralsAction(query: ReferralQuery) {
   const session = await requireSession();
   if (
-    !hasModulePermission(session.grants, "REFERRAL_VIEW") ||
-    !hasModulePermission(session.grants, "REPORT_EXPORT_CSV")
+    !hasModulePermission(session.grants, "PARTICIPANT_READ") ||
+    !hasModulePermission(session.grants, "REPORT_READ")
   )
     return { success: false as const, error: "Permission denied" };
   return auditedExportAction({
@@ -150,8 +150,8 @@ export async function exportReferralsAction(query: ReferralQuery) {
 export async function loadReferralOriginsAction(search?: string) {
   const session = await requireSession();
   if (
-    !hasModulePermission(session.grants, "REFERRAL_CREATE") ||
-    !hasModulePermission(session.grants, "PARTICIPANT_VIEW")
+    !hasModulePermission(session.grants, "PARTICIPANT_WRITE") ||
+    !hasModulePermission(session.grants, "PARTICIPANT_READ")
   )
     return { success: false, message: "You cannot create referrals.", data: null };
   try {

@@ -190,9 +190,9 @@ describe("provider navigation", () => {
     permittedNavigation([{ permissionCode, pillarId }]).flatMap((group) =>
       group.items.map((item) => item.href)
     );
-  it("shows Providers only with a platform-wide PROVIDER_MANAGE grant", () => {
-    expect(hrefs("PROVIDER_MANAGE")).toContain("/admin/providers");
-    expect(hrefs("USER_MANAGE")).not.toContain("/admin/providers");
-    expect(hrefs("PROVIDER_MANAGE", 2)).not.toContain("/admin/providers");
+  it("shows Providers only with a platform-wide MASTER_DATA_WRITE grant", () => {
+    expect(hrefs("MASTER_DATA_WRITE")).toContain("/admin/providers");
+    expect(hrefs("USER_WRITE")).not.toContain("/admin/providers");
+    expect(hrefs("MASTER_DATA_WRITE", 2)).not.toContain("/admin/providers");
   });
 });

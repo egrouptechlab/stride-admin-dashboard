@@ -27,7 +27,7 @@ describe("reporting Server Actions", () => {
     const store = getMockStore();
     store.user[12].status = "ACTIVE";
     const roleId = store.user_role.find((row) => row.user_id === 13)!.role_id;
-    for (const code of ["GRANT_REPORT_VIEW", "GRANT_REPORT_MANAGE", "DOCUMENT_UPLOAD"]) {
+    for (const code of ["REPORT_READ", "REPORT_WRITE", "RECORD_WRITE"]) {
       const permission = store.permission.find((row) => row.code === code)!;
       store.role_permission.push({
         ...store.role_permission[0],

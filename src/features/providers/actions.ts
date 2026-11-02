@@ -49,7 +49,7 @@ const activeInput = z.object({ id, active: z.boolean() });
 const MASKED = "Enter the contact in full, or leave it blank to keep it";
 const api = () => withSessionApi(createProvidersApi);
 const canManage = (grants: Parameters<typeof hasPermission>[0]) =>
-  hasPermission(grants, "PROVIDER_MANAGE");
+  hasPermission(grants, "MASTER_DATA_WRITE");
 const done = (response: { success: boolean; resultCode: number; message: string }) => {
   if (response.success) revalidatePath("/admin/providers");
   return actionResult(response.resultCode, response.message);

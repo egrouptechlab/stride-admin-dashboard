@@ -31,9 +31,9 @@ export function handleFacilitatorOptions(ctx: MockContext) {
   );
   if (!pillar) return envelope(404);
   const permission = {
-    facilitator_option: "ACTIVITY_SESSION_LOG",
-    trainer_option: "TRAINING_ENROLLMENT_EDIT",
-    counsellor_option: "COUNSELLING_LOG",
+    facilitator_option: "RECORD_WRITE",
+    trainer_option: "RECORD_UPDATE",
+    counsellor_option: "RECORD_WRITE",
   }[view];
   if (!hasPermission(grants, permission, { pillarId: pillar.id })) return envelope(403);
   const items = peopleOptions(store, view);

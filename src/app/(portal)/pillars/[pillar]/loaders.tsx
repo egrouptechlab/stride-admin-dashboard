@@ -33,13 +33,13 @@ export async function loadVawgWorkspace(
   const allowed =
     code === "vawg" &&
     cards !== null &&
-    hasPermission(grants, "CASE_VIEW", { pillarId }) &&
-    hasPermission(grants, "PARTICIPANT_VIEW", { pillarId });
+    hasPermission(grants, "RECORD_READ", { pillarId }) &&
+    hasPermission(grants, "PARTICIPANT_READ", { pillarId });
   if (!allowed) return undefined;
   return vawgApi
     .workspace({
-      canViewCounselling: hasPermission(grants, "COUNSELLING_VIEW", { pillarId }),
-      canViewMediation: hasPermission(grants, "MEDIATION_VIEW", { pillarId }),
+      canViewCounselling: hasPermission(grants, "RECORD_READ", { pillarId }),
+      canViewMediation: hasPermission(grants, "RECORD_READ", { pillarId }),
       currentUserId,
     })
     .catch(() => "failed" as const);
@@ -57,7 +57,7 @@ export async function loadSessionsWorkspace(
   cards: PillarView["cards"]["sessions"]
 ) {
   if (!isSessionPillar(code) || cards === null) return undefined;
-  if (!hasPermission(grants, "ACTIVITY_SESSION_VIEW", { pillarId: SESSION_PILLAR_IDS[code] }))
+  if (!hasPermission(grants, "RECORD_READ", { pillarId: SESSION_PILLAR_IDS[code] }))
     return undefined;
   return sessionsApi.workspace(code, period, cards, user).catch(() => "failed" as const);
 }
@@ -72,11 +72,7 @@ export async function loadTrainingWorkspace(
   cards: PillarView["cards"]["trainees"]
 ) {
   const scope = { pillarId: TRAINING_PILLAR_ID };
-  if (
-    code !== "skilling" ||
-    cards === null ||
-    !hasPermission(grants, "TRAINING_ENROLLMENT_VIEW", scope)
-  )
+  if (code !== "skilling" || cards === null || !hasPermission(grants, "RECORD_READ", scope))
     return undefined;
   return trainingApi.workspace(cards).catch(() => "failed" as const);
 }
@@ -88,16 +84,16 @@ export async function loadWroRegister(
   stages: readonly PipelineStageDef[]
 ) {
   const can = (code: string) => hasPermission(grants, code, { pillarId });
-  const canRegister = can("ORGANISATION_EDIT") && can("PARTICIPANT_EDIT");
+  const canRegister = can("PARTICIPANT_UPDATE") && can("PARTICIPANT_UPDATE");
   const initial = await wrosApi.list({ page: 1, pageSize: 25 }).catch(() => null);
   if (!initial) return undefined;
   return (
     <OrganisationRegister
       initial={initial}
       stages={stages}
-      canAssess={can("ORG_ASSESSMENT_EDIT")}
+      canAssess={can("RECORD_UPDATE")}
       canRegister={canRegister}
-      canMove={can("ORGANISATION_EDIT") && can("FIELD_SUBMISSION_REVIEW")}
+      canMove={can("PARTICIPANT_UPDATE") && can("FIELD_SUBMISSION_REVIEW")}
     />
   );
 }

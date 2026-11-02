@@ -76,7 +76,7 @@ describe("direct admin handler requests", () => {
       name: "Role assigner",
       is_system_role: false,
     });
-    const manage = store.permission.find((row) => row.code === "ROLE_MANAGE")!;
+    const manage = store.permission.find((row) => row.code === "USER_WRITE")!;
     store.role_permission.push({
       ...store.role_permission[0],
       id: 10000,
@@ -125,9 +125,9 @@ describe("direct admin handler requests", () => {
       name: "Limited manager",
       is_system_role: false,
     });
-    const roleManage = store.permission.find((row) => row.code === "ROLE_MANAGE")!;
-    const permissionManage = store.permission.find((row) => row.code === "PERMISSION_MANAGE")!;
-    const auditView = store.permission.find((row) => row.code === "AUDIT_LOG_VIEW")!;
+    const roleManage = store.permission.find((row) => row.code === "USER_WRITE")!;
+    const permissionManage = store.permission.find((row) => row.code === "USER_WRITE")!;
+    const auditView = store.permission.find((row) => row.code === "AUDIT_READ")!;
     store.role_permission.push({
       ...store.role_permission[0],
       id: 10000,
@@ -191,8 +191,8 @@ describe("direct admin handler requests", () => {
   it("rejects activating an inactive role whose assigned users would gain permissions the actor lacks", async () => {
     const store = getMockStore();
     store.user[12].status = "ACTIVE";
-    const manage = store.permission.find((row) => row.code === "ROLE_MANAGE")!;
-    const audit = store.permission.find((row) => row.code === "AUDIT_LOG_VIEW")!;
+    const manage = store.permission.find((row) => row.code === "USER_WRITE")!;
+    const audit = store.permission.find((row) => row.code === "AUDIT_READ")!;
     store.role.push({
       ...store.role[2],
       id: 100,
@@ -245,7 +245,7 @@ describe("direct admin handler requests", () => {
   it("rejects activating a user with dormant grants beyond the actor's scope", async () => {
     const store = getMockStore();
     store.user[12].status = "ACTIVE";
-    const manage = store.permission.find((row) => row.code === "USER_MANAGE")!;
+    const manage = store.permission.find((row) => row.code === "USER_WRITE")!;
     store.role.push({
       ...store.role[2],
       id: 100,
@@ -285,7 +285,7 @@ describe("direct admin handler requests", () => {
   it("requires a surviving global permission-management grant after a link is revoked", async () => {
     const store = getMockStore();
     store.user[12].status = "ACTIVE";
-    const manage = store.permission.find((row) => row.code === "PERMISSION_MANAGE")!;
+    const manage = store.permission.find((row) => row.code === "USER_WRITE")!;
     store.role.push({
       ...store.role[2],
       id: 100,

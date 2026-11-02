@@ -144,7 +144,7 @@ describe("pipeline configuration", () => {
       ...store.role_permission[0],
       id: 10000,
       role_id: 100,
-      permission_id: store.permission.find((row) => row.code === "PILLAR_CONFIG_MANAGE")!.id,
+      permission_id: store.permission.find((row) => row.code === "MASTER_DATA_WRITE")!.id,
     });
     store.user_role.push({
       ...store.user_role[0],

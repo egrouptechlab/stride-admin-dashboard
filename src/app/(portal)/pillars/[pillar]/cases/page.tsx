@@ -12,20 +12,20 @@ export default async function VawgCasesPage({ params }: { params: Promise<{ pill
       <CaseRegister
         workspace={workspace}
         can={{
-          edit: can("CASE_EDIT"),
-          attach: can("DOCUMENT_UPLOAD"),
-          download: can("DOCUMENT_DOWNLOAD"),
-          export: can("REPORT_EXPORT_CSV"),
-          counsel: can("COUNSELLING_LOG"),
-          close: can("CASE_CLOSE"),
+          edit: can("RECORD_UPDATE"),
+          attach: can("RECORD_WRITE"),
+          download: can("RECORD_READ"),
+          export: can("REPORT_READ"),
+          counsel: can("RECORD_WRITE"),
+          close: can("RECORD_WRITE"),
         }}
         toolbar={
           <VawgHeadingActions
             key="case-actions"
             currentUserId={session.user.id}
             canExport={false}
-            canOpenCase={can("CASE_EDIT")}
-            canOpenMediation={can("MEDIATION_EDIT")}
+            canOpenCase={can("RECORD_UPDATE")}
+            canOpenMediation={can("RECORD_UPDATE")}
           />
         }
       />

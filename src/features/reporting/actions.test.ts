@@ -75,11 +75,11 @@ describe("reporting workflows", () => {
     store.user[12].status = "ACTIVE";
     const roleId = store.user_role.find((row) => row.user_id === 13)!.role_id;
     for (const code of [
-      "GRANT_REPORT_VIEW",
-      "GRANT_REPORT_MANAGE",
-      "REPORT_EXPORT_CSV",
-      "DOCUMENT_UPLOAD",
-      "DOCUMENT_DOWNLOAD",
+      "REPORT_READ",
+      "REPORT_WRITE",
+      "REPORT_READ",
+      "RECORD_WRITE",
+      "RECORD_READ",
     ]) {
       const permission = store.permission.find((row) => row.code === code)!;
       store.role_permission.push({

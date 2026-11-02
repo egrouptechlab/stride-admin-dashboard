@@ -18,12 +18,12 @@ export default async function VawgMediationPage({
         <MediationRegister
           workspace={workspace}
           can={{
-            edit: can("MEDIATION_EDIT"),
-            openCase: can("CASE_EDIT"),
-            attach: can("DOCUMENT_UPLOAD"),
-            download: can("DOCUMENT_DOWNLOAD"),
+            edit: can("RECORD_UPDATE"),
+            openCase: can("RECORD_UPDATE"),
+            attach: can("RECORD_WRITE"),
+            download: can("RECORD_READ"),
           }}
-          toolbar={can("MEDIATION_EDIT") && <OpenMediationButton key="open-mediation" />}
+          toolbar={can("RECORD_UPDATE") && <OpenMediationButton key="open-mediation" />}
         />
       ) : (
         <AlertBanner tone="warning">

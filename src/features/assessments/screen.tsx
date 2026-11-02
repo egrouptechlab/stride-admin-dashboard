@@ -10,9 +10,9 @@ const WRO_PILLAR_ID = 5;
 
 export async function AssessmentsScreen({ heading }: { heading: PageHeadingText }) {
   const session = await requireSession();
-  if (!hasModulePermission(session.grants, "ORG_ASSESSMENT_VIEW")) notFound();
+  if (!hasModulePermission(session.grants, "RECORD_READ")) notFound();
   const can = (code: string) => hasPermission(session.grants, code, { pillarId: WRO_PILLAR_ID });
-  const canCreate = can("ORG_ASSESSMENT_EDIT");
+  const canCreate = can("RECORD_UPDATE");
   const [initial, createOptions] = await Promise.all([
     assessmentsApi.list(1, 25),
     canCreate ? assessmentsApi.options() : undefined,
@@ -23,9 +23,9 @@ export async function AssessmentsScreen({ heading }: { heading: PageHeadingText 
       initial={initial}
       createOptions={createOptions}
       canRecommend={canCreate}
-      canApprove={can("ORG_ASSESSMENT_APPROVE")}
-      canAttach={can("DUE_DILIGENCE_MANAGE") && can("DOCUMENT_UPLOAD")}
-      canDownload={can("DOCUMENT_DOWNLOAD")}
+      canApprove={can("RECORD_UPDATE")}
+      canAttach={can("RECORD_UPDATE") && can("RECORD_WRITE")}
+      canDownload={can("RECORD_READ")}
     />
   );
 }

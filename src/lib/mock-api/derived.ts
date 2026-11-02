@@ -131,15 +131,15 @@ export function derivedFields(
       .filter((item) => !item.is_deleted && item.enrollment_id === row.id)
       .sort((a, b) => a.session_no - b.session_no);
     const mayCounsel =
-      !!grants && hasPermission(grants, "COUNSELLING_VIEW", { pillarId: Number(row.pillar_id) });
+      !!grants && hasPermission(grants, "RECORD_READ", { pillarId: Number(row.pillar_id) });
     const last = mayCounsel ? sessions.at(-1) : undefined;
     const legalCase = store.legal_case.find(
       (item) => !item.is_deleted && item.enrollment_id === row.id
     );
     const mayCase =
-      !!grants && hasPermission(grants, "CASE_VIEW", { pillarId: Number(row.pillar_id) });
+      !!grants && hasPermission(grants, "RECORD_READ", { pillarId: Number(row.pillar_id) });
     const mayMediate =
-      !!grants && hasPermission(grants, "MEDIATION_VIEW", { pillarId: Number(row.pillar_id) });
+      !!grants && hasPermission(grants, "RECORD_READ", { pillarId: Number(row.pillar_id) });
     const mediations = store.mediation_case.filter(
       (item) => !item.is_deleted && item.enrollment_id === row.id
     );
@@ -244,7 +244,7 @@ export function derivedFields(
       : [];
     // Stage events are field-submission data: without that grant, progress is unknown.
     const mayProgress =
-      !!grants && hasPermission(grants, "FIELD_SUBMISSION_VIEW", { pillarId: WRO_PILLAR_ID });
+      !!grants && hasPermission(grants, "PARTICIPANT_READ", { pillarId: WRO_PILLAR_ID });
     const reached = new Set(
       mayProgress && enrollment
         ? store.participant_stage_event
@@ -286,7 +286,7 @@ export function derivedFields(
       reporting_award_id:
         !!grants &&
         project &&
-        hasPermission(grants, "GRANT_REPORT_MANAGE", { pillarId: project.pillar_id })
+        hasPermission(grants, "REPORT_WRITE", { pillarId: project.pillar_id })
           ? (store.grant_award.find((item) => !item.is_deleted && item.application_id === row.id)
               ?.id ?? null)
           : null,
@@ -298,7 +298,7 @@ export function derivedFields(
   }
   if (table === "external_provider") {
     // The linked-work counts are directory management data, like the workload view.
-    const may = !!grants && hasPermission(grants, "PROVIDER_MANAGE");
+    const may = !!grants && hasPermission(grants, "MASTER_DATA_WRITE");
     const live = <T extends { is_deleted: boolean }>(rows: T[]) =>
       rows.filter((item) => !item.is_deleted);
     return {
@@ -321,7 +321,7 @@ export function derivedFields(
   }
   if (table === "user") {
     // Roles and scope are shown only to role managers.
-    const mayRoles = !!grants && hasPermission(grants, "ROLE_MANAGE");
+    const mayRoles = !!grants && hasPermission(grants, "USER_WRITE");
     const links = mayRoles
       ? store.user_role.filter(
           (item) => !item.is_deleted && item.status === "ACTIVE" && item.user_id === row.id
@@ -375,10 +375,10 @@ export function derivedFields(
         !item.is_deleted &&
         item.donor_id === row.id &&
         !!grants &&
-        hasPermission(grants, "DASHBOARD_VIEW", { pillarId: item.pillar_id })
+        hasPermission(grants, "REPORT_READ", { pillarId: item.pillar_id })
     );
     const awarded = visible.map((project) =>
-      !!grants && hasPermission(grants, "GRANT_AWARD_VIEW", { pillarId: project.pillar_id })
+      !!grants && hasPermission(grants, "RECORD_READ", { pillarId: project.pillar_id })
         ? store.grant_award
             .filter(
               (award) =>
@@ -406,12 +406,11 @@ export function derivedFields(
   if (table === "project") {
     // Money and reporting figures follow the grant grants the caller holds in the pillar.
     const scope = { pillarId: Number(row.pillar_id) };
-    const mayApplications = !!grants && hasPermission(grants, "GRANT_APPLICATION_VIEW", scope);
-    const mayAwards = !!grants && hasPermission(grants, "GRANT_AWARD_VIEW", scope);
+    const mayApplications = !!grants && hasPermission(grants, "RECORD_READ", scope);
+    const mayAwards = !!grants && hasPermission(grants, "RECORD_READ", scope);
     const mayReports =
       !!grants &&
-      (hasPermission(grants, "GRANT_REPORT_VIEW", scope) ||
-        hasPermission(grants, "GRANT_REPORT_MANAGE", scope));
+      (hasPermission(grants, "REPORT_READ", scope) || hasPermission(grants, "REPORT_WRITE", scope));
     const applications = store.grant_application.filter(
       (item) => !item.is_deleted && item.project_id === row.id
     );
@@ -452,7 +451,7 @@ export function derivedFields(
             (item) =>
               !item.is_deleted &&
               item.participant_id === row.id &&
-              hasPermission(grants, "PARTICIPANT_VIEW", { pillarId: item.pillar_id })
+              hasPermission(grants, "PARTICIPANT_READ", { pillarId: item.pillar_id })
           )
           .sort((a, b) => a.id - b.id)
       : [];
@@ -470,10 +469,10 @@ export function derivedFields(
     const mayCurriculum =
       !!grants &&
       !!enrolment &&
-      hasPermission(grants, "PARTICIPANT_VIEW", { pillarId: SRHR_PILLAR_ID });
+      hasPermission(grants, "PARTICIPANT_READ", { pillarId: SRHR_PILLAR_ID });
     const progress = mayCurriculum ? curriculumProgress(store, row.id) : null;
     const mayGraduation =
-      !!grants && hasPermission(grants, "FIELD_SUBMISSION_VIEW", { pillarId: SRHR_PILLAR_ID });
+      !!grants && hasPermission(grants, "PARTICIPANT_READ", { pillarId: SRHR_PILLAR_ID });
     const graduated =
       mayCurriculum && mayGraduation
         ? curriculumMilestones(store, enrolment!.id).some(

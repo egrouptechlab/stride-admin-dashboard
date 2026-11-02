@@ -25,8 +25,8 @@ it("uses effective grants, scope, and implemented routes", () => {
     <PortalSidebar
       pathname="/participants/12"
       grants={[
-        { permissionCode: "PARTICIPANT_VIEW", pillarId: 2 },
-        { permissionCode: "DASHBOARD_VIEW", pillarId: 2 },
+        { permissionCode: "PARTICIPANT_READ", pillarId: 2 },
+        { permissionCode: "REPORT_READ", pillarId: 2 },
       ]}
       availableRoutes={[
         "/dashboard",
@@ -51,7 +51,7 @@ it("retains accessible names when collapsed and shows only implemented permitted
     <PortalSidebar
       collapsed
       pathname="/dashboard"
-      grants={[{ permissionCode: "DASHBOARD_VIEW", pillarId: null }]}
+      grants={[{ permissionCode: "REPORT_READ", pillarId: null }]}
     />
   );
   expect(screen.getByText("Dashboard")).toHaveClass("sr-only");
@@ -62,7 +62,7 @@ it("does not advertise a pillar page to a grant that the page cannot serve", () 
   render(
     <PortalSidebar
       pathname="/field-submissions"
-      grants={[{ permissionCode: "COUNSELLING_VIEW", pillarId: 1 }]}
+      grants={[{ permissionCode: "RECORD_READ", pillarId: 1 }]}
     />
   );
   expect(screen.queryByRole("link", { name: "VAWG" })).not.toBeInTheDocument();
@@ -72,8 +72,8 @@ it("shows completed participant and referral routes to permitted users", () => {
     <PortalSidebar
       pathname="/participants"
       grants={[
-        { permissionCode: "PARTICIPANT_VIEW", pillarId: 2 },
-        { permissionCode: "REFERRAL_VIEW", pillarId: 2 },
+        { permissionCode: "PARTICIPANT_READ", pillarId: 2 },
+        { permissionCode: "PARTICIPANT_READ", pillarId: 2 },
       ]}
     />
   );
@@ -91,8 +91,8 @@ it("requires a global lookup grant while allowing a scoped pipeline grant", () =
     <PortalSidebar
       pathname="/admin/pipelines"
       grants={[
-        { permissionCode: "LOOKUP_MANAGE", pillarId: 2 },
-        { permissionCode: "PILLAR_CONFIG_MANAGE", pillarId: 2 },
+        { permissionCode: "MASTER_DATA_WRITE", pillarId: 2 },
+        { permissionCode: "MASTER_DATA_WRITE", pillarId: 2 },
       ]}
     />
   );
@@ -101,9 +101,9 @@ it("requires a global lookup grant while allowing a scoped pipeline grant", () =
 });
 
 const busyGrants = [
-  { permissionCode: "FIELD_SUBMISSION_VIEW", pillarId: null },
-  { permissionCode: "REFERRAL_VIEW", pillarId: null },
-  { permissionCode: "NARRATIVE_REPORT_MANAGE", pillarId: null },
+  { permissionCode: "PARTICIPANT_READ", pillarId: null },
+  { permissionCode: "PARTICIPANT_READ", pillarId: null },
+  { permissionCode: "REPORT_WRITE", pillarId: null },
 ];
 const busyStatus = { pendingSubmissions: 5, newReferrals: 2, grantsAwaiting: 0, overdueReports: 1 };
 
@@ -144,7 +144,7 @@ it("hides the reporting window from users without the calendar", () => {
   render(
     <PortalSidebar
       pathname="/dashboard"
-      grants={[{ permissionCode: "DASHBOARD_VIEW", pillarId: null }]}
+      grants={[{ permissionCode: "REPORT_READ", pillarId: null }]}
       status={busyStatus}
     />
   );
@@ -156,9 +156,9 @@ it("hides platform-wide admin pages from pillar-scoped grants", () => {
     <PortalSidebar
       pathname="/dashboard"
       grants={[
-        { permissionCode: "AUDIT_LOG_VIEW", pillarId: 2 },
-        { permissionCode: "USER_MANAGE", pillarId: 2 },
-        { permissionCode: "DASHBOARD_VIEW", pillarId: 2 },
+        { permissionCode: "AUDIT_READ", pillarId: 2 },
+        { permissionCode: "USER_WRITE", pillarId: 2 },
+        { permissionCode: "REPORT_READ", pillarId: 2 },
       ]}
     />
   );
@@ -173,8 +173,8 @@ it("names a collapsed icon in a tooltip on hover or keyboard focus, and hides it
       collapsed
       pathname="/dashboard"
       grants={[
-        { permissionCode: "DASHBOARD_VIEW", pillarId: null },
-        { permissionCode: "FIELD_SUBMISSION_VIEW", pillarId: null },
+        { permissionCode: "REPORT_READ", pillarId: null },
+        { permissionCode: "PARTICIPANT_READ", pillarId: null },
       ]}
       status={{ pendingSubmissions: 3, newReferrals: 0, grantsAwaiting: 0, overdueReports: 0 }}
     />
@@ -196,7 +196,7 @@ it("shows no tooltip when the sidebar is expanded, since the labels are visible"
   render(
     <PortalSidebar
       pathname="/dashboard"
-      grants={[{ permissionCode: "DASHBOARD_VIEW", pillarId: null }]}
+      grants={[{ permissionCode: "REPORT_READ", pillarId: null }]}
     />
   );
   fireEvent.mouseEnter(screen.getByRole("link", { name: "Dashboard" }));
@@ -207,7 +207,7 @@ it("leaves the hidden Leadership pillar out of the navigation", () => {
   render(
     <PortalSidebar
       pathname="/dashboard"
-      grants={[{ permissionCode: "DASHBOARD_VIEW", pillarId: null }]}
+      grants={[{ permissionCode: "REPORT_READ", pillarId: null }]}
     />
   );
   expect(screen.queryByRole("link", { name: "Leadership" })).not.toBeInTheDocument();
@@ -215,11 +215,9 @@ it("leaves the hidden Leadership pillar out of the navigation", () => {
 });
 
 const vawgLead = [
-  { permissionCode: "DASHBOARD_VIEW", pillarId: 1 },
-  { permissionCode: "CASE_VIEW", pillarId: 1 },
-  { permissionCode: "PARTICIPANT_VIEW", pillarId: 1 },
-  { permissionCode: "MEDIATION_VIEW", pillarId: 1 },
-  { permissionCode: "REFERRAL_VIEW", pillarId: 1 },
+  { permissionCode: "REPORT_READ", pillarId: 1 },
+  { permissionCode: "RECORD_READ", pillarId: 1 },
+  { permissionCode: "PARTICIPANT_READ", pillarId: 1 },
 ];
 
 describe("pillar workspace menu", () => {
@@ -235,8 +233,8 @@ describe("pillar workspace menu", () => {
       "/pillars/vawg/cases"
     );
     expect(screen.getByRole("link", { name: "Mediation" })).toBeInTheDocument();
-    // Counselling needs COUNSELLING_VIEW, which this role lacks.
-    expect(screen.queryByRole("link", { name: "Counselling" })).not.toBeInTheDocument();
+    // Counselling shares VAWG's RECORD_READ with cases and mediation, as on the backend.
+    expect(screen.getByRole("link", { name: "Counselling" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Referrals" })).toHaveAttribute(
       "href",
       "/pillars/vawg/referrals"
@@ -275,7 +273,7 @@ describe("pillar workspace menu", () => {
     render(
       <PortalSidebar
         pathname="/pillars/srhr/beneficiaries"
-        grants={[{ permissionCode: "PARTICIPANT_VIEW", pillarId: 3 }]}
+        grants={[{ permissionCode: "PARTICIPANT_READ", pillarId: 3 }]}
       />
     );
     expect(screen.getByRole("link", { name: "Beneficiaries" })).toHaveAttribute(
@@ -307,8 +305,8 @@ describe("pillar workspace menu", () => {
       <PortalSidebar
         pathname="/audit"
         grants={[
-          { permissionCode: "AUDIT_LOG_VIEW", pillarId: null },
-          { permissionCode: "DASHBOARD_VIEW", pillarId: null },
+          { permissionCode: "AUDIT_READ", pillarId: null },
+          { permissionCode: "REPORT_READ", pillarId: null },
         ]}
       />
     );

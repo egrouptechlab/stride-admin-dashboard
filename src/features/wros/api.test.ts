@@ -4,6 +4,7 @@ import { createApiClient } from "@/lib/api/client";
 import { MockApiTransport } from "@/lib/api/mock-transport";
 import { handleMockRequest } from "@/lib/mock-api/handlers";
 import { getMockStore, issueMockToken, resetMockStore } from "@/lib/mock-api/store";
+import { revokeCodes } from "@/test/mock-grants";
 import { createPillarsApi } from "@/features/pillars/api";
 import { createWrosApi } from "./api";
 
@@ -92,8 +93,9 @@ describe("WRO organisations", () => {
     expect((await api.detail(imara.id))!.reachedAt[stages[0].id]).toBeTruthy();
   });
 
-  it("refuses the register to users without the organisation grant", async () => {
-    // Otieno Were (user 8) leads WROs but holds no organisation grant here.
+  it("refuses the register to users without participant read rights", async () => {
+    // Otieno Were (user 8) leads WROs; organisations are PARTICIPANT_READ, as on the backend.
+    revokeCodes(8, ["PARTICIPANT_READ"]);
     await expect(apiFor(8).list()).rejects.toThrow();
   });
 });

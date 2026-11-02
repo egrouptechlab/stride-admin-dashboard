@@ -9,7 +9,7 @@ export default async function PillarSubmissionsPage({
   const context = await pillarContext(params);
   const { pillarId, look } = context;
   const title = "Field submissions";
-  const gate = sectionGate(context, "FIELD_SUBMISSION_VIEW", title, "field submissions");
+  const gate = sectionGate(context, "PARTICIPANT_READ", title, "field submissions");
   if (gate) return gate;
   return SubmissionsScreen({
     heading: {

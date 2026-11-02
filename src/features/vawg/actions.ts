@@ -56,7 +56,7 @@ export async function updateLegalCaseAction(input: unknown) {
   const session = await requireSession();
   const parsed = legalCaseUpdateSchema.safeParse(input);
   if (!parsed.success) return actionResult(422, "Check the case details and try again");
-  if (!hasPermission(session.grants, "CASE_EDIT", scope))
+  if (!hasPermission(session.grants, "RECORD_UPDATE", scope))
     return actionResult(403, "You cannot update legal cases");
   try {
     const response = await (
@@ -81,7 +81,7 @@ export async function closeLegalCaseAction(input: unknown) {
   const session = await requireSession();
   const parsed = z.object({ caseId: id, closedDate: z.iso.date() }).safeParse(input);
   if (!parsed.success) return actionResult(422, "Enter the date the case closed");
-  if (!hasPermission(session.grants, "CASE_CLOSE", scope))
+  if (!hasPermission(session.grants, "RECORD_WRITE", scope))
     return actionResult(403, "You cannot close legal cases");
   if (parsed.data.closedDate > kenyaToday())
     return actionResult(422, "A case cannot close on a future date");
@@ -132,7 +132,7 @@ export async function saveCourtSessionAction(input: unknown) {
   const session = await requireSession();
   const parsed = courtSessionInput.safeParse(input);
   if (!parsed.success) return actionResult(422, "Check the session details and try again");
-  if (!hasPermission(session.grants, "CASE_EDIT", scope))
+  if (!hasPermission(session.grants, "RECORD_UPDATE", scope))
     return actionResult(403, "You cannot log court sessions");
   const value = parsed.data;
   if (value.sessionDate > kenyaToday())
@@ -166,7 +166,7 @@ export async function saveMediationSessionAction(input: unknown) {
   const session = await requireSession();
   const parsed = mediationSessionInput.safeParse(input);
   if (!parsed.success) return actionResult(422, "Check the session details and try again");
-  if (!hasPermission(session.grants, "MEDIATION_EDIT", scope))
+  if (!hasPermission(session.grants, "RECORD_UPDATE", scope))
     return actionResult(403, "You cannot log mediation sessions");
   const value = parsed.data;
   if (value.sessionDate > kenyaToday())
@@ -203,7 +203,7 @@ export async function removeSessionAction(input: unknown) {
   const parsed = z.object({ kind: z.enum(["court", "mediation"]), sessionId: id }).safeParse(input);
   if (!parsed.success) return actionResult(422, "Invalid session");
   const { kind, sessionId } = parsed.data;
-  if (!hasPermission(session.grants, kind === "court" ? "CASE_EDIT" : "MEDIATION_EDIT", scope))
+  if (!hasPermission(session.grants, "RECORD_UPDATE", scope))
     return actionResult(403, "You cannot remove this session");
   try {
     const response = await (
@@ -235,7 +235,7 @@ export async function openMediationAction(input: unknown) {
     .extend({ enrollmentId: id, openedDate: z.iso.date() })
     .safeParse(input);
   if (!parsed.success) return actionResult(422, "Check the mediation details and try again");
-  if (!hasPermission(session.grants, "MEDIATION_EDIT", scope))
+  if (!hasPermission(session.grants, "RECORD_UPDATE", scope))
     return actionResult(403, "You cannot open mediations");
   const value = parsed.data;
   if (value.openedDate > kenyaToday())
@@ -263,7 +263,7 @@ export async function updateMediationAction(input: unknown) {
   const session = await requireSession();
   const parsed = mediationDetailsInput.extend({ mediationId: id }).safeParse(input);
   if (!parsed.success) return actionResult(422, "Check the mediation details and try again");
-  if (!hasPermission(session.grants, "MEDIATION_EDIT", scope))
+  if (!hasPermission(session.grants, "RECORD_UPDATE", scope))
     return actionResult(403, "You cannot edit mediations");
   const value = parsed.data;
   try {
@@ -298,7 +298,7 @@ export async function closeMediationAction(input: unknown) {
     })
     .safeParse(input);
   if (!parsed.success) return actionResult(422, "Check the outcome and date and try again");
-  if (!hasPermission(session.grants, "MEDIATION_EDIT", scope))
+  if (!hasPermission(session.grants, "RECORD_UPDATE", scope))
     return actionResult(403, "You cannot close mediations");
   const value = parsed.data;
   if (value.closedDate > kenyaToday())
@@ -333,8 +333,8 @@ export async function escalateMediationAction(input: unknown) {
     .safeParse(input);
   if (!parsed.success) return actionResult(422, "Check the case details and try again");
   if (
-    !hasPermission(session.grants, "MEDIATION_EDIT", scope) ||
-    !hasPermission(session.grants, "CASE_EDIT", scope)
+    !hasPermission(session.grants, "RECORD_UPDATE", scope) ||
+    !hasPermission(session.grants, "RECORD_UPDATE", scope)
   )
     return actionResult(403, "You cannot escalate mediations to court");
   const value = parsed.data;
@@ -370,7 +370,7 @@ export async function attachCaseFileAction(input: unknown) {
     })
     .safeParse(input);
   if (!parsed.success) return actionResult(422, "Choose a document type and a file");
-  if (!hasPermission(session.grants, "DOCUMENT_UPLOAD", scope))
+  if (!hasPermission(session.grants, "RECORD_WRITE", scope))
     return actionResult(403, "You cannot attach case files");
   try {
     const response = await (
@@ -399,7 +399,7 @@ export async function viewCaseFileAction(
   if (![caseId, documentId].every((value) => Number.isSafeInteger(value) && value > 0))
     return fail("Invalid document");
   if (ownerType !== "legal_case" && ownerType !== "mediation_case") return fail("Invalid document");
-  if (!hasPermission(session.grants, "DOCUMENT_DOWNLOAD", scope))
+  if (!hasPermission(session.grants, "RECORD_READ", scope))
     return fail("You cannot open case files");
   try {
     const response = await (await api()).viewDocument(documentId);
@@ -450,7 +450,7 @@ async function counsellingValues(input: unknown) {
   if (!parsed.success)
     return { error: actionResult(422, "Check the session details and try again") };
   const session = await requireSession();
-  if (!hasPermission(session.grants, "COUNSELLING_LOG", scope))
+  if (!hasPermission(session.grants, "RECORD_WRITE", scope))
     return { error: actionResult(403, "You cannot log counselling sessions") };
   const value = parsed.data;
   if (value.sessionDate > kenyaToday())
@@ -515,8 +515,8 @@ export async function updateCounsellingAction(input: unknown) {
 export async function listCasesAction(query: ListQuery) {
   const session = await requireSession();
   if (
-    !hasPermission(session.grants, "CASE_VIEW", scope) ||
-    !hasPermission(session.grants, "PARTICIPANT_VIEW", scope)
+    !hasPermission(session.grants, "RECORD_READ", scope) ||
+    !hasPermission(session.grants, "PARTICIPANT_READ", scope)
   )
     return { success: false, message: "You cannot view legal cases.", data: null };
   try {
@@ -552,12 +552,12 @@ export async function loadCaseDetailAction(caseId: number) {
   const session = await requireSession();
   if (!Number.isSafeInteger(caseId) || caseId < 1)
     return { success: false, message: "Invalid case.", data: null };
-  if (!hasPermission(session.grants, "CASE_VIEW", scope))
+  if (!hasPermission(session.grants, "RECORD_READ", scope))
     return { success: false, message: "You cannot view legal cases.", data: null };
   try {
     const detail = await (
       await api()
-    ).caseDetail(caseId, { mediation: hasPermission(session.grants, "MEDIATION_VIEW", scope) });
+    ).caseDetail(caseId, { mediation: hasPermission(session.grants, "RECORD_READ", scope) });
     return detail
       ? { success: true, message: "OK", data: detail }
       : { success: false, message: "Case not found.", data: null };
@@ -569,7 +569,7 @@ export async function loadCaseDetailAction(caseId: number) {
 /** One page of survivors with their counselling summary. */
 export async function listSurvivorsAction(query: ListQuery) {
   const session = await requireSession();
-  if (!hasPermission(session.grants, "COUNSELLING_VIEW", scope))
+  if (!hasPermission(session.grants, "RECORD_READ", scope))
     return { success: false, message: "You cannot view counselling.", data: null };
   try {
     return {
@@ -594,7 +594,7 @@ export async function loadSurvivorSessionsAction(enrollmentId: number) {
   const session = await requireSession();
   if (!Number.isSafeInteger(enrollmentId) || enrollmentId < 1)
     return { success: false, message: "Invalid survivor.", data: null };
-  if (!hasPermission(session.grants, "COUNSELLING_VIEW", scope))
+  if (!hasPermission(session.grants, "RECORD_READ", scope))
     return { success: false, message: "You cannot view counselling.", data: null };
   try {
     return {
@@ -610,7 +610,7 @@ export async function loadSurvivorSessionsAction(enrollmentId: number) {
 /** The survivors and case types the case dialogs offer, loaded when a dialog opens. */
 export async function loadCaseOptionsAction() {
   const session = await requireSession();
-  if (!hasPermission(session.grants, "CASE_EDIT", scope))
+  if (!hasPermission(session.grants, "RECORD_UPDATE", scope))
     return { success: false, message: "You cannot edit legal cases.", data: null };
   try {
     return { success: true, message: "OK", data: await (await api()).caseOptions() };
@@ -622,7 +622,7 @@ export async function loadCaseOptionsAction() {
 /** The survivors and counsellors the counselling dialog offers, loaded when it opens. */
 export async function loadCounsellingOptionsAction() {
   const session = await requireSession();
-  if (!hasPermission(session.grants, "COUNSELLING_LOG", scope))
+  if (!hasPermission(session.grants, "RECORD_WRITE", scope))
     return { success: false, message: "You cannot log counselling sessions.", data: null };
   try {
     return { success: true, message: "OK", data: await (await api()).counsellingOptions() };
@@ -634,7 +634,7 @@ export async function loadCounsellingOptionsAction() {
 /** One page of mediation cases for the mediation register. */
 export async function listMediationsAction(query: ListQuery) {
   const session = await requireSession();
-  if (!hasPermission(session.grants, "MEDIATION_VIEW", scope))
+  if (!hasPermission(session.grants, "RECORD_READ", scope))
     return { success: false, message: "You cannot view mediation.", data: null };
   try {
     return {
@@ -659,7 +659,7 @@ export async function loadMediationDetailAction(mediationId: number) {
   const session = await requireSession();
   if (!Number.isSafeInteger(mediationId) || mediationId < 1)
     return { success: false, message: "Invalid mediation.", data: null };
-  if (!hasPermission(session.grants, "MEDIATION_VIEW", scope))
+  if (!hasPermission(session.grants, "RECORD_READ", scope))
     return { success: false, message: "You cannot view mediation.", data: null };
   try {
     const detail = await (await api()).mediationDetail(mediationId);
@@ -674,7 +674,7 @@ export async function loadMediationDetailAction(mediationId: number) {
 /** The survivors and dispute types the mediation dialogs offer, loaded when a dialog opens. */
 export async function loadMediationOptionsAction() {
   const session = await requireSession();
-  if (!hasPermission(session.grants, "MEDIATION_EDIT", scope))
+  if (!hasPermission(session.grants, "RECORD_UPDATE", scope))
     return { success: false, message: "You cannot edit mediations.", data: null };
   try {
     return { success: true, message: "OK", data: await (await api()).mediationOptions() };

@@ -58,7 +58,7 @@ export function checkTrainingWrite(
   const link = linkedReferral(store, existing?.id);
   if (
     was !== now &&
-    !hasPermission(grants, "REFERRAL_CREATE", { pillarId: pillarIdOf(store, "skilling") })
+    !hasPermission(grants, "PARTICIPANT_WRITE", { pillarId: pillarIdOf(store, "skilling") })
   )
     return envelope(403, null, "You cannot refer trainees to WEE");
   if (was && !now && link?.status === "ACCEPTED")

@@ -25,7 +25,7 @@ export default async function DashboardPage({
   }>;
 }) {
   const session = await requireSession();
-  if (!hasModulePermission(session.grants, "DASHBOARD_VIEW")) notFound();
+  if (!hasModulePermission(session.grants, "REPORT_READ")) notFound();
   const params = await searchParams;
   // The header's period picker writes `from` and `to`; the current quarter so far by default.
   const period = periodFromParams(params.from, params.to);
@@ -49,10 +49,10 @@ export default async function DashboardPage({
       <DashboardContent
         overview={overview}
         chartPillar={chartPillar}
-        canViewSubmissions={hasModulePermission(session.grants, "FIELD_SUBMISSION_VIEW")}
-        canViewParticipants={hasModulePermission(session.grants, "PARTICIPANT_VIEW")}
+        canViewSubmissions={hasModulePermission(session.grants, "PARTICIPANT_READ")}
+        canViewParticipants={hasModulePermission(session.grants, "PARTICIPANT_READ")}
         // /audit needs a platform-wide grant, like the sidebar link.
-        canViewAudit={hasPermission(session.grants, "AUDIT_LOG_VIEW")}
+        canViewAudit={hasPermission(session.grants, "AUDIT_READ")}
       />
     </>
   );

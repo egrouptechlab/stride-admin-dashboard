@@ -21,8 +21,8 @@ export async function GrantsScreen({
   const session = await requireSession();
   if (
     pillarId === undefined
-      ? !hasModulePermission(session.grants, "GRANT_APPLICATION_VIEW")
-      : !hasPermission(session.grants, "GRANT_APPLICATION_VIEW", { pillarId })
+      ? !hasModulePermission(session.grants, "RECORD_READ")
+      : !hasPermission(session.grants, "RECORD_READ", { pillarId })
   )
     notFound();
   const [initial, pillars] = await Promise.all([
@@ -38,8 +38,8 @@ export async function GrantsScreen({
       detailPath={detailPath}
       canExport={
         pillarId === undefined
-          ? hasModulePermission(session.grants, "REPORT_EXPORT_CSV")
-          : hasPermission(session.grants, "REPORT_EXPORT_CSV", { pillarId })
+          ? hasModulePermission(session.grants, "REPORT_READ")
+          : hasPermission(session.grants, "REPORT_READ", { pillarId })
       }
     />
   );

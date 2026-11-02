@@ -17,8 +17,8 @@ export async function ProjectsScreen({
   const session = await requireSession();
   if (
     pillarId === undefined
-      ? !hasModulePermission(session.grants, "DASHBOARD_VIEW")
-      : !hasPermission(session.grants, "DASHBOARD_VIEW", { pillarId })
+      ? !hasModulePermission(session.grants, "REPORT_READ")
+      : !hasPermission(session.grants, "REPORT_READ", { pillarId })
   )
     notFound();
   const [initial, options] = await Promise.all([
@@ -42,7 +42,7 @@ export async function ProjectsScreen({
       pillars={(options?.pillars ?? []).filter(
         (item) =>
           (pillarId === undefined || item.id === pillarId) &&
-          hasPermission(session.grants, "DASHBOARD_VIEW", { pillarId: item.id })
+          hasPermission(session.grants, "REPORT_READ", { pillarId: item.id })
       )}
       pillarId={pillarId}
       grants={session.grants}

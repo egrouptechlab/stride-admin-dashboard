@@ -19,7 +19,7 @@ const api = () => withSessionApi(createProjectsApi);
 
 export async function listProjectsAction(query: ListQuery) {
   const session = await requireSession();
-  if (!hasModulePermission(session.grants, "DASHBOARD_VIEW"))
+  if (!hasModulePermission(session.grants, "REPORT_READ"))
     return { ...actionResult(403, "Permission denied"), data: null };
   try {
     const clean = cleanListQuery(query, {
@@ -47,7 +47,7 @@ export async function loadProjectDetailAction(id: number) {
   const session = await requireSession();
   if (!Number.isSafeInteger(id) || id < 1)
     return { ...actionResult(422, "Invalid project"), data: null };
-  if (!hasModulePermission(session.grants, "DASHBOARD_VIEW"))
+  if (!hasModulePermission(session.grants, "REPORT_READ"))
     return { ...actionResult(403, "Permission denied"), data: null };
   try {
     const detail = await (await api()).detail(id);
@@ -61,7 +61,7 @@ export async function loadProjectDetailAction(id: number) {
 
 export async function loadProjectOptionsAction() {
   const session = await requireSession();
-  if (!hasModulePermission(session.grants, "NARRATIVE_REPORT_MANAGE"))
+  if (!hasModulePermission(session.grants, "REPORT_WRITE"))
     return { ...actionResult(403, "Permission denied"), data: null };
   try {
     return { ...actionResult(200, "OK"), data: await (await api()).options() };
@@ -79,7 +79,7 @@ export async function setProjectStatusAction(input: unknown) {
     const client = await api();
     const project = await client.get(parsed.data.id);
     if (!project) return actionResult(404, "Project not found");
-    if (!hasPermission(session.grants, "NARRATIVE_REPORT_MANAGE", { pillarId: project.pillarId }))
+    if (!hasPermission(session.grants, "REPORT_WRITE", { pillarId: project.pillarId }))
       return actionResult(403, "You cannot manage projects in this pillar");
     const response = await client.setStatus(project.id, parsed.data.status, parsed.data.reason);
     if (response.success) {
@@ -101,7 +101,7 @@ export async function deleteProjectAction(input: unknown) {
     const client = await api();
     const project = await client.get(parsed.data.id);
     if (!project) return actionResult(404, "Project not found");
-    if (!hasPermission(session.grants, "PILLAR_CONFIG_MANAGE", { pillarId: project.pillarId }))
+    if (!hasPermission(session.grants, "REPORT_DELETE", { pillarId: project.pillarId }))
       return actionResult(403, "You cannot delete projects in this pillar");
     const response = await client.remove(project.id);
     if (response.success) {
@@ -119,7 +119,7 @@ export async function saveProjectAction(input: unknown) {
   const parsed = projectInputSchema.safeParse(input);
   if (!parsed.success)
     return actionResult(422, parsed.error.issues[0]?.message ?? "Check the project details");
-  if (!hasPermission(session.grants, "NARRATIVE_REPORT_MANAGE", { pillarId: parsed.data.pillarId }))
+  if (!hasPermission(session.grants, "REPORT_WRITE", { pillarId: parsed.data.pillarId }))
     return actionResult(403, "You cannot manage projects in this pillar");
   try {
     const client = await api();

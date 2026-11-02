@@ -84,7 +84,7 @@ export async function createLookupAction(input: unknown) {
       lookupTableSchema.safeParse((input as { table?: unknown } | null)?.table).success ? 422 : 404,
       "Unknown lookup or invalid details"
     );
-  if (!hasPermission(session.grants, "LOOKUP_MANAGE"))
+  if (!hasPermission(session.grants, "MASTER_DATA_WRITE"))
     return actionResult(403, "Permission denied");
   const values = validateValues(parsed.data.table, parsed.data.values);
   if (!values.success) return actionResult(422, "Check lookup details");
@@ -104,7 +104,7 @@ export async function updateLookupAction(input: unknown) {
       lookupTableSchema.safeParse((input as { table?: unknown } | null)?.table).success ? 422 : 404,
       "Unknown lookup or invalid details"
     );
-  if (!hasPermission(session.grants, "LOOKUP_MANAGE"))
+  if (!hasPermission(session.grants, "MASTER_DATA_WRITE"))
     return actionResult(403, "Permission denied");
   const values = validateValues(parsed.data.table, parsed.data.values, true);
   if (!values.success || Object.keys(values.data).length === 0)
@@ -127,7 +127,7 @@ export async function setLookupActiveAction(input: unknown) {
       lookupTableSchema.safeParse((input as { table?: unknown } | null)?.table).success ? 422 : 404,
       "Unknown lookup or invalid details"
     );
-  if (!hasPermission(session.grants, "LOOKUP_MANAGE"))
+  if (!hasPermission(session.grants, "MASTER_DATA_WRITE"))
     return actionResult(403, "Permission denied");
   try {
     const response = await (
@@ -154,10 +154,7 @@ export async function exportLookupAction(
     (parsed.data.parentId && !["sub_county", "ward"].includes(parsed.data.table))
   )
     return { success: false, error: "Invalid export selection." };
-  if (
-    !hasPermission(session.grants, "LOOKUP_MANAGE") ||
-    !hasPermission(session.grants, "REPORT_EXPORT_CSV")
-  )
+  if (!hasPermission(session.grants, "MASTER_DATA_WRITE"))
     return { success: false, error: "Export permission required." };
   try {
     const response = await (

@@ -9,7 +9,7 @@ export default async function PillarReferralsPage({
   const context = await pillarContext(params);
   const { pillarId, look } = context;
   const title = "Referrals";
-  const gate = sectionGate(context, "REFERRAL_VIEW", title, "referrals");
+  const gate = sectionGate(context, "PARTICIPANT_READ", title, "referrals");
   if (gate) return gate;
   return ReferralsScreen({
     heading: {

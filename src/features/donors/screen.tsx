@@ -12,7 +12,7 @@ import { DonorsContent } from "@/features/donors/components";
  */
 export async function DonorsScreen({ heading }: { heading: PageHeadingText }) {
   const session = await requireSession();
-  if (!hasModulePermission(session.grants, "DASHBOARD_VIEW")) notFound();
+  if (!hasModulePermission(session.grants, "REPORT_READ")) notFound();
   const initial = await donorsApi.list({ page: 1, pageSize: 25 }).catch(() => null);
   if (!initial)
     return (

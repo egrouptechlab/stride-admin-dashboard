@@ -10,17 +10,13 @@ export function handleReportViews(ctx: MockContext): ApiEnvelope<unknown> | unde
   const { request, store, url, query, userId, grants } = ctx;
   if (url.pathname === "/reports" && query.get("catalog") === "true") {
     if (!isStrictGet(request, query, ["catalog"])) return envelope(422);
-    if (
-      !["NARRATIVE_REPORT_MANAGE", "GRANT_REPORT_VIEW", "GRANT_REPORT_MANAGE"].some((code) =>
-        hasModulePermission(grants, code)
-      )
-    )
+    if (!["REPORT_WRITE", "REPORT_READ"].some((code) => hasModulePermission(grants, code)))
       return envelope(403);
     const projects = store.project
       .filter(
         (project) =>
           !project.is_deleted &&
-          hasPermission(grants, "NARRATIVE_REPORT_MANAGE", { pillarId: project.pillar_id })
+          hasPermission(grants, "REPORT_WRITE", { pillarId: project.pillar_id })
       )
       .map((project) => ({
         id: project.id,
@@ -35,7 +31,7 @@ export function handleReportViews(ctx: MockContext): ApiEnvelope<unknown> | unde
         .filter(
           (project) =>
             !project.is_deleted &&
-            hasPermission(grants, "GRANT_REPORT_MANAGE", { pillarId: project.pillar_id })
+            hasPermission(grants, "REPORT_WRITE", { pillarId: project.pillar_id })
         )
         .map((row) => row.pillar_id),
     ]);
@@ -65,7 +61,7 @@ export function handleReportViews(ctx: MockContext): ApiEnvelope<unknown> | unde
             (project) =>
               !project.is_deleted &&
               project.id === application.project_id &&
-              hasPermission(grants, "GRANT_REPORT_MANAGE", { pillarId: project.pillar_id })
+              hasPermission(grants, "REPORT_WRITE", { pillarId: project.pillar_id })
           )
       )
       .map(({ award, application }) => ({
@@ -93,11 +89,7 @@ export function handleReportViews(ctx: MockContext): ApiEnvelope<unknown> | unde
     )
       return envelope(422);
     if (query.has("facet") && query.get("facet") !== "status") return envelope(422);
-    if (
-      !["NARRATIVE_REPORT_MANAGE", "GRANT_REPORT_VIEW", "GRANT_REPORT_MANAGE"].some((code) =>
-        hasModulePermission(grants, code)
-      )
-    )
+    if (!["REPORT_WRITE", "REPORT_READ"].some((code) => hasModulePermission(grants, code)))
       return envelope(403);
     const records = filteredCalendarRows(store, grants, query);
     if (!records) return envelope(422);
@@ -130,8 +122,8 @@ export function handleReportViews(ctx: MockContext): ApiEnvelope<unknown> | unde
     }
     if (
       query.get("format") !== "csv" ||
-      !hasModulePermission(grants, "REPORT_EXPORT_CSV") ||
-      records.some((row) => !hasPermission(grants, "REPORT_EXPORT_CSV", { pillarId: row.pillarId }))
+      !hasModulePermission(grants, "REPORT_READ") ||
+      records.some((row) => !hasPermission(grants, "REPORT_READ", { pillarId: row.pillarId }))
     )
       return envelope(403);
     const cell = (value: unknown) =>

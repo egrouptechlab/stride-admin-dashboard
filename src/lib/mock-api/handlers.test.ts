@@ -406,7 +406,7 @@ describe("mock repository contracts", () => {
       })
     ).toMatchObject({ resultCode: 201 });
   });
-  it("requires assessment approval rights for recommendation changes but permits ordinary edits", async () => {
+  it("lets someone other than the recorder approve, while the recorder still edits", async () => {
     const target = {
       token: "mock-user-8",
       path: "/assessments/3",
@@ -446,7 +446,7 @@ describe("mock repository contracts", () => {
       await request({ ...target, body: { proposed_recommendation: "not-a-choice" } })
     ).toMatchObject({ resultCode: 422 });
   });
-  it("requires approval permission to create an assessment with a recommendation", async () => {
+  it("refuses to create an assessment that is already approved", async () => {
     const target = {
       token: "mock-user-8",
       path: "/assessments",
@@ -465,35 +465,23 @@ describe("mock repository contracts", () => {
     expect(
       await request({ ...target, body: { ...body, overall_recommendation: null } })
     ).toMatchObject({ resultCode: 201, data: { overall_recommendation: null } });
+    // Even an administrator: whoever creates the assessment records it, and cannot approve it.
     expect(await request({ ...target, token: "mock-user-1", body })).toMatchObject({
-      resultCode: 201,
-      data: { overall_recommendation: "award" },
+      resultCode: 403,
     });
   });
-  it("permits recommended assessment creation only within a scoped approver's pillar", async () => {
-    const store = getMockStore();
-    const approval = store.permission.find((row) => row.code === "ORG_ASSESSMENT_APPROVE")!;
-    const edit = store.permission.find((row) => row.code === "ORG_ASSESSMENT_EDIT")!;
-    store.role_permission
-      .filter((row) => row.role_id === 3 && row.permission_id === edit.id)
-      .forEach((row) => {
-        row.is_deleted = true;
-      });
-    store.role_permission.push({
-      ...store.role_permission[0],
-      id: 9999,
-      role_id: 3,
-      permission_id: approval.id,
-    });
+  it("approves an assessment only with record-update rights in its pillar", async () => {
     const target = {
-      path: "/assessments",
-      routeTemplate: "/assessments" as const,
-      method: "POST" as const,
-      body: { organisation_id: 3, instrument_id: 1, overall_recommendation: "award" },
+      path: "/assessments/3",
+      routeTemplate: "/assessments/:id" as const,
+      method: "PATCH" as const,
+      body: { overall_recommendation: "award" },
     };
+    // User 3 leads WEE, not WROs; user 14 is a WROs officer who did not record the assessment.
+    getMockStore().user.find((row) => row.id === 14)!.status = "ACTIVE";
     expect(await request({ ...target, token: "mock-user-3" })).toMatchObject({ resultCode: 403 });
-    expect(await request({ ...target, token: "mock-user-8" })).toMatchObject({
-      resultCode: 201,
+    expect(await request({ ...target, token: "mock-user-14" })).toMatchObject({
+      resultCode: 200,
       data: { overall_recommendation: "award" },
     });
   });
@@ -556,7 +544,7 @@ describe("mock repository contracts", () => {
   it("requires the named pillar scope even when an organisation is shared across pillars", async () => {
     const store = getMockStore();
     store.enrollment.push({ ...store.enrollment[12], id: 999, organisation_id: 1, pillar_id: 2 });
-    const view = store.permission.find((row) => row.code === "ORGANISATION_VIEW")!;
+    const view = store.permission.find((row) => row.code === "PARTICIPANT_READ")!;
     store.role_permission.push({
       ...store.role_permission[0],
       id: 9999,
@@ -642,7 +630,7 @@ describe("mock repository contracts", () => {
   });
   it("registers a scoped organisation without persisting its authorization context", async () => {
     const store = getMockStore();
-    const permission = store.permission.find((row) => row.code === "ORGANISATION_EDIT")!;
+    const permission = store.permission.find((row) => row.code === "PARTICIPANT_UPDATE")!;
     store.role_permission.push({
       ...store.role_permission[0],
       id: 9999,

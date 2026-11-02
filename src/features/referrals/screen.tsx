@@ -16,14 +16,14 @@ export async function ReferralsScreen({
   const session = await requireSession();
   if (
     pillarId === undefined
-      ? !hasModulePermission(session.grants, "REFERRAL_VIEW")
-      : !hasPermission(session.grants, "REFERRAL_VIEW", { pillarId })
+      ? !hasModulePermission(session.grants, "PARTICIPANT_READ")
+      : !hasPermission(session.grants, "PARTICIPANT_READ", { pillarId })
   )
     notFound();
   const [initial, pillars, destinations] = await Promise.all([
     referralsApi.list({ page: 1, pageSize: 25, pillarId }, session.grants),
     referralsApi.pillars(),
-    hasModulePermission(session.grants, "REFERRAL_CREATE")
+    hasModulePermission(session.grants, "PARTICIPANT_WRITE")
       ? referralsApi.destinations()
       : Promise.resolve({ internalPillarIds: [], partnerInstitutions: [] }),
   ]);

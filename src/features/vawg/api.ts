@@ -201,11 +201,11 @@ function sessionView(row: z.infer<typeof sessionSchema>): CounsellingSessionView
 }
 
 export interface VawgWorkspaceOptions {
-  /** Whether to read counselling (needs COUNSELLING_VIEW in VAWG). */
+  /** Whether to read counselling (needs RECORD_READ in VAWG). */
   canViewCounselling?: boolean;
-  /** Whether to read mediation (needs MEDIATION_VIEW in VAWG). */
+  /** Whether to read mediation (needs RECORD_READ in VAWG). */
   canViewMediation?: boolean;
-  /** Whether to load the counsellor picker (needs COUNSELLING_LOG in VAWG). */
+  /** Whether to load the counsellor picker (needs RECORD_WRITE in VAWG). */
   canLogCounselling?: boolean;
   currentUserId?: number;
 }

@@ -99,7 +99,7 @@ describe("staff administration Server Actions", () => {
     link.status = "INACTIVE";
     expect(
       getEffectiveGrants(4).some(
-        (grant) => grant.permissionCode === "CASE_CLOSE" && grant.pillarId === 2
+        (grant) => grant.permissionCode === "PARTICIPANT_WRITE" && grant.pillarId === 2
       )
     ).toBe(false);
     const response = await setUserRoleAction({ userId: 4, roleId: 4, pillarId: 2, enabled: true });
@@ -107,7 +107,7 @@ describe("staff administration Server Actions", () => {
     expect(link.status).toBe("ACTIVE");
     expect(
       getEffectiveGrants(4).some(
-        (grant) => grant.permissionCode === "CASE_CLOSE" && grant.pillarId === 2
+        (grant) => grant.permissionCode === "PARTICIPANT_WRITE" && grant.pillarId === 2
       )
     ).toBe(true);
   });

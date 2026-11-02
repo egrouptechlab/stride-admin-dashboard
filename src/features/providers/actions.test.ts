@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import { getMockStore, issueMockToken, resetMockStore } from "@/lib/mock-api/store";
 import { createProviderAction, setProviderActiveAction, updateProviderAction } from "./actions";
 
-// Lead Counsellor (user 4) holds roles 4 and 7 only: no PROVIDER_MANAGE in any pillar.
+// Lead Counsellor (user 4) holds roles 4 and 7 only: no MASTER_DATA_WRITE in any pillar.
 const NO_PROVIDER_ACCESS_USER = 4;
 
 beforeEach(() => {
@@ -93,7 +93,7 @@ describe("provider actions", () => {
     expect(getMockStore().external_provider.find((row) => row.id === 2)!.status).toBe("ACTIVE");
   });
 
-  it("refuses users without PROVIDER_MANAGE", async () => {
+  it("refuses users without MASTER_DATA_WRITE", async () => {
     cookieStore.get.mockReturnValue({ value: issueMockToken(3) });
     expect((await setProviderActiveAction({ id: 2, active: false })).success).toBe(false);
     expect((await createProviderAction(form)).success).toBe(false);

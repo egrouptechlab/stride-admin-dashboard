@@ -40,7 +40,7 @@ const hewlett: DonorView = {
 };
 const ok = (data: unknown) => ({ resultCode: 200, success: true, message: "OK", data });
 const done = { resultCode: 200, success: true, message: "OK" };
-const manage = [{ permissionCode: "LOOKUP_MANAGE", pillarId: null }];
+const manage = [{ permissionCode: "MASTER_DATA_WRITE", pillarId: null }];
 
 function renderDonors(grants = manage) {
   render(

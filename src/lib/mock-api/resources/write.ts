@@ -261,6 +261,16 @@ function authorizeWrite(ctx: ResourceContext, next: Row): Envelope | undefined {
       return envelope(422);
     if (pillar && pillarId !== undefined && pillarId !== pillar.id) return envelope(422);
     mayWriteNext = hasPermission(grants, permission, { pillarId });
+  } else if (
+    table === "referral" &&
+    existing?.status === "NEW" &&
+    (next.status === "ACCEPTED" || next.status === "DECLINED")
+  ) {
+    // A decision is the receiving pillar's, so it is checked there rather than at the sender.
+    if (pillar && pillar.id !== Number(existing.to_pillar_id)) return envelope(403);
+    return hasPermission(grants, permission, { pillarId: Number(existing.to_pillar_id) })
+      ? undefined
+      : envelope(403);
   } else {
     if (pillar && !scopes(store, table, next).includes(pillar.id)) return envelope(403);
     mayWriteNext = allowed(store, grants, permission, table, next);

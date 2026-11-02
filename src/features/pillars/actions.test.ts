@@ -98,9 +98,7 @@ describe("pillar mutations", () => {
   });
   it("requires the existing prepare grant before creating a PREPARED application", async () => {
     const store = getMockStore();
-    const preparePermission = store.permission.find(
-      (row) => row.code === "GRANT_APPLICATION_PREPARE"
-    )!;
+    const preparePermission = store.permission.find((row) => row.code === "GRANT_PREPARE")!;
     store.role_permission = store.role_permission.filter(
       (row) => !(row.role_id === 7 && row.permission_id === preparePermission.id)
     );

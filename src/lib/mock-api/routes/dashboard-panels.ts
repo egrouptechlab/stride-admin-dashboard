@@ -37,11 +37,11 @@ export function referralOversight(
   inArea: InArea = everywhere,
   period: Period = { from: currentQuarterStart(now), to: now.toISOString().slice(0, 10) }
 ) {
-  if (!hasModulePermission(grants, "REFERRAL_VIEW")) return null;
+  if (!hasModulePermission(grants, "PARTICIPANT_READ")) return null;
   const visible = store.referral.filter(
     (row) =>
       !row.is_deleted &&
-      allowed(store, grants, "REFERRAL_VIEW", "referral", row as unknown as Row) &&
+      allowed(store, grants, "PARTICIPANT_READ", "referral", row as unknown as Row) &&
       inArea("referral", row as unknown as Row)
   );
   const at = now.getTime();
@@ -90,7 +90,7 @@ function funnelPillars(store: MockStore, grants: EffectiveGrant[], pillarIds: nu
   return store.pillar.filter(
     (pillar) =>
       pillarIds.includes(pillar.id) &&
-      hasPermission(grants, "FIELD_SUBMISSION_VIEW", { pillarId: pillar.id }) &&
+      hasPermission(grants, "PARTICIPANT_READ", { pillarId: pillar.id }) &&
       store.pipeline_definition.some((row) => !row.is_deleted && row.pillar_id === pillar.id)
   );
 }

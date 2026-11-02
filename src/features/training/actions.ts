@@ -66,8 +66,7 @@ const done = (response: { success: boolean; resultCode: number; message: string 
   }
   return actionResult(response.resultCode, response.message);
 };
-const canEdit = async () =>
-  hasPermission((await requireSession()).grants, "TRAINING_ENROLLMENT_EDIT", scope);
+const canEdit = async () => hasPermission((await requireSession()).grants, "RECORD_UPDATE", scope);
 
 /** Validates a placement form; the API values, or an error result. */
 async function placementValues(input: unknown) {
@@ -167,8 +166,8 @@ export async function setRecommendationAction(input: unknown) {
   const parsed = recommendInput.safeParse(input);
   if (!parsed.success) return actionResult(422, "Choose a trainee");
   if (
-    !hasPermission(session.grants, "TRAINING_ENROLLMENT_EDIT", scope) ||
-    !hasPermission(session.grants, "REFERRAL_CREATE", scope)
+    !hasPermission(session.grants, "RECORD_UPDATE", scope) ||
+    !hasPermission(session.grants, "PARTICIPANT_WRITE", scope)
   )
     return actionResult(403, "You cannot refer trainees to WEE");
   const { traineeId, recommend } = parsed.data;
@@ -189,7 +188,7 @@ export async function setRecommendationAction(input: unknown) {
 /** One page of trainees for the register; the API filters, searches and sorts. */
 export async function listTraineesAction(query: ListQuery) {
   const session = await requireSession();
-  if (!hasPermission(session.grants, "TRAINING_ENROLLMENT_VIEW", scope))
+  if (!hasPermission(session.grants, "RECORD_READ", scope))
     return { success: false, message: "You cannot view trainees.", data: null };
   try {
     return {

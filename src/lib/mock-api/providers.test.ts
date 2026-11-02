@@ -14,7 +14,7 @@ const raw = (userId: number, request: Record<string, unknown>) =>
     { parse: (value: unknown) => value } as never
   ) as Promise<{ success: boolean; resultCode: number; data: any; message: string }>;
 
-// User 9 (Pillar Lead for SRHR, role 3) holds neither PROVIDER_MANAGE nor any ADMIN permission.
+// User 9 (Pillar Lead for SRHR, role 3) holds neither MASTER_DATA_WRITE nor any USER permission.
 const NON_MANAGER_USER = 9;
 
 describe("provider directory", () => {
@@ -33,7 +33,7 @@ describe("provider directory", () => {
       query,
     });
 
-  it("lists providers to PROVIDER_MANAGE holders with their contacts in full", async () => {
+  it("lists providers to MASTER_DATA_WRITE holders with their contacts in full", async () => {
     const result = await list(1);
     expect(result.success).toBe(true);
     const faith = result.data.items.find((row: any) => row.first_name === "Faith");
@@ -42,7 +42,7 @@ describe("provider directory", () => {
     expect(faith.email).toBe("faith.kimani@nwh.example");
   });
 
-  it("refuses the directory to users without PROVIDER_MANAGE", async () => {
+  it("refuses the directory to users without MASTER_DATA_WRITE", async () => {
     expect((await list(9)).resultCode).toBe(403);
     expect((await one(9, 1)).resultCode).toBe(403);
   });
@@ -115,7 +115,7 @@ describe("provider directory", () => {
     expect((await post({ phone_number: "••••0221" })).resultCode).toBe(422);
   });
 
-  it("refuses the workload view to users without PROVIDER_MANAGE", async () => {
+  it("refuses the workload view to users without MASTER_DATA_WRITE", async () => {
     expect((await one(NON_MANAGER_USER, 1, { include: "workload" })).resultCode).toBe(403);
   });
 
