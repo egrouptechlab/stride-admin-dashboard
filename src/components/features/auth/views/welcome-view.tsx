@@ -24,7 +24,7 @@ export function WelcomeView({ user, onOpen }: WelcomeViewProps) {
         <span className="mb-1.5 grid h-14 w-14 place-items-center rounded-full bg-creaw-orange text-[19px] font-bold text-white">
           {user.initials}
         </span>
-        <h2 className="font-heading text-4xl font-bold">Welcome back, {user.firstName}</h2>
+        <h2 className="font-heading text-[30px] font-bold">Welcome back, {user.firstName}</h2>
         <p className="text-[15.5px] text-creaw-faint">
           {user.role ? `Signed in as ${user.role}. ` : ""}Taking you to your workspace…
         </p>
@@ -35,7 +35,7 @@ export function WelcomeView({ user, onOpen }: WelcomeViewProps) {
       <button
         type="button"
         onClick={onOpen}
-        className="flex h-[52px] w-full items-center justify-center gap-2 rounded-[10px] bg-creaw-ink text-base font-semibold text-white hover:bg-black"
+        className="flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-creaw-ink text-base font-semibold text-white hover:bg-black"
       >
         Continue now
         <ArrowRight size={20} aria-hidden />

@@ -39,7 +39,7 @@ export function AuthHeading({
           <Icon size={27} aria-hidden />
         </span>
       )}
-      <h2 className="font-heading text-4xl font-bold">{title}</h2>
+      <h2 className="font-heading text-[30px] font-bold">{title}</h2>
       <p className="text-[15.5px] leading-normal text-creaw-faint">{children}</p>
     </div>
   );
@@ -116,7 +116,7 @@ export function AuthField({
       </div>
       <div
         className={cn(
-          "flex h-[50px] items-center gap-2.5 rounded-[10px] border bg-white pl-3.5 focus-within:border-creaw-orange",
+          "flex h-[46px] items-center gap-2.5 rounded-[10px] border bg-white pl-3.5 focus-within:border-creaw-orange",
           trailing ? "pr-1.5" : "pr-3.5",
           invalid ? "border-[#E8A59C]" : "border-creaw-line-strong"
         )}
@@ -158,7 +158,7 @@ export function SubmitButton({
       type="submit"
       disabled={disabled || loading}
       className={cn(
-        "flex h-[52px] w-full items-center justify-center gap-2.5 rounded-[10px] text-base font-semibold text-white",
+        "flex h-12 w-full items-center justify-center gap-2.5 rounded-[10px] text-base font-semibold text-white",
         loading
           ? "cursor-wait bg-creaw-ink"
           : disabled

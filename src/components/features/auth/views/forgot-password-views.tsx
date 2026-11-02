@@ -164,7 +164,7 @@ export function SentView({
       <button
         type="button"
         onClick={onBack}
-        className="h-[50px] rounded-[10px] border border-creaw-line-strong bg-white text-[15px] font-semibold text-creaw-ink-soft hover:bg-[#FBF3EE]"
+        className="h-[46px] rounded-[10px] border border-creaw-line-strong bg-white text-[15px] font-semibold text-creaw-ink-soft hover:bg-[#FBF3EE]"
       >
         Back to sign in
       </button>

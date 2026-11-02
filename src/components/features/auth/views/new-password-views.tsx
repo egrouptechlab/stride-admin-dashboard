@@ -162,7 +162,7 @@ export function ResetDoneView({ onContinue }: { onContinue: () => void }) {
       <button
         type="button"
         onClick={onContinue}
-        className="h-[52px] rounded-[10px] bg-creaw-ink text-base font-semibold text-white hover:bg-black"
+        className="h-12 rounded-[10px] bg-creaw-ink text-base font-semibold text-white hover:bg-black"
       >
         Continue to sign in
       </button>
