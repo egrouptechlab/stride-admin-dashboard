@@ -4,7 +4,8 @@
 #   1. test           – every PR and push: lint, type check, format check, unit tests, build.
 #   2. build-and-push – pushes to main/development only, and only if `test` passed:
 #                       builds docker/Dockerfile and pushes the image to Docker Hub.
-#   3. deploy         – calls the Portainer stack webhook, which pulls the image and
+#   3. deploy         – OFF until the repository variable DEPLOY_ENABLED is "true".
+#                       Calls the Portainer stack webhook, which pulls the image and
 #                       restarts the container:
 #                         development: automatically, after each push's image is pushed.
 #                         production:  only when someone runs this workflow by hand on main
@@ -17,6 +18,7 @@
 #   - Secrets: DOCKER_USERNAME, DOCKER_TOKEN, PORTAINER_WEBHOOK_DEVELOPMENT and
 #     PORTAINER_WEBHOOK_PRODUCTION (each stack's webhook, with "Re-pull image" enabled
 #     in Portainer).
+#   - Variable DEPLOY_ENABLED = true turns the deploy job on, once the webhook secrets exist.
 #   - Optional variables APP_URL_DEVELOPMENT and APP_URL_PRODUCTION (e.g.
 #     https://creaw.example.org) turn on a check that the site answers after a deploy.
 
@@ -136,7 +138,8 @@ jobs:
     needs: build-and-push
     # Development after its push is built; production (and a dev redeploy) on a manual run.
     # On a manual run the earlier jobs are skipped, so only a failure or cancellation stops this.
-    if: ${{ !cancelled() && !failure() && ((github.event_name == 'push' && github.ref_name == 'development') || (github.event_name == 'workflow_dispatch' && (github.ref_name == 'main' || github.ref_name == 'development'))) }}
+    # Skipped entirely until the repository variable DEPLOY_ENABLED is "true".
+    if: ${{ vars.DEPLOY_ENABLED == 'true' && !cancelled() && !failure() && ((github.event_name == 'push' && github.ref_name == 'development') || (github.event_name == 'workflow_dispatch' && (github.ref_name == 'main' || github.ref_name == 'development'))) }}
     runs-on: ubuntu-latest
     # One deploy per environment at a time; a newer one queues behind it instead of cancelling it.
     concurrency:
