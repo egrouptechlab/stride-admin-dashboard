@@ -1,5 +1,11 @@
 import "@testing-library/jest-dom/vitest";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { vi } from "vitest";
+
+// Next.js's server modules look for AsyncLocalStorage once, when they load (its server runtime
+// provides it; jsdom does not), and fall back to a stand-in that throws on use. Providing it
+// here, before any test file imports Next.js, keeps that from depending on load order.
+Object.assign(globalThis, { AsyncLocalStorage });
 
 vi.mock("next/font/google", () => ({
   Inter: () => ({ variable: "mock-inter" }),

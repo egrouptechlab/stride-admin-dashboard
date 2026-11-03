@@ -1,11 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-// Next.js patches console with request storage that its server runtime provides and jsdom
-// does not; the API logger writes to console while the proxy refreshes.
-vi.hoisted(async () => {
-  const { AsyncLocalStorage } = await import("node:async_hooks");
-  Object.assign(globalThis, { AsyncLocalStorage });
-});
+// Next.js needs AsyncLocalStorage while the proxy refreshes; src/test/setup.ts provides it.
 
 import { NextRequest } from "next/server";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
