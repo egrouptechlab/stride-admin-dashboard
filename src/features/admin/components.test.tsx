@@ -13,7 +13,7 @@ vi.mock("./actions", () => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 import { UsersContent } from "./users-components";
 import { PermissionsContent } from "./permissions-components";
-import { setRolePermissionAction } from "./actions";
+import { createUserAction, setRolePermissionAction } from "./actions";
 
 const editableRole = {
   id: 3,
@@ -434,5 +434,36 @@ describe("administration screens", () => {
       "false"
     );
     expect(screen.queryByText("1 unsaved change")).not.toBeInTheDocument();
+  });
+});
+
+describe("staff dialog", () => {
+  it("shows the API's message on the field it names", async () => {
+    vi.mocked(createUserAction).mockResolvedValue({
+      resultCode: 422,
+      success: false,
+      message: "Username already exists",
+      data: null,
+      fieldErrors: { username: "Already in use" },
+    });
+    render(
+      <UsersContent
+        initial={{ page: 1, pageSize: 25, totalItems: 0, totalPages: 0, items: [] }}
+        roles={[]}
+        pillars={[]}
+        canManageUsers
+        canManageRoles
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Add user" }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("First name"), { target: { value: "Amina" } });
+    fireEvent.change(within(dialog).getByLabelText("Last name"), { target: { value: "Test" } });
+    const username = within(dialog).getByLabelText(/^Username/);
+    fireEvent.change(username, { target: { value: "amina.test" } });
+    fireEvent.submit(username.closest("form")!);
+    expect(await within(dialog).findByText("Already in use")).toBeInTheDocument();
+    expect(username).toHaveAttribute("aria-invalid", "true");
+    expect(within(dialog).getByText("Username already exists")).toBeInTheDocument();
   });
 });

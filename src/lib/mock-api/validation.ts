@@ -3,6 +3,42 @@ import { tableDefinitions } from "./schema";
 import { uniqueKeys } from "./unique-keys";
 import { type MockStore, type TableName } from "@/types/db";
 
+/**
+ * Why `validate` rejected a row, for the two cases the API reports per field: an unknown
+ * field, and a value a unique key already holds (`errorCode: "DUPLICATE"`). Other failures
+ * get the plain 422.
+ */
+export function validationIssue(
+  store: MockStore,
+  table: TableName,
+  row: Row
+): { errorCode?: string; field: string; message: string } | undefined {
+  const definition = tableDefinitions[table];
+  const unknown = Object.keys(row).find((key) => !Object.hasOwn(definition, key));
+  if (unknown) return { field: unknown, message: `Unknown field: ${unknown}` };
+  for (const keys of uniqueKeys[table] ?? []) {
+    if (keys.some((key) => row[key] === null || row[key] === undefined)) continue;
+    const taken = rowsFor(store, table).some(
+      (other) =>
+        other.id !== row.id &&
+        keys.every((key) =>
+          typeof row[key] === "string"
+            ? String(other[key]).toLowerCase() === String(row[key]).toLowerCase()
+            : other[key] === row[key]
+        )
+    );
+    if (taken) {
+      const field = keys.at(-1)!;
+      return {
+        errorCode: "DUPLICATE",
+        field,
+        message: `That ${field.replaceAll("_", " ")} is already in use`,
+      };
+    }
+  }
+  return undefined;
+}
+
 // Schema-level validation of a candidate row before it is stored.
 export function validate(store: MockStore, table: TableName, row: Row, previous?: Row): boolean {
   const definition = tableDefinitions[table];

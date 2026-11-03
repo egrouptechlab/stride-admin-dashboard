@@ -14,7 +14,7 @@ import {
   vawgSideEffects,
 } from "../resources/vawg-session-writes";
 import { makeRow } from "../rows";
-import { validate } from "../validation";
+import { validate, validationIssue } from "../validation";
 import { type ApiEnvelope } from "@/types/api";
 import type { MockStore, TableName } from "@/types/db";
 
@@ -393,7 +393,16 @@ export function writeResource(ctx: ResourceContext): Envelope {
   const built = buildNextRow(ctx, escalation.body, now);
   if ("error" in built) return built.error;
   let next = built.value;
-  if (!validate(store, table, next, existing)) return envelope(422);
+  if (!validate(store, table, next, existing)) {
+    const issue = validationIssue(store, table, next);
+    return issue
+      ? {
+          ...envelope(422, null, issue.message),
+          ...(issue.errorCode ? { errorCode: issue.errorCode } : {}),
+          errors: [{ field: issue.field }],
+        }
+      : envelope(422);
+  }
   const broken =
     invariants[table]?.(store, next, existing) ??
     checkTrainingWrite(ctx, next, existing) ??

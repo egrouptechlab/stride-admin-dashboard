@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { CODE_FORMAT_MESSAGE, CODE_PATTERN } from "@/lib/codes";
+import { isStoredPhone } from "@/lib/phone";
 import { createEnvelopeSchema, createPaginatedSchema } from "@/lib/api/contracts";
 const id = z.number().int().positive();
 const standard = { id, status: z.string(), is_deleted: z.boolean() };
@@ -91,33 +93,34 @@ export const roleMutationSchema = createEnvelopeSchema(roleSchema.nullable());
 export const permissionMutationSchema = createEnvelopeSchema(permissionSchema.nullable());
 export const userRoleMutationSchema = createEnvelopeSchema(userRoleSchema.nullable());
 export const rolePermissionMutationSchema = createEnvelopeSchema(rolePermissionSchema.nullable());
+/** A phone number in its stored form (see `toStoredPhone`): "0712345678" for Kenya. */
+const phoneNumber = z.string().trim().refine(isStoredPhone, "Enter a valid phone number");
+
 export const userInputSchema = z.object({
   firstName: z.string().trim().min(1).max(80),
+  middleName: z.string().trim().max(80).optional(),
   lastName: z.string().trim().min(1).max(80),
   username: z
     .string()
     .trim()
     .min(3)
     .max(60)
-    .regex(/^[a-zA-Z0-9._-]+$/),
+    .regex(/^[a-zA-Z0-9._-]+$/, "Use letters, numbers, dots, dashes and underscores"),
   email: z.email().max(160).optional(),
-  phoneNumber: z.string().trim().max(12).optional(),
+  phoneNumber: phoneNumber.optional(),
 });
 export const userUpdateSchema = z.object({
   id,
   firstName: z.string().trim().min(1).max(80),
+  middleName: z.string().trim().max(80).nullable().optional(),
   lastName: z.string().trim().min(1).max(80),
   email: z.email().max(160).nullable().optional(),
-  phoneNumber: z.string().trim().max(12).nullable().optional(),
+  phoneNumber: phoneNumber.nullable().optional(),
   status: z.enum(["ACTIVE", "DISABLED", "INACTIVE"]).optional(),
 });
 export const roleInputSchema = z.object({
-  code: z
-    .string()
-    .trim()
-    .min(2)
-    .max(40)
-    .regex(/^[A-Z][A-Z0-9_]+$/),
+  // Codes are upper case and can't be changed later; typed lower case is accepted and upper-cased.
+  code: z.string().trim().toUpperCase().min(2).max(40).regex(CODE_PATTERN, CODE_FORMAT_MESSAGE),
   name: z.string().trim().min(2).max(120),
   description: z.string().trim().max(500).optional(),
 });
@@ -127,18 +130,8 @@ export const roleUpdateSchema = z.object({
   description: z.string().trim().max(500).nullable().optional(),
 });
 export const permissionInputSchema = z.object({
-  code: z
-    .string()
-    .trim()
-    .min(2)
-    .max(60)
-    .regex(/^[A-Z][A-Z0-9_]+$/),
-  module: z
-    .string()
-    .trim()
-    .min(2)
-    .max(40)
-    .regex(/^[A-Z][A-Z0-9_]+$/),
+  code: z.string().trim().toUpperCase().min(2).max(60).regex(CODE_PATTERN, CODE_FORMAT_MESSAGE),
+  module: z.string().trim().toUpperCase().min(2).max(40).regex(CODE_PATTERN, CODE_FORMAT_MESSAGE),
   name: z.string().trim().min(2).max(160),
   description: z.string().trim().max(500).optional(),
 });

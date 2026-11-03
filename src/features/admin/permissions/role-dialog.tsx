@@ -1,6 +1,8 @@
 "use client";
-import { fieldClass } from "@/components/ui/form-styles";
 import type { FormEvent } from "react";
+import { fieldProps } from "@/components/ui/field-error";
+import { FormField } from "@/components/ui/form-field";
+import { toCode } from "@/lib/codes";
 import { Button } from "@/components/ui/button";
 import { ActionDialog } from "@/components/ui/action-dialog";
 import { useActionSubmit } from "@/components/ui/use-action-submit";
@@ -20,7 +22,7 @@ export function RoleDialog({
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
-  const { busy, error, run, clearError } = useActionSubmit(onSaved);
+  const { busy, error, fieldErrors: errors, run, clearError } = useActionSubmit(onSaved);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -43,46 +45,67 @@ export function RoleDialog({
         clearError();
         onClose();
       }}
+      size="wide"
       title={role ? "Edit role" : "New role"}
       description="Roles group permissions and can be assigned to staff within a pillar."
       error={error}
     >
-      <form onSubmit={submit} className="space-y-3">
-        {!role && (
-          <label className="block text-sm">
-            Code
+      {/* The action's messages, shown under each field, replace the browser's own checks. */}
+      <form onSubmit={submit} noValidate className="grid gap-x-4 gap-y-4 sm:grid-cols-2">
+        {role ? (
+          <FormField label="Code" name="code" errors={errors} hint="Codes can't be changed.">
+            <input {...fieldProps(errors, "code")} value={role.code} disabled readOnly />
+          </FormField>
+        ) : (
+          <FormField
+            label="Code"
+            name="code"
+            errors={errors}
+            required
+            hint="Capital letters, digits and underscores. Can't be changed later."
+          >
             <input
-              name="code"
+              {...fieldProps(errors, "code")}
               required
               pattern="[A-Z][A-Z0-9_]+"
               maxLength={40}
-              placeholder="ROLE_CODE"
-              className={fieldClass}
+              placeholder="e.g. PROGRAMME_OFFICER"
+              autoComplete="off"
+              // Typing becomes a code as you go: "test role" reads TEST_ROLE.
+              onChange={(event) => {
+                event.currentTarget.value = toCode(event.currentTarget.value);
+              }}
             />
-          </label>
+          </FormField>
         )}
-        <label className="block text-sm">
-          Name
+        <FormField label="Name" name="name" errors={errors} required hint="Shown to staff.">
           <input
-            name="name"
+            {...fieldProps(errors, "name")}
             required
+            minLength={2}
             maxLength={120}
             defaultValue={role?.name ?? ""}
-            className={fieldClass}
+            placeholder="e.g. Programme Officer"
+            autoComplete="off"
           />
-        </label>
-        <label className="block text-sm">
-          Description
+        </FormField>
+        <FormField label="Description" name="description" errors={errors} className="sm:col-span-2">
           <textarea
-            name="description"
+            {...fieldProps(errors, "description")}
+            rows={3}
             maxLength={500}
             defaultValue={role?.description ?? ""}
-            className={fieldClass}
+            placeholder="What this role is for and who should hold it"
           />
-        </label>
-        <Button type="submit" disabled={busy}>
-          {busy ? "Saving…" : "Save role"}
-        </Button>
+        </FormField>
+        <div>
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={busy}>
+            {busy ? "Saving…" : role ? "Save changes" : "Create role"}
+          </Button>
+        </div>
       </form>
     </ActionDialog>
   );
