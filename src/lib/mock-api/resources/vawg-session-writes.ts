@@ -88,7 +88,7 @@ export function checkVawgBody(ctx: ResourceContext, body: Row): Envelope | undef
     }
     if (closing) {
       if (!existing) return invalid("Open the case before closing it");
-      if (!allowed(store, grants, "CASE_CLOSE", "legal_case", existing))
+      if (!allowed(store, grants, "RECORD_WRITE", "legal_case", existing))
         return envelope(403, null, "You cannot close legal cases");
       if (!body.closed_date) return invalid("Record the date the case closed");
     }
@@ -183,7 +183,7 @@ export function takeEscalation(
   const { store, grants } = ctx;
   const mediation = store.mediation_case.find((row) => live(row) && row.id === mediationId);
   if (!mediation) return { error: invalid("Choose an open mediation to escalate") };
-  if (!allowed(store, grants, "MEDIATION_EDIT", "mediation_case", mediation as unknown as Row))
+  if (!allowed(store, grants, "RECORD_UPDATE", "mediation_case", mediation as unknown as Row))
     return { error: envelope(403, null, "You cannot escalate mediations") };
   if (mediation.closed_date) return { error: invalid("This mediation is already closed") };
   if (mediation.enrollment_id !== rest.enrollment_id)

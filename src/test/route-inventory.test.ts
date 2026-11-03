@@ -99,7 +99,7 @@ describe("root route", () => {
   it("sends a signed-in user to the workspace picker", async () => {
     getSession.mockResolvedValue({
       user: { id: 1 },
-      grants: [{ permissionCode: "DASHBOARD_VIEW", pillarId: null }],
+      grants: [{ permissionCode: "REPORT_READ", pillarId: null }],
     });
     const { default: Home } = await import("@/app/page");
     await expect(Home()).rejects.toThrow("REDIRECT:/pillars");
@@ -108,7 +108,7 @@ describe("root route", () => {
   it("sends a user with a single pillar straight into it", async () => {
     getSession.mockResolvedValue({
       user: { id: 5 },
-      grants: [{ permissionCode: "DASHBOARD_VIEW", pillarId: 1 }],
+      grants: [{ permissionCode: "REPORT_READ", pillarId: 1 }],
     });
     const { default: Home } = await import("@/app/page");
     await expect(Home()).rejects.toThrow("REDIRECT:/pillars/vawg");

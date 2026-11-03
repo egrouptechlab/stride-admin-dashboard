@@ -5,9 +5,9 @@ import { hasPermission } from "./grants";
 
 describe("client-safe grant checks", () => {
   it("honours pillar scope", () => {
-    const grants = [{ permissionCode: "REFERRAL_ACCEPT", pillarId: 2 }];
-    expect(hasPermission(grants, "REFERRAL_ACCEPT", { pillarId: 2 })).toBe(true);
-    expect(hasPermission(grants, "REFERRAL_ACCEPT", { pillarId: 3 })).toBe(false);
+    const grants = [{ permissionCode: "PARTICIPANT_WRITE", pillarId: 2 }];
+    expect(hasPermission(grants, "PARTICIPANT_WRITE", { pillarId: 2 })).toBe(true);
+    expect(hasPermission(grants, "PARTICIPANT_WRITE", { pillarId: 3 })).toBe(false);
   });
 
   it("does not pull server-only modules into client bundles", () => {

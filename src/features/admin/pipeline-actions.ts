@@ -40,7 +40,7 @@ export async function createPipelineAction(input: unknown) {
   const session = await requireSession();
   const parsed = pipelineInputSchema.safeParse(input);
   if (!parsed.success) return actionResult(422, "Check pipeline details");
-  if (!hasPermission(session.grants, "PILLAR_CONFIG_MANAGE", { pillarId: parsed.data.pillarId }))
+  if (!hasPermission(session.grants, "MASTER_DATA_WRITE", { pillarId: parsed.data.pillarId }))
     return actionResult(403, "Permission denied");
   try {
     const response = await (
@@ -61,7 +61,7 @@ export async function addStageAction(input: unknown) {
   const session = await requireSession();
   const parsed = stageAddSchema.safeParse(input);
   if (!parsed.success) return actionResult(422, "Check stage details");
-  if (!hasModulePermission(session.grants, "PILLAR_CONFIG_MANAGE"))
+  if (!hasModulePermission(session.grants, "MASTER_DATA_WRITE"))
     return actionResult(403, "Permission denied");
   try {
     const client = await api();
@@ -70,7 +70,7 @@ export async function addStageAction(input: unknown) {
     if (
       !pipelineResponse.success ||
       !pipeline ||
-      !hasPermission(session.grants, "PILLAR_CONFIG_MANAGE", { pillarId: pipeline.pillar_id })
+      !hasPermission(session.grants, "MASTER_DATA_WRITE", { pillarId: pipeline.pillar_id })
     )
       return actionResult(403, "Permission denied");
     const response = await client.stageCommand(pipeline.id, {
@@ -92,13 +92,13 @@ async function changeStage(
   const session = await requireSession();
   const parsed = schema.safeParse(input);
   if (!parsed.success) return actionResult(422, "Check stage details");
-  if (!hasModulePermission(session.grants, "PILLAR_CONFIG_MANAGE"))
+  if (!hasModulePermission(session.grants, "MASTER_DATA_WRITE"))
     return actionResult(403, "Permission denied");
   try {
     const context = await stageContext(parsed.data.stageId);
     if (
       !context ||
-      !hasPermission(session.grants, "PILLAR_CONFIG_MANAGE", {
+      !hasPermission(session.grants, "MASTER_DATA_WRITE", {
         pillarId: context.pipeline.pillar_id,
       })
     )

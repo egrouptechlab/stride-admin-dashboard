@@ -18,7 +18,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/auth/session-server", () => ({
   requireSession: async () => ({
     user: { id: 7 },
-    grants: [{ permissionCode: "AUDIT_LOG_VIEW", pillarId: null }],
+    grants: [{ permissionCode: "AUDIT_READ", pillarId: null }],
   }),
 }));
 vi.mock("@/features/audit/api", () => ({ auditApi: { list } }));

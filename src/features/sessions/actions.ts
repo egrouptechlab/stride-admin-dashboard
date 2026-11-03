@@ -69,7 +69,7 @@ async function sessionValues(input: unknown) {
   if (value.topicId === null && !value.topic)
     return { error: actionResult(422, "Choose a planned topic or describe the topic") };
   const session = await requireSession();
-  if (!hasPermission(session.grants, "ACTIVITY_SESSION_LOG", scope(value.pillar)))
+  if (!hasPermission(session.grants, "RECORD_WRITE", scope(value.pillar)))
     return { error: actionResult(403, "You cannot log sessions in this pillar") };
   const client = await api();
   // One call returns the pillar's types and topics and the people a session can be assigned to.
@@ -157,7 +157,7 @@ export async function addAttendeeAction(input: unknown) {
   const parsed = attendeeInput.safeParse(input);
   if (!parsed.success) return actionResult(422, "Choose a participant");
   const { pillar: code, sessionId, participantId } = parsed.data;
-  if (!hasPermission(session.grants, "ACTIVITY_SESSION_LOG", scope(code)))
+  if (!hasPermission(session.grants, "RECORD_WRITE", scope(code)))
     return actionResult(403, "You cannot change attendance in this pillar");
   try {
     const client = await api();
@@ -181,7 +181,7 @@ export async function removeAttendeeAction(input: unknown) {
   const parsed = removeInput.safeParse(input);
   if (!parsed.success) return actionResult(422, "Choose an attendee");
   const { pillar: code, sessionId, attendanceId } = parsed.data;
-  if (!hasPermission(session.grants, "ACTIVITY_SESSION_LOG", scope(code)))
+  if (!hasPermission(session.grants, "RECORD_WRITE", scope(code)))
     return actionResult(403, "You cannot change attendance in this pillar");
   try {
     const client = await api();
@@ -199,7 +199,7 @@ export async function attachSessionFileAction(input: unknown) {
   const parsed = fileInput.safeParse(input);
   if (!parsed.success) return actionResult(422, "Choose a document type and a file");
   const { pillar: code, sessionId, documentType, fileUrl } = parsed.data;
-  if (!hasPermission(session.grants, "DOCUMENT_UPLOAD", scope(code)))
+  if (!hasPermission(session.grants, "RECORD_WRITE", scope(code)))
     return actionResult(403, "You cannot attach session files");
   try {
     const response = await (await api()).attach(code, sessionId, documentType, fileUrl);
@@ -220,7 +220,7 @@ export async function viewSessionFileAction(
   if (!pillar.safeParse(pillarCode).success) return fail("Invalid document");
   if (![sessionId, documentId].every((value) => Number.isSafeInteger(value) && value > 0))
     return fail("Invalid document");
-  if (!hasPermission(session.grants, "DOCUMENT_DOWNLOAD", scope(pillarCode)))
+  if (!hasPermission(session.grants, "RECORD_READ", scope(pillarCode)))
     return fail("You cannot open session files");
   try {
     const response = await (await api()).viewDocument(pillarCode, documentId);
@@ -250,7 +250,7 @@ export async function listSessionsAction(pillarCode: SessionPillar, query: ListQ
   const session = await requireSession();
   if (!sessionPillar.safeParse(pillarCode).success)
     return { success: false, message: "Unknown pillar.", data: null };
-  if (!hasPermission(session.grants, "ACTIVITY_SESSION_VIEW", scope(pillarCode)))
+  if (!hasPermission(session.grants, "RECORD_READ", scope(pillarCode)))
     return { success: false, message: "You cannot view sessions.", data: null };
   try {
     return {
@@ -280,7 +280,7 @@ export async function loadSessionDetailAction(pillarCode: SessionPillar, session
     sessionId < 1
   )
     return { success: false, message: "Invalid session.", data: null };
-  if (!hasPermission(session.grants, "ACTIVITY_SESSION_VIEW", scope(pillarCode)))
+  if (!hasPermission(session.grants, "RECORD_READ", scope(pillarCode)))
     return { success: false, message: "You cannot view sessions.", data: null };
   try {
     const detail = await (await api()).sessionDetail(pillarCode, sessionId);
@@ -297,7 +297,7 @@ export async function loadSessionOptionsAction(pillarCode: SessionPillar) {
   const session = await requireSession();
   if (!sessionPillar.safeParse(pillarCode).success)
     return { success: false, message: "Unknown pillar.", data: null };
-  if (!hasPermission(session.grants, "ACTIVITY_SESSION_LOG", scope(pillarCode)))
+  if (!hasPermission(session.grants, "RECORD_WRITE", scope(pillarCode)))
     return { success: false, message: "You cannot log sessions in this pillar.", data: null };
   try {
     return { success: true, message: "OK", data: await (await api()).formOptions(pillarCode) };
@@ -311,7 +311,7 @@ export async function searchParticipantsAction(pillarCode: SessionPillar, text: 
   const session = await requireSession();
   if (!sessionPillar.safeParse(pillarCode).success)
     return { success: false, message: "Unknown pillar.", data: null };
-  if (!hasPermission(session.grants, "ACTIVITY_SESSION_LOG", scope(pillarCode)))
+  if (!hasPermission(session.grants, "RECORD_WRITE", scope(pillarCode)))
     return { success: false, message: "You cannot change attendance in this pillar.", data: null };
   try {
     const people = await (

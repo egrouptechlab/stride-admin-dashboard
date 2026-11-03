@@ -72,7 +72,7 @@ export async function viewSubmissionPhotoAction(submissionId: number, documentId
     if (!submission || !photo) return fail("Photo not found.");
     if (
       submission.pillarId === null ||
-      !hasPermission(session.grants, "DOCUMENT_DOWNLOAD", { pillarId: submission.pillarId })
+      !hasPermission(session.grants, "PARTICIPANT_READ", { pillarId: submission.pillarId })
     )
       return fail("You cannot open this pillar's documents.");
     const response = await api.viewDocument(documentId);
@@ -100,7 +100,7 @@ const statuses: readonly string[] = ["Pending review", "Flagged", "Approved"];
 /** One page of field submissions for the review queue, filtered and searched by the API. */
 export async function listSubmissionsAction(query: SubmissionQuery) {
   const session = await requireSession();
-  if (!hasModulePermission(session.grants, "FIELD_SUBMISSION_VIEW"))
+  if (!hasModulePermission(session.grants, "PARTICIPANT_READ"))
     return { success: false, message: "Permission denied.", data: null };
   const token = await readSessionToken();
   if (!token) return { success: false, message: "Sign in required.", data: null };

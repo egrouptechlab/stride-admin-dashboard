@@ -7,8 +7,8 @@ afterEach(cleanup);
 
 describe("workspace picker", () => {
   const pillars = pillarWorkspaces([
-    { permissionCode: "DASHBOARD_VIEW", pillarId: 1 },
-    { permissionCode: "DASHBOARD_VIEW", pillarId: 2 },
+    { permissionCode: "REPORT_READ", pillarId: 1 },
+    { permissionCode: "REPORT_READ", pillarId: 2 },
   ]);
 
   it("links the pillars the user can open and locks the rest", () => {

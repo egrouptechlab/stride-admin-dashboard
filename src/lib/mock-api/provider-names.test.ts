@@ -14,7 +14,7 @@ const raw = (userId: number, request: Record<string, unknown>) =>
     { parse: (value: unknown) => value } as never
   ) as Promise<{ success: boolean; resultCode: number; data: any; message: string }>;
 
-// User 3 is the WEE-only pillar lead: no ACTIVITY_SESSION_LOG in SRHR.
+// User 3 is the WEE-only pillar lead: no RECORD_WRITE in SRHR.
 const NO_SESSION_LOG_USER = 3;
 
 describe("derived provider and staff names", () => {

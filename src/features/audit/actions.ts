@@ -20,7 +20,7 @@ function api() {
 }
 export async function listAuditAction(query: AuditQuery) {
   const session = await requireSession();
-  if (!hasPermission(session.grants, "AUDIT_LOG_VIEW"))
+  if (!hasPermission(session.grants, "AUDIT_READ"))
     return { resultCode: 403, success: false, message: "Permission denied", data: null };
   const parsed = auditQuerySchema.safeParse(query);
   if (!parsed.success)
@@ -49,10 +49,7 @@ export async function listAuditAction(query: AuditQuery) {
 }
 export async function exportAuditAction(query: AuditQuery) {
   const session = await requireSession();
-  if (
-    !hasPermission(session.grants, "AUDIT_LOG_VIEW") ||
-    !hasPermission(session.grants, "REPORT_EXPORT_CSV")
-  )
+  if (!hasPermission(session.grants, "AUDIT_READ"))
     return { success: false as const, error: "Permission denied" };
   const parsed = auditQuerySchema.safeParse(query);
   if (!parsed.success) return { success: false as const, error: "Check audit filters" };

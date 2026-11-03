@@ -251,7 +251,7 @@ describe("grant recommendation hand-off", () => {
   });
 
   it("needs referral rights in Skilling to recommend", async () => {
-    const referralCreate = store().permission.find((row) => row.code === "REFERRAL_CREATE")!;
+    const referralCreate = store().permission.find((row) => row.code === "PARTICIPANT_WRITE")!;
     for (const link of store().role_permission)
       if (link.permission_id === referralCreate.id) link.is_deleted = true;
     expect(

@@ -6,8 +6,8 @@ import { PermissionsContent } from "@/features/admin/permissions-components";
 
 export default async function PermissionsPage() {
   const session = await requireSession();
-  const canManageRoles = hasPermission(session.grants, "ROLE_MANAGE"),
-    canManagePermissions = hasPermission(session.grants, "PERMISSION_MANAGE");
+  const canManageRoles = hasPermission(session.grants, "USER_WRITE"),
+    canManagePermissions = hasPermission(session.grants, "USER_WRITE");
   if (!canManageRoles && !canManagePermissions) notFound();
   const { roles, permissions, grants } = await adminApi.matrix();
   return (

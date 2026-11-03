@@ -9,7 +9,7 @@ import { type ApiEnvelope } from "@/types/api";
 export function handleAuditLogs(ctx: MockContext): ApiEnvelope<unknown> | undefined {
   const { request, store, url, query, userId, grants } = ctx;
   if (url.pathname === "/audit-logs") {
-    if (!hasPermission(grants, "AUDIT_LOG_VIEW")) return envelope(403);
+    if (!hasPermission(grants, "AUDIT_READ")) return envelope(403);
     if (
       !isStrictGet(request, query, [
         "id",
@@ -82,7 +82,7 @@ export function handleAuditLogs(ctx: MockContext): ApiEnvelope<unknown> | undefi
           (query.get("sortOrder") === "asc" ? 1 : -1)
       );
     if (query.has("format")) {
-      if (query.get("format") !== "csv" || !hasPermission(grants, "REPORT_EXPORT_CSV"))
+      if (query.get("format") !== "csv" || !hasPermission(grants, "AUDIT_READ"))
         return envelope(403);
       const columns = [
         "id",

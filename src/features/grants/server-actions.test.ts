@@ -45,7 +45,7 @@ describe("grant Server Actions", () => {
     const store = getMockStore();
     store.user[12].status = "ACTIVE";
     const roleId = store.user_role.find((row) => row.user_id === 13)!.role_id;
-    for (const code of ["GRANT_APPLICATION_VIEW", "GRANT_REPORT_MANAGE"]) {
+    for (const code of ["RECORD_READ", "REPORT_WRITE"]) {
       const permission = store.permission.find((row) => row.code === code)!;
       store.role_permission.push({
         ...store.role_permission[0],
@@ -153,9 +153,7 @@ describe("declining a grant application", () => {
     const outsider = store.user.find(
       (user) =>
         user.status === "ACTIVE" &&
-        !getEffectiveGrants(user.id).some(
-          (grant) => grant.permissionCode === `GRANT_APPLICATION_${needed}`
-        )
+        !getEffectiveGrants(user.id).some((grant) => grant.permissionCode === `GRANT_${needed}`)
     )!;
     asUser(outsider.id);
     expect((await declineGrantAction({ id, reason: "Not mine to decline" })).success).toBe(false);
@@ -293,9 +291,7 @@ describe("filing an application from the queue", () => {
     const outsider = store.user.find(
       (user) =>
         user.status === "ACTIVE" &&
-        !getEffectiveGrants(user.id).some(
-          (grant) => grant.permissionCode === "GRANT_APPLICATION_PREPARE"
-        )
+        !getEffectiveGrants(user.id).some((grant) => grant.permissionCode === "GRANT_PREPARE")
     )!;
     const count = store.grant_application.length;
     asUser(outsider.id);

@@ -8,7 +8,7 @@
  * rules again and writes the audit entry; these checks only fail fast.
  */
 import { revalidatePath } from "next/cache";
-import { actionResult } from "@/lib/api/action-result";
+import { actionResult, apiActionResult, invalidInput } from "@/lib/api/action-result";
 import type { SortState } from "@/components/data-table/sorting";
 import { cleanListQuery } from "@/lib/api/list";
 import { withSessionApi } from "@/lib/api/session-api";
@@ -26,6 +26,17 @@ import {
 } from "./schemas";
 
 const denied = () => actionResult(403, "Permission denied");
+/** API field names → the staff, role and permission forms' field names, for field errors. */
+const userFields = {
+  first_name: "firstName",
+  middle_name: "middleName",
+  last_name: "lastName",
+  username: "username",
+  email: "email",
+  phone_number: "phoneNumber",
+};
+const roleFields = { code: "code", name: "name", description: "description" };
+const permissionFields = { ...roleFields, module: "module" };
 function admin() {
   return withSessionApi(createAdminApi);
 }
@@ -46,7 +57,7 @@ export async function listUsersAction(query: {
   sort?: unknown;
 }) {
   const session = await requireSession();
-  if (!allowed(session.grants, "USER_MANAGE")) return { ...denied(), data: null };
+  if (!allowed(session.grants, "USER_WRITE")) return { ...denied(), data: null };
   const page = query.page ?? 1,
     pageSize = query.pageSize ?? 25;
   if (
@@ -79,7 +90,7 @@ export async function listUsersAction(query: {
  */
 export async function userGrantsAction(userId: unknown) {
   const session = await requireSession();
-  if (!allowed(session.grants, "ROLE_MANAGE")) return { ...denied(), data: null };
+  if (!allowed(session.grants, "USER_WRITE")) return { ...denied(), data: null };
   if (typeof userId !== "number" || !Number.isSafeInteger(userId) || userId < 1)
     return { ...actionResult(422, "Check the staff member"), data: null };
   try {
@@ -97,30 +108,31 @@ export async function userGrantsAction(userId: unknown) {
 
 export async function createUserAction(input: unknown) {
   const session = await requireSession();
-  if (!allowed(session.grants, "USER_MANAGE")) return denied();
+  if (!allowed(session.grants, "USER_WRITE")) return denied();
   const parsed = userInputSchema.safeParse(input);
-  if (!parsed.success) return actionResult(422, "Check the staff details");
+  if (!parsed.success) return invalidInput(parsed.error, "Check the staff details");
   try {
     const response = await (
       await admin()
     ).createUser({
       first_name: parsed.data.firstName,
+      middle_name: parsed.data.middleName,
       last_name: parsed.data.lastName,
       username: parsed.data.username,
       email: parsed.data.email,
       phone_number: parsed.data.phoneNumber,
     });
     if (response.success) refresh();
-    return actionResult(response.resultCode, response.message, response.data?.id);
+    return apiActionResult(response, userFields);
   } catch {
     return actionResult(500, "Could not create staff member");
   }
 }
 export async function updateUserAction(input: unknown) {
   const session = await requireSession();
-  if (!allowed(session.grants, "USER_MANAGE")) return denied();
+  if (!allowed(session.grants, "USER_WRITE")) return denied();
   const parsed = userUpdateSchema.safeParse(input);
-  if (!parsed.success) return actionResult(422, "Check the staff details");
+  if (!parsed.success) return invalidInput(parsed.error, "Check the staff details");
   if (parsed.data.id === session.user.id && parsed.data.status && parsed.data.status !== "ACTIVE")
     return actionResult(403, "You cannot disable your own account");
   try {
@@ -128,24 +140,21 @@ export async function updateUserAction(input: unknown) {
       await admin()
     ).updateUser(parsed.data.id, {
       first_name: parsed.data.firstName,
+      middle_name: parsed.data.middleName,
       last_name: parsed.data.lastName,
       email: parsed.data.email,
       phone_number: parsed.data.phoneNumber,
       status: parsed.data.status,
     });
     if (response.success) refresh();
-    return actionResult(
-      response.success ? 200 : response.resultCode,
-      response.message,
-      response.data?.id
-    );
+    return apiActionResult(response, userFields, response.success ? 200 : response.resultCode);
   } catch {
     return actionResult(500, "Could not update staff member");
   }
 }
 export async function setUserRoleAction(input: unknown) {
   const session = await requireSession();
-  if (!allowed(session.grants, "ROLE_MANAGE")) return denied();
+  if (!allowed(session.grants, "USER_WRITE")) return denied();
   const parsed = userRoleInputSchema.safeParse(input);
   if (!parsed.success) return actionResult(422, "Check the role grant");
   if (parsed.data.userId === session.user.id && !parsed.data.enabled)
@@ -178,48 +187,48 @@ export async function setUserRoleAction(input: unknown) {
 }
 export async function createRoleAction(input: unknown) {
   const session = await requireSession();
-  if (!allowed(session.grants, "ROLE_MANAGE")) return denied();
+  if (!allowed(session.grants, "USER_WRITE")) return denied();
   const parsed = roleInputSchema.safeParse(input);
-  if (!parsed.success) return actionResult(422, "Check the role details");
+  if (!parsed.success) return invalidInput(parsed.error, "Check the role details");
   try {
     const response = await (await admin()).createRole(parsed.data);
     if (response.success) refresh();
-    return actionResult(response.resultCode, response.message, response.data?.id);
+    return apiActionResult(response, roleFields);
   } catch {
     return actionResult(500, "Could not create role");
   }
 }
 export async function updateRoleAction(input: unknown) {
   const session = await requireSession();
-  if (!allowed(session.grants, "ROLE_MANAGE")) return denied();
+  if (!allowed(session.grants, "USER_WRITE")) return denied();
   const parsed = roleUpdateSchema.safeParse(input);
-  if (!parsed.success) return actionResult(422, "Check the role details");
+  if (!parsed.success) return invalidInput(parsed.error, "Check the role details");
   try {
     const response = await (
       await admin()
     ).updateRole(parsed.data.id, { name: parsed.data.name, description: parsed.data.description });
     if (response.success) refresh();
-    return actionResult(response.resultCode, response.message, response.data?.id);
+    return apiActionResult(response, roleFields);
   } catch {
     return actionResult(500, "Could not update role");
   }
 }
 export async function createPermissionAction(input: unknown) {
   const session = await requireSession();
-  if (!allowed(session.grants, "PERMISSION_MANAGE")) return denied();
+  if (!allowed(session.grants, "USER_WRITE")) return denied();
   const parsed = permissionInputSchema.safeParse(input);
-  if (!parsed.success) return actionResult(422, "Check the permission details");
+  if (!parsed.success) return invalidInput(parsed.error, "Check the permission details");
   try {
     const response = await (await admin()).createPermission(parsed.data);
     if (response.success) refresh();
-    return actionResult(response.resultCode, response.message, response.data?.id);
+    return apiActionResult(response, permissionFields);
   } catch {
     return actionResult(500, "Could not create permission");
   }
 }
 export async function setRolePermissionAction(input: unknown) {
   const session = await requireSession();
-  if (!allowed(session.grants, "PERMISSION_MANAGE")) return denied();
+  if (!allowed(session.grants, "USER_WRITE")) return denied();
   const parsed = rolePermissionInputSchema.safeParse(input);
   if (!parsed.success) return actionResult(422, "Check the permission grant");
   try {

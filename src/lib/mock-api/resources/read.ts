@@ -143,7 +143,7 @@ export function presentRow(
 function readSpecialView(ctx: ResourceContext): Envelope | undefined {
   const { request, store, query, userId, grants, table, id, existing } = ctx;
   if (table === "grant_application" && existing && query.get("signoffs") === "true") {
-    if (!allowed(store, grants, "GRANT_APPLICATION_VIEW", table, existing)) return envelope(403);
+    if (!allowed(store, grants, "RECORD_READ", table, existing)) return envelope(403);
     return envelope(200, {
       ...signoffActors(store, existing.id),
       history: signoffHistory(store, existing.id),
@@ -151,8 +151,8 @@ function readSpecialView(ctx: ResourceContext): Envelope | undefined {
   }
   if (table === "grant_application" && existing && query.get("pack") === "true") {
     if (
-      !allowed(store, grants, "GRANT_APPLICATION_VIEW", table, existing) ||
-      !allowed(store, grants, "DOCUMENT_DOWNLOAD", table, existing)
+      !allowed(store, grants, "RECORD_READ", table, existing) ||
+      !allowed(store, grants, "RECORD_READ", table, existing)
     )
       return envelope(403);
     auditWrite(store, request, userId, table, existing, existing, "DOWNLOAD");
@@ -164,7 +164,7 @@ function readSpecialView(ctx: ResourceContext): Envelope | undefined {
   }
   if (table === "referral" && id === undefined && query.get("catalog") === "origins") {
     if ([...query.keys()].some((key) => !["catalog", "search"].includes(key))) return envelope(422);
-    if (!hasModulePermission(grants, "REFERRAL_CREATE")) return envelope(403);
+    if (!hasModulePermission(grants, "PARTICIPANT_WRITE")) return envelope(403);
     // Enrollments the caller may refer from: a pillar they can refer in and view participants of.
     const needle = (query.get("search") ?? "").trim().toLowerCase();
     const items = store.enrollment
@@ -172,8 +172,8 @@ function readSpecialView(ctx: ResourceContext): Envelope | undefined {
         (item) =>
           !item.is_deleted &&
           item.participant_id !== null &&
-          hasPermission(grants, "REFERRAL_CREATE", { pillarId: item.pillar_id }) &&
-          hasPermission(grants, "PARTICIPANT_VIEW", { pillarId: item.pillar_id })
+          hasPermission(grants, "PARTICIPANT_WRITE", { pillarId: item.pillar_id }) &&
+          hasPermission(grants, "PARTICIPANT_READ", { pillarId: item.pillar_id })
       )
       .map((item) => ({
         enrollment_id: item.id,
@@ -192,7 +192,7 @@ function readSpecialView(ctx: ResourceContext): Envelope | undefined {
   }
   if (table === "referral" && id === undefined && query.has("catalog")) {
     if (query.get("catalog") !== "destinations") return envelope(422);
-    if (!hasModulePermission(grants, "REFERRAL_CREATE")) return envelope(403);
+    if (!hasModulePermission(grants, "PARTICIPANT_WRITE")) return envelope(403);
     return envelope(200, {
       internalPillarIds: [
         ...new Set(store.project.filter((item) => !item.is_deleted).map((item) => item.pillar_id)),
@@ -203,7 +203,7 @@ function readSpecialView(ctx: ResourceContext): Envelope | undefined {
     });
   }
   if (table === "external_provider" && existing && query.get("include") === "workload") {
-    if (!hasPermission(grants, "PROVIDER_MANAGE")) return envelope(403);
+    if (!hasPermission(grants, "MASTER_DATA_WRITE")) return envelope(403);
     return envelope(200, {
       ...safeRow(table, existing),
       workload: providerWorkload(store, existing.id),
@@ -279,7 +279,7 @@ function readSingle(ctx: ResourceContext, existing: Row): Envelope {
   );
   if (query.has("download")) {
     if (table !== "document" || query.get("download") !== "true") return envelope(422);
-    if (!allowed(store, grants, "DOCUMENT_DOWNLOAD", table, existing)) return envelope(403);
+    if (!allowed(store, grants, "RECORD_READ", table, existing)) return envelope(403);
     auditWrite(store, request, userId, table, existing, existing, "DOWNLOAD");
     return envelope(
       200,
@@ -336,15 +336,11 @@ function parseListQuery(ctx: ResourceContext): ListParams | Envelope {
     table === "user_role" ||
     table === "role_permission" ||
     (table === "activity_attendance" &&
-      hasPermission(
-        grants,
-        "ACTIVITY_SESSION_LOG",
-        pillar ? { pillarId: pillar.id } : undefined
-      )) ||
-    (family === "lookups" && hasPermission(grants, "LOOKUP_MANAGE")) ||
+      hasPermission(grants, "RECORD_WRITE", pillar ? { pillarId: pillar.id } : undefined)) ||
+    (family === "lookups" && hasPermission(grants, "MASTER_DATA_WRITE")) ||
     // Session staff need a retired topic or type's name to show and edit old sessions.
     ((table === "activity_topic" || table === "activity_type_definition") &&
-      hasModulePermission(grants, "ACTIVITY_SESSION_VIEW"));
+      hasModulePermission(grants, "RECORD_READ"));
   if (query.has("includeDeleted") && (!mayIncludeDeleted || query.get("includeDeleted") !== "true"))
     return envelope(422);
 
@@ -459,13 +455,14 @@ function csvCell(value: unknown) {
 function exportCsv(ctx: ResourceContext, rows: Row[]): Envelope {
   const { request, store, query, userId, grants, family, pillar, table } = ctx;
   if (query.get("format") !== "csv") return envelope(422);
-  if (
-    (family === "lookups" && !hasPermission(grants, "LOOKUP_MANAGE")) ||
-    !hasModulePermission(grants, "REPORT_EXPORT_CSV") ||
-    (pillar && !hasPermission(grants, "REPORT_EXPORT_CSV", { pillarId: pillar.id })) ||
-    rows.some((row) => !allowed(store, grants, "REPORT_EXPORT_CSV", table, row))
-  )
-    return envelope(403);
+  // Lookups export with the master-data grant that opens them; other data with REPORT_READ.
+  const mayExport =
+    family === "lookups"
+      ? hasPermission(grants, "MASTER_DATA_WRITE")
+      : hasModulePermission(grants, "REPORT_READ") &&
+        (!pillar || hasPermission(grants, "REPORT_READ", { pillarId: pillar.id })) &&
+        rows.every((row) => allowed(store, grants, "REPORT_READ", table, row));
+  if (!mayExport) return envelope(403);
   const submissions = table === "participant_stage_event";
   const columns = submissions
     ? ["id", "pillar", "captured", "status", "source"]

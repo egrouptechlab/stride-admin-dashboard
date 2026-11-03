@@ -17,9 +17,9 @@ export default async function VawgCounsellingPage({
       {workspace.counselling ? (
         <CounsellingRegister
           workspace={workspace}
-          can={{ log: can("COUNSELLING_LOG") }}
+          can={{ log: can("RECORD_WRITE") }}
           toolbar={
-            can("COUNSELLING_LOG") && (
+            can("RECORD_WRITE") && (
               <LogCounsellingButton key="log-counselling" currentUserId={session.user.id} />
             )
           }

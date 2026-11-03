@@ -17,12 +17,12 @@ export default async function SkillingTraineesPage({
     description: "Enrolments by course and centre, through to work and grant recommendations",
   };
   if (!canEnter) return <NoPillarAccess title={heading.title} section={look.name} />;
-  if (!can("TRAINING_ENROLLMENT_VIEW"))
+  if (!can("RECORD_READ"))
     return <NoSectionAccess title={heading.title} section={look.name} what="trainee records" />;
   const pillar = await loadPillar(code, "quarter");
   if (!pillar) return <NoPillarAccess title={heading.title} section={look.name} />;
   const workspace = await loadTrainingWorkspace(session.grants, code, pillar.cards.trainees);
-  const canEdit = can("TRAINING_ENROLLMENT_EDIT");
+  const canEdit = can("RECORD_UPDATE");
   return (
     <div className="flex flex-col gap-[22px]">
       <PageHeading {...heading} />
@@ -31,8 +31,8 @@ export default async function SkillingTraineesPage({
           workspace={workspace}
           can={{
             edit: canEdit,
-            recommend: canEdit && can("REFERRAL_CREATE"),
-            export: can("REPORT_EXPORT_CSV"),
+            recommend: canEdit && can("PARTICIPANT_WRITE"),
+            export: can("REPORT_READ"),
           }}
           toolbar={canEdit ? <EnrolTraineeButton key="enrol-trainee" /> : null}
         />

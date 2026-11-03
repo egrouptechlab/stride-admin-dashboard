@@ -38,7 +38,7 @@ export async function createPillarRecordAction(
   try {
     const head = await api.summary(input.data.code);
     const pillar = { id: head.pillar.id, code: input.data.code, hasPipeline: !!head.pipeline };
-    if (!hasPermission(session.grants, "PARTICIPANT_EDIT", { pillarId: pillar.id }))
+    if (!hasPermission(session.grants, "PARTICIPANT_UPDATE", { pillarId: pillar.id }))
       return { success: false, message: "You cannot add records in this pillar." };
     if (pillar.code === "leadership" && !pillar.hasPipeline)
       return { success: false, message: "Configure a Leadership pipeline before adding records." };
@@ -69,7 +69,7 @@ export async function updatePillarRecordAction(
   const api = createPillarsApi(createPortalApiClient(), token);
   try {
     const pillar = { id: (await api.summary(input.data.code)).pillar.id, code: input.data.code };
-    if (!hasPermission(session.grants, "PARTICIPANT_EDIT", { pillarId: pillar.id }))
+    if (!hasPermission(session.grants, "PARTICIPANT_UPDATE", { pillarId: pillar.id }))
       return { success: false, message: "You cannot edit records in this pillar." };
     if (!(await api.hasEnrollment(pillar.code, { id: input.data.id })))
       return { success: false, message: "Record not found in this pillar." };
@@ -97,11 +97,11 @@ export async function createPillarDomainAction(
     const pillar = { id: (await api.summary(code)).pillar.id };
     const permission = (
       {
-        vawg: "CASE_EDIT",
-        wee: "GRANT_APPLICATION_EDIT",
-        srhr: "ACTIVITY_SESSION_LOG",
-        skilling: "TRAINING_ENROLLMENT_EDIT",
-        wros: "ORGANISATION_EDIT",
+        vawg: "RECORD_UPDATE",
+        wee: "RECORD_UPDATE",
+        srhr: "RECORD_WRITE",
+        skilling: "RECORD_UPDATE",
+        wros: "PARTICIPANT_UPDATE",
       } as const
     )[input.data.code];
     if (!hasPermission(session.grants, permission, { pillarId: pillar.id }))
@@ -120,7 +120,7 @@ export async function createPillarDomainAction(
         break;
       }
       case "wee": {
-        if (!hasPermission(session.grants, "GRANT_APPLICATION_PREPARE", { pillarId: pillar.id }))
+        if (!hasPermission(session.grants, "GRANT_PREPARE", { pillarId: pillar.id }))
           return { success: false, message: "Grant application prepare permission required." };
         const participantId = input.data.participantId;
         if (!(await api.hasEnrollment(code, { participantId })))
@@ -157,7 +157,7 @@ export async function createPillarDomainAction(
         break;
       }
       case "wros": {
-        if (!hasPermission(session.grants, "PARTICIPANT_EDIT", { pillarId: pillar.id }))
+        if (!hasPermission(session.grants, "PARTICIPANT_UPDATE", { pillarId: pillar.id }))
           return { success: false, message: "Organisation enrollment permission required." };
         const organisation = await api.createDomainRecord(
           code,
@@ -194,7 +194,7 @@ export async function listPillarRecordsAction(code: PillarCode, query: ListQuery
   try {
     const api = createPillarsApi(createPortalApiClient(), token);
     const head = await api.summary(parsed.data);
-    if (!hasPermission(session.grants, "DASHBOARD_VIEW", { pillarId: head.pillar.id }))
+    if (!hasPermission(session.grants, "REPORT_READ", { pillarId: head.pillar.id }))
       return { success: false, message: "You cannot view this pillar.", data: null };
     return {
       success: true,
@@ -219,7 +219,7 @@ export async function listPillarDomainAction(code: PillarCode, query: ListQuery)
   try {
     const api = createPillarsApi(createPortalApiClient(), token);
     const head = await api.summary(parsed.data);
-    if (!hasPermission(session.grants, "GRANT_APPLICATION_VIEW", { pillarId: head.pillar.id }))
+    if (!hasPermission(session.grants, "RECORD_READ", { pillarId: head.pillar.id }))
       return { success: false, message: "You cannot view these applications.", data: null };
     const clean = cleanListQuery(query, {
       sort: ["0", "1", "2", "status", "updated"],

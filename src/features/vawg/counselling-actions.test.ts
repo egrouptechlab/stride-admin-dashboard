@@ -4,6 +4,7 @@ const cookieStore = { get: vi.fn() };
 vi.mock("next/headers", () => ({ cookies: vi.fn(async () => cookieStore) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 import { getMockStore, issueMockToken, resetMockStore } from "@/lib/mock-api/store";
+import { revokeCodes } from "@/test/mock-grants";
 import { logCounsellingAction, updateCounsellingAction } from "./actions";
 
 // Cynthia Chelimo (user 6): VAWG staff counsellor. Amina Wekesa (user 7): case officer only.
@@ -54,7 +55,7 @@ describe("logging counselling", () => {
     ).toMatchObject({ message: "Choose a counsellor from the list" });
   });
 
-  it("refuses future dates, non-VAWG enrollments and users without log rights", async () => {
+  it("refuses future dates, non-VAWG enrollments and users without record-write rights", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-09-30T20:00:00Z")); // 23:00 in Nairobi
     expect(await logCounsellingAction({ ...base, sessionDate: "2026-10-01" })).toMatchObject({
@@ -66,6 +67,7 @@ describe("logging counselling", () => {
     expect(await logCounsellingAction({ ...base, enrollmentId: wee })).toMatchObject({
       message: "Choose a survivor enrolled in VAWG",
     });
+    revokeCodes(CASE_OFFICER, ["RECORD_WRITE"]);
     signIn(CASE_OFFICER);
     expect(await logCounsellingAction(base)).toMatchObject({ resultCode: 403 });
   });

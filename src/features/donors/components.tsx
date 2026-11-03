@@ -289,7 +289,7 @@ export function DonorsContent({
   const [feedback, setFeedback] = useState("");
   const detail = useRecordDetail(selectedId, loadDonorDetailAction);
   const selected = list.data.items.find((row) => row.id === selectedId) ?? null;
-  const canManage = hasPermission(grants, "LOOKUP_MANAGE");
+  const canManage = hasPermission(grants, "MASTER_DATA_WRITE");
 
   const done = (message: string) => {
     if (modal === "delete") setSelectedId(null);

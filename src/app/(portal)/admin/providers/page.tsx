@@ -8,7 +8,7 @@ import { ProviderRegister } from "@/features/providers/components/provider-regis
 
 export default async function ProvidersPage() {
   const session = await requireSession();
-  if (!hasPermission(session.grants, "PROVIDER_MANAGE")) notFound();
+  if (!hasPermission(session.grants, "MASTER_DATA_WRITE")) notFound();
   const directory = await providersApi.directory().catch(() => null);
   return (
     <>
@@ -22,7 +22,7 @@ export default async function ProvidersPage() {
           directory={directory}
           can={{
             manage: true,
-            export: hasPermission(session.grants, "REPORT_EXPORT_CSV"),
+            export: hasPermission(session.grants, "MASTER_DATA_WRITE"),
           }}
         />
       ) : (

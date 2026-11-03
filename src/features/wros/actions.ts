@@ -30,8 +30,8 @@ export async function registerOrganisationAction(input: unknown) {
   if (!parsed.success)
     return actionResult(422, "Check the organisation details and the data-sharing agreement");
   if (
-    !hasPermission(session.grants, "ORGANISATION_EDIT", scope) ||
-    !hasPermission(session.grants, "PARTICIPANT_EDIT", scope)
+    !hasPermission(session.grants, "PARTICIPANT_UPDATE", scope) ||
+    !hasPermission(session.grants, "PARTICIPANT_UPDATE", scope)
   )
     return actionResult(403, "You cannot register organisations in the WRO pillar");
   try {
@@ -48,7 +48,7 @@ export async function moveOrganisationStageAction(input: unknown) {
   const parsed = stageMoveSchema.safeParse(input);
   if (!parsed.success) return actionResult(422, "Check the stage");
   if (
-    !hasPermission(session.grants, "ORGANISATION_EDIT", scope) ||
+    !hasPermission(session.grants, "PARTICIPANT_UPDATE", scope) ||
     !hasPermission(session.grants, "FIELD_SUBMISSION_REVIEW", scope)
   )
     return actionResult(403, "You cannot move organisations along the pipeline");
@@ -64,7 +64,7 @@ export async function moveOrganisationStageAction(input: unknown) {
 /** One page of partner organisations for the register; the API filters, searches and sorts. */
 export async function listOrganisationsAction(query: ListQuery) {
   const session = await requireSession();
-  if (!hasPermission(session.grants, "ORGANISATION_VIEW", scope))
+  if (!hasPermission(session.grants, "PARTICIPANT_READ", scope))
     return { success: false, message: "You cannot view organisations.", data: null };
   try {
     return {
@@ -98,7 +98,7 @@ export async function loadOrganisationDetailAction(organisationId: number) {
   const session = await requireSession();
   if (!Number.isSafeInteger(organisationId) || organisationId < 1)
     return { success: false, message: "Invalid organisation.", data: null };
-  if (!hasPermission(session.grants, "ORGANISATION_VIEW", scope))
+  if (!hasPermission(session.grants, "PARTICIPANT_READ", scope))
     return { success: false, message: "You cannot view organisations.", data: null };
   try {
     const detail = await (await withSessionApi(createWrosApi)).detail(organisationId);
@@ -114,8 +114,8 @@ export async function loadOrganisationDetailAction(organisationId: number) {
 export async function loadOrganisationOptionsAction() {
   const session = await requireSession();
   if (
-    !hasPermission(session.grants, "ORGANISATION_EDIT", scope) ||
-    !hasPermission(session.grants, "PARTICIPANT_EDIT", scope)
+    !hasPermission(session.grants, "PARTICIPANT_UPDATE", scope) ||
+    !hasPermission(session.grants, "PARTICIPANT_UPDATE", scope)
   )
     return { success: false, message: "You cannot register organisations.", data: null };
   try {

@@ -27,7 +27,7 @@ export async function pillarContext(
   const pillarId = ids[code];
   const look = pillarLookBySlug(code)!;
   const can = (permission: string) => hasPermission(session.grants, permission, { pillarId });
-  return { session, code, pillarId, look, can, canEnter: can("DASHBOARD_VIEW") };
+  return { session, code, pillarId, look, can, canEnter: can("REPORT_READ") };
 }
 
 /**

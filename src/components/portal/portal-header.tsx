@@ -82,8 +82,8 @@ export function PortalHeader({
         <UserMenu
           user={user}
           // /admin/users and /audit require platform-wide grants.
-          canManageUsers={hasPermission(grants, "USER_MANAGE")}
-          canViewAudit={hasPermission(grants, "AUDIT_LOG_VIEW")}
+          canManageUsers={hasPermission(grants, "USER_WRITE")}
+          canViewAudit={hasPermission(grants, "AUDIT_READ")}
           scope={scopeOf(grants)}
         />
       </div>

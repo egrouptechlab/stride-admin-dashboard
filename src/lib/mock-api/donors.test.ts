@@ -4,6 +4,7 @@ import { createApiClient } from "@/lib/api/client";
 import { MockApiTransport } from "@/lib/api/mock-transport";
 import { handleMockRequest } from "./handlers";
 import { getMockStore, issueMockToken, resetMockStore } from "./store";
+import { revokeCodes } from "@/test/mock-grants";
 
 beforeEach(() => resetMockStore());
 
@@ -36,16 +37,17 @@ describe("donors", () => {
     expect(donor.awarded_total).toEqual(expect.any(Number));
   });
 
-  it("counts only the projects in pillars the caller can see, and hides money without award access", async () => {
+  it("counts only the projects in pillars the caller can see, and hides money without record access", async () => {
     const store = getMockStore();
     const donor = store.donor.find((row) =>
       store.project.some((project) => project.donor_id === row.id && project.pillar_id === 1)
     )!;
+    // Award figures are WEE records; without RECORD_READ Lilian sees projects but no money.
+    revokeCodes(5, ["RECORD_READ"]);
     const lead = (await call(5, "GET", `/donors/${donor.id}`, { include: "projects" })).data;
     const mine = store.project.filter((p) => p.donor_id === donor.id && p.pillar_id === 1);
     expect(lead.projects_count).toBe(mine.length);
     expect(lead.projects.every((row: Json) => row.pillar_id === 1)).toBe(true);
-    // Lilian holds no award permission, so no money.
     expect(lead.awarded_total).toBeNull();
   });
 

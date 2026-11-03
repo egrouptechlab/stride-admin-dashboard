@@ -68,7 +68,7 @@ const ok = (data: unknown) => ({ resultCode: 200, success: true, message: "OK", 
 const page = (items: ProjectView[]) =>
   ok({ items, page: 1, pageSize: 25, totalItems: items.length, totalPages: 1 });
 
-function renderProjects(grants = [{ permissionCode: "NARRATIVE_REPORT_MANAGE", pillarId: 2 }]) {
+function renderProjects(grants = [{ permissionCode: "REPORT_WRITE", pillarId: 2 }]) {
   render(
     <ProjectsContent
       initial={{
@@ -246,8 +246,8 @@ describe("projects register", () => {
     } as never);
     vi.mocked(listProjectsAction).mockResolvedValue(page([jasiri]) as never);
     renderProjects([
-      { permissionCode: "NARRATIVE_REPORT_MANAGE", pillarId: 2 },
-      { permissionCode: "NARRATIVE_REPORT_MANAGE", pillarId: 1 },
+      { permissionCode: "REPORT_WRITE", pillarId: 2 },
+      { permissionCode: "REPORT_WRITE", pillarId: 1 },
     ]);
     fireEvent.click(screen.getByText("Jasiri business grants"));
     fireEvent.click(screen.getByRole("button", { name: "Edit project" }));
@@ -316,7 +316,7 @@ describe("projects register", () => {
           totalPages: 1,
         }}
         pillars={pillars}
-        grants={[{ permissionCode: "NARRATIVE_REPORT_MANAGE", pillarId: 2 }]}
+        grants={[{ permissionCode: "REPORT_WRITE", pillarId: 2 }]}
       />
     );
     fireEvent.click(screen.getByText("Jasiri business grants"));
@@ -324,7 +324,7 @@ describe("projects register", () => {
     expect(screen.queryByRole("button", { name: "Deactivate" })).not.toBeInTheDocument();
   });
 
-  it("offers delete only to those with the pillar configuration permission, and confirms it", async () => {
+  it("offers delete only to those with REPORT_DELETE in the pillar, and confirms it", async () => {
     vi.mocked(deleteProjectAction).mockResolvedValue({
       resultCode: 200,
       success: true,
@@ -336,8 +336,8 @@ describe("projects register", () => {
     expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
     cleanup();
     renderProjects([
-      { permissionCode: "NARRATIVE_REPORT_MANAGE", pillarId: 2 },
-      { permissionCode: "PILLAR_CONFIG_MANAGE", pillarId: 2 },
+      { permissionCode: "REPORT_WRITE", pillarId: 2 },
+      { permissionCode: "REPORT_DELETE", pillarId: 2 },
     ]);
     fireEvent.click(screen.getByText("Jasiri business grants"));
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
@@ -355,8 +355,8 @@ describe("projects register", () => {
       message: "This project has grant applications. Deactivate it instead of deleting it",
     } as never);
     renderProjects([
-      { permissionCode: "NARRATIVE_REPORT_MANAGE", pillarId: 2 },
-      { permissionCode: "PILLAR_CONFIG_MANAGE", pillarId: 2 },
+      { permissionCode: "REPORT_WRITE", pillarId: 2 },
+      { permissionCode: "REPORT_DELETE", pillarId: 2 },
     ]);
     fireEvent.click(screen.getByText("Jasiri business grants"));
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
@@ -387,8 +387,8 @@ describe("projects register", () => {
     expect(within(drawer).queryByRole("button", { name: /Edit payment/ })).not.toBeInTheDocument();
     cleanup();
     renderProjects([
-      { permissionCode: "GRANT_APPLICATION_APPROVE", pillarId: 2 },
-      { permissionCode: "GRANT_DISBURSEMENT_RECORD", pillarId: 2 },
+      { permissionCode: "GRANT_APPROVE", pillarId: 2 },
+      { permissionCode: "RECORD_WRITE", pillarId: 2 },
     ]);
     fireEvent.click(screen.getByText("Jasiri business grants"));
     drawer = screen.getByRole("dialog", { name: "Jasiri business grants" });

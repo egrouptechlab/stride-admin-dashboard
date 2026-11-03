@@ -11,7 +11,7 @@ export default async function PillarBeneficiariesPage({
   const context = await pillarContext(params, ["vawg", "wee", "srhr", "skilling"]);
   const { pillarId, look } = context;
   const title = "Beneficiaries";
-  const gate = sectionGate(context, "PARTICIPANT_VIEW", title, "participant records");
+  const gate = sectionGate(context, "PARTICIPANT_READ", title, "participant records");
   if (gate) return gate;
   return ParticipantsScreen({
     heading: {

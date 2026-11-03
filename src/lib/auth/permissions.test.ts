@@ -6,20 +6,24 @@ import { getMockStore, resetMockStore } from "../mock-api/store";
 beforeEach(() => resetMockStore());
 describe("effective grants", () => {
   it("honours pillar scope and platform-wide grants", () => {
-    const grants = [{ permissionCode: "REFERRAL_ACCEPT", pillarId: 2 }];
-    expect(hasPermission(grants, "REFERRAL_ACCEPT", { pillarId: 2 })).toBe(true);
-    expect(hasPermission(grants, "REFERRAL_ACCEPT", { pillarId: 3 })).toBe(false);
-    expect(hasPermission(grants, "REFERRAL_ACCEPT")).toBe(false);
+    const grants = [{ permissionCode: "PARTICIPANT_WRITE", pillarId: 2 }];
+    expect(hasPermission(grants, "PARTICIPANT_WRITE", { pillarId: 2 })).toBe(true);
+    expect(hasPermission(grants, "PARTICIPANT_WRITE", { pillarId: 3 })).toBe(false);
+    expect(hasPermission(grants, "PARTICIPANT_WRITE")).toBe(false);
     expect(
-      hasPermission([{ permissionCode: "REFERRAL_ACCEPT", pillarId: null }], "REFERRAL_ACCEPT", {
-        pillarId: 3,
-      })
+      hasPermission(
+        [{ permissionCode: "PARTICIPANT_WRITE", pillarId: null }],
+        "PARTICIPANT_WRITE",
+        {
+          pillarId: 3,
+        }
+      )
     ).toBe(true);
   });
   it("opens a module for a scoped grant without broadening record access", () => {
-    const grants = [{ permissionCode: "FIELD_SUBMISSION_VIEW", pillarId: 2 }];
-    expect(hasModulePermission(grants, "FIELD_SUBMISSION_VIEW")).toBe(true);
-    expect(hasPermission(grants, "FIELD_SUBMISSION_VIEW", { pillarId: 1 })).toBe(false);
+    const grants = [{ permissionCode: "PARTICIPANT_READ", pillarId: 2 }];
+    expect(hasModulePermission(grants, "PARTICIPANT_READ")).toBe(true);
+    expect(hasPermission(grants, "PARTICIPANT_READ", { pillarId: 1 })).toBe(false);
   });
   it("walks active user_role, role, role_permission and permission rows, not names", () => {
     const store = getMockStore();

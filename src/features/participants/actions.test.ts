@@ -4,6 +4,7 @@ import { createApiClient } from "@/lib/api/client";
 import { MockApiTransport } from "@/lib/api/mock-transport";
 import { handleMockRequest } from "@/lib/mock-api/handlers";
 import { getMockStore, issueMockToken, resetMockStore } from "@/lib/mock-api/store";
+import { revokeCodes } from "@/test/mock-grants";
 import { makeRow } from "@/lib/mock-api/rows";
 import { createParticipantsApi } from "./api";
 
@@ -196,11 +197,13 @@ describe("curriculum through the participants API", () => {
     expect(pwd.facets?.is_person_with_disability).toEqual(all.facets?.is_person_with_disability);
   });
 
-  it("lets only record managers correct identity details", async () => {
+  it("corrects identity details with the same update rights as everyday edits", async () => {
     const person = getMockStore().participant.find((row) => !row.is_deleted)!;
-    // Head of MERL edits participants everywhere but cannot correct identity details.
+    // Head of MERL edits participants everywhere, identity details included.
     expect((await apiFor(2).update({ id: person.id, remarks: "Visited" })).resultCode).toBe(200);
-    expect((await apiFor(2).update({ id: person.id, disability: true })).resultCode).toBe(403);
+    expect((await apiFor(2).update({ id: person.id, disability: true })).resultCode).toBe(200);
+    revokeCodes(2, ["PARTICIPANT_UPDATE"]);
+    expect((await apiFor(2).update({ id: person.id, disability: false })).resultCode).toBe(403);
     const corrected = await apiFor(1).update({
       id: person.id,
       disability: true,

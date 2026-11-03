@@ -8,6 +8,7 @@ vi.mock("next/headers", () => ({ cookies: vi.fn(async () => cookieStore) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 import { getMockStore, issueMockToken, resetMockStore } from "@/lib/mock-api/store";
+import { revokeCodes } from "@/test/mock-grants";
 import {
   closeLegalCaseAction,
   closeMediationAction,
@@ -198,8 +199,9 @@ describe("VAWG session and mediation actions", () => {
     ).toMatchObject({ resultCode: 422, message: "An adjourned session needs a reason" });
   });
 
-  it("closes a case only for users who may close cases", async () => {
-    // Lilian Otieno (user 5) leads VAWG but cannot close cases.
+  it("closes a case only for users with VAWG record-write rights", async () => {
+    // Lilian Otieno (user 5) leads VAWG; without RECORD_WRITE she cannot close cases.
+    revokeCodes(5, ["RECORD_WRITE"]);
     cookieStore.get.mockReturnValue({ value: issueMockToken(5) });
     expect(await closeLegalCaseAction({ caseId: 2, closedDate: "2026-10-01" })).toMatchObject({
       resultCode: 403,

@@ -416,6 +416,7 @@ export function createAdminApi(client: ApiClient, token: string) {
     },
     createUser(body: {
       first_name: string;
+      middle_name?: string;
       last_name: string;
       username: string;
       email?: string;
@@ -430,6 +431,7 @@ export function createAdminApi(client: ApiClient, token: string) {
       id: number,
       body: {
         first_name: string;
+        middle_name?: string | null;
         last_name: string;
         email?: string | null;
         phone_number?: string | null;

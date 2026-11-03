@@ -17,6 +17,7 @@ export function ActionDialog({
   title,
   description,
   error,
+  size = "default",
   className,
   children,
 }: {
@@ -27,6 +28,8 @@ export function ActionDialog({
   title: ReactNode;
   description: ReactNode;
   error?: string;
+  /** "wide" (720px) suits two-column forms; "large" (840px) suits longer ones. */
+  size?: "default" | "wide" | "large";
   className?: string;
   children: ReactNode;
 }) {
@@ -40,6 +43,8 @@ export function ActionDialog({
       <DialogContent
         className={cn(
           "flex max-h-[calc(100dvh-3rem)] flex-col gap-0 overflow-hidden p-0",
+          size === "wide" && "sm:max-w-[720px]",
+          size === "large" && "sm:max-w-[840px]",
           className
         )}
       >

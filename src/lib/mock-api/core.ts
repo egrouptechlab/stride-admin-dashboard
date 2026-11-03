@@ -116,40 +116,40 @@ export const relatedTables: Record<string, TableName[]> = {
   ],
 };
 export const permissionCodes: Partial<Record<TableName, [string, string]>> = {
-  participant: ["PARTICIPANT_VIEW", "PARTICIPANT_EDIT"],
-  enrollment: ["PARTICIPANT_VIEW", "PARTICIPANT_EDIT"],
-  organisation: ["ORGANISATION_VIEW", "ORGANISATION_EDIT"],
-  referral: ["REFERRAL_VIEW", "REFERRAL_ACCEPT"],
-  grant_application: ["GRANT_APPLICATION_VIEW", "GRANT_APPLICATION_EDIT"],
-  grant_award: ["GRANT_AWARD_VIEW", "GRANT_AWARD_MANAGE"],
-  grant_disbursement: ["GRANT_AWARD_VIEW", "GRANT_DISBURSEMENT_RECORD"],
-  grant_report: ["GRANT_REPORT_VIEW", "GRANT_REPORT_MANAGE"],
-  organisation_assessment: ["ORG_ASSESSMENT_VIEW", "ORG_ASSESSMENT_EDIT"],
-  organisation_assessment_score: ["ORG_ASSESSMENT_VIEW", "ORG_ASSESSMENT_EDIT"],
-  assessment_document_check: ["ORG_ASSESSMENT_VIEW", "DUE_DILIGENCE_MANAGE"],
-  assessment_criterion: ["ORG_ASSESSMENT_VIEW", "ORG_ASSESSMENT_EDIT"],
-  assessment_instrument: ["ORG_ASSESSMENT_VIEW", "ORG_ASSESSMENT_EDIT"],
-  narrative_report: ["NARRATIVE_REPORT_MANAGE", "NARRATIVE_REPORT_MANAGE"],
-  project: ["DASHBOARD_VIEW", "NARRATIVE_REPORT_MANAGE"],
-  participant_stage_event: ["FIELD_SUBMISSION_VIEW", "FIELD_SUBMISSION_REVIEW"],
-  user: ["USER_MANAGE", "USER_MANAGE"],
-  role: ["ROLE_MANAGE", "ROLE_MANAGE"],
-  permission: ["PERMISSION_MANAGE", "PERMISSION_MANAGE"],
-  user_role: ["ROLE_MANAGE", "ROLE_MANAGE"],
-  role_permission: ["PERMISSION_MANAGE", "PERMISSION_MANAGE"],
-  pipeline_definition: ["DASHBOARD_VIEW", "PILLAR_CONFIG_MANAGE"],
-  stage_definition: ["DASHBOARD_VIEW", "PILLAR_CONFIG_MANAGE"],
-  document: ["DOCUMENT_VIEW", "DOCUMENT_UPLOAD"],
-  legal_case: ["CASE_VIEW", "CASE_EDIT"],
-  mediation_case: ["MEDIATION_VIEW", "MEDIATION_EDIT"],
-  mediation_session: ["MEDIATION_VIEW", "MEDIATION_EDIT"],
-  court_session: ["CASE_VIEW", "CASE_EDIT"],
-  counselling_session: ["COUNSELLING_VIEW", "COUNSELLING_LOG"],
-  training_enrollment: ["TRAINING_ENROLLMENT_VIEW", "TRAINING_ENROLLMENT_EDIT"],
-  activity_session: ["ACTIVITY_SESSION_VIEW", "ACTIVITY_SESSION_LOG"],
-  activity_attendance: ["ACTIVITY_SESSION_VIEW", "ACTIVITY_SESSION_LOG"],
-  external_provider: ["PROVIDER_MANAGE", "PROVIDER_MANAGE"],
-  audit_logs: ["AUDIT_LOG_VIEW", ""],
+  participant: ["PARTICIPANT_READ", "PARTICIPANT_UPDATE"],
+  enrollment: ["PARTICIPANT_READ", "PARTICIPANT_UPDATE"],
+  organisation: ["PARTICIPANT_READ", "PARTICIPANT_UPDATE"],
+  referral: ["PARTICIPANT_READ", "PARTICIPANT_WRITE"],
+  grant_application: ["RECORD_READ", "RECORD_UPDATE"],
+  grant_award: ["RECORD_READ", "RECORD_UPDATE"],
+  grant_disbursement: ["RECORD_READ", "RECORD_WRITE"],
+  grant_report: ["REPORT_READ", "REPORT_WRITE"],
+  organisation_assessment: ["RECORD_READ", "RECORD_UPDATE"],
+  organisation_assessment_score: ["RECORD_READ", "RECORD_UPDATE"],
+  assessment_document_check: ["RECORD_READ", "RECORD_UPDATE"],
+  assessment_criterion: ["RECORD_READ", "RECORD_UPDATE"],
+  assessment_instrument: ["RECORD_READ", "RECORD_UPDATE"],
+  narrative_report: ["REPORT_READ", "REPORT_WRITE"],
+  project: ["REPORT_READ", "REPORT_WRITE"],
+  participant_stage_event: ["PARTICIPANT_READ", "FIELD_SUBMISSION_REVIEW"],
+  user: ["USER_READ", "USER_WRITE"],
+  role: ["USER_READ", "USER_WRITE"],
+  permission: ["USER_READ", "USER_WRITE"],
+  user_role: ["USER_READ", "USER_WRITE"],
+  role_permission: ["USER_READ", "USER_WRITE"],
+  pipeline_definition: ["REPORT_READ", "MASTER_DATA_WRITE"],
+  stage_definition: ["REPORT_READ", "MASTER_DATA_WRITE"],
+  document: ["RECORD_READ", "RECORD_WRITE"],
+  legal_case: ["RECORD_READ", "RECORD_UPDATE"],
+  mediation_case: ["RECORD_READ", "RECORD_UPDATE"],
+  mediation_session: ["RECORD_READ", "RECORD_UPDATE"],
+  court_session: ["RECORD_READ", "RECORD_UPDATE"],
+  counselling_session: ["RECORD_READ", "RECORD_WRITE"],
+  training_enrollment: ["RECORD_READ", "RECORD_UPDATE"],
+  activity_session: ["RECORD_READ", "RECORD_WRITE"],
+  activity_attendance: ["RECORD_READ", "RECORD_WRITE"],
+  external_provider: ["MASTER_DATA_WRITE", "MASTER_DATA_WRITE"],
+  audit_logs: ["AUDIT_READ", ""],
 };
 
 export function scopes(store: MockStore, table: TableName, row: Row, depth = 0): number[] {
@@ -206,7 +206,7 @@ export function allowed(
   row: Row
 ): boolean {
   if (
-    code === "ORG_ASSESSMENT_VIEW" &&
+    code === "RECORD_READ" &&
     (table === "assessment_criterion" || table === "assessment_instrument")
   ) {
     const instrumentId = table === "assessment_instrument" ? row.id : row.instrument_id;
@@ -217,13 +217,12 @@ export function allowed(
         allowed(store, grants, code, "organisation_assessment", assessment as unknown as Row)
     );
   }
-  if (table === "referral" && (code === "REFERRAL_CREATE" || code === "REFERRAL_ACCEPT")) {
-    return hasPermission(grants, code, {
-      pillarId: Number(code === "REFERRAL_CREATE" ? row.from_pillar_id : row.to_pillar_id),
-    });
-  }
+  // Creating, editing and withdrawing a referral belong to the sending pillar. Accepting and
+  // declining belong to the receiving one; resources/write.ts checks those decisions itself.
+  if (table === "referral" && code === "PARTICIPANT_WRITE")
+    return hasPermission(grants, code, { pillarId: Number(row.from_pillar_id) });
   if (
-    code === "DASHBOARD_VIEW" &&
+    code === "REPORT_READ" &&
     lookups.includes(table) &&
     (hasModulePermission(grants, code) || readableAsReference(grants, table))
   )
@@ -323,5 +322,5 @@ export const isStrictGet = (
 export const readableAsReference = (grants: readonly EffectiveGrant[], table: TableName) =>
   (["county", "sub_county", "ward"].includes(table) && grants.length > 0) ||
   (table === "pillar" &&
-    (hasModulePermission(grants, "PARTICIPANT_VIEW") ||
-      hasModulePermission(grants, "REFERRAL_VIEW")));
+    (hasModulePermission(grants, "PARTICIPANT_READ") ||
+      hasModulePermission(grants, "PARTICIPANT_READ")));

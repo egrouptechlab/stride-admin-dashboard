@@ -569,17 +569,14 @@ export function ProjectsContent({
   const detail = useRecordDetail(selectedId, loadProjectDetailAction);
   const selected = list.data.items.find((row) => row.id === selectedId) ?? null;
   const managedPillars = pillars
-    .filter((item) => hasPermission(grants, "NARRATIVE_REPORT_MANAGE", { pillarId: item.id }))
+    .filter((item) => hasPermission(grants, "REPORT_WRITE", { pillarId: item.id }))
     .map((item) => item.id);
   const canManage = (pillarId: number) => managedPillars.includes(pillarId);
-  const canEditAward = (pillarId: number) =>
-    hasPermission(grants, "GRANT_APPLICATION_APPROVE", { pillarId });
-  const canEditPayment = (pillarId: number) =>
-    hasPermission(grants, "GRANT_DISBURSEMENT_RECORD", { pillarId });
+  const canEditAward = (pillarId: number) => hasPermission(grants, "GRANT_APPROVE", { pillarId });
+  const canEditPayment = (pillarId: number) => hasPermission(grants, "RECORD_WRITE", { pillarId });
   const editingApplication =
     detail.data?.applications.find((item) => item.id === editing?.applicationId) ?? null;
-  const canDelete = (pillarId: number) =>
-    hasPermission(grants, "PILLAR_CONFIG_MANAGE", { pillarId });
+  const canDelete = (pillarId: number) => hasPermission(grants, "REPORT_DELETE", { pillarId });
 
   const done = (message: string) => {
     setModal(null);

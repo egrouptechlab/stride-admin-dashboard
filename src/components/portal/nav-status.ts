@@ -25,11 +25,11 @@ export async function loadNavigationStatus(
   grants: readonly EffectiveGrant[]
 ): Promise<NavigationStatus> {
   const [pendingSubmissions, newReferrals, grantsAwaiting, overdueReports] = await Promise.all([
-    count(canOpen(grants, ["FIELD_SUBMISSION_VIEW"]), () => submissionsApi.countUnapproved()),
-    count(canOpen(grants, ["REFERRAL_VIEW"]), () => referralsApi.countByStatus("NEW")),
-    count(canOpen(grants, ["GRANT_APPLICATION_VIEW"]), () => grantsApi.countAwaitingSignoff()),
+    count(canOpen(grants, ["PARTICIPANT_READ"]), () => submissionsApi.countUnapproved()),
+    count(canOpen(grants, ["PARTICIPANT_READ"]), () => referralsApi.countByStatus("NEW")),
+    count(canOpen(grants, ["RECORD_READ"]), () => grantsApi.countAwaitingSignoff()),
     count(
-      canOpen(grants, ["NARRATIVE_REPORT_MANAGE", "GRANT_REPORT_VIEW"]),
+      canOpen(grants, ["REPORT_WRITE", "REPORT_READ"]),
       async () => (await reportingApi.list({ status: "overdue", pageSize: 1 })).totalItems
     ),
   ]);

@@ -25,7 +25,7 @@ export default async function LookupPage({
   searchParams: Promise<{ countyId?: string; subCountyId?: string }>;
 }) {
   const session = await requireSession();
-  if (!hasPermission(session.grants, "LOOKUP_MANAGE")) notFound();
+  if (!hasPermission(session.grants, "MASTER_DATA_WRITE")) notFound();
   const { table: candidate } = await params;
   const parsed = lookupTableSchema.safeParse(candidate);
   if (!parsed.success) notFound();
@@ -102,8 +102,8 @@ export default async function LookupPage({
         subCounties={subCounties}
         pillars={pillars}
         activityTypes={activityTypes}
-        canViewAudit={hasPermission(session.grants, "AUDIT_LOG_VIEW")}
-        canExport={hasPermission(session.grants, "REPORT_EXPORT_CSV")}
+        canViewAudit={hasPermission(session.grants, "AUDIT_READ")}
+        canExport={hasPermission(session.grants, "MASTER_DATA_WRITE")}
       />
     </>
   );

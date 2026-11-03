@@ -1,5 +1,8 @@
 "use client";
 import { fieldClass } from "@/components/ui/form-styles";
+import { fieldProps } from "@/components/ui/field-error";
+import { FormField } from "@/components/ui/form-field";
+import { PhoneField } from "@/components/ui/phone-field";
 import type { FormEvent } from "react";
 import { ActionDialog } from "@/components/ui/action-dialog";
 import { Button } from "@/components/ui/button";
@@ -22,10 +25,12 @@ export function StaffDialog({
   onDone: Done;
 }) {
   const submit = useActionSubmit(onDone);
+  const errors = submit.fieldErrors;
   function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const firstName = String(form.get("firstName") ?? "");
+    const middleName = String(form.get("middleName") ?? "").trim();
     const lastName = String(form.get("lastName") ?? "");
     const email = String(form.get("email") ?? "");
     const phoneNumber = String(form.get("phoneNumber") ?? "");
@@ -34,12 +39,15 @@ export function StaffDialog({
         ? updateUserAction({
             id: user.id,
             firstName,
+            // Clearing the box clears a saved middle name.
+            ...(middleName || user.middle_name ? { middleName: middleName || null } : {}),
             lastName,
             ...(email ? { email } : {}),
             ...(phoneNumber ? { phoneNumber } : {}),
           })
         : createUserAction({
             firstName,
+            middleName: middleName || undefined,
             lastName,
             username: String(form.get("username") ?? ""),
             email: email || undefined,
@@ -56,66 +64,96 @@ export function StaffDialog({
         submit.clearError();
         onClose();
       }}
+      size="large"
       title={user ? "Edit staff member" : "Add user"}
-      description="Contact details are masked in staff views. Changes to these fields are audited."
+      description={
+        user
+          ? "Update this staff member's details. Changes are audited."
+          : "Create a staff account. They'll receive an invitation to set their password."
+      }
       error={submit.error}
-      className="max-h-[85dvh] overflow-y-auto"
     >
-      <form onSubmit={send} className="space-y-3">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="text-sm">
-            First name
+      {/* The action's messages, shown under each field, replace the browser's own checks. */}
+      <form onSubmit={send} noValidate className="grid gap-x-4 gap-y-4 sm:grid-cols-2">
+        <FormField label="First name" name="firstName" errors={errors} required>
+          <input
+            {...fieldProps(errors, "firstName")}
+            defaultValue={user?.first_name ?? ""}
+            required
+            maxLength={80}
+            placeholder="e.g. Amina"
+            autoComplete="off"
+          />
+        </FormField>
+        <FormField label="Middle name" name="middleName" errors={errors}>
+          <input
+            {...fieldProps(errors, "middleName")}
+            defaultValue={user?.middle_name ?? ""}
+            maxLength={80}
+            placeholder="Optional"
+            autoComplete="off"
+          />
+        </FormField>
+        <FormField label="Last name" name="lastName" errors={errors} required>
+          <input
+            {...fieldProps(errors, "lastName")}
+            defaultValue={user?.last_name ?? ""}
+            required
+            maxLength={80}
+            placeholder="e.g. Wekesa"
+            autoComplete="off"
+          />
+        </FormField>
+        {user ? (
+          <FormField
+            label="Username"
+            name="username"
+            errors={errors}
+            hint="Usernames can't be changed."
+          >
+            <input {...fieldProps(errors, "username")} value={user.username} disabled readOnly />
+          </FormField>
+        ) : (
+          <FormField
+            label="Username"
+            name="username"
+            errors={errors}
+            required
+            hint="Letters, numbers, dots, dashes and underscores."
+          >
             <input
-              name="firstName"
-              defaultValue={user?.first_name ?? ""}
-              required
-              maxLength={80}
-              className={fieldClass}
-            />
-          </label>
-          <label className="text-sm">
-            Last name
-            <input
-              name="lastName"
-              defaultValue={user?.last_name ?? ""}
-              required
-              maxLength={80}
-              className={fieldClass}
-            />
-          </label>
-        </div>
-        {!user && (
-          <label className="block text-sm">
-            Username
-            <input
-              name="username"
+              {...fieldProps(errors, "username")}
               required
               minLength={3}
               maxLength={60}
               pattern="[a-zA-Z0-9._-]+"
-              className={fieldClass}
+              placeholder="e.g. amina.wekesa"
+              autoComplete="off"
             />
-          </label>
+          </FormField>
         )}
-        <label className="block text-sm">
-          Email
+        <FormField label="Email" name="email" errors={errors}>
           <input
-            name="email"
+            {...fieldProps(errors, "email")}
             type="email"
-            placeholder={user ? (user.email ?? "Leave blank to keep current") : ""}
-            className={fieldClass}
+            maxLength={160}
+            placeholder={user ? (user.email ?? "Leave blank to keep current") : "name@creaw.org"}
+            autoComplete="off"
           />
-        </label>
-        <label className="block text-sm">
-          Phone
-          <input
+        </FormField>
+        <FormField
+          label="Phone number"
+          name="phoneNumber"
+          errors={errors}
+          hint={user ? "Leave blank to keep the current number." : "Kenyan by default."}
+        >
+          <PhoneField
             name="phoneNumber"
-            placeholder={user ? (user.phone_number ?? "Leave blank to keep current") : ""}
-            maxLength={12}
-            className={fieldClass}
+            errors={errors}
+            placeholder={user?.phone_number ?? undefined}
           />
-        </label>
-        <div className="flex justify-end gap-2">
+        </FormField>
+        <div>
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel
           </Button>

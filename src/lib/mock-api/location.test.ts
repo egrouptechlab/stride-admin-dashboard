@@ -4,6 +4,7 @@ vi.mock("server-only", () => ({}));
 import type { ApiRouteTemplate } from "../api/transport";
 import { handleMockRequest } from "./handlers";
 import { getMockStore, issueMockToken, resetMockStore } from "./store";
+import { revokeCodes } from "@/test/mock-grants";
 
 const ADMIN = 1;
 /** Head of MERL: edits participants everywhere, but may not correct identity details. */
@@ -86,13 +87,13 @@ describe("location filters on lists", () => {
   });
 
   it("lets any signed-in user read geography for the filter", async () => {
-    // A user whose only permission is COUNSELLING_VIEW: no participant, referral or
+    // A user whose only permission is RECORD_READ: no participant, referral or
     // dashboard access, which used to be required to read geography.
     const store = getMockStore();
     const user = store.user.find((row) => row.id === 13)!;
     user.status = "ACTIVE";
     for (const link of store.user_role) if (link.user_id === 13) link.is_deleted = true;
-    const permission = store.permission.find((row) => row.code === "COUNSELLING_VIEW")!;
+    const permission = store.permission.find((row) => row.code === "RECORD_READ")!;
     store.role.push({ ...store.role[10], id: 99, code: "COUNSEL_ONLY", is_system_role: false });
     store.role_permission.push({
       ...store.role_permission[0],
@@ -156,15 +157,17 @@ describe("participant identity corrections", () => {
   const patch = (id: number, body: unknown, user: number) =>
     call(`/participants/${id}`, "/participants/:id", {}, { method: "PATCH", body, user });
 
-  it("needs PARTICIPANT_RECORD_MANAGE for identity fields, not for everyday edits", async () => {
+  // As on the backend, identity corrections need the same PARTICIPANT_UPDATE as everyday edits.
+  it("corrects identity fields with PARTICIPANT_UPDATE, like everyday edits", async () => {
     const person = getMockStore().participant.find((row) => !row.is_deleted)!;
     expect((await patch(person.id, { remarks: "Called back" }, HEAD_OF_MERL)).resultCode).toBe(200);
     expect(
       (await patch(person.id, { is_person_with_disability: true }, HEAD_OF_MERL)).resultCode
+    ).toBe(200);
+    revokeCodes(HEAD_OF_MERL, ["PARTICIPANT_UPDATE"]);
+    expect(
+      (await patch(person.id, { is_person_with_disability: false }, HEAD_OF_MERL)).resultCode
     ).toBe(403);
-    expect((await patch(person.id, { is_person_with_disability: true }, ADMIN)).resultCode).toBe(
-      200
-    );
     expect(
       getMockStore().participant.find((row) => row.id === person.id)?.is_person_with_disability
     ).toBe(true);

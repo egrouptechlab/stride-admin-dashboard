@@ -155,7 +155,7 @@ export const participantUpdateSchema = z.object({
   phoneNumber: z.string().trim().max(30).nullable().optional(),
   remarks: z.string().trim().nullable().optional(),
   consentGiven: z.boolean().optional(),
-  // Identity details: changing any of these needs PARTICIPANT_RECORD_MANAGE.
+  // Identity details: changing any of these needs PARTICIPANT_UPDATE, like any other edit.
   middleName: z.string().trim().max(80).nullable().optional(),
   idNumber: z.string().trim().max(40).nullable().optional(),
   dateOfBirth: z.iso.date().nullable().optional(),

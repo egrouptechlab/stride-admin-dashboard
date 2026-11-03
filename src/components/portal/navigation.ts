@@ -109,13 +109,13 @@ export const overviewGroups: NavigationGroup[] = [
       {
         label: "Dashboard",
         href: "/dashboard",
-        permissions: ["DASHBOARD_VIEW"],
+        permissions: ["REPORT_READ"],
         icon: LayoutDashboard,
       },
       {
         label: "Field submissions",
         href: "/field-submissions",
-        permissions: ["FIELD_SUBMISSION_VIEW"],
+        permissions: ["PARTICIPANT_READ"],
         icon: Camera,
         badge: "pendingSubmissions",
       },
@@ -128,7 +128,7 @@ export const overviewGroups: NavigationGroup[] = [
       return {
         label: look.name,
         href: `/pillars/${slug}`,
-        permissions: ["DASHBOARD_VIEW"],
+        permissions: ["REPORT_READ"],
         pillarId: look.id,
         icon: look.icon,
         color: `var(--pillar-${slug})`,
@@ -141,39 +141,39 @@ export const overviewGroups: NavigationGroup[] = [
       {
         label: "Participants",
         href: "/participants",
-        permissions: ["PARTICIPANT_VIEW"],
+        permissions: ["PARTICIPANT_READ"],
         icon: Users,
       },
       {
         label: "Referral queue",
         href: "/referrals",
-        permissions: ["REFERRAL_VIEW"],
+        permissions: ["PARTICIPANT_READ"],
         icon: ArrowLeftRight,
         badge: "newReferrals",
       },
       {
         label: "Grants",
         href: "/grants",
-        permissions: ["GRANT_APPLICATION_VIEW"],
+        permissions: ["RECORD_READ"],
         icon: Receipt,
         badge: "grantsAwaiting",
       },
       {
         label: "Projects",
         href: "/projects",
-        permissions: ["DASHBOARD_VIEW"],
+        permissions: ["REPORT_READ"],
         icon: FolderKanban,
       },
       {
         label: "Donors",
         href: "/donors",
-        permissions: ["DASHBOARD_VIEW"],
+        permissions: ["REPORT_READ"],
         icon: HandCoins,
       },
       {
         label: "Org assessments",
         href: "/assessments",
-        permissions: ["ORG_ASSESSMENT_VIEW"],
+        permissions: ["RECORD_READ"],
         icon: ClipboardCheck,
       },
     ],
@@ -184,7 +184,7 @@ export const overviewGroups: NavigationGroup[] = [
       {
         label: "Reporting calendar",
         href: "/reporting",
-        permissions: ["NARRATIVE_REPORT_MANAGE", "GRANT_REPORT_VIEW"],
+        permissions: ["REPORT_WRITE", "REPORT_READ"],
         icon: CalendarDays,
         badge: "overdueReports",
       },
@@ -197,36 +197,36 @@ export const adminGroups: NavigationGroup[] = [
   {
     label: "Administration",
     items: [
-      { label: "Users & roles", href: "/admin/users", permissions: ["USER_MANAGE"], icon: UserCog },
+      { label: "Users & roles", href: "/admin/users", permissions: ["USER_WRITE"], icon: UserCog },
       {
         label: "Providers",
         href: "/admin/providers",
-        permissions: ["PROVIDER_MANAGE"],
+        permissions: ["MASTER_DATA_WRITE"],
         icon: Contact,
       },
       {
         label: "Roles & permissions",
         href: "/admin/permissions",
-        permissions: ["PERMISSION_MANAGE", "ROLE_MANAGE"],
+        permissions: ["USER_WRITE"],
         icon: ShieldCheck,
       },
       {
         label: "Pipeline config",
         href: "/admin/pipelines",
-        permissions: ["PILLAR_CONFIG_MANAGE"],
+        permissions: ["MASTER_DATA_WRITE"],
         icon: Workflow,
       },
       {
         label: "Lookup tables",
         href: "/admin/lookups/pillar",
-        permissions: ["LOOKUP_MANAGE"],
+        permissions: ["MASTER_DATA_WRITE"],
         icon: SlidersHorizontal,
       },
     ],
   },
   {
     label: "Oversight",
-    items: [{ label: "Audit log", href: "/audit", permissions: ["AUDIT_LOG_VIEW"], icon: History }],
+    items: [{ label: "Audit log", href: "/audit", permissions: ["AUDIT_READ"], icon: History }],
   },
 ];
 
@@ -243,7 +243,7 @@ interface PillarMenuItem extends Omit<NavigationItem, "href" | "children" | "pil
  * Pages built on the pillar's summary (its dashboard, case work, sessions, trainees,
  * organisations and enrolment records) need what the summary API needs.
  */
-const SUMMARY = "DASHBOARD_VIEW";
+const SUMMARY = "REPORT_READ";
 
 /**
  * Each pillar's own work, under a heading that names it. Pillar menus carry no badges yet:
@@ -256,22 +256,22 @@ const pillarWork: Record<PillarCode, { label: string; items: PillarMenuItem[] } 
       {
         label: "Legal cases",
         segment: "cases",
-        permissions: ["CASE_VIEW"],
-        alsoRequires: ["PARTICIPANT_VIEW", SUMMARY],
+        permissions: ["RECORD_READ"],
+        alsoRequires: ["PARTICIPANT_READ", SUMMARY],
         icon: Scale,
       },
       {
         label: "Counselling",
         segment: "counselling",
-        permissions: ["COUNSELLING_VIEW"],
-        alsoRequires: ["CASE_VIEW", "PARTICIPANT_VIEW", SUMMARY],
+        permissions: ["RECORD_READ"],
+        alsoRequires: ["RECORD_READ", "PARTICIPANT_READ", SUMMARY],
         icon: HeartHandshake,
       },
       {
         label: "Mediation",
         segment: "mediation",
-        permissions: ["MEDIATION_VIEW"],
-        alsoRequires: ["CASE_VIEW", "PARTICIPANT_VIEW", SUMMARY],
+        permissions: ["RECORD_READ"],
+        alsoRequires: ["RECORD_READ", "PARTICIPANT_READ", SUMMARY],
         icon: Handshake,
       },
     ],
@@ -282,7 +282,7 @@ const pillarWork: Record<PillarCode, { label: string; items: PillarMenuItem[] } 
       {
         label: "Grant applications",
         segment: "grants",
-        permissions: ["GRANT_APPLICATION_VIEW"],
+        permissions: ["RECORD_READ"],
         icon: Receipt,
       },
     ],
@@ -293,7 +293,7 @@ const pillarWork: Record<PillarCode, { label: string; items: PillarMenuItem[] } 
       {
         label: "Sessions",
         segment: "sessions",
-        permissions: ["ACTIVITY_SESSION_VIEW"],
+        permissions: ["RECORD_READ"],
         alsoRequires: [SUMMARY],
         icon: CalendarCheck,
       },
@@ -305,7 +305,7 @@ const pillarWork: Record<PillarCode, { label: string; items: PillarMenuItem[] } 
       {
         label: "Trainees",
         segment: "trainees",
-        permissions: ["TRAINING_ENROLLMENT_VIEW"],
+        permissions: ["RECORD_READ"],
         alsoRequires: [SUMMARY],
         icon: GraduationCap,
       },
@@ -317,19 +317,19 @@ const pillarWork: Record<PillarCode, { label: string; items: PillarMenuItem[] } 
       {
         label: "Organisations",
         segment: "organisations",
-        permissions: ["DASHBOARD_VIEW"],
+        permissions: ["REPORT_READ"],
         icon: Building2,
       },
       {
         label: "Assessments",
         segment: "assessments",
-        permissions: ["ORG_ASSESSMENT_VIEW"],
+        permissions: ["RECORD_READ"],
         icon: ClipboardCheck,
       },
       {
         label: "Sub-grants",
         segment: "grants",
-        permissions: ["GRANT_APPLICATION_VIEW"],
+        permissions: ["RECORD_READ"],
         icon: Receipt,
       },
     ],
@@ -347,7 +347,7 @@ function pillarMenu(code: PillarCode): { label: string; items: PillarMenuItem[] 
         {
           label: "Dashboard",
           segment: "",
-          permissions: ["DASHBOARD_VIEW"],
+          permissions: ["REPORT_READ"],
           icon: LayoutDashboard,
         },
       ],
@@ -360,25 +360,25 @@ function pillarMenu(code: PillarCode): { label: string; items: PillarMenuItem[] 
           ? {
               label: "Enrolments",
               segment: "beneficiaries/enrolments",
-              permissions: ["DASHBOARD_VIEW"],
+              permissions: ["REPORT_READ"],
               icon: Users,
             }
           : {
               label: "Beneficiaries",
               segment: "beneficiaries",
-              permissions: ["PARTICIPANT_VIEW", "DASHBOARD_VIEW"],
+              permissions: ["PARTICIPANT_READ", "REPORT_READ"],
               icon: Users,
               children: [
                 {
                   label: "Registry",
                   segment: "beneficiaries",
-                  permissions: ["PARTICIPANT_VIEW"],
+                  permissions: ["PARTICIPANT_READ"],
                   icon: Users,
                 },
                 {
                   label: "Enrolment records",
                   segment: "beneficiaries/enrolments",
-                  permissions: ["DASHBOARD_VIEW"],
+                  permissions: ["REPORT_READ"],
                   icon: Users,
                 },
               ],
@@ -386,19 +386,19 @@ function pillarMenu(code: PillarCode): { label: string; items: PillarMenuItem[] 
         {
           label: "Projects",
           segment: "projects",
-          permissions: ["DASHBOARD_VIEW"],
+          permissions: ["REPORT_READ"],
           icon: FolderKanban,
           children: [
             {
               label: "All projects",
               segment: "projects",
-              permissions: ["DASHBOARD_VIEW"],
+              permissions: ["REPORT_READ"],
               icon: FolderKanban,
             },
             {
               label: "Donors",
               segment: "projects/donors",
-              permissions: ["DASHBOARD_VIEW"],
+              permissions: ["REPORT_READ"],
               icon: HandCoins,
             },
           ],
@@ -406,13 +406,13 @@ function pillarMenu(code: PillarCode): { label: string; items: PillarMenuItem[] 
         {
           label: "Referrals",
           segment: "referrals",
-          permissions: ["REFERRAL_VIEW"],
+          permissions: ["PARTICIPANT_READ"],
           icon: ArrowLeftRight,
         },
         {
           label: "Field submissions",
           segment: "submissions",
-          permissions: ["FIELD_SUBMISSION_VIEW"],
+          permissions: ["PARTICIPANT_READ"],
           icon: Camera,
         },
       ],

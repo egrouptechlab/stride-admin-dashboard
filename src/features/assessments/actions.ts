@@ -21,7 +21,7 @@ function api() {
 }
 export async function listAssessmentsAction(page: number, pageSize: number) {
   const session = await requireSession();
-  if (!hasModulePermission(session.grants, "ORG_ASSESSMENT_VIEW"))
+  if (!hasModulePermission(session.grants, "RECORD_READ"))
     return { ...actionResult(403, "Permission denied"), data: null };
   try {
     return { ...actionResult(200, "OK"), data: await (await api()).list(page, pageSize) };
@@ -34,10 +34,10 @@ export async function recordAssessmentAction(input: unknown) {
   const session = await requireSession();
   const parsed = assessmentRecordSchema.safeParse(input);
   if (!parsed.success) return actionResult(422, "Check the assessment scores");
-  if (!hasPermission(session.grants, "ORG_ASSESSMENT_EDIT", { pillarId: 5 }))
+  if (!hasPermission(session.grants, "RECORD_UPDATE", { pillarId: 5 }))
     return actionResult(403, "Permission denied");
   // The document checklist is due-diligence work; without that grant only the scores are saved.
-  const withChecks = hasPermission(session.grants, "DUE_DILIGENCE_MANAGE", { pillarId: 5 });
+  const withChecks = hasPermission(session.grants, "RECORD_UPDATE", { pillarId: 5 });
   try {
     const response = await (await api()).record(parsed.data, withChecks);
     if (response.success) {
@@ -53,7 +53,7 @@ export async function recommendAssessmentAction(input: unknown) {
   const session = await requireSession();
   const parsed = recommendationSchema.safeParse(input);
   if (!parsed.success) return actionResult(422, "Check the recommendation");
-  if (!hasPermission(session.grants, "ORG_ASSESSMENT_EDIT", { pillarId: 5 }))
+  if (!hasPermission(session.grants, "RECORD_UPDATE", { pillarId: 5 }))
     return actionResult(403, "Permission denied");
   try {
     const response = await (await api()).recommend(parsed.data.id, parsed.data.recommendation);
@@ -67,7 +67,7 @@ export async function approveAssessmentAction(input: unknown) {
   const session = await requireSession();
   const parsed = recommendationSchema.safeParse(input);
   if (!parsed.success) return actionResult(422, "Check the approval");
-  if (!hasPermission(session.grants, "ORG_ASSESSMENT_APPROVE", { pillarId: 5 }))
+  if (!hasPermission(session.grants, "RECORD_UPDATE", { pillarId: 5 }))
     return actionResult(403, "Permission denied");
   try {
     const response = await (await api()).approve(parsed.data.id, parsed.data.recommendation);
@@ -82,8 +82,8 @@ export async function attachAssessmentDocumentAction(input: unknown) {
   const parsed = attachSchema.safeParse(input);
   if (!parsed.success) return actionResult(422, "Check the document reference");
   if (
-    !hasPermission(session.grants, "DUE_DILIGENCE_MANAGE", { pillarId: 5 }) ||
-    !hasPermission(session.grants, "DOCUMENT_UPLOAD", { pillarId: 5 })
+    !hasPermission(session.grants, "RECORD_UPDATE", { pillarId: 5 }) ||
+    !hasPermission(session.grants, "RECORD_WRITE", { pillarId: 5 })
   )
     return actionResult(403, "Permission denied");
   try {
@@ -99,8 +99,8 @@ export async function viewAssessmentDocumentAction(assessmentId: number, documen
   if (![assessmentId, documentId].every((id) => Number.isSafeInteger(id) && id > 0))
     return { ...actionResult(422, "Invalid document"), document: null };
   if (
-    !hasPermission(session.grants, "ORG_ASSESSMENT_VIEW", { pillarId: 5 }) ||
-    !hasPermission(session.grants, "DOCUMENT_DOWNLOAD", { pillarId: 5 })
+    !hasPermission(session.grants, "RECORD_READ", { pillarId: 5 }) ||
+    !hasPermission(session.grants, "RECORD_READ", { pillarId: 5 })
   )
     return { ...actionResult(403, "Permission denied"), document: null };
   try {
@@ -131,7 +131,7 @@ export async function viewAssessmentDocumentAction(assessmentId: number, documen
 /** The organisations and instruments a new assessment offers, loaded when its dialog opens. */
 export async function loadAssessmentOptionsAction() {
   const session = await requireSession();
-  if (!hasPermission(session.grants, "ORG_ASSESSMENT_EDIT", { pillarId: 5 }))
+  if (!hasPermission(session.grants, "RECORD_UPDATE", { pillarId: 5 }))
     return { success: false, message: "Permission denied", data: null };
   try {
     return { success: true, message: "OK", data: await (await api()).options() };

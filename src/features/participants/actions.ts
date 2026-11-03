@@ -17,11 +17,7 @@ import { auditedExportAction } from "@/components/portal/data-actions";
 import { createParticipantsApi, type ParticipantQuery } from "./api";
 import { cleanListQuery } from "@/lib/api/list";
 import { cleanLocation } from "@/lib/api/location";
-import {
-  participantRegistrationSchema,
-  participantUpdateSchema,
-  PARTICIPANT_IDENTITY_KEYS,
-} from "./schemas";
+import { participantRegistrationSchema, participantUpdateSchema } from "./schemas";
 
 function api() {
   return withSessionApi(createParticipantsApi);
@@ -29,7 +25,7 @@ function api() {
 
 export async function listParticipantsAction(query: ParticipantQuery) {
   const session = await requireSession();
-  if (!hasModulePermission(session.grants, "PARTICIPANT_VIEW"))
+  if (!hasModulePermission(session.grants, "PARTICIPANT_READ"))
     return { ...actionResult(403, "Permission denied"), data: null };
   try {
     const clean = cleanListQuery(
@@ -70,7 +66,7 @@ export async function loadParticipantCurriculumAction(id: number) {
   const session = await requireSession();
   if (!Number.isSafeInteger(id) || id < 1)
     return { ...actionResult(422, "Invalid participant"), data: null };
-  if (!hasModulePermission(session.grants, "PARTICIPANT_VIEW"))
+  if (!hasModulePermission(session.grants, "PARTICIPANT_READ"))
     return { ...actionResult(403, "Permission denied"), data: null };
   try {
     const detail = await (await api()).curriculum(id);
@@ -87,7 +83,7 @@ export async function registerParticipantAction(input: unknown) {
   const session = await requireSession();
   const parsed = participantRegistrationSchema.safeParse(input);
   if (!parsed.success) return actionResult(422, "Check the participant details and try again");
-  if (!hasPermission(session.grants, "PARTICIPANT_EDIT", { pillarId: parsed.data.pillarId }))
+  if (!hasPermission(session.grants, "PARTICIPANT_UPDATE", { pillarId: parsed.data.pillarId }))
     return actionResult(403, "You cannot register into this pillar");
   try {
     const response = await (await api()).register(parsed.data);
@@ -109,20 +105,13 @@ export async function updateParticipantAction(input: unknown) {
     const client = await api();
     const participant = await client.get(parsed.data.id);
     if (!participant) return actionResult(404, "Participant not found");
-    // Identity corrections need the record-manager permission; other edits need edit access.
-    const correctsIdentity = PARTICIPANT_IDENTITY_KEYS.some(
-      (key) => parsed.data[key] !== undefined
-    );
-    const needed = correctsIdentity ? "PARTICIPANT_RECORD_MANAGE" : "PARTICIPANT_EDIT";
+    // Identity corrections and other edits both need PARTICIPANT_UPDATE, as on the backend.
     if (
-      !participant.pillarIds.some((pillarId) => hasPermission(session.grants, needed, { pillarId }))
+      !participant.pillarIds.some((pillarId) =>
+        hasPermission(session.grants, "PARTICIPANT_UPDATE", { pillarId })
+      )
     )
-      return actionResult(
-        403,
-        correctsIdentity
-          ? "Your role cannot correct identity details for this participant"
-          : "You cannot edit this participant"
-      );
+      return actionResult(403, "You cannot edit this participant");
     const response = await client.update(parsed.data);
     if (response.success) revalidatePath("/participants");
     return actionResult(response.resultCode, response.message);
@@ -134,8 +123,8 @@ export async function updateParticipantAction(input: unknown) {
 export async function exportParticipantsAction(query: ParticipantQuery) {
   const session = await requireSession();
   if (
-    !hasModulePermission(session.grants, "PARTICIPANT_VIEW") ||
-    !hasModulePermission(session.grants, "REPORT_EXPORT_CSV")
+    !hasModulePermission(session.grants, "PARTICIPANT_READ") ||
+    !hasModulePermission(session.grants, "REPORT_READ")
   )
     return { success: false as const, error: "Permission denied" };
   return auditedExportAction({

@@ -185,6 +185,7 @@ export function PermissionsContent({
       />
       <PermissionDialog
         open={modal === "new-permission"}
+        modules={[...new Set(permissions.map((permission) => permission.module))].sort()}
         onClose={() => setModal(null)}
         onSaved={saved}
       />

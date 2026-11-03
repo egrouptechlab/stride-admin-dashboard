@@ -16,8 +16,8 @@ export async function ParticipantsScreen({
   const session = await requireSession();
   if (
     pillarId === undefined
-      ? !hasModulePermission(session.grants, "PARTICIPANT_VIEW")
-      : !hasPermission(session.grants, "PARTICIPANT_VIEW", { pillarId })
+      ? !hasModulePermission(session.grants, "PARTICIPANT_READ")
+      : !hasPermission(session.grants, "PARTICIPANT_READ", { pillarId })
   )
     notFound();
   const [initial, catalog] = await Promise.all([

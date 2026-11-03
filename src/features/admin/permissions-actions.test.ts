@@ -33,7 +33,7 @@ describe("role and permission Server Actions", () => {
     expect((await updateRoleAction({ id: 1, name: "Changed", description: "" })).resultCode).toBe(
       403
     );
-    const permission = getMockStore().permission.find((row) => row.code === "AUDIT_LOG_VIEW")!;
+    const permission = getMockStore().permission.find((row) => row.code === "AUDIT_READ")!;
     expect(
       (await setRolePermissionAction({ roleId: 1, permissionId: permission.id, enabled: false }))
         .resultCode
@@ -46,7 +46,7 @@ describe("role and permission Server Actions", () => {
       "SYSTEM_ADMIN",
     ]);
     const pillarLead = store.role.find((row) => row.code === "PILLAR_LEAD")!;
-    const permission = store.permission.find((row) => row.code === "AUDIT_LOG_VIEW")!;
+    const permission = store.permission.find((row) => row.code === "AUDIT_READ")!;
     const grant = await setRolePermissionAction({
       roleId: pillarLead.id,
       permissionId: permission.id,
@@ -71,7 +71,7 @@ describe("role and permission Server Actions", () => {
   });
 
   it("updates the matrix and immediately recomputes effective grants", async () => {
-    const permission = getMockStore().permission.find((row) => row.code === "AUDIT_LOG_VIEW")!;
+    const permission = getMockStore().permission.find((row) => row.code === "AUDIT_READ")!;
     expect(getEffectiveGrants(3).some((grant) => grant.permissionCode === permission.code)).toBe(
       false
     );
@@ -88,7 +88,7 @@ describe("role and permission Server Actions", () => {
   });
 
   it("reactivates a revoked role permission in place", async () => {
-    const permission = getMockStore().permission.find((row) => row.code === "PARTICIPANT_VIEW")!;
+    const permission = getMockStore().permission.find((row) => row.code === "PARTICIPANT_READ")!;
     const link = getMockStore().role_permission.find(
       (row) => row.role_id === 3 && row.permission_id === permission.id
     )!;
@@ -110,7 +110,8 @@ describe("role and permission Server Actions", () => {
   });
 
   it("reactivates an inactive nondeleted permission link and updates effective access", async () => {
-    const permission = getMockStore().permission.find((row) => row.code === "CASE_VIEW")!;
+    // Only role 4 gives PARTICIPANT_WRITE in pillar 2; user 4's other role there (7) does not.
+    const permission = getMockStore().permission.find((row) => row.code === "PARTICIPANT_WRITE")!;
     const link = getMockStore().role_permission.find(
       (row) => row.role_id === 4 && row.permission_id === permission.id
     )!;
@@ -134,7 +135,7 @@ describe("role and permission Server Actions", () => {
     ).toBe(true);
   });
 
-  it("denies permission management without PERMISSION_MANAGE and validates new role/permission", async () => {
+  it("denies permission management without USER_WRITE and validates new role/permission", async () => {
     asUser(3);
     expect(
       (await createPermissionAction({ code: "NEW_SECRET", module: "ADMIN", name: "New secret" }))

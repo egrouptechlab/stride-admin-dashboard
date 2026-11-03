@@ -162,7 +162,7 @@ export function calendarRows(store: MockStore, grants: EffectiveGrant[]) {
             : "pending",
       submittedDate,
       documentId:
-        document && allowed(store, grants, "DOCUMENT_VIEW", "document", document as unknown as Row)
+        document && allowed(store, grants, "RECORD_READ", "document", document as unknown as Row)
           ? document.id
           : null,
     };
@@ -172,13 +172,7 @@ export function calendarRows(store: MockStore, grants: EffectiveGrant[]) {
       .filter(
         (row) =>
           !row.is_deleted &&
-          allowed(
-            store,
-            grants,
-            "NARRATIVE_REPORT_MANAGE",
-            "narrative_report",
-            row as unknown as Row
-          )
+          allowed(store, grants, "REPORT_WRITE", "narrative_report", row as unknown as Row)
       )
       .map((row) =>
         present(
@@ -201,8 +195,8 @@ export function calendarRows(store: MockStore, grants: EffectiveGrant[]) {
       .filter(
         (row) =>
           !row.is_deleted &&
-          (allowed(store, grants, "GRANT_REPORT_VIEW", "grant_report", row as unknown as Row) ||
-            allowed(store, grants, "GRANT_REPORT_MANAGE", "grant_report", row as unknown as Row))
+          (allowed(store, grants, "REPORT_READ", "grant_report", row as unknown as Row) ||
+            allowed(store, grants, "REPORT_WRITE", "grant_report", row as unknown as Row))
       )
       .map((row) => {
         const relation = relationForAward(row.grant_award_id);

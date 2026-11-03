@@ -59,7 +59,7 @@ it("announces a decision failure inside the active dialog", async () => {
         { id: 1, name: "VAWG" },
         { id: 2, name: "WEE" },
       ]}
-      grants={[{ permissionCode: "REFERRAL_VIEW", pillarId: 2 }]}
+      grants={[{ permissionCode: "PARTICIPANT_READ", pillarId: 2 }]}
     />
   );
   fireEvent.click(within(screen.getByRole("table")).getAllByRole("row")[1]);
@@ -95,8 +95,8 @@ it("submits an external institution destination from the referral dialog", async
         partnerInstitutions: [{ id: 6, name: "Nairobi Women's Shelter" }],
       }}
       grants={[
-        { permissionCode: "REFERRAL_CREATE", pillarId: 1 },
-        { permissionCode: "PARTICIPANT_VIEW", pillarId: 1 },
+        { permissionCode: "PARTICIPANT_WRITE", pillarId: 1 },
+        { permissionCode: "PARTICIPANT_READ", pillarId: 1 },
       ]}
     />
   );
@@ -150,7 +150,7 @@ it("shows the external destination name in both the queue and decision dialog", 
     <ReferralsContent
       initial={{ items: [referral], page: 1, pageSize: 25, totalItems: 1, totalPages: 1 }}
       pillars={[{ id: 1, name: "VAWG" }]}
-      grants={[{ permissionCode: "REFERRAL_VIEW", pillarId: 1 }]}
+      grants={[{ permissionCode: "PARTICIPANT_READ", pillarId: 1 }]}
     />
   );
   expect(screen.getAllByText("Nairobi Women's Shelter").length).toBeGreaterThan(0);
@@ -201,9 +201,9 @@ it("lays out the queue like the design", () => {
         { id: 2, name: "WEE" },
       ]}
       grants={[
-        { permissionCode: "REFERRAL_CREATE", pillarId: 1 },
-        { permissionCode: "PARTICIPANT_VIEW", pillarId: 1 },
-        { permissionCode: "REPORT_EXPORT_CSV", pillarId: null },
+        { permissionCode: "PARTICIPANT_WRITE", pillarId: 1 },
+        { permissionCode: "PARTICIPANT_READ", pillarId: 1 },
+        { permissionCode: "REPORT_READ", pillarId: null },
       ]}
     />
   );

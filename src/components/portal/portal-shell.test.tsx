@@ -24,7 +24,7 @@ const session = {
     initials: "JM",
     roles: ["System Administrator"],
   },
-  grants: [{ permissionCode: "DASHBOARD_VIEW", pillarId: null }],
+  grants: [{ permissionCode: "REPORT_READ", pillarId: null }],
 };
 it("shows the signed-in identity and collapses the sidebar", () => {
   render(

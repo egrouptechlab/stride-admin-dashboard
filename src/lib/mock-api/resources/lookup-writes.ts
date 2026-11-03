@@ -11,7 +11,7 @@ export function checkLookupWrite(
 ): ApiEnvelope<unknown> | undefined {
   if (ctx.family !== "lookups") return undefined;
   const { request, store, grants, table, rows, existing } = ctx;
-  if (!hasPermission(grants, "LOOKUP_MANAGE")) return envelope(403);
+  if (!hasPermission(grants, "MASTER_DATA_WRITE")) return envelope(403);
   const writable: Partial<Record<TableName, string[]>> = {
     pillar: ["code", "name", "focus_description", "lead_user_id"],
     county: ["name"],

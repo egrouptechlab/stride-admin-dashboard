@@ -9,7 +9,7 @@ export default async function WroAssessmentsPage({
   const context = await pillarContext(params, ["wros"]);
   const { look } = context;
   const title = "Assessments";
-  const gate = sectionGate(context, "ORG_ASSESSMENT_VIEW", title, "organisation assessments");
+  const gate = sectionGate(context, "RECORD_READ", title, "organisation assessments");
   if (gate) return gate;
   return AssessmentsScreen({
     heading: {

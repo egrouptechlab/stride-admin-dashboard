@@ -7,8 +7,8 @@ import { ReportingContent } from "@/features/reporting/components";
 export default async function ReportingPage() {
   const session = await requireSession();
   if (
-    !hasModulePermission(session.grants, "NARRATIVE_REPORT_MANAGE") &&
-    !hasModulePermission(session.grants, "GRANT_REPORT_VIEW")
+    !hasModulePermission(session.grants, "REPORT_WRITE") &&
+    !hasModulePermission(session.grants, "REPORT_READ")
   )
     notFound();
   const [initial, catalog] = await Promise.all([
@@ -16,10 +16,10 @@ export default async function ReportingPage() {
     reportingApi.catalog(),
   ]);
   const narrativePillars = shownPillars(catalog.pillars)
-    .filter((row) => hasPermission(session.grants, "NARRATIVE_REPORT_MANAGE", { pillarId: row.id }))
+    .filter((row) => hasPermission(session.grants, "REPORT_WRITE", { pillarId: row.id }))
     .map((row) => row.id);
   const grantPillars = shownPillars(catalog.pillars)
-    .filter((row) => hasPermission(session.grants, "GRANT_REPORT_MANAGE", { pillarId: row.id }))
+    .filter((row) => hasPermission(session.grants, "REPORT_WRITE", { pillarId: row.id }))
     .map((row) => row.id);
   return (
     <ReportingContent
@@ -31,7 +31,7 @@ export default async function ReportingPage() {
       initial={initial}
       catalog={catalog}
       canManage={narrativePillars.length > 0}
-      canExport={hasModulePermission(session.grants, "REPORT_EXPORT_CSV")}
+      canExport={hasModulePermission(session.grants, "REPORT_READ")}
       narrativePillars={narrativePillars}
       grantPillars={grantPillars}
     />

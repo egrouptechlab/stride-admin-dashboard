@@ -136,10 +136,10 @@ export function createReferralsApi(client: ApiClient, token: string) {
         const name = row.participant_summary?.name ?? "Participant record";
         const canRespond =
           row.status === "NEW" &&
-          hasPermission(allGrants, "REFERRAL_ACCEPT", { pillarId: row.to_pillar_id });
+          hasPermission(allGrants, "PARTICIPANT_WRITE", { pillarId: row.to_pillar_id });
         const canChange =
           row.status === "NEW" &&
-          hasPermission(allGrants, "REFERRAL_CREATE", { pillarId: row.from_pillar_id });
+          hasPermission(allGrants, "PARTICIPANT_WRITE", { pillarId: row.from_pillar_id });
         return {
           id: row.id,
           participantId,

@@ -5,6 +5,7 @@ import { createApiClient } from "@/lib/api/client";
 import { MockApiTransport } from "@/lib/api/mock-transport";
 import { handleMockRequest } from "@/lib/mock-api/handlers";
 import { getMockStore, issueMockToken, resetMockStore } from "@/lib/mock-api/store";
+import { revokeCodes } from "@/test/mock-grants";
 
 beforeEach(() => resetMockStore());
 const client = createApiClient(new MockApiTransport(handleMockRequest));
@@ -16,7 +17,7 @@ const raw = (userId: number, request: Record<string, unknown>) =>
 
 // Cynthia Chelimo (user 6): VAWG case officer; may edit and close cases and mediate.
 const OFFICER = 6;
-// Lilian Otieno (user 5): VAWG pillar lead; edits cases and mediation, cannot close cases.
+// Lilian Otieno (user 5): VAWG pillar lead; edits cases and mediation.
 const LEAD = 5;
 
 const pillar = { path: "/pillars/vawg", routeTemplate: "/pillars/:pillar" };
@@ -197,7 +198,8 @@ describe("legal case summary and closing", () => {
     ).toMatchObject({ resultCode: 201 });
   });
 
-  it("closes only with the close permission and a date, and then takes no sessions", async () => {
+  it("closes only with record-write rights and a date, and then takes no sessions", async () => {
+    revokeCodes(LEAD, ["RECORD_WRITE"]);
     expect(
       await patch(
         "legal_case",
@@ -339,15 +341,10 @@ describe("mediation", () => {
     ).toMatchObject({ resultCode: 422, message: "This mediation is already closed" });
   });
 
-  it("is gated by its own permissions", async () => {
-    const roleId = store().role.find((row) => row.code === "PILLAR_LEAD")!.id;
-    const codes = new Set(["MEDIATION_VIEW", "MEDIATION_EDIT"]);
-    const mediationIds = store()
-      .permission.filter((row) => codes.has(row.code))
-      .map((row) => row.id);
-    store().role_permission = store().role_permission.filter(
-      (row) => !(row.role_id === roleId && mediationIds.includes(row.permission_id))
-    );
+  // Mediation and court work share the VAWG RECORD_* codes, as on the backend, so mediation is
+  // no longer gated separately from court cases.
+  it("needs VAWG record access", async () => {
+    revokeCodes(LEAD, ["RECORD_READ", "RECORD_WRITE", "RECORD_UPDATE"]);
     expect(await mediationSession({}, LEAD)).toMatchObject({ resultCode: 403 });
     expect(await get({ table: "mediation_case" }, LEAD)).toMatchObject({ resultCode: 403 });
     expect(
@@ -361,11 +358,7 @@ describe("mediation", () => {
         },
         LEAD
       )
-    ).toMatchObject({ resultCode: 403, message: "You cannot escalate mediations" });
-    // Court sessions still work, and the case shows no mediation sessions.
-    expect((await courtSession({}, LEAD)).resultCode).toBe(201);
-    const detail = await get({ table: "legal_case", id: 1, include: "mediation" }, LEAD);
-    expect(detail.data.mediation).toEqual([]);
+    ).toMatchObject({ resultCode: 403 });
   });
 });
 

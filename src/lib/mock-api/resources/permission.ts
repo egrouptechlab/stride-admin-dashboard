@@ -4,7 +4,7 @@ import { envelope, permissionCodes, type Row, readableAsReference } from "../cor
 import { signoffActors } from "../reporting";
 import { type ApiEnvelope } from "@/types/api";
 
-/** Participant fields set at registration that only `PARTICIPANT_RECORD_MANAGE` may change. */
+/** Participant fields set at registration that only `PARTICIPANT_UPDATE` may change. */
 export const PARTICIPANT_IDENTITY_FIELDS = [
   "middle_name",
   "id_number",
@@ -26,16 +26,20 @@ export function resolvePermission(
   const { request, store, userId, grants, family, pillar, table, existing } = ctx;
   let permission =
     permissionCodes[table]?.[request.method === "GET" ? 0 : 1] ??
-    (request.method === "GET" ? "DASHBOARD_VIEW" : "LOOKUP_MANAGE");
-  if (family === "admin/pipelines") permission = "PILLAR_CONFIG_MANAGE";
-  if (family === "lookups" && request.method !== "GET") permission = "LOOKUP_MANAGE";
-  if (family === "lookups" && request.method === "GET" && hasPermission(grants, "LOOKUP_MANAGE"))
-    permission = "LOOKUP_MANAGE";
-  if (table === "role" && request.method === "GET" && hasPermission(grants, "PERMISSION_MANAGE"))
-    permission = "PERMISSION_MANAGE";
+    (request.method === "GET" ? "REPORT_READ" : "MASTER_DATA_WRITE");
+  if (family === "admin/pipelines") permission = "MASTER_DATA_WRITE";
+  if (family === "lookups" && request.method !== "GET") permission = "MASTER_DATA_WRITE";
+  if (
+    family === "lookups" &&
+    request.method === "GET" &&
+    hasPermission(grants, "MASTER_DATA_WRITE")
+  )
+    permission = "MASTER_DATA_WRITE";
+  if (table === "role" && request.method === "GET" && hasPermission(grants, "USER_WRITE"))
+    permission = "USER_WRITE";
   if (family === "assessments" && table === "organisation" && request.method === "GET")
-    permission = "ORG_ASSESSMENT_VIEW";
-  if (table === "referral" && request.method === "POST") permission = "REFERRAL_CREATE";
+    permission = "RECORD_READ";
+  if (table === "referral" && request.method === "POST") permission = "PARTICIPANT_WRITE";
   // Identity details recorded at registration are corrected only by record managers.
   if (
     table === "participant" &&
@@ -44,7 +48,7 @@ export function resolvePermission(
     typeof request.body === "object" &&
     Object.keys(request.body).some((key) => PARTICIPANT_IDENTITY_FIELDS.includes(key))
   )
-    permission = "PARTICIPANT_RECORD_MANAGE";
+    permission = "PARTICIPANT_UPDATE";
   // Deleting (soft) is its own, stricter action: it needs the configuration or lookup
   // permission, and is refused while other records still depend on the row.
   if (
@@ -75,7 +79,7 @@ export function resolvePermission(
         null,
         "This donor still has projects. Deactivate it instead of deleting it"
       );
-    permission = table === "project" ? "PILLAR_CONFIG_MANAGE" : "LOOKUP_MANAGE";
+    permission = table === "project" ? "REPORT_DELETE" : "MASTER_DATA_DELETE";
   }
   if (
     table === "grant_application" &&
@@ -86,9 +90,9 @@ export function resolvePermission(
   ) {
     const status = request.body.status;
     const stepPermission: Record<string, string> = {
-      PREPARED: "GRANT_APPLICATION_PREPARE",
-      REVIEWED: "GRANT_APPLICATION_REVIEW",
-      APPROVED: "GRANT_APPLICATION_APPROVE",
+      PREPARED: "GRANT_PREPARE",
+      REVIEWED: "GRANT_REVIEW",
+      APPROVED: "GRANT_APPROVE",
     };
     // Declining belongs to the officer whose turn it is: it needs the
     // permission of the step that would otherwise come next.
@@ -161,9 +165,9 @@ export function resolvePermission(
         );
       return (
         {
-          PREPARED: "GRANT_APPLICATION_PREPARE",
-          REVIEWED: "GRANT_APPLICATION_REVIEW",
-          APPROVED: "GRANT_APPLICATION_APPROVE",
+          PREPARED: "GRANT_PREPARE",
+          REVIEWED: "GRANT_REVIEW",
+          APPROVED: "GRANT_APPROVE",
         }[String(existing.status)] ?? permission
       );
     }
@@ -210,7 +214,7 @@ export function resolvePermission(
     if ("application_id" in request.body)
       return envelope(422, null, "An award cannot be moved to another application");
     if ("amount_awarded" in request.body || "currency" in request.body)
-      permission = "GRANT_APPLICATION_APPROVE";
+      permission = "GRANT_APPROVE";
   }
   if (
     table === "organisation_assessment" &&
@@ -223,7 +227,13 @@ export function resolvePermission(
       request.method === "POST"
         ? recommendation != null
         : request.method === "PATCH" && recommendation !== existing?.overall_recommendation;
-    if (requiresApproval) permission = "ORG_ASSESSMENT_APPROVE";
+    if (requiresApproval) {
+      // As on the backend: approving needs RECORD_UPDATE and someone other than the recorder.
+      // A new assessment's creator is its recorder, so it can never arrive already approved.
+      if (request.method === "POST" || existing?.recorded_by === userId)
+        return envelope(403, null, "Someone other than the recorder must approve the assessment");
+      permission = "RECORD_UPDATE";
+    }
   }
   if (
     table === "referral" &&
@@ -243,11 +253,11 @@ export function resolvePermission(
       return envelope(422);
     if (change.status === "ACCEPTED" || change.status === "DECLINED") {
       if (keys.some((key) => key !== "status" && key !== "notes")) return envelope(422);
-      permission = "REFERRAL_ACCEPT";
+      permission = "PARTICIPANT_WRITE";
     } else if (change.status === "WITHDRAWN" || change.status === undefined) {
       if (change.status === "WITHDRAWN" && keys.some((key) => key !== "status"))
         return envelope(422);
-      permission = "REFERRAL_CREATE";
+      permission = "PARTICIPANT_WRITE";
     } else return envelope(422);
   }
   if (

@@ -14,7 +14,7 @@ import {
   vawgSideEffects,
 } from "../resources/vawg-session-writes";
 import { makeRow } from "../rows";
-import { validate } from "../validation";
+import { validate, validationIssue } from "../validation";
 import { type ApiEnvelope } from "@/types/api";
 import type { MockStore, TableName } from "@/types/db";
 
@@ -261,6 +261,16 @@ function authorizeWrite(ctx: ResourceContext, next: Row): Envelope | undefined {
       return envelope(422);
     if (pillar && pillarId !== undefined && pillarId !== pillar.id) return envelope(422);
     mayWriteNext = hasPermission(grants, permission, { pillarId });
+  } else if (
+    table === "referral" &&
+    existing?.status === "NEW" &&
+    (next.status === "ACCEPTED" || next.status === "DECLINED")
+  ) {
+    // A decision is the receiving pillar's, so it is checked there rather than at the sender.
+    if (pillar && pillar.id !== Number(existing.to_pillar_id)) return envelope(403);
+    return hasPermission(grants, permission, { pillarId: Number(existing.to_pillar_id) })
+      ? undefined
+      : envelope(403);
   } else {
     if (pillar && !scopes(store, table, next).includes(pillar.id)) return envelope(403);
     mayWriteNext = allowed(store, grants, permission, table, next);
@@ -383,7 +393,16 @@ export function writeResource(ctx: ResourceContext): Envelope {
   const built = buildNextRow(ctx, escalation.body, now);
   if ("error" in built) return built.error;
   let next = built.value;
-  if (!validate(store, table, next, existing)) return envelope(422);
+  if (!validate(store, table, next, existing)) {
+    const issue = validationIssue(store, table, next);
+    return issue
+      ? {
+          ...envelope(422, null, issue.message),
+          ...(issue.errorCode ? { errorCode: issue.errorCode } : {}),
+          errors: [{ field: issue.field }],
+        }
+      : envelope(422);
+  }
   const broken =
     invariants[table]?.(store, next, existing) ??
     checkTrainingWrite(ctx, next, existing) ??

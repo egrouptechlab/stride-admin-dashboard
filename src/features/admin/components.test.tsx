@@ -13,7 +13,7 @@ vi.mock("./actions", () => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 import { UsersContent } from "./users-components";
 import { PermissionsContent } from "./permissions-components";
-import { setRolePermissionAction } from "./actions";
+import { createUserAction, setRolePermissionAction } from "./actions";
 
 const editableRole = {
   id: 3,
@@ -210,7 +210,7 @@ describe("administration screens", () => {
         permissions={[
           {
             id: 1,
-            code: "AUDIT_LOG_VIEW",
+            code: "AUDIT_READ",
             name: "View audit log",
             module: "ADMIN",
             description: null,
@@ -323,8 +323,8 @@ describe("administration screens", () => {
       expect(screen.getByText(label)).toBeInTheDocument();
   });
   it("reconciles refreshed authoritative grants while retaining only unresolved drafts", async () => {
-    const first = permission(1, "AUDIT_LOG_VIEW", "View audit log"),
-      second = permission(2, "USER_MANAGE", "Manage users");
+    const first = permission(1, "AUDIT_READ", "View audit log"),
+      second = permission(2, "USER_WRITE", "Manage users");
     const props = {
       roles: [editableRole],
       permissions: [first, second],
@@ -355,9 +355,9 @@ describe("administration screens", () => {
     await waitFor(() => expect(screen.queryByText("1 unsaved change")).not.toBeInTheDocument());
   });
   it("reports partial saves by successful operations, even when grant and revoke counts cancel", async () => {
-    const add = permission(2, "USER_MANAGE", "Manage users"),
-      remove = permission(1, "AUDIT_LOG_VIEW", "View audit log"),
-      fail = permission(3, "ROLE_MANAGE", "Manage roles");
+    const add = permission(2, "USER_WRITE", "Manage users"),
+      remove = permission(1, "AUDIT_READ", "View audit log"),
+      fail = permission(3, "USER_WRITE", "Manage roles");
     const action = vi.mocked(setRolePermissionAction);
     action
       .mockResolvedValueOnce({ resultCode: 200, success: true, message: "OK", data: { id: 20 } })
@@ -398,7 +398,7 @@ describe("administration screens", () => {
     );
   });
   it("accepts a fresh empty authoritative snapshot after a locally saved grant", async () => {
-    const item = permission(1, "AUDIT_LOG_VIEW", "View audit log");
+    const item = permission(1, "AUDIT_READ", "View audit log");
     vi.mocked(setRolePermissionAction).mockResolvedValue({
       resultCode: 200,
       success: true,
@@ -434,5 +434,36 @@ describe("administration screens", () => {
       "false"
     );
     expect(screen.queryByText("1 unsaved change")).not.toBeInTheDocument();
+  });
+});
+
+describe("staff dialog", () => {
+  it("shows the API's message on the field it names", async () => {
+    vi.mocked(createUserAction).mockResolvedValue({
+      resultCode: 422,
+      success: false,
+      message: "Username already exists",
+      data: null,
+      fieldErrors: { username: "Already in use" },
+    });
+    render(
+      <UsersContent
+        initial={{ page: 1, pageSize: 25, totalItems: 0, totalPages: 0, items: [] }}
+        roles={[]}
+        pillars={[]}
+        canManageUsers
+        canManageRoles
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Add user" }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("First name"), { target: { value: "Amina" } });
+    fireEvent.change(within(dialog).getByLabelText("Last name"), { target: { value: "Test" } });
+    const username = within(dialog).getByLabelText(/^Username/);
+    fireEvent.change(username, { target: { value: "amina.test" } });
+    fireEvent.submit(username.closest("form")!);
+    expect(await within(dialog).findByText("Already in use")).toBeInTheDocument();
+    expect(username).toHaveAttribute("aria-invalid", "true");
+    expect(within(dialog).getByText("Username already exists")).toBeInTheDocument();
   });
 });

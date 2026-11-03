@@ -34,7 +34,7 @@ const providerSchema = z.object({
   status_description: nullableText,
   created_at: nullableText,
   updated_at: nullableText,
-  /** Linked-work counts the API sums for the register (PROVIDER_MANAGE holders). */
+  /** Linked-work counts the API sums for the register (MASTER_DATA_WRITE holders). */
   sessions_count: z
     .number()
     .nullish()

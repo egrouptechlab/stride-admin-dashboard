@@ -10,7 +10,7 @@ import { SESSION_COOKIE_NAME } from "@/lib/auth/session";
 
 export default async function PipelinesPage() {
   const session = await requireSession();
-  if (!hasModulePermission(session.grants, "PILLAR_CONFIG_MANAGE")) notFound();
+  if (!hasModulePermission(session.grants, "MASTER_DATA_WRITE")) notFound();
   const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
   if (!token) notFound();
   const api = createAdminApi(createPortalApiClient(), token);
@@ -25,7 +25,7 @@ export default async function PipelinesPage() {
       <PipelineContent
         pillars={pillars}
         pipelines={pipelines}
-        canViewAudit={hasPermission(session.grants, "AUDIT_LOG_VIEW")}
+        canViewAudit={hasPermission(session.grants, "AUDIT_READ")}
       />
     </>
   );

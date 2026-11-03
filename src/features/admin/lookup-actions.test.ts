@@ -118,7 +118,7 @@ describe("lookup administration", () => {
       ...store.role_permission[0],
       id: 10000,
       role_id: 100,
-      permission_id: store.permission.find((row) => row.code === "LOOKUP_MANAGE")!.id,
+      permission_id: store.permission.find((row) => row.code === "MASTER_DATA_WRITE")!.id,
     });
     store.user_role.push({
       ...store.user_role[0],
@@ -222,7 +222,7 @@ describe("lookup administration", () => {
       expect(filtered.content).not.toContain(store.donor[1]?.name ?? "impossible value");
   });
 
-  it("requires both lookup management and CSV export grants", async () => {
+  it("exports lookups with the master-data grant alone", async () => {
     actor.id = 3;
     actor.token = issueMockToken(3);
     expect((await exportLookupAction({ table: "donor", ids: [] })).success).toBe(false);
@@ -233,7 +233,7 @@ describe("lookup administration", () => {
       ...store.role_permission[0],
       id: 11111,
       role_id: 111,
-      permission_id: store.permission.find((row) => row.code === "LOOKUP_MANAGE")!.id,
+      permission_id: store.permission.find((row) => row.code === "MASTER_DATA_WRITE")!.id,
     });
     store.user_role.push({
       ...store.user_role[0],
@@ -244,15 +244,15 @@ describe("lookup administration", () => {
     });
     actor.id = 13;
     actor.token = issueMockToken(13);
-    expect((await exportLookupAction({ table: "donor", ids: [] })).success).toBe(false);
+    expect((await exportLookupAction({ table: "donor", ids: [] })).success).toBe(true);
     const direct = await handleMockRequest({
       method: "GET",
       path: "/lookups/donor",
       routeTemplate: "/lookups/:table",
       token: actor.token,
-      correlationId: "export-bypass",
+      correlationId: "export-direct",
       query: { format: "csv", includeDeleted: true, ids: String(store.donor[0].id) },
     });
-    expect(direct.resultCode).toBe(403);
+    expect(direct.resultCode).toBe(200);
   });
 });

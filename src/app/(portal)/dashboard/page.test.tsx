@@ -10,8 +10,8 @@ vi.mock("@/lib/auth/session-server", () => ({
   requireSession: vi.fn(async () => ({
     user: { firstName: "Lead" },
     grants: [
-      { permissionCode: "DASHBOARD_VIEW", pillarId: 1 },
-      { permissionCode: "FIELD_SUBMISSION_VIEW", pillarId: 1 },
+      { permissionCode: "REPORT_READ", pillarId: 1 },
+      { permissionCode: "PARTICIPANT_READ", pillarId: 1 },
     ],
   })),
 }));
