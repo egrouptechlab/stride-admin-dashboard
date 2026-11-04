@@ -87,7 +87,7 @@ describe("role and permission Server Actions", () => {
     expect(getMockStore().audit_logs.at(-1)?.entity_type).toBe("role_permission");
   });
 
-  it("reactivates a revoked role permission in place", async () => {
+  it("switches a role permission off and back on in place", async () => {
     const permission = getMockStore().permission.find((row) => row.code === "PARTICIPANT_READ")!;
     const link = getMockStore().role_permission.find(
       (row) => row.role_id === 3 && row.permission_id === permission.id
@@ -96,12 +96,32 @@ describe("role and permission Server Actions", () => {
       (await setRolePermissionAction({ roleId: 3, permissionId: permission.id, enabled: false }))
         .resultCode
     ).toBe(200);
-    expect(link.is_deleted).toBe(true);
+    expect(link).toMatchObject({ status: "INACTIVE", is_deleted: false });
     expect(
       (await setRolePermissionAction({ roleId: 3, permissionId: permission.id, enabled: true }))
         .resultCode
     ).toBe(200);
-    expect(link.is_deleted).toBe(false);
+    expect(link).toMatchObject({ status: "ACTIVE", is_deleted: false });
+    expect(
+      getMockStore().role_permission.filter(
+        (row) => row.role_id === 3 && row.permission_id === permission.id
+      )
+    ).toHaveLength(1);
+  });
+
+  it("restores a deleted role permission and switches it on, without a duplicate", async () => {
+    const permission = getMockStore().permission.find((row) => row.code === "PARTICIPANT_READ")!;
+    const link = getMockStore().role_permission.find(
+      (row) => row.role_id === 3 && row.permission_id === permission.id
+    )!;
+    Object.assign(link, { is_deleted: true, status: "INACTIVE" });
+    const response = await setRolePermissionAction({
+      roleId: 3,
+      permissionId: permission.id,
+      enabled: true,
+    });
+    expect(response).toMatchObject({ resultCode: 200, data: { id: link.id } });
+    expect(link).toMatchObject({ status: "ACTIVE", is_deleted: false });
     expect(
       getMockStore().role_permission.filter(
         (row) => row.role_id === 3 && row.permission_id === permission.id

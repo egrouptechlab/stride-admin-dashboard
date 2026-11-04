@@ -8,6 +8,13 @@ type Check = (ctx: ResourceContext, body: Row) => ApiEnvelope<unknown> | undefin
 
 const LAST_ADMIN = "You cannot remove your last global permission-management grant";
 
+/**
+ * The columns a link resource takes: the ids on create, only `status` on a PATCH, and only
+ * `is_deleted` when restoring (deleting and restoring have their own routes).
+ */
+const linkColumns = (ctx: ResourceContext, ids: string[]) =>
+  ctx.request.method === "POST" ? ids : ctx.restoring ? ["is_deleted"] : ["status"];
+
 /** True when the body writes any column outside `allowed`. */
 const hasOtherKeys = (body: Row, allowed: string[]) =>
   Object.keys(body).some((key) => !allowed.includes(key));
@@ -131,7 +138,7 @@ const checkPermission: Check = (ctx, body) => {
 const checkUserRole: Check = (ctx, body) => {
   const { request, store, userId, grants, existing } = ctx;
   const creating = request.method === "POST";
-  if (hasOtherKeys(body, creating ? ["user_id", "role_id", "pillar_id"] : ["status", "is_deleted"]))
+  if (hasOtherKeys(body, linkColumns(ctx, ["user_id", "role_id", "pillar_id"])))
     return envelope(422);
   if (existing?.user_id === userId && isDeactivating(body))
     return envelope(403, null, "You cannot revoke your own role");
@@ -158,8 +165,7 @@ const checkUserRole: Check = (ctx, body) => {
 const checkRolePermission: Check = (ctx, body) => {
   const { request, store, userId, grants, existing } = ctx;
   const creating = request.method === "POST";
-  if (hasOtherKeys(body, creating ? ["role_id", "permission_id"] : ["status", "is_deleted"]))
-    return envelope(422);
+  if (hasOtherKeys(body, linkColumns(ctx, ["role_id", "permission_id"]))) return envelope(422);
   const roleId = creating ? body.role_id : existing?.role_id;
   const role = store.role.find(
     (row) => row.id === roleId && !row.is_deleted && row.status === "ACTIVE"

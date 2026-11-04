@@ -52,7 +52,7 @@ export async function handleMockRequest(
   if (userId === undefined) return envelope(401, null, SESSION_EXPIRED);
   const grants = getEffectiveGrants(userId);
   if (!grants.length) return envelope(403);
-  const ctx: MockContext = { ...session, userId, grants };
+  let ctx: MockContext = { ...session, userId, grants };
   const routed =
     handleCurrentUser(ctx) ??
     handleAuditLogs(ctx) ??
@@ -67,10 +67,48 @@ export async function handleMockRequest(
     handleDashboard(ctx);
   if (routed) return routed;
 
+  const linked = linkResourceRequest(ctx);
+  if ("resultCode" in linked) return linked;
+  ctx = linked;
   const target = resolveTarget(ctx);
   if ("resultCode" in target) return target;
   const permission = resolvePermission({ ...ctx, ...target });
   if (typeof permission !== "string") return permission;
   const resource: ResourceContext = { ...ctx, ...target, permission };
   return request.method === "GET" ? readResource(resource) : writeResource(resource);
+}
+
+/** The link resources: a role's permission grants and users' role assignments. */
+const LINK_RESOURCES = ["permission-grants", "role-assignments"];
+/** Role-assignment list filters the API names in camelCase, and the columns they filter. */
+const ASSIGNMENT_FILTERS: Record<string, string> = { userId: "user_id", roleId: "role_id" };
+
+/**
+ * Shapes link-resource requests for the generic resource flow, as the backend serves them:
+ * grants are read through the matrix (there is no list), assignment filters are camelCase,
+ * and `POST …/:id/restore` un-deletes a link (served as a PATCH of `is_deleted`).
+ */
+function linkResourceRequest(ctx: MockContext): MockContext | ApiEnvelope<unknown> {
+  const { request, query, parts } = ctx;
+  if (parts[0] !== "admin" || !LINK_RESOURCES.includes(parts[1])) return ctx;
+  if (query.has("table")) return envelope(422);
+  if (parts[3] === "restore") {
+    if (request.method !== "POST" || parts.length !== 4 || request.body !== undefined)
+      return envelope(422);
+    return {
+      ...ctx,
+      parts: parts.slice(0, 3),
+      request: { ...request, method: "PATCH", body: { is_deleted: false } },
+      restoring: true,
+    };
+  }
+  if (request.method !== "GET") return ctx;
+  if (parts[1] === "permission-grants") return envelope(422, null, "Read grants from the matrix");
+  for (const [name, column] of Object.entries(ASSIGNMENT_FILTERS)) {
+    const value = query.get(name);
+    if (value === null) continue;
+    query.delete(name);
+    query.set(column, value);
+  }
+  return ctx;
 }

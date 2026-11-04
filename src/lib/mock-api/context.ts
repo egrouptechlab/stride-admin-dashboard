@@ -13,6 +13,8 @@ export interface MockContext {
   parts: string[];
   userId: number;
   grants: EffectiveGrant[];
+  /** Set for `POST /admin/<link resource>/:id/restore`, served as a PATCH that un-deletes the link. */
+  restoring?: boolean;
 }
 
 /** The table and row a generic resource request resolves to. */

@@ -14,7 +14,7 @@ import { cleanListQuery } from "@/lib/api/list";
 import { withSessionApi } from "@/lib/api/session-api";
 import { requireSession } from "@/lib/auth/session-server";
 import { hasPermission } from "@/lib/auth/permissions";
-import { createAdminApi } from "./api";
+import { createAdminApi, isLiveLink } from "./api";
 import {
   permissionInputSchema,
   roleInputSchema,
@@ -94,12 +94,10 @@ export async function userGrantsAction(userId: unknown) {
   if (typeof userId !== "number" || !Number.isSafeInteger(userId) || userId < 1)
     return { ...actionResult(422, "Check the staff member"), data: null };
   try {
-    const rows = await (await admin()).userRoles();
+    const rows = await (await admin()).userRoles(userId);
     return {
       ...actionResult(200, "OK"),
-      data: rows.filter(
-        (row) => row.user_id === userId && !row.is_deleted && row.status === "ACTIVE"
-      ),
+      data: rows.filter((row) => row.user_id === userId && isLiveLink(row)),
     };
   } catch {
     return { ...actionResult(500, "Could not load role grants"), data: null };
@@ -152,6 +150,21 @@ export async function updateUserAction(input: unknown) {
     return actionResult(500, "Could not update staff member");
   }
 }
+/** The result of switching a grant or role link; no response means it was already as asked. */
+function linkResult(
+  response:
+    | { success: boolean; resultCode: number; message: string; data: { id: number } | null }
+    | undefined,
+  existingId: number | undefined
+) {
+  if (!response) return actionResult(200, "No change", existingId);
+  if (response.success) refresh();
+  return actionResult(
+    response.success ? 200 : response.resultCode,
+    response.message,
+    response.data?.id
+  );
+}
 export async function setUserRoleAction(input: unknown) {
   const session = await requireSession();
   if (!allowed(session.grants, "USER_WRITE")) return denied();
@@ -161,26 +174,14 @@ export async function setUserRoleAction(input: unknown) {
     return actionResult(403, "You cannot revoke your own role");
   try {
     const client = await admin();
-    const existing = (await client.userRoles()).find(
+    const existing = (await client.userRoles(parsed.data.userId)).find(
       (row) =>
         row.user_id === parsed.data.userId &&
         row.role_id === parsed.data.roleId &&
         row.pillar_id === parsed.data.pillarId
     );
-    if (
-      existing &&
-      existing.is_deleted === !parsed.data.enabled &&
-      existing.status === (parsed.data.enabled ? "ACTIVE" : "INACTIVE")
-    )
-      return actionResult(200, "No change", existing.id);
-    if (!existing && !parsed.data.enabled) return actionResult(200, "No change");
-    const response = await client.setUserRole(parsed.data, existing?.id);
-    if (response.success) refresh();
-    return actionResult(
-      response.success ? 200 : response.resultCode,
-      response.message,
-      response.data?.id
-    );
+    const response = await client.setUserRole(parsed.data, existing);
+    return linkResult(response, existing?.id);
   } catch {
     return actionResult(500, "Could not update role grant");
   }
@@ -237,20 +238,8 @@ export async function setRolePermissionAction(input: unknown) {
     const existing = (await client.matrix()).grants.find(
       (row) => row.role_id === parsed.data.roleId && row.permission_id === parsed.data.permissionId
     );
-    if (
-      existing &&
-      existing.is_deleted === !parsed.data.enabled &&
-      existing.status === (parsed.data.enabled ? "ACTIVE" : "INACTIVE")
-    )
-      return actionResult(200, "No change", existing.id);
-    if (!existing && !parsed.data.enabled) return actionResult(200, "No change");
-    const response = await client.setRolePermission(parsed.data, existing?.id);
-    if (response.success) refresh();
-    return actionResult(
-      response.success ? 200 : response.resultCode,
-      response.message,
-      response.data?.id
-    );
+    const response = await client.setRolePermission(parsed.data, existing);
+    return linkResult(response, existing?.id);
   } catch {
     return actionResult(500, "Could not update permission grant");
   }

@@ -64,6 +64,8 @@ export const routeTables: Record<string, TableName> = {
   "admin/users": "user",
   "admin/roles": "role",
   "admin/permissions": "permission",
+  "admin/permission-grants": "role_permission",
+  "admin/role-assignments": "user_role",
   "admin/pipelines": "pipeline_definition",
   "admin/providers": "external_provider",
 };
@@ -94,8 +96,6 @@ export const relatedTables: Record<string, TableName[]> = {
   ],
   reports: ["grant_report", "project", "document"],
   "field-submissions": ["document"],
-  "admin/users": ["user_role"],
-  "admin/permissions": ["role_permission"],
   "admin/pipelines": ["stage_definition"],
   pillars: [
     "enrollment",

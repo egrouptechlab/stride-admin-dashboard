@@ -32,28 +32,43 @@ describe("direct admin handler requests", () => {
     ).toBe(403);
     expect(
       (
-        await request(
-          1,
-          "PATCH",
-          "/admin/users/1",
-          "/admin/users/:id",
-          { user_id: 4, role_id: 1, pillar_id: null },
-          { table: "user_role" }
-        )
+        await request(1, "PATCH", "/admin/role-assignments/1", "/admin/role-assignments/:id", {
+          user_id: 4,
+          role_id: 1,
+          pillar_id: null,
+        })
+      ).resultCode
+    ).toBe(422);
+    // A link's PATCH takes only `status`; deleting and restoring have their own routes.
+    expect(
+      (
+        await request(1, "PATCH", "/admin/permission-grants/1", "/admin/permission-grants/:id", {
+          is_deleted: true,
+        })
       ).resultCode
     ).toBe(422);
     expect(
       (
-        await request(
-          1,
-          "PATCH",
-          "/admin/permissions/1",
-          "/admin/permissions/:id",
-          { is_deleted: true },
-          { table: "role_permission" }
-        )
+        await request(1, "PATCH", "/admin/permission-grants/1", "/admin/permission-grants/:id", {
+          status: "INACTIVE",
+        })
       ).resultCode
     ).toBe(403);
+    // The old `?table=` selectors are gone.
+    expect(
+      (
+        await request(
+          1,
+          "POST",
+          "/admin/users",
+          "/admin/users",
+          { user_id: 4, role_id: 1 },
+          {
+            table: "user_role",
+          }
+        )
+      ).resultCode
+    ).toBe(422);
     expect(
       (
         await request(1, "POST", "/admin/roles", "/admin/roles", {
@@ -106,10 +121,13 @@ describe("direct admin handler requests", () => {
     const response = await request(
       13,
       "POST",
-      "/admin/users",
-      "/admin/users",
-      { user_id: 4, role_id: 1, pillar_id: null },
-      { table: "user_role" }
+      "/admin/role-assignments",
+      "/admin/role-assignments",
+      {
+        user_id: 4,
+        role_id: 1,
+        pillar_id: null,
+      }
     );
     expect(response.resultCode).toBe(403);
     expect(store.user_role.some((row) => row.user_id === 4 && row.role_id === 1)).toBe(false);
@@ -154,38 +172,34 @@ describe("direct admin handler requests", () => {
       role_id: 1,
       pillar_id: null,
       is_deleted: true,
-      status: "INACTIVE",
     });
     store.role_permission.push({
       ...store.role_permission[0],
       id: 10002,
       role_id: 3,
       permission_id: auditView.id,
-      is_deleted: true,
       status: "INACTIVE",
     });
 
+    // Restoring a deleted link that is still ACTIVE switches it back on.
     const roleResponse = await request(
       13,
-      "PATCH",
-      "/admin/users/10001",
-      "/admin/users/:id",
-      { is_deleted: false, status: "ACTIVE" },
-      { table: "user_role" }
+      "POST",
+      "/admin/role-assignments/10001/restore",
+      "/admin/role-assignments/:id/restore"
     );
     const permissionResponse = await request(
       13,
       "PATCH",
-      "/admin/permissions/10002",
-      "/admin/permissions/:id",
-      { is_deleted: false, status: "ACTIVE" },
-      { table: "role_permission" }
+      "/admin/permission-grants/10002",
+      "/admin/permission-grants/:id",
+      { status: "ACTIVE" }
     );
 
     expect(roleResponse.resultCode).toBe(403);
     expect(permissionResponse.resultCode).toBe(403);
     expect(store.user_role.find((row) => row.id === 10001)?.is_deleted).toBe(true);
-    expect(store.role_permission.find((row) => row.id === 10002)?.is_deleted).toBe(true);
+    expect(store.role_permission.find((row) => row.id === 10002)?.status).toBe("INACTIVE");
   });
 
   it("rejects activating an inactive role whose assigned users would gain permissions the actor lacks", async () => {
@@ -317,12 +331,11 @@ describe("direct admin handler requests", () => {
     const response = await request(
       13,
       "PATCH",
-      "/admin/permissions/10000",
-      "/admin/permissions/:id",
-      { is_deleted: true, status: "INACTIVE" },
-      { table: "role_permission" }
+      "/admin/permission-grants/10000",
+      "/admin/permission-grants/:id",
+      { status: "INACTIVE" }
     );
     expect(response.resultCode).toBe(403);
-    expect(store.role_permission.find((row) => row.id === 10000)?.is_deleted).toBe(false);
+    expect(store.role_permission.find((row) => row.id === 10000)?.status).toBe("ACTIVE");
   });
 });

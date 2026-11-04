@@ -684,9 +684,18 @@ Every admin write is audited, and a caller can never grant more than they hold t
 | GET `/admin/users?catalog=pillars` | — | `[{ id, name, code }]` for the scope picker; needs `ROLE_MANAGE` |
 | POST `/admin/users` | `{ first_name, middle_name?, last_name, username, phone_number?, email? }` | `username` and `email` unique. The server sets the password (see Open questions) |
 | PATCH `/admin/users/:id` | the same fields + `status, status_description, is_deleted` | 403 for disabling yourself, or reactivating an account whose grants exceed yours |
-| GET `/admin/users?table=user_role&includeDeleted=true` | — | Role assignments |
-| POST `/admin/users?table=user_role` | `{ user_id, role_id, pillar_id }` | `ROLE_MANAGE`. `pillar_id: null` = all pillars. Unique per user, role and pillar, but see Unique keys about `null` |
-| PATCH `/admin/users/:linkId?table=user_role` | `{ is_deleted, status }`, status `"ACTIVE"` or `"INACTIVE"` | Switch on or off; 403 for revoking your own role |
+
+### Role assignments — `/admin/role-assignments`
+
+Since backend commit `fa7859c` (28 Oct 2026) the link tables have their own routes; `?table=` is no longer read on `/admin/users` or `/admin/permissions`.
+
+| Call | Query or body | Notes |
+| --- | --- | --- |
+| GET `/admin/role-assignments` | `page, pageSize, userId, roleId, pillarId, status, includeDeleted` (camelCase) | `USER_READ`. Each row is a `UserRole` with `user_name, role_name, pillar_name` |
+| POST `/admin/role-assignments` | `{ user_id, role_id, pillar_id }` | `USER_WRITE`. `pillar_id: null` = all pillars. One link per user, role and pillar: a second POST → 422 `DUPLICATE` |
+| PATCH `/admin/role-assignments/:id` | `{ status }` only, `"ACTIVE"` or `"INACTIVE"` | `USER_UPDATE`. Switch on or off; any other key → 422 `UNKNOWN_FIELD`; 403 for revoking your own role |
+| DELETE `/admin/role-assignments/:id` | — | `USER_DELETE`. Retires the link (the portal doesn't use this) |
+| POST `/admin/role-assignments/:id/restore` | — | `USER_DELETE`. Un-deletes a link; it keeps its status |
 
 ### Roles — `/admin/roles` (`ROLE_MANAGE`)
 
@@ -702,8 +711,19 @@ Every admin write is audited, and a caller can never grant more than they hold t
 | --- | --- | --- |
 | GET `/admin/permissions?catalog=matrix` | — | `{ roles: [Role], permissions: [Permission], grants: [RolePermission, retired included] }`. Needs `ROLE_MANAGE` or `PERMISSION_MANAGE`; without the latter, `permissions` and `grants` are empty |
 | POST `/admin/permissions` | `{ code, module, name, description? }` | `code` unique. PATCH may change `name` and `description` only |
-| POST `/admin/permissions?table=role_permission` | `{ role_id, permission_id }` | Not on system roles; only permissions you hold |
-| PATCH `/admin/permissions/:linkId?table=role_permission` | `{ is_deleted, status }` | Switch on or off; you can't remove your last `PERMISSION_MANAGE` |
+
+### Permission grants — `/admin/permission-grants`
+
+There is no list: read grants from the matrix above, or one role's from `/admin/roles/:id?include=permissions`.
+
+| Call | Query or body | Notes |
+| --- | --- | --- |
+| POST `/admin/permission-grants` | `{ role_id, permission_id }` | `USER_WRITE`. Not on system roles; only permissions you hold. One link per pair: a second POST, even for a deleted link → 422 `DUPLICATE` |
+| PATCH `/admin/permission-grants/:id` | `{ status }` only | `USER_UPDATE`. Switch on or off; you can't remove the last way to manage access |
+| DELETE `/admin/permission-grants/:id` | — | `USER_DELETE`. Retires the link (the portal doesn't use this) |
+| POST `/admin/permission-grants/:id/restore` | — | `USER_DELETE`. Un-deletes a link; it keeps its status |
+
+To switch a link, the portal finds it (matrix or role assignments) and then: no link → POST; deleted → restore, then PATCH `ACTIVE` if it is still `INACTIVE`; otherwise PATCH `status`. See `setLink` in `src/features/admin/api.ts`.
 
 ### Pipelines — `/admin/pipelines` (`PILLAR_CONFIG_MANAGE` on the pillar)
 

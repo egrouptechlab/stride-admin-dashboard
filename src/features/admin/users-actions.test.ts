@@ -130,23 +130,26 @@ describe("staff administration Server Actions", () => {
     ).toBe(403);
   });
 
-  it("reactivates a revoked grant without creating a duplicate unique key", async () => {
+  it("revokes and reassigns a role in place, restoring a deleted link", async () => {
+    const link = () =>
+      getMockStore().user_role.filter(
+        (row) => row.user_id === 4 && row.role_id === 4 && row.pillar_id === 2
+      );
     expect(
       (await setUserRoleAction({ userId: 4, roleId: 4, pillarId: 2, enabled: false })).resultCode
     ).toBe(200);
-    const original = getMockStore().user_role.find(
-      (row) => row.user_id === 4 && row.role_id === 4 && row.pillar_id === 2
-    )!;
-    expect(original.is_deleted).toBe(true);
+    expect(link()[0]).toMatchObject({ status: "INACTIVE", is_deleted: false });
     expect(
       (await setUserRoleAction({ userId: 4, roleId: 4, pillarId: 2, enabled: true })).resultCode
     ).toBe(200);
-    expect(original.is_deleted).toBe(false);
+    expect(link()[0]).toMatchObject({ status: "ACTIVE", is_deleted: false });
+    // A deleted link is restored, never created again.
+    Object.assign(link()[0], { is_deleted: true, status: "INACTIVE" });
     expect(
-      getMockStore().user_role.filter(
-        (row) => row.user_id === 4 && row.role_id === 4 && row.pillar_id === 2
-      )
-    ).toHaveLength(1);
+      (await setUserRoleAction({ userId: 4, roleId: 4, pillarId: 2, enabled: true })).resultCode
+    ).toBe(200);
+    expect(link()).toHaveLength(1);
+    expect(link()[0]).toMatchObject({ status: "ACTIVE", is_deleted: false });
   });
 
   it("reactivates an inactive nondeleted role grant and restores its effective permissions", async () => {

@@ -8,6 +8,7 @@
  */
 import type { SortState } from "@/components/data-table/sorting";
 import type { ApiClient } from "@/lib/api/client";
+import type { ApiRouteTemplate } from "@/lib/api/transport";
 import { listParams } from "@/lib/api/list";
 import { withSessionApi } from "@/lib/api/session-api";
 import {
@@ -45,6 +46,11 @@ export type UserView = z.infer<typeof userListSchema>["data"] extends infer T
     : never
   : never;
 export type RoleView = z.infer<typeof roleSchema>;
+
+/** The parts of a grant or role-assignment link that decide how to switch it. */
+export type LinkState = { id: number; status: string; is_deleted: boolean };
+/** A link that currently confers access. */
+export const isLiveLink = (link: LinkState) => link.status === "ACTIVE" && !link.is_deleted;
 export type PermissionView = NonNullable<
   z.infer<typeof permissionListSchema>["data"]
 >["items"][number];
@@ -95,9 +101,9 @@ export function createAdminApi(client: ApiClient, token: string) {
     }
   };
   const getAll = async <T>(
-    path: "/admin/users" | "/admin/roles" | "/admin/permissions",
-    table: "user_role" | "role_permission" | undefined,
-    schema: z.ZodType<{ success: boolean; data: AdminPage<T> | null; message: string }>
+    path: "/admin/roles" | "/admin/permissions" | "/admin/role-assignments",
+    schema: z.ZodType<{ success: boolean; data: AdminPage<T> | null; message: string }>,
+    query: Record<string, string | number | boolean | undefined> = {}
   ) => {
     const items: T[] = [];
     for (let page = 1; ; page++) {
@@ -108,7 +114,7 @@ export function createAdminApi(client: ApiClient, token: string) {
             path,
             routeTemplate: path,
             token,
-            query: { table, includeDeleted: table ? true : undefined, page, pageSize: 100 },
+            query: { ...query, page, pageSize: 100 },
           },
           schema
         )
@@ -117,6 +123,39 @@ export function createAdminApi(client: ApiClient, token: string) {
       if (page >= result.totalPages) return items;
     }
   };
+
+  /**
+   * Switches a role-permission grant or a user's role assignment on or off, following the
+   * backend's rules for link resources: create a link that doesn't exist yet (never a second
+   * one), restore a deleted link, and otherwise change only its `status`. Returns undefined
+   * when the link is already as asked, so nothing is sent.
+   */
+  async function setLink<T extends { success: boolean; data: { status: string } | null }>(
+    base: "/admin/permission-grants" | "/admin/role-assignments",
+    schema: z.ZodType<T>,
+    link: LinkState | undefined,
+    enabled: boolean,
+    create: Record<string, unknown>
+  ): Promise<T | undefined> {
+    const send = (
+      method: "POST" | "PATCH",
+      path: string,
+      routeTemplate: ApiRouteTemplate,
+      body?: unknown
+    ) => client.request({ method, path, routeTemplate, token, body }, schema);
+    const setStatus = (id: number, status: "ACTIVE" | "INACTIVE") =>
+      send("PATCH", `${base}/${id}`, `${base}/:id`, { status });
+    if (!enabled) return link && isLiveLink(link) ? setStatus(link.id, "INACTIVE") : undefined;
+    if (!link) return send("POST", base, base, create);
+    if (link.is_deleted) {
+      const restored = await send("POST", `${base}/${link.id}/restore`, `${base}/:id/restore`);
+      // A restored link keeps the status it had; switch it on if it was off.
+      if (!restored.success || restored.data?.status === "ACTIVE") return restored;
+      return setStatus(link.id, "ACTIVE");
+    }
+    return link.status === "ACTIVE" ? undefined : setStatus(link.id, "ACTIVE");
+  }
+
   return {
     /** One page of staff, each with their role grants; the API filters, searches and sorts. */
     async users(query: UserListQuery = {}) {
@@ -173,9 +212,11 @@ export function createAdminApi(client: ApiClient, token: string) {
         )
       );
     },
-    roles: () => getAll("/admin/roles", undefined, roleListSchema),
-    permissions: () => getAll("/admin/permissions", undefined, permissionListSchema),
-    userRoles: () => getAll("/admin/users", "user_role", userRoleListSchema),
+    roles: () => getAll("/admin/roles", roleListSchema),
+    permissions: () => getAll("/admin/permissions", permissionListSchema),
+    /** Role assignments, deleted ones included so they can be restored; one user's when `userId` is given. */
+    userRoles: (userId?: number) =>
+      getAll("/admin/role-assignments", userRoleListSchema, { includeDeleted: true, userId }),
     async pillars() {
       return required(
         await client.request(
@@ -479,55 +520,26 @@ export function createAdminApi(client: ApiClient, token: string) {
         permissionMutationSchema
       );
     },
-    setUserRole(input: z.input<typeof userRoleInputSchema>, existingId?: number) {
-      return existingId
-        ? client.request(
-            {
-              method: "PATCH",
-              path: `/admin/users/${existingId}`,
-              routeTemplate: "/admin/users/:id",
-              token,
-              query: { table: "user_role" },
-              body: { is_deleted: !input.enabled, status: input.enabled ? "ACTIVE" : "INACTIVE" },
-            },
-            userRoleMutationSchema
-          )
-        : client.request(
-            {
-              method: "POST",
-              path: "/admin/users",
-              routeTemplate: "/admin/users",
-              token,
-              query: { table: "user_role" },
-              body: { user_id: input.userId, role_id: input.roleId, pillar_id: input.pillarId },
-            },
-            userRoleMutationSchema
-          );
+    /** Assigns or revokes a role; `existing` is the user's current link for that role and pillar. */
+    setUserRole(input: z.input<typeof userRoleInputSchema>, existing?: LinkState) {
+      return setLink("/admin/role-assignments", userRoleMutationSchema, existing, input.enabled, {
+        user_id: input.userId,
+        role_id: input.roleId,
+        pillar_id: input.pillarId,
+      });
     },
-    setRolePermission(input: z.input<typeof rolePermissionInputSchema>, existingId?: number) {
-      return existingId
-        ? client.request(
-            {
-              method: "PATCH",
-              path: `/admin/permissions/${existingId}`,
-              routeTemplate: "/admin/permissions/:id",
-              token,
-              query: { table: "role_permission" },
-              body: { is_deleted: !input.enabled, status: input.enabled ? "ACTIVE" : "INACTIVE" },
-            },
-            rolePermissionMutationSchema
-          )
-        : client.request(
-            {
-              method: "POST",
-              path: "/admin/permissions",
-              routeTemplate: "/admin/permissions",
-              token,
-              query: { table: "role_permission" },
-              body: { role_id: input.roleId, permission_id: input.permissionId },
-            },
-            rolePermissionMutationSchema
-          );
+    /** Grants or removes a role's permission; `existing` is the matrix's link for the pair. */
+    setRolePermission(input: z.input<typeof rolePermissionInputSchema>, existing?: LinkState) {
+      return setLink(
+        "/admin/permission-grants",
+        rolePermissionMutationSchema,
+        existing,
+        input.enabled,
+        {
+          role_id: input.roleId,
+          permission_id: input.permissionId,
+        }
+      );
     },
   };
 }
@@ -538,7 +550,7 @@ export const adminApi = {
   users: async (query?: UserListQuery) => (await bound()).users(query),
   roles: async () => (await bound()).roles(),
   permissions: async () => (await bound()).permissions(),
-  userRoles: async () => (await bound()).userRoles(),
+  userRoles: async (userId?: number) => (await bound()).userRoles(userId),
   pillars: async () => (await bound()).pillars(),
   access: async () => (await bound()).access(),
   matrix: async () => (await bound()).matrix(),
