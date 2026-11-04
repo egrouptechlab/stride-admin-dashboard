@@ -31,6 +31,7 @@ export function RolesTab({
   onToggle,
   canManageRoles,
   canManagePermissions,
+  isLocked,
   onNewRole,
   onEditRole,
 }: {
@@ -43,6 +44,8 @@ export function RolesTab({
   onToggle: (role: RoleView, permission: PermissionView) => void;
   canManageRoles: boolean;
   canManagePermissions: boolean;
+  /** Roles whose permissions this user can't change. */
+  isLocked: (role: RoleView) => boolean;
   onNewRole: () => void;
   onEditRole: () => void;
 }) {
@@ -92,7 +95,7 @@ export function RolesTab({
   const allOpen = groups.length > 0 && groups.every(isOpen);
   const countFor = (role: RoleView) =>
     permissions.filter((permission) => hasGrant(role, permission)).length;
-  const editable = Boolean(selected && canManagePermissions && !selected.is_system_role);
+  const editable = Boolean(selected && canManagePermissions && !isLocked(selected));
   const visibleRoles = roles.filter((role) =>
     `${role.name} ${role.description ?? ""}`.toLowerCase().includes(roleQuery.toLowerCase())
   );
@@ -223,7 +226,9 @@ export function RolesTab({
         {selected?.is_system_role && (
           <p className="mx-[22px] mt-4 flex items-center gap-2.5 rounded-[10px] bg-creaw-canvas px-3.5 py-3 text-[13.5px] leading-normal text-creaw-body">
             <LockKeyhole size={18} className="shrink-0 text-creaw-faint" />
-            Built-in roles cannot be edited. System Administrator always has every permission.
+            {isLocked(selected)
+              ? "Built-in roles cannot be edited. System Administrator always has every permission."
+              : "Built-in role. As a System Super Administrator you can change its permissions; changes apply to everyone who holds it."}
           </p>
         )}
         <div className="flex flex-wrap items-center gap-2.5 px-[22px] py-3.5">
@@ -347,7 +352,7 @@ export function RolesTab({
                                 className={`flex w-full items-center gap-3 border-t border-creaw-divider px-3.5 py-2.5 text-left hover:bg-creaw-surface disabled:cursor-not-allowed ${changed ? "bg-[#FFF8F2]" : "bg-white"}`}
                               >
                                 <span
-                                  className={`flex size-[20px] shrink-0 items-center justify-center rounded-md border-[1.5px] text-white ${on ? (selected.is_system_role ? "border-[#C9C0B7] bg-[#C9C0B7]" : "border-primary bg-primary") : "border-[#CFC6BC] bg-white"}`}
+                                  className={`flex size-[20px] shrink-0 items-center justify-center rounded-md border-[1.5px] text-white ${on ? (isLocked(selected) ? "border-[#C9C0B7] bg-[#C9C0B7]" : "border-primary bg-primary") : "border-[#CFC6BC] bg-white"}`}
                                 >
                                   {on && <Check size={14} aria-hidden="true" />}
                                 </span>

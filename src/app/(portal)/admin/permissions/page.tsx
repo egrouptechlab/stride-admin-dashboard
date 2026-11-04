@@ -9,7 +9,19 @@ export default async function PermissionsPage() {
   const canManageRoles = hasPermission(session.grants, "USER_WRITE"),
     canManagePermissions = hasPermission(session.grants, "USER_WRITE");
   if (!canManageRoles && !canManagePermissions) notFound();
-  const { roles, permissions, grants } = await adminApi.matrix();
+  const [{ roles, permissions, grants }, ownRoles] = await Promise.all([
+    adminApi.matrix(),
+    adminApi.userRoles(session.user.id).catch(() => []),
+  ]);
+  // Only a System Super Administrator (assigned for all pillars) may change built-in roles.
+  const superAdminRole = roles.find((role) => role.code === "SYSTEM_SUPER_ADMIN");
+  const canEditBuiltInRoles = ownRoles.some(
+    (link) =>
+      link.role_id === superAdminRole?.id &&
+      link.pillar_id === null &&
+      link.status === "ACTIVE" &&
+      !link.is_deleted
+  );
   return (
     <PermissionsContent
       heading={{
@@ -22,6 +34,7 @@ export default async function PermissionsPage() {
       grants={grants}
       canManageRoles={canManageRoles}
       canManagePermissions={canManagePermissions}
+      canEditBuiltInRoles={canManagePermissions && canEditBuiltInRoles}
     />
   );
 }

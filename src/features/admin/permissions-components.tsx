@@ -13,7 +13,7 @@ import { PermissionDialog } from "./permissions/permission-dialog";
 import { ReviewDialog } from "./permissions/review-dialog";
 import { RoleDialog } from "./permissions/role-dialog";
 import { RolesTab } from "./permissions/roles-tab";
-import { cellKey, usePermissionMatrix } from "./permissions/use-permission-matrix";
+import { cellKey, isLockedRole, usePermissionMatrix } from "./permissions/use-permission-matrix";
 
 type Tab = "roles" | "permissions" | "matrix";
 type Modal = "new-role" | "edit-role" | "new-permission" | "review" | null;
@@ -30,6 +30,7 @@ export function PermissionsContent({
   grants,
   canManageRoles,
   canManagePermissions,
+  canEditBuiltInRoles = false,
 }: {
   heading?: PageHeadingText;
   roles: RoleView[];
@@ -38,6 +39,8 @@ export function PermissionsContent({
   grants: RolePermissionView[];
   canManageRoles: boolean;
   canManagePermissions: boolean;
+  /** The user is a System Super Administrator, who may change built-in roles' permissions. */
+  canEditBuiltInRoles?: boolean;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("roles");
@@ -46,7 +49,8 @@ export function PermissionsContent({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState("");
-  const matrix = usePermissionMatrix(roles, permissions, grants);
+  const isLocked = (role: RoleView) => isLockedRole(role, canEditBuiltInRoles);
+  const matrix = usePermissionMatrix(roles, permissions, grants, isLocked);
   const selected = roles.find((role) => role.id === selectedId) ?? roles[0];
 
   const open = (next: Modal) => {
@@ -54,7 +58,7 @@ export function PermissionsContent({
     setModal(next);
   };
   const toggle = (role: RoleView, permission: PermissionView) => {
-    if (canManagePermissions && !role.is_system_role) matrix.toggle(role, permission);
+    if (canManagePermissions && !isLocked(role)) matrix.toggle(role, permission);
   };
   const saved = (message: string) => {
     setFeedback(message);
@@ -141,6 +145,7 @@ export function PermissionsContent({
           onToggle={toggle}
           canManageRoles={canManageRoles}
           canManagePermissions={canManagePermissions}
+          isLocked={isLocked}
           onNewRole={() => open("new-role")}
           onEditRole={() => open("edit-role")}
         />
@@ -162,6 +167,7 @@ export function PermissionsContent({
           isUnsaved={matrix.isUnsaved}
           onToggle={toggle}
           canManagePermissions={canManagePermissions}
+          isLocked={isLocked}
         />
       )}
       {matrix.changes.length > 0 && (

@@ -9,6 +9,15 @@ export const cellKey = (roleId: number, permissionId: number) => `${roleId}:${pe
 export const isSystemAdmin = (role: RoleView) =>
   role.is_system_role && role.code === "SYSTEM_ADMIN";
 
+/**
+ * Whether a role's permissions are read-only for this user. Built-in roles can be changed
+ * only by a System Super Administrator, as the backend enforces; even then the super-admin
+ * role itself (bootstrap only) and System Administrator (shown as holding everything) stay
+ * read-only.
+ */
+export const isLockedRole = (role: RoleView, superAdmin: boolean) =>
+  role.is_system_role && (!superAdmin || role.code === "SYSTEM_SUPER_ADMIN" || isSystemAdmin(role));
+
 export interface PendingChange {
   role: RoleView;
   permission: PermissionView;
@@ -34,7 +43,8 @@ function activeKeys(grants: RolePermissionView[]) {
 export function usePermissionMatrix(
   roles: RoleView[],
   permissions: PermissionView[],
-  grants: RolePermissionView[]
+  grants: RolePermissionView[],
+  isLocked: (role: RoleView) => boolean = (role) => role.is_system_role
 ) {
   const authoritativeKey = activeKeys(grants);
   const [matrix, setMatrix] = useState(() => {
@@ -65,7 +75,7 @@ export function usePermissionMatrix(
     draft.has(cellKey(role.id, permission.id)) !== saved.has(cellKey(role.id, permission.id));
 
   const changes: PendingChange[] = roles.flatMap((role) =>
-    role.is_system_role
+    isLocked(role)
       ? []
       : permissions
           .filter((permission) => isUnsaved(role, permission))

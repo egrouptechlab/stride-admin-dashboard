@@ -231,6 +231,39 @@ describe("administration screens", () => {
     fireEvent.click(admin);
     expect(screen.getByRole("button", { name: /view audit log/i })).toBeDisabled();
   });
+  it("lets only a System Super Administrator change built-in roles, never its own or System Administrator", () => {
+    const builtIn = (id: number, code: string, name: string) => ({
+      ...editableRole,
+      id,
+      code,
+      name,
+      is_system_role: true,
+    });
+    const props = {
+      roles: [
+        builtIn(1, "SYSTEM_ADMIN", "System Administrator"),
+        builtIn(21, "SYSTEM_SUPER_ADMIN", "System Super Administrator"),
+        builtIn(22, "EXECUTIVE_DIRECTOR", "Executive Director"),
+        { ...editableRole, id: 56, code: "PROGRAMME_OFFICER", name: "Programme Officer" },
+      ],
+      permissions: [permission(9, "AUDIT_READ", "View audit log")],
+      grants: [],
+      canManageRoles: true,
+      canManagePermissions: true,
+    };
+    const cell = (role: string) => screen.getByRole("button", { name: `${role}: View audit log` });
+    const view = render(<PermissionsContent {...props} />);
+    fireEvent.click(screen.getByRole("tab", { name: /matrix overview/i }));
+    expect(cell("Executive Director")).toBeDisabled();
+    expect(cell("Programme Officer")).toBeEnabled();
+
+    view.rerender(<PermissionsContent {...props} canEditBuiltInRoles />);
+    expect(cell("Executive Director")).toBeEnabled();
+    expect(cell("System Super Administrator")).toBeDisabled();
+    expect(cell("System Administrator")).toBeDisabled();
+    fireEvent.click(cell("Executive Director"));
+    expect(screen.getByText("1 unsaved change")).toBeInTheDocument();
+  });
   it("groups collapsed module cards by area in a grid, opening them on search or request", () => {
     const permission = (id: number, module: string, name: string) => ({
       id,

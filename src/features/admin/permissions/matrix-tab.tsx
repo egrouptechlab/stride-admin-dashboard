@@ -12,6 +12,7 @@ export function MatrixTab({
   isUnsaved,
   onToggle,
   canManagePermissions,
+  isLocked,
 }: {
   roles: RoleView[];
   permissions: PermissionView[];
@@ -19,6 +20,8 @@ export function MatrixTab({
   isUnsaved: (role: RoleView, permission: PermissionView) => boolean;
   onToggle: (role: RoleView, permission: PermissionView) => void;
   canManagePermissions: boolean;
+  /** Roles whose permissions this user can't change. */
+  isLocked: (role: RoleView) => boolean;
 }) {
   const [query, setQuery] = useState("");
   const [moduleFilter, setModuleFilter] = useState("");
@@ -164,9 +167,9 @@ export function MatrixTab({
                               type="button"
                               aria-label={`${role.name}: ${permission.name}`}
                               aria-pressed={granted}
-                              disabled={!canManagePermissions || role.is_system_role}
+                              disabled={!canManagePermissions || isLocked(role)}
                               onClick={() => onToggle(role, permission)}
-                              className={`mx-auto flex size-7 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary disabled:cursor-not-allowed ${granted ? "bg-[#E3F3EA] text-[#1F7A4D] enabled:hover:bg-[#CDEBD9]" : "border border-transparent enabled:hover:border-creaw-line-strong enabled:hover:bg-white"} ${unsaved ? "ring-2 ring-[#E0822F] ring-inset" : ""} ${role.is_system_role ? "opacity-70" : ""}`}
+                              className={`mx-auto flex size-7 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary disabled:cursor-not-allowed ${granted ? "bg-[#E3F3EA] text-[#1F7A4D] enabled:hover:bg-[#CDEBD9]" : "border border-transparent enabled:hover:border-creaw-line-strong enabled:hover:bg-white"} ${unsaved ? "ring-2 ring-[#E0822F] ring-inset" : ""} ${isLocked(role) ? "opacity-70" : ""}`}
                             >
                               {granted ? (
                                 <Check size={15} strokeWidth={3} aria-hidden="true" />
