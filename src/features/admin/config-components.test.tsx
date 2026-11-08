@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push }) }));
 vi.mock("./pipeline-actions", () => ({
   addStageAction: vi.fn(),
   createPipelineAction: vi.fn(),
@@ -93,7 +94,7 @@ describe("configuration controls", () => {
     expect(html).toContain("Move Stage 101 down");
   });
 
-  it("shows the geographic breadcrumb and parent drill-down link", () => {
+  it("shows the geographic breadcrumb, drill-down link and a row's history", async () => {
     render(
       <LookupContent
         table="sub_county"
@@ -112,10 +113,12 @@ describe("configuration controls", () => {
       "href",
       "/admin/lookups/ward?subCountyId=4&countyId=2"
     );
-    expect(screen.getByRole("link", { name: "History" })).toHaveAttribute(
-      "href",
-      "/audit?module=sub_county&targetId=4"
-    );
+    const trigger = screen.getByRole("button", { name: "Actions for Kibra" });
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    const history = await screen.findByRole("menuitem", { name: "View history" });
+    fireEvent.click(history);
+    expect(push).toHaveBeenCalledWith("/audit?module=sub_county&targetId=4");
   });
 
   it("offers CSV only with export permission and submits exactly the visible filtered level", async () => {

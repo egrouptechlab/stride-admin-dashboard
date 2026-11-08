@@ -8,7 +8,7 @@ vi.mock("./lookup-actions", () => ({
   exportLookupAction: vi.fn(),
 }));
 import { LookupContent } from "./lookup-components";
-import { labelFor, lookupConfig, lookupTabs } from "./lookups/config";
+import { codeLabel, labelFor, lookupConfig, lookupTabs } from "./lookups/config";
 
 const topic = {
   id: 7,
@@ -24,12 +24,12 @@ const topic = {
 } as never;
 
 describe("activity topic lookup", () => {
-  it("is listed as its own lookup tab with type, order, name and description", () => {
+  it("is listed as its own lookup tab with name, type, order and description", () => {
     expect(lookupTabs.map((tab) => tab.table)).toContain("activity_topic");
     expect(lookupConfig.activity_topic.columns.map((column) => column.label)).toEqual([
+      "Name",
       "Activity type",
       "Order",
-      "Name",
       "Description",
     ]);
   });
@@ -57,5 +57,14 @@ describe("activity topic lookup", () => {
     const row = screen.getByRole("row", { name: /Contraception/ });
     expect(within(row).getByText("Health Talk")).toBeInTheDocument();
     expect(within(row).getByText("2")).toBeInTheDocument();
+  });
+});
+
+describe("institution types", () => {
+  it("read as words, keeping acronyms", () => {
+    expect(codeLabel("HEALTH_FACILITY")).toBe("Health facility");
+    expect(codeLabel("COMMUNITY_CENTER")).toBe("Community center");
+    expect(codeLabel("TVET")).toBe("TVET");
+    expect(codeLabel("GBV_RECOVERY_CENTRE")).toBe("GBV recovery centre");
   });
 });

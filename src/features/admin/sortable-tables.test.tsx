@@ -13,15 +13,15 @@ import { CatalogueTab } from "./permissions/catalogue-tab";
 
 afterEach(cleanup);
 
-/** The text of the first cell of each body row, in display order. */
+/** The text of each body row's first cell with text (after any checkbox), in display order. */
 const firstColumn = () =>
   screen
     .getAllByRole("row")
     .slice(1)
-    .map((row) => row.querySelector("td")!.textContent);
+    .map((row) => [...row.querySelectorAll("td")].find((cell) => cell.textContent)!.textContent);
 
 describe("lookup table sorting", () => {
-  it("sorts by name, by the parent's label and by the active switch", () => {
+  it("sorts by name, by the parent's label and by status", () => {
     render(
       <LookupContent
         table="sub_county"
@@ -40,17 +40,17 @@ describe("lookup table sorting", () => {
         canViewAudit={false}
       />
     );
-    for (const name of ["Sub-county", "County", "Active"])
+    for (const name of ["Sub-county", "County", "Status"])
       expect(screen.getByRole("columnheader", { name })).toHaveAttribute("aria-sort", "none");
     fireEvent.click(screen.getByRole("button", { name: "Sub-county" }));
     expect(firstColumn()).toEqual(["Bondeni", "Kibra", "Westlands"]);
     // County sorts by the county's name (Nairobi, Nakuru), not by its id.
     fireEvent.click(screen.getByRole("button", { name: "County" }));
     expect(firstColumn().at(-1)).toBe("Bondeni");
-    fireEvent.click(screen.getByRole("button", { name: "Active" }));
-    fireEvent.click(screen.getByRole("button", { name: "Active" }));
+    fireEvent.click(screen.getByRole("button", { name: "Status" }));
+    fireEvent.click(screen.getByRole("button", { name: "Status" }));
     expect(firstColumn()[0]).toBe("Bondeni");
-    expect(screen.getByRole("columnheader", { name: "Active" })).toHaveAttribute(
+    expect(screen.getByRole("columnheader", { name: "Status" })).toHaveAttribute(
       "aria-sort",
       "descending"
     );

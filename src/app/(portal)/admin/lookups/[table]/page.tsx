@@ -92,7 +92,7 @@ export default async function LookupPage({
       <PageHeading
         title="Lookup & reference data"
         section="Admin"
-        description="County → sub-county → ward, and the reference tables every form points at"
+        description="The reference lists every form, register and report draws on"
       />
       <LookupContent
         table={table}

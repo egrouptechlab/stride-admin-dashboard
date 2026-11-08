@@ -13,6 +13,7 @@ export type Field = {
 export type Config = {
   label: string;
   singular: string;
+  /** One plain-English sentence on what the table holds, shown under its title. */
   subtitle: string;
   columns: { key: string; label: string }[];
   fields: Field[];
@@ -22,11 +23,11 @@ export const lookupConfig: Record<LookupTable, Config> = {
   pillar: {
     label: "Pillars",
     singular: "pillar",
-    subtitle: "pillar · programme areas",
+    subtitle: "CREAW's programme areas. Each pillar has its own pipeline, team and records.",
     columns: [
       { key: "code", label: "Code" },
       { key: "name", label: "Name" },
-      { key: "lead_user_id", label: "Lead ID" },
+      { key: "lead_user_id", label: "Lead" },
       { key: "status", label: "Status" },
     ],
     fields: [
@@ -38,14 +39,14 @@ export const lookupConfig: Record<LookupTable, Config> = {
   county: {
     label: "Counties",
     singular: "county",
-    subtitle: "county · geographic reference",
+    subtitle: "Kenya's counties. Open a county to manage its sub-counties and wards.",
     columns: [{ key: "name", label: "County" }],
     fields: [{ key: "name", label: "County", required: true }],
   },
   sub_county: {
     label: "Sub-counties",
     singular: "sub-county",
-    subtitle: "sub_county · geographic reference",
+    subtitle: "Sub-counties within a county. Open one to manage its wards.",
     columns: [
       { key: "name", label: "Sub-county" },
       { key: "county_id", label: "County" },
@@ -55,7 +56,7 @@ export const lookupConfig: Record<LookupTable, Config> = {
   ward: {
     label: "Wards",
     singular: "ward",
-    subtitle: "ward · participants and organisations reference ward_id",
+    subtitle: "Wards are the smallest area a participant or organisation is recorded in.",
     columns: [
       { key: "name", label: "Ward" },
       { key: "sub_county_id", label: "Sub-county" },
@@ -65,7 +66,7 @@ export const lookupConfig: Record<LookupTable, Config> = {
   donor: {
     label: "Donors",
     singular: "donor",
-    subtitle: "donor · linked to reports and grants",
+    subtitle: "Funders that projects, grants and reports are linked to.",
     columns: [
       { key: "name", label: "Name" },
       { key: "notes", label: "Notes" },
@@ -78,14 +79,14 @@ export const lookupConfig: Record<LookupTable, Config> = {
   business_sector: {
     label: "Business sectors",
     singular: "business sector",
-    subtitle: "business_sector · WEE grant awards",
+    subtitle: "Sectors used to classify the businesses behind WEE grants.",
     columns: [{ key: "name", label: "Name" }],
     fields: [{ key: "name", label: "Name", required: true }],
   },
   case_type: {
     label: "Case types",
     singular: "case type",
-    subtitle: "case_type · VAWG legal cases",
+    subtitle: "Types of VAWG legal case, with the route each one starts on.",
     columns: [
       { key: "name", label: "Name" },
       { key: "requires_p3_prc_forms", label: "P3/PRC forms" },
@@ -110,7 +111,7 @@ export const lookupConfig: Record<LookupTable, Config> = {
   partner_institution: {
     label: "Partner institutions",
     singular: "institution",
-    subtitle: "partner_institution · shared across pillars",
+    subtitle: "Hospitals, courts, training institutes and other partners, shared by every pillar.",
     columns: [
       { key: "name", label: "Name" },
       { key: "institution_type", label: "Type" },
@@ -125,10 +126,10 @@ export const lookupConfig: Record<LookupTable, Config> = {
   activity_type_definition: {
     label: "Activity types",
     singular: "activity type",
-    subtitle: "activity_type_definition · group sessions",
+    subtitle: "The kinds of group session each pillar runs.",
     columns: [
-      { key: "pillar_id", label: "Pillar" },
       { key: "name", label: "Name" },
+      { key: "pillar_id", label: "Pillar" },
       { key: "description", label: "Description" },
     ],
     fields: [
@@ -140,11 +141,11 @@ export const lookupConfig: Record<LookupTable, Config> = {
   activity_topic: {
     label: "Activity topics",
     singular: "activity topic",
-    subtitle: "activity_topic · planned curriculum",
+    subtitle: "The planned curriculum for each activity type, in teaching order.",
     columns: [
+      { key: "name", label: "Name" },
       { key: "activity_type_id", label: "Activity type" },
       { key: "sequence_no", label: "Order" },
-      { key: "name", label: "Name" },
       { key: "description", label: "Description" },
     ],
     fields: [
@@ -168,7 +169,7 @@ export const lookupTabs: { label: string; table: LookupTable }[] = [
   { label: "Donors", table: "donor" },
   { label: "Business sectors", table: "business_sector" },
   { label: "Case types", table: "case_type" },
-  { label: "Partner institutions", table: "partner_institution" },
+  { label: "Institutions", table: "partner_institution" },
   { label: "Activity types", table: "activity_type_definition" },
   { label: "Activity topics", table: "activity_topic" },
 ];
@@ -185,12 +186,33 @@ export function labelFor(
   if (key === "county_id") return counties.find((item) => item.id === value)?.name ?? "—";
   if (key === "sub_county_id") return subCounties.find((item) => item.id === value)?.name ?? "—";
   if (key === "pillar_id") return pillars.find((item) => item.id === value)?.name ?? "—";
+  if (key === "institution_type" && typeof value === "string") return codeLabel(value);
+  // The API names the pillar lead; an id with no name still shows the lead is set.
+  if (key === "lead_user_id")
+    return row.lead_user_name ?? (value == null ? "—" : `Staff #${String(value)}`);
   if (key === "activity_type_id")
     return activityTypes.find((item) => item.id === value)?.name ?? "—";
   if (key === "requires_p3_prc_forms") return value ? "Yes" : "No";
   if (key === "default_route")
     return value === "court_direct" ? "Court, direct" : "Mediation/ADR first";
   return value == null || value === "" ? "—" : String(value);
+}
+
+/** Acronyms that read better left in capitals. */
+const ACRONYMS = new Set(["TVET", "NGO", "CBO", "FBO", "GBV"]);
+/** An UPPER_SNAKE code as words: "HEALTH_FACILITY" → "Health facility"; acronyms stay. */
+export function codeLabel(code: string) {
+  if (ACRONYMS.has(code)) return code;
+  const words = code.toLowerCase().split("_").filter(Boolean);
+  return words
+    .map((word, index) =>
+      ACRONYMS.has(word.toUpperCase())
+        ? word.toUpperCase()
+        : index === 0
+          ? word.charAt(0).toUpperCase() + word.slice(1)
+          : word
+    )
+    .join(" ");
 }
 
 /** County, sub-county and ward form a drill-down hierarchy. */
