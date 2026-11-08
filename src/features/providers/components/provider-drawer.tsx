@@ -1,5 +1,5 @@
 "use client";
-import { Pencil, Power, PowerOff } from "lucide-react";
+import { Mail, Pencil, Phone, Power, PowerOff, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RecordDrawer } from "@/components/ui/record-drawer";
 import { RecordSection } from "@/components/ui/record-section";
@@ -45,7 +45,44 @@ function WorkGroup({ title, group }: { title: string; group: WorkloadGroup }) {
   );
 }
 
-/** An external provider as the record panel: overview with masked contacts, and linked work. */
+/** A contact as a card: a call or email link when there is a value, a dash otherwise. */
+function ContactCard({
+  icon: Icon,
+  label,
+  value,
+  href,
+}: {
+  icon: LucideIcon;
+  label: string;
+  value: string | null;
+  href: string;
+}) {
+  return (
+    <div className="flex min-w-0 items-center gap-3 rounded-[14px] border border-creaw-line bg-white px-4 py-3">
+      <span
+        aria-hidden="true"
+        className="flex size-9 shrink-0 items-center justify-center rounded-full bg-creaw-orange-soft text-primary"
+      >
+        <Icon size={17} />
+      </span>
+      <div className="flex min-w-0 flex-col">
+        <span className="text-[12.5px] text-creaw-faint">{label}</span>
+        {value ? (
+          <a
+            href={href}
+            className="truncate text-[14.5px] font-semibold text-creaw-ink underline-offset-[3px] hover:text-primary hover:underline"
+          >
+            {value}
+          </a>
+        ) : (
+          <span className="text-[14.5px] font-semibold">—</span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** A partner professional as a wide record panel: profile, contacts and record, then linked work. */
 export function ProviderDrawer({
   provider,
   can,
@@ -66,18 +103,17 @@ export function ProviderDrawer({
 }) {
   if (!provider) return null;
   const fields: [string, React.ReactNode][] = [
-    ["Type", providerTypeLabel(provider.type)],
-    ["Service", provider.service ?? "—"],
+    ["Profession", providerTypeLabel(provider.type)],
     ["Institution", provider.institution],
-    ["Phone", provider.phone ?? "—"],
-    ["Email", provider.email ?? "—"],
+    ["Service", provider.service ?? "—"],
   ];
   return (
     <RecordDrawer
       open
       onClose={onClose}
       initials={`${provider.firstName.charAt(0)}${provider.lastName.charAt(0)}`.toUpperCase()}
-      kind="External provider"
+      kind="Partner professional"
+      size="wide"
       title={provider.name}
       subtitle={`${providerTypeLabel(provider.type)} · ${provider.institution}`}
       status={
@@ -109,8 +145,30 @@ export function ProviderDrawer({
           id: "overview",
           label: "Overview",
           content: (
-            <div className="flex flex-col gap-[22px]">
-              <FieldGrid fields={fields} />
+            <div className="grid gap-[22px] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+              <div className="flex flex-col gap-[22px]">
+                <section className="flex flex-col gap-2.5">
+                  <SectionTitle>Profile</SectionTitle>
+                  <FieldGrid fields={fields} />
+                </section>
+                <section className="flex flex-col gap-2.5">
+                  <SectionTitle>Contact</SectionTitle>
+                  <div className="grid gap-2.5">
+                    <ContactCard
+                      icon={Phone}
+                      label="Phone number"
+                      value={provider.phone}
+                      href={`tel:${(provider.phone ?? "").replace(/[^\d+]/g, "")}`}
+                    />
+                    <ContactCard
+                      icon={Mail}
+                      label="Email"
+                      value={provider.email}
+                      href={`mailto:${provider.email ?? ""}`}
+                    />
+                  </div>
+                </section>
+              </div>
               <RecordSection
                 status={provider.active ? "ACTIVE" : "INACTIVE"}
                 statusDescription={provider.statusDescription}
@@ -123,9 +181,9 @@ export function ProviderDrawer({
         },
         {
           id: "work",
-          label: `Linked work (${provider.linkedWork})`,
+          label: provider.linkedWork ? `Linked work (${provider.linkedWork})` : "Linked work",
           content: (
-            <div className="flex flex-col gap-5">
+            <div className="grid gap-5 lg:grid-cols-2">
               {workGroups.map(([title, key]) => (
                 <WorkGroup key={key} title={title} group={provider.workload[key]} />
               ))}

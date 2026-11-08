@@ -82,20 +82,43 @@ const directory: ProviderDirectory = {
 const all = { manage: true, export: true };
 
 describe("provider directory", () => {
-  it("lists providers with the directory columns and filters", () => {
+  it("lists providers with the directory columns, stats and filters", () => {
     render(<ProviderRegister directory={directory} can={all} />);
-    for (const heading of ["Name", "Type", "Service", "Institution", "Linked work", "Status"])
+    for (const heading of ["Name", "Profession", "Institution", "Phone number", "Email", "Status"])
       expect(screen.getByRole("columnheader", { name: new RegExp(heading) })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Inactive" }));
+    expect(screen.getByText("Partner professionals").nextSibling).toHaveTextContent("2");
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "inactive" } });
     expect(screen.queryByRole("button", { name: "Open Faith Kimani" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Open Judy Muthoni" })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "" } });
+    const professions = screen.getByRole("group", { name: "Profession" });
+    // Only the professions someone holds are offered, each with its count.
+    expect(
+      within(professions)
+        .getAllByRole("button")
+        .map((tab) => tab.textContent)
+    ).toEqual(["All2", "Counsellor1", "Advocate1"]);
+    fireEvent.click(within(professions).getByRole("button", { name: /Counsellor/ }));
+    expect(within(professions).getByRole("button", { name: /Counsellor/ })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    expect(screen.getByRole("button", { name: "Open Faith Kimani" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Open Judy Muthoni" })).not.toBeInTheDocument();
+  });
+
+  it("selects rows and exports the selection from the row data", async () => {
+    render(<ProviderRegister directory={directory} can={all} />);
+    fireEvent.click(screen.getByRole("checkbox", { name: /Faith Kimani/ }));
+    expect(screen.getByRole("status")).toHaveTextContent("1 selected");
+    expect(screen.getByRole("button", { name: /Export 1 selected/ })).toBeInTheDocument();
   });
 
   it("opens the drawer with contacts and linked work", () => {
     render(<ProviderRegister directory={directory} can={all} />);
     fireEvent.click(screen.getByRole("button", { name: "Open Faith Kimani" }));
     const drawer = screen.getByRole("dialog");
-    expect(drawer).toHaveTextContent("External provider");
+    expect(drawer).toHaveTextContent("Partner professional");
     expect(drawer).toHaveTextContent("Counsellor · Nairobi Women's Hospital");
     expect(drawer).toHaveTextContent("0711 900 221");
     expect(within(drawer).queryByRole("button", { name: /reveal|hide/i })).not.toBeInTheDocument();

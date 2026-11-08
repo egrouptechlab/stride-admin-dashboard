@@ -25,6 +25,7 @@ export function RecordDrawer({
   tabs,
   accent = "#B4552E",
   tint = "#FBEDE5",
+  size = "default",
 }: {
   open: boolean;
   onClose: () => void;
@@ -39,6 +40,8 @@ export function RecordDrawer({
   /** Pillar colours for the avatar. */
   accent?: string;
   tint?: string;
+  /** "wide" gives a record with more to show room for two columns (860px instead of 600px). */
+  size?: "default" | "wide";
 }) {
   const [active, setActive] = useState(tabs[0]?.id);
   const baseId = useId();
@@ -53,7 +56,7 @@ export function RecordDrawer({
     >
       <DialogContent
         showCloseButton={false}
-        className="left-auto right-0 top-0 flex h-dvh w-[min(600px,100vw)] max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none p-0 shadow-[-20px_0_50px_-20px_rgba(34,28,24,.35)] sm:max-w-none"
+        className={`left-auto right-0 top-0 flex h-dvh ${size === "wide" ? "w-[min(860px,100vw)]" : "w-[min(600px,100vw)]"} max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none p-0 shadow-[-20px_0_50px_-20px_rgba(34,28,24,.35)] sm:max-w-none`}
       >
         <header
           className={`flex flex-col gap-3.5 border-b border-creaw-divider px-6 pt-[22px] ${tabs.length > 1 ? "" : "pb-4"}`}
