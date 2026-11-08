@@ -167,7 +167,7 @@ interface StageCommand {
 
 /** Each action returns the stage it acted on, or an error envelope. */
 const stageActions: Record<string, (cmd: StageCommand) => Stage | Envelope> = {
-  add({ store, pipelineId, body, stages, now }) {
+  ADD({ store, pipelineId, body, stages, now }) {
     const position = Number(body.position);
     if (
       !hasExactKeys(body, ["action", "name", "position"]) ||
@@ -187,7 +187,7 @@ const stageActions: Record<string, (cmd: StageCommand) => Stage | Envelope> = {
     stages.splice(position - 1, 0, stage);
     return stage;
   },
-  rename({ body, stages, stage, changes }) {
+  RENAME({ body, stages, stage, changes }) {
     if (
       !hasExactKeys(body, ["action", "name", "stageId"]) ||
       !stage ||
@@ -199,21 +199,21 @@ const stageActions: Record<string, (cmd: StageCommand) => Stage | Envelope> = {
     stage.name = body.name.trim();
     return stage;
   },
-  move({ body, stages, stage }) {
+  MOVE({ body, stages, stage }) {
     if (
       !hasExactKeys(body, ["action", "direction", "stageId"]) ||
       !stage ||
-      !["up", "down"].includes(String(body.direction))
+      !["UP", "DOWN"].includes(String(body.direction))
     )
       return envelope(422);
     const from = stages.indexOf(stage);
-    const to = from + (body.direction === "up" ? -1 : 1);
+    const to = from + (body.direction === "UP" ? -1 : 1);
     if (to < 0 || to >= stages.length) return envelope(422, null, "Stage is already at the edge");
     stages.splice(from, 1);
     stages.splice(to, 0, stage);
     return stage;
   },
-  remove({ body, stages, stage, changes }) {
+  REMOVE({ body, stages, stage, changes }) {
     if (!hasExactKeys(body, ["action", "stageId"]) || !stage || stages.length <= 1)
       return envelope(422);
     changes.set(stage.id, structuredClone(stage as unknown as Row));
@@ -267,7 +267,7 @@ function stageCommand({ request, store, query, parts, userId, grants }: MockCont
   if ("resultCode" in target) return target;
   renumber(cmd);
 
-  const adding = body.action === "add";
+  const adding = body.action === "ADD";
   if (adding) {
     store.stage_definition.push(target);
     auditWrite(store, request, userId, "stage_definition", null, target as unknown as Row);

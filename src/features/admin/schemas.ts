@@ -151,13 +151,29 @@ export const pipelineSchema = z.object({
   pillar_id: id,
   name: z.string(),
   version: id,
+  status_description: z.string().nullish(),
+  updated_at: z.string().nullish(),
 });
+const optionalText = z.string().nullish();
 export const stageSchema = z.object({
   ...standard,
   pipeline_id: id,
   step_no: z.number().int(),
   name: z.string(),
   description: z.string().nullable(),
+  /** Set from the name when the stage is added; never changes (the field app stores it). */
+  code: optionalText,
+  /** Participants may skip an optional stage. */
+  is_optional: z.boolean().nullish(),
+  trigger_description: optionalText,
+  key_activities: optionalText,
+  documents_needed: optionalText,
+  system_tool: optionalText,
+  typical_duration: optionalText,
+  completion_criteria: optionalText,
+  /** The pillar a participant moves on to after this stage, if any. */
+  leads_to_pillar_id: id.nullish(),
+  updated_at: optionalText,
 });
 /** A pipeline with its stages in step order (`include=stages`); empty for writes' responses. */
 export const pipelineWithStagesSchema = pipelineSchema.extend({
@@ -185,9 +201,17 @@ export const stageAddSchema = z.object({
   name: z.string().trim().min(2).max(160),
   position: id,
 });
-export const stageRenameSchema = z.object({ stageId: id, name: z.string().trim().min(2).max(160) });
-export const stageMoveSchema = z.object({ stageId: id, direction: z.enum(["up", "down"]) });
-export const stageRemoveSchema = z.object({ stageId: id });
+export const stageRenameSchema = z.object({
+  pipelineId: id,
+  stageId: id,
+  name: z.string().trim().min(2).max(160),
+});
+export const stageMoveSchema = z.object({
+  pipelineId: id,
+  stageId: id,
+  direction: z.enum(["up", "down"]),
+});
+export const stageRemoveSchema = z.object({ pipelineId: id, stageId: id });
 export const lookupTableSchema = z.enum([
   "pillar",
   "county",
@@ -203,12 +227,19 @@ export const lookupTableSchema = z.enum([
 export type LookupTable = z.infer<typeof lookupTableSchema>;
 export const lookupSchema = z.object({
   ...standard,
+  updated_at: z.string().nullish(),
   name: z.string(),
   code: z.string().optional(),
   notes: z.string().nullable().optional(),
   description: z.string().nullable().optional(),
   focus_description: z.string().nullable().optional(),
   lead_user_id: id.nullable().optional(),
+  /** Names the backend sends next to their ids. */
+  lead_user_name: z.string().nullish(),
+  county_name: z.string().nullish(),
+  sub_county_name: z.string().nullish(),
+  pillar_name: z.string().nullish(),
+  activity_type_name: z.string().nullish(),
   county_id: id.nullable().optional(),
   sub_county_id: id.optional(),
   pillar_id: id.nullable().optional(),
@@ -241,6 +272,8 @@ export const lookupActiveActionSchema = z.object({
   table: lookupTableSchema,
   id,
   active: z.boolean(),
+  /** The row is soft-deleted, so switching it on restores it first. */
+  deleted: z.boolean().optional(),
 });
 export const lookupExportActionSchema = z.object({
   table: lookupTableSchema,

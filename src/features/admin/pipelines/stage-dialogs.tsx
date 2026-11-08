@@ -87,7 +87,11 @@ export function StageFormDialog({
         addStageAction({ pipelineId: pipeline.id, name, position: Number(form.get("position")) }),
         "Stage added."
       );
-    if (renaming) void run(renameStageAction({ stageId: renaming.id, name }), "Stage renamed.");
+    if (renaming)
+      void run(
+        renameStageAction({ pipelineId: renaming.pipeline_id, stageId: renaming.id, name }),
+        "Stage renamed."
+      );
   }
 
   return (
@@ -169,11 +173,18 @@ export function StageConfirmDialog({
   function confirm() {
     if (action?.kind === "move")
       void run(
-        moveStageAction({ stageId: action.stage.id, direction: action.direction }),
+        moveStageAction({
+          pipelineId: action.stage.pipeline_id,
+          stageId: action.stage.id,
+          direction: action.direction,
+        }),
         "Stage moved."
       );
     if (action?.kind === "remove")
-      void run(removeStageAction({ stageId: action.stage.id }), "Stage removed.");
+      void run(
+        removeStageAction({ pipelineId: action.stage.pipeline_id, stageId: action.stage.id }),
+        "Stage removed."
+      );
   }
 
   return (

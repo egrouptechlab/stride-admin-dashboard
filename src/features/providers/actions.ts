@@ -68,7 +68,7 @@ function providerValues(input: unknown, editing: boolean) {
     first_name: value.firstName,
     middle_name: value.middleName,
     last_name: value.lastName,
-    provider_type: value.type,
+    profession_type: value.type.toUpperCase(),
     service_description: value.service,
     affiliated_institution_id: value.institutionId,
     notes: value.notes,

@@ -3,6 +3,7 @@ import { API_ROUTE_TEMPLATES, type ApiRequest } from "../api/transport";
 import { getEffectiveGrants } from "../auth/permissions";
 import { type MockContext, type ResourceContext } from "./context";
 import { envelope } from "./core";
+import { masterDataAlias } from "./master-data-aliases";
 import { resolvePermission } from "./resources/permission";
 import { readResource } from "./resources/read";
 import { resolveTarget } from "./resources/target";
@@ -39,10 +40,18 @@ export async function handleMockRequest(
     if (value !== undefined) url.searchParams.set(key, String(value));
   const query = url.searchParams;
   const parts = url.pathname.split("/").filter(Boolean);
-  const template = API_ROUTE_TEMPLATES.find((route) =>
-    new RegExp("^" + route.replace(/:[^/]+/g, "[^/]+") + "$").test(url.pathname)
-  );
-  if (!template || request.routeTemplate !== template) return envelope(404);
+  // Some paths fit two templates (`/pillars/3` is both the pillar row and a pillar-scoped
+  // route), so the request's own template decides, as long as it fits the path.
+  const fits = (route: string) =>
+    new RegExp("^" + route.replace(/:[^/]+/g, "[^/]+") + "$").test(url.pathname);
+  if (!API_ROUTE_TEMPLATES.includes(request.routeTemplate) || !fits(request.routeTemplate))
+    return envelope(404);
+  const alias = masterDataAlias(request, url.pathname);
+  if (alias && "resultCode" in alias) return alias;
+  if (alias) {
+    const response = await handleMockRequest(alias.request);
+    return alias.reply ? alias.reply(response) : response;
+  }
   // Login and logout run before the caller is known, so they get no user or grants.
   const session = { request, store, url, query, parts, userId: 0, grants: [] };
   const sessionResponse = handleSessionRoutes(session);

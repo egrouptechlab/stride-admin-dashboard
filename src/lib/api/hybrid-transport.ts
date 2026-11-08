@@ -46,19 +46,23 @@ export class HybridApiTransport implements ApiTransport {
 /**
  * The route templates named by a comma list of path prefixes, e.g. "/auth,/admin/users".
  * A prefix matches whole segments, and one that matches no route is refused as a typo.
+ * A leading "=" names one route exactly, without the routes under it: "=/pillars" sends the
+ * pillar list live but not the pillar-scoped "/pillars/:pillar/..." routes.
  */
 export function parseLiveRoutes(value: string): Set<ApiRouteTemplate> {
-  const prefixes = value
+  const entries = value
     .split(",")
-    .map((prefix) => prefix.trim().replace(/\/+$/, ""))
+    .map((entry) => entry.trim().replace(/\/+$/, ""))
     .filter(Boolean);
-  if (!prefixes.length) throw new Error("PORTAL_API_LIVE_ROUTES names no routes");
+  if (!entries.length) throw new Error("PORTAL_API_LIVE_ROUTES names no routes");
   const routes = new Set<ApiRouteTemplate>();
-  for (const prefix of prefixes) {
+  for (const entry of entries) {
+    const exact = entry.startsWith("=");
+    const prefix = exact ? entry.slice(1) : entry;
     const matches = API_ROUTE_TEMPLATES.filter(
-      (route) => route === prefix || route.startsWith(`${prefix}/`)
+      (route) => route === prefix || (!exact && route.startsWith(`${prefix}/`))
     );
-    if (!matches.length) throw new Error(`PORTAL_API_LIVE_ROUTES: no API route matches ${prefix}`);
+    if (!matches.length) throw new Error(`PORTAL_API_LIVE_ROUTES: no API route matches ${entry}`);
     matches.forEach((route) => routes.add(route));
   }
   return routes;

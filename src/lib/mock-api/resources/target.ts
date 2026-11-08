@@ -48,7 +48,7 @@ export function resolveTarget(ctx: MockContext): ApiEnvelope<unknown> | Resource
               table === "role_permission" ||
               // A removed attendee can be restored by patching the soft-deleted row.
               (table === "activity_attendance" && request.method === "PATCH") ||
-              (family === "lookups" && request.method === "PATCH"))
+              ((family === "lookups" || table === "donor") && request.method === "PATCH"))
         );
   if (id !== undefined && !existing) return envelope(404);
   if (pillar && existing && !scopes(store, table, existing).includes(pillar.id))

@@ -41,11 +41,17 @@ describe("pipeline configuration", () => {
     });
     expect(added.resultCode).toBe(201);
     const id = added.data!.id;
-    expect((await moveStageAction({ stageId: id, direction: "down" })).resultCode).toBe(200);
-    expect((await renameStageAction({ stageId: id, name: "Readiness review" })).resultCode).toBe(
+    expect(
+      (await moveStageAction({ pipelineId: pipeline.id, stageId: id, direction: "down" }))
+        .resultCode
+    ).toBe(200);
+    expect(
+      (await renameStageAction({ pipelineId: pipeline.id, stageId: id, name: "Readiness review" }))
+        .resultCode
+    ).toBe(200);
+    expect((await removeStageAction({ pipelineId: pipeline.id, stageId: id })).resultCode).toBe(
       200
     );
-    expect((await removeStageAction({ stageId: id })).resultCode).toBe(200);
     const rows = getMockStore()
       .stage_definition.filter((row) => row.pipeline_id === pipeline.id && !row.is_deleted)
       .sort((a, b) => a.step_no - b.step_no);
@@ -183,7 +189,14 @@ describe("pipeline configuration", () => {
       (row) => row.stage_event_status === "recorded"
     )!;
     const historicalId = event.stage_definition_id;
-    expect((await removeStageAction({ stageId: historicalId })).resultCode).toBe(200);
+    expect(
+      (
+        await removeStageAction({
+          pipelineId: store.stage_definition.find((row) => row.id === historicalId)!.pipeline_id,
+          stageId: historicalId,
+        })
+      ).resultCode
+    ).toBe(200);
     expect((await reviewSubmissionAction(event.id, "approve")).success).toBe(true);
     expect(event.stage_event_status).toBe("verified");
     const forged = await handleMockRequest({
@@ -278,7 +291,13 @@ describe("pipeline configuration", () => {
         .resultCode
     ).toBe(201);
     expect(
-      (await renameStageAction({ stageId: 2100, name: "Last stage renamed" })).resultCode
+      (
+        await renameStageAction({
+          pipelineId: lastPipeline.id,
+          stageId: 2100,
+          name: "Last stage renamed",
+        })
+      ).resultCode
     ).toBe(200);
   });
 });

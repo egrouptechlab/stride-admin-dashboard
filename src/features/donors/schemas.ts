@@ -11,8 +11,23 @@ const count = z
   .nullish()
   .transform((value) => value ?? null);
 
+/**
+ * Copies camelCase keys to their snake_case names when only the camelCase one is present.
+ * The backend sends donors' standard columns both ways but their figures, and the
+ * projects inside a donor, only in camelCase; the mock sends snake_case.
+ */
+const snakeKeys = (value: unknown) => {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  const row = { ...(value as Record<string, unknown>) };
+  for (const [key, item] of Object.entries(row)) {
+    const snake = key.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+    if (snake !== key && !(snake in row)) row[snake] = item;
+  }
+  return row;
+};
+
 /** A donor as `GET /donors` returns it, with project figures derived for the caller. */
-export const donorDtoSchema = z.object({
+const donorFields = z.object({
   id,
   name: z.string(),
   notes: text,
@@ -25,6 +40,7 @@ export const donorDtoSchema = z.object({
   active_projects_count: count,
   awarded_total: count,
 });
+export const donorDtoSchema = z.preprocess(snakeKeys, donorFields);
 export type DonorDto = z.infer<typeof donorDtoSchema>;
 
 export const donorListSchema = createEnvelopeSchema(
@@ -34,21 +50,27 @@ export const donorListSchema = createEnvelopeSchema(
 /** `GET /donors/:id?include=projects`. */
 export const donorDetailSchema = createEnvelopeSchema(
   z.union([
-    donorDtoSchema.extend({
-      projects: z
-        .array(
-          z.object({
-            id,
-            name: z.string(),
-            pillar_id: id,
-            pillar_name: text,
-            status: z.string(),
-            end_date: text,
-          })
-        )
-        .nullish()
-        .transform((value) => value ?? []),
-    }),
+    z.preprocess(
+      snakeKeys,
+      donorFields.extend({
+        projects: z
+          .array(
+            z.preprocess(
+              snakeKeys,
+              z.object({
+                id,
+                name: z.string(),
+                pillar_id: id,
+                pillar_name: text,
+                status: z.string(),
+                end_date: text,
+              })
+            )
+          )
+          .nullish()
+          .transform((value) => value ?? []),
+      })
+    ),
     z.null(),
   ])
 );

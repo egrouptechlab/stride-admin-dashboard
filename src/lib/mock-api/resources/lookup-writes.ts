@@ -31,7 +31,9 @@ export function checkLookupWrite(
     keys.some(
       (key) =>
         !allowedKeys.includes(key) &&
-        !(request.method === "PATCH" && ["status", "is_deleted"].includes(key))
+        !(
+          request.method === "PATCH" && ["status", "status_description", "is_deleted"].includes(key)
+        )
     )
   )
     return envelope(422);
@@ -56,15 +58,21 @@ export function checkLookupWrite(
     // record that references it, so geographic and pillar parents are fixed.
     if (relation && relation in body && body[relation] !== existing[relation])
       return envelope(422, null, "Parent cannot be changed");
+    // Status switches a row on or off; deleting and restoring set `is_deleted`. A row is
+    // live when it is ACTIVE and not deleted, so either change can bring it back or retire it.
     if ("status" in body || "is_deleted" in body) {
       if (
-        keys.some((key) => !["status", "is_deleted"].includes(key)) ||
-        typeof body.is_deleted !== "boolean" ||
-        !["ACTIVE", "INACTIVE"].includes(String(body.status)) ||
-        (body.status === "ACTIVE") !== (body.is_deleted === false)
+        ("status" in body && !["ACTIVE", "INACTIVE"].includes(String(body.status))) ||
+        ("is_deleted" in body && typeof body.is_deleted !== "boolean")
       )
         return envelope(422);
-      if (body.status === "ACTIVE") {
+      const live = (status: unknown, deleted: unknown) => status === "ACTIVE" && deleted === false;
+      const wasLive = live(existing.status, existing.is_deleted);
+      const willBeLive = live(
+        body.status ?? existing.status,
+        body.is_deleted ?? existing.is_deleted
+      );
+      if (willBeLive && !wasLive) {
         const relation =
           table === "sub_county"
             ? (["county", existing.county_id] as const)
@@ -94,7 +102,7 @@ export function checkLookupWrite(
           )
             return envelope(403, null, "Pillar activation would restore grants beyond your access");
         }
-      } else {
+      } else if (wasLive && !willBeLive) {
         if (
           (table === "county" &&
             store.sub_county.some(

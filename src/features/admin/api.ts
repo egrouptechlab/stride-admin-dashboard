@@ -35,7 +35,6 @@ import {
   stageMutationSchema,
   lookupListSchema,
   lookupMutationSchema,
-  lookupExportSchema,
   type LookupTable,
 } from "./schemas";
 import type { z } from "zod";
@@ -91,6 +90,58 @@ export const USER_SORT_KEYS: Record<string, string> = {
   status: "status",
   updated: "updated_at",
 };
+/**
+ * Where each lookup is served. Most have their own resource on the backend; case types and
+ * business sectors are fixed lists there (read from `/references`), so they stay on the
+ * mock's generic route.
+ */
+const LOOKUP_RESOURCES: Partial<
+  Record<LookupTable, { path: string; list: ApiRouteTemplate; restore: ApiRouteTemplate }>
+> = {
+  pillar: { path: "/pillars", list: "/pillars", restore: "/pillars/:id/restore" },
+  county: { path: "/counties", list: "/counties", restore: "/counties/:id/restore" },
+  sub_county: {
+    path: "/sub-counties",
+    list: "/sub-counties",
+    restore: "/sub-counties/:id/restore",
+  },
+  ward: { path: "/wards", list: "/wards", restore: "/wards/:id/restore" },
+  donor: { path: "/donors", list: "/donors", restore: "/donors/:id/restore" },
+  partner_institution: {
+    path: "/partner-institutions",
+    list: "/partner-institutions",
+    restore: "/partner-institutions/:id/restore",
+  },
+  activity_type_definition: {
+    path: "/activity-types",
+    list: "/activity-types",
+    restore: "/activity-types/:id/restore",
+  },
+  activity_topic: {
+    path: "/activity-topics",
+    list: "/activity-topics",
+    restore: "/activity-topics/:id/restore",
+  },
+};
+function lookupRoute(table: LookupTable) {
+  const resource = LOOKUP_RESOURCES[table];
+  if (!resource)
+    return {
+      path: `/lookups/${table}`,
+      list: "/lookups/:table" as ApiRouteTemplate,
+      item: (id: number) => `/lookups/${table}/${id}`,
+      itemTemplate: "/lookups/:table/:id" as ApiRouteTemplate,
+      restore: undefined,
+    };
+  return {
+    path: resource.path,
+    list: resource.list,
+    item: (id: number) => `${resource.path}/${id}`,
+    itemTemplate: `${resource.list}/:id` as ApiRouteTemplate,
+    restore: resource.restore,
+  };
+}
+
 export function createAdminApi(client: ApiClient, token: string) {
   const collect = async <T>(fetchPage: (page: number) => Promise<AdminPage<T>>) => {
     const items: T[] = [];
@@ -231,15 +282,15 @@ export function createAdminApi(client: ApiClient, token: string) {
         )
       );
     },
+    /** Active pillars the caller can configure a pipeline for. */
     async pipelinePillars() {
       return required(
         await client.request(
           {
             method: "GET",
-            path: "/admin/pipelines",
-            routeTemplate: "/admin/pipelines",
+            path: "/admin/pipelines/pillars",
+            routeTemplate: "/admin/pipelines/pillars",
             token,
-            query: { catalog: "pillars" },
           },
           pillarCatalogSchema
         )
@@ -264,16 +315,10 @@ export function createAdminApi(client: ApiClient, token: string) {
         .request(
           {
             method: "GET",
-            path: "/admin/pipelines",
-            routeTemplate: "/admin/pipelines",
+            path: `/admin/pipelines/${pipelineId}/stages`,
+            routeTemplate: "/admin/pipelines/:id/stages",
             token,
-            query: {
-              table: "stage_definition",
-              pipeline_id: pipelineId,
-              page: query.page ?? 1,
-              pageSize: query.pageSize ?? 100,
-              sortBy: "step_no",
-            },
+            query: { page: query.page ?? 1, pageSize: query.pageSize ?? 100 },
           },
           stageListSchema
         )
@@ -302,16 +347,10 @@ export function createAdminApi(client: ApiClient, token: string) {
           .request(
             {
               method: "GET",
-              path: "/admin/pipelines",
-              routeTemplate: "/admin/pipelines",
+              path: `/admin/pipelines/${pipelineId}/stages`,
+              routeTemplate: "/admin/pipelines/:id/stages",
               token,
-              query: {
-                table: "stage_definition",
-                pipeline_id: pipelineId,
-                page,
-                pageSize: 100,
-                sortBy: "step_no",
-              },
+              query: { page, pageSize: 100 },
             },
             stageListSchema
           )
@@ -327,18 +366,6 @@ export function createAdminApi(client: ApiClient, token: string) {
           token,
         },
         pipelineMutationSchema
-      );
-    },
-    stage(id: number) {
-      return client.request(
-        {
-          method: "GET",
-          path: `/admin/pipelines/${id}`,
-          routeTemplate: "/admin/pipelines/:id",
-          token,
-          query: { table: "stage_definition" },
-        },
-        stageMutationSchema
       );
     },
     createPipeline(body: {
@@ -360,13 +387,11 @@ export function createAdminApi(client: ApiClient, token: string) {
     },
     stageCommand(
       pipelineId: number,
-      body: {
-        action: string;
-        stageId?: number;
-        name?: string;
-        position?: number;
-        direction?: "up" | "down";
-      }
+      body:
+        | { action: "ADD"; name: string; position: number }
+        | { action: "RENAME"; stageId: number; name: string }
+        | { action: "MOVE"; stageId: number; direction: "UP" | "DOWN" }
+        | { action: "REMOVE"; stageId: number }
     ) {
       return client.request(
         {
@@ -392,12 +417,13 @@ export function createAdminApi(client: ApiClient, token: string) {
     ) {
       const relation =
         table === "sub_county" ? "county_id" : table === "ward" ? "sub_county_id" : undefined;
+      const route = lookupRoute(table);
       return client
         .request(
           {
             method: "GET",
-            path: `/lookups/${table}`,
-            routeTemplate: "/lookups/:table",
+            path: route.path,
+            routeTemplate: route.list,
             token,
             query: {
               page: query.page ?? 1,
@@ -412,48 +438,51 @@ export function createAdminApi(client: ApiClient, token: string) {
         )
         .then(required);
     },
-    exportLookup(table: LookupTable, query: { ids: number[]; parentId?: number }) {
-      const relation =
-        table === "sub_county" ? "county_id" : table === "ward" ? "sub_county_id" : undefined;
-      return client.request(
-        {
-          method: "GET",
-          path: `/lookups/${table}`,
-          routeTemplate: "/lookups/:table",
-          token,
-          query: {
-            format: "csv",
-            includeDeleted: true,
-            ids: query.ids.join(","),
-            ...(relation && query.parentId ? { [relation]: query.parentId } : {}),
-          },
-        },
-        lookupExportSchema
-      );
+    /** Every row of a lookup, deleted ones included, one page of 100 at a time. */
+    allLookupRows(table: LookupTable) {
+      return collect((page) => this.lookupList(table, { page, pageSize: 100 }));
     },
     createLookup(table: LookupTable, body: Record<string, unknown>) {
+      const route = lookupRoute(table);
       return client.request(
-        {
-          method: "POST",
-          path: `/lookups/${table}`,
-          routeTemplate: "/lookups/:table",
-          token,
-          body,
-        },
+        { method: "POST", path: route.path, routeTemplate: route.list, token, body },
         lookupMutationSchema
       );
     },
     updateLookup(table: LookupTable, id: number, body: Record<string, unknown>) {
+      const route = lookupRoute(table);
       return client.request(
         {
           method: "PATCH",
-          path: `/lookups/${table}/${id}`,
-          routeTemplate: "/lookups/:table/:id",
+          path: route.item(id),
+          routeTemplate: route.itemTemplate,
           token,
           body,
         },
         lookupMutationSchema
       );
+    },
+    /**
+     * Switches a lookup row on or off. Off sets its status to INACTIVE; on restores it first
+     * when it was deleted, then sets ACTIVE if it isn't already.
+     */
+    async setLookupActive(table: LookupTable, id: number, active: boolean, deleted: boolean) {
+      const route = lookupRoute(table);
+      if (active && deleted && route.restore) {
+        const restored = await client.request(
+          {
+            method: "POST",
+            path: `${route.item(id)}/restore`,
+            routeTemplate: route.restore,
+            token,
+          },
+          lookupMutationSchema
+        );
+        if (!restored.success || restored.data?.status === "ACTIVE") return restored;
+      }
+      // The older generic route still keeps `is_deleted` and status together.
+      const legacy = route.restore ? {} : { is_deleted: !active };
+      return this.updateLookup(table, id, { status: active ? "ACTIVE" : "INACTIVE", ...legacy });
     },
     createUser(body: {
       first_name: string;

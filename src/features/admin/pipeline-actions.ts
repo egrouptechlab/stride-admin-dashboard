@@ -24,14 +24,11 @@ import {
 function api() {
   return withSessionApi(createAdminApi);
 }
-async function stageContext(stageId: number) {
+/** The stage's pipeline, read fresh so its pillar decides the permission check. */
+async function pipelineOf(pipelineId: number) {
   const client = await api();
-  const stageResponse = await client.stage(stageId);
-  if (!stageResponse.success || !stageResponse.data) return null;
-  const pipelineResponse = await client.pipeline(stageResponse.data.pipeline_id);
-  return pipelineResponse.success && pipelineResponse.data
-    ? { client, pipeline: pipelineResponse.data, stage: stageResponse.data }
-    : null;
+  const response = await client.pipeline(pipelineId);
+  return response.success && response.data ? { client, pipeline: response.data } : null;
 }
 function refresh() {
   revalidatePath("/admin/pipelines");
@@ -74,7 +71,7 @@ export async function addStageAction(input: unknown) {
     )
       return actionResult(403, "Permission denied");
     const response = await client.stageCommand(pipeline.id, {
-      action: "add",
+      action: "ADD",
       name: parsed.data.name,
       position: parsed.data.position,
     });
@@ -95,7 +92,7 @@ async function changeStage(
   if (!hasModulePermission(session.grants, "MASTER_DATA_WRITE"))
     return actionResult(403, "Permission denied");
   try {
-    const context = await stageContext(parsed.data.stageId);
+    const context = await pipelineOf(parsed.data.pipelineId);
     if (
       !context ||
       !hasPermission(session.grants, "MASTER_DATA_WRITE", {
@@ -104,12 +101,15 @@ async function changeStage(
     )
       return actionResult(403, "Permission denied");
     const values = parsed.data as { stageId: number; name?: string; direction?: "up" | "down" };
-    const response = await context.client.stageCommand(context.pipeline.id, {
-      action: command,
-      stageId: values.stageId,
-      ...(command === "rename" ? { name: values.name } : {}),
-      ...(command === "move" ? { direction: values.direction } : {}),
-    });
+    const { stageId } = values;
+    const response = await context.client.stageCommand(
+      context.pipeline.id,
+      command === "rename"
+        ? { action: "RENAME", stageId, name: values.name ?? "" }
+        : command === "move"
+          ? { action: "MOVE", stageId, direction: values.direction === "up" ? "UP" : "DOWN" }
+          : { action: "REMOVE", stageId }
+    );
     if (response.success) refresh();
     return actionResult(response.resultCode, response.message, response.data?.id);
   } catch {

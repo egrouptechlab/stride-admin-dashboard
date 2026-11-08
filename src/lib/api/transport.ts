@@ -44,9 +44,37 @@ export const API_ROUTE_TEMPLATES = [
   "/admin/role-assignments/:id",
   "/admin/role-assignments/:id/restore",
   "/admin/pipelines",
+  "/admin/pipelines/pillars",
   "/admin/pipelines/:id",
+  "/admin/pipelines/:id/stages",
   "/admin/providers",
   "/admin/providers/:id",
+  "/admin/professionals",
+  "/admin/professionals/:id",
+  // Master data (lookups): one resource per table. `/pillars/:id` is the pillar row itself,
+  // distinct from the pillar-scoped `/pillars/:pillar/...` routes.
+  "/pillars",
+  "/pillars/:id",
+  "/pillars/:id/restore",
+  "/counties",
+  "/counties/:id",
+  "/counties/:id/restore",
+  "/sub-counties",
+  "/sub-counties/:id",
+  "/sub-counties/:id/restore",
+  "/wards",
+  "/wards/:id",
+  "/wards/:id/restore",
+  "/partner-institutions",
+  "/partner-institutions/:id",
+  "/partner-institutions/:id/restore",
+  "/activity-types",
+  "/activity-types/:id",
+  "/activity-types/:id/restore",
+  "/activity-topics",
+  "/activity-topics/:id",
+  "/activity-topics/:id/restore",
+  "/donors/:id/restore",
   "/lookups",
   "/lookups/:table",
   "/lookups/:table/:id",
@@ -55,7 +83,7 @@ export const API_ROUTE_TEMPLATES = [
 export type ApiRouteTemplate = (typeof API_ROUTE_TEMPLATES)[number];
 
 export interface ApiRequest<TBody = undefined> {
-  method: "GET" | "POST" | "PATCH";
+  method: "GET" | "POST" | "PATCH" | "DELETE";
   path: string;
   routeTemplate: ApiRouteTemplate;
   query?: Record<string, string | number | boolean | undefined>;

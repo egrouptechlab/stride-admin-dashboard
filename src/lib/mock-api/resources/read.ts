@@ -337,7 +337,7 @@ function parseListQuery(ctx: ResourceContext): ListParams | Envelope {
     table === "role_permission" ||
     (table === "activity_attendance" &&
       hasPermission(grants, "RECORD_WRITE", pillar ? { pillarId: pillar.id } : undefined)) ||
-    (family === "lookups" && hasPermission(grants, "MASTER_DATA_WRITE")) ||
+    ((family === "lookups" || table === "donor") && hasPermission(grants, "MASTER_DATA_WRITE")) ||
     // Session staff need a retired topic or type's name to show and edit old sessions.
     ((table === "activity_topic" || table === "activity_type_definition") &&
       hasModulePermission(grants, "RECORD_READ"));

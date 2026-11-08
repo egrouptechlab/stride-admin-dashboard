@@ -1,6 +1,7 @@
 /**
- * Typed client for the external provider directory: providers with their
- * institution, masked contacts and linked work, plus the writes. Reads go through /admin/providers; the API masks the contacts.
+ * Typed client for the partner professional directory (the screen calls them providers):
+ * professionals with their institution and contacts, plus the writes, through
+ * `/admin/professionals`. Institutions come from `/partner-institutions`.
  */
 import { z } from "zod";
 import type { ApiClient } from "@/lib/api/client";
@@ -25,16 +26,17 @@ const providerSchema = z.object({
   first_name: z.string(),
   middle_name: nullableText,
   last_name: z.string(),
-  provider_type: z.string(),
+  profession_type: z.string(),
   service_description: nullableText,
   affiliated_institution_id: id.nullish().transform((value) => value ?? null),
+  affiliated_institution_name: nullableText,
   phone_number: nullableText,
   email: nullableText,
   notes: nullableText,
   status_description: nullableText,
   created_at: nullableText,
   updated_at: nullableText,
-  /** Linked-work counts the API sums for the register (MASTER_DATA_WRITE holders). */
+  /** Linked-work counts; the backend doesn't send them yet, so they read as 0. */
   sessions_count: z
     .number()
     .nullish()
@@ -73,8 +75,9 @@ export const providerMutationSchema = createEnvelopeSchema(
   z.union([z.object({ id }).passthrough(), z.null()])
 );
 
-const PATH = "/admin/providers";
-const ITEM_TEMPLATE = "/admin/providers/:id";
+const PATH = "/admin/professionals";
+const ITEM_TEMPLATE = "/admin/professionals/:id";
+const INSTITUTIONS = "/partner-institutions";
 type Values = Record<string, string | number | boolean | null>;
 type Envelope<T> = { success: boolean; message: string; data: T | null };
 
@@ -89,7 +92,7 @@ const typeOf = (value: string) =>
 export function createProvidersApi(client: ApiClient, token: string) {
   const all = <T>(
     path: string,
-    routeTemplate: "/admin/providers" | "/lookups/:table",
+    routeTemplate: typeof PATH | typeof INSTITUTIONS,
     query: Record<string, string>,
     schema: z.ZodType
   ) =>
@@ -120,8 +123,8 @@ export function createProvidersApi(client: ApiClient, token: string) {
       const [rows, institutions] = await Promise.all([
         all<z.infer<typeof providerSchema>>(PATH, PATH, {}, page(providerSchema)),
         all<z.infer<typeof institutionSchema>>(
-          "/lookups/partner_institution",
-          "/lookups/:table",
+          INSTITUTIONS,
+          INSTITUTIONS,
           {},
           page(institutionSchema)
         ).catch(() => [] as z.infer<typeof institutionSchema>[]),
@@ -140,13 +143,14 @@ export function createProvidersApi(client: ApiClient, token: string) {
           firstName: row.first_name,
           middleName: row.middle_name,
           lastName: row.last_name,
-          type: typeOf(row.provider_type),
+          type: typeOf(row.profession_type.toLowerCase()),
           service: row.service_description,
           institutionId: row.affiliated_institution_id,
           institution:
             row.affiliated_institution_id === null
               ? "Independent"
-              : (institutions.find((item) => item.id === row.affiliated_institution_id)?.name ??
+              : (row.affiliated_institution_name ??
+                institutions.find((item) => item.id === row.affiliated_institution_id)?.name ??
                 "Unknown institution"),
           phone: row.phone_number,
           email: row.email,
@@ -166,7 +170,7 @@ export function createProvidersApi(client: ApiClient, token: string) {
           .map(({ id: value, name }) => ({ id: value, name })),
       };
     },
-    /** A provider's recent linked work, loaded when its drawer opens. */
+    /** A provider's recent linked work, loaded when its drawer opens; null until the backend serves it. */
     async workload(providerId: number): Promise<ProviderWorkload | null> {
       const result = await client.request(
         {

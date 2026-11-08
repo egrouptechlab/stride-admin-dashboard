@@ -88,6 +88,17 @@ describe("parseLiveRoutes", () => {
     expect(routes.has("/dashboard")).toBe(false);
   });
 
+  it("matches one route exactly with a leading '='", () => {
+    const routes = parseLiveRoutes("=/pillars,/pillars/:id");
+    expect(routes.has("/pillars")).toBe(true);
+    expect(routes.has("/pillars/:id")).toBe(true);
+    expect(routes.has("/pillars/:id/restore")).toBe(true);
+    // The pillar-scoped routes stay on the mock.
+    expect(routes.has("/pillars/:pillar")).toBe(false);
+    expect(routes.has("/pillars/:pillar/summary")).toBe(false);
+    expect(() => parseLiveRoutes("=/pillar")).toThrow(/no API route matches =\/pillar/);
+  });
+
   it("refuses prefixes that match no route, including partial segments", () => {
     expect(() => parseLiveRoutes("/admin/user")).toThrow(/no API route matches \/admin\/user/);
     expect(() => parseLiveRoutes(" , ")).toThrow(/names no routes/);

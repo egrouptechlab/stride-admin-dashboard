@@ -72,14 +72,21 @@ describe("lookup administration", () => {
     expect(
       (await setLookupActiveAction({ table: "sub_county", id, active: false })).resultCode
     ).toBe(200);
-    expect(getMockStore().sub_county.find((row) => row.id === id)).toMatchObject({
-      is_deleted: true,
-      status: "INACTIVE",
-    });
+    // Deactivating switches the row off and keeps it; it is not deleted.
+    const row = getMockStore().sub_county.find((item) => item.id === id)!;
+    expect(row).toMatchObject({ is_deleted: false, status: "INACTIVE" });
     expect(
       (await setLookupActiveAction({ table: "sub_county", id, active: true })).resultCode
     ).toBe(200);
-    expect(getMockStore().sub_county.filter((row) => row.id === id)).toHaveLength(1);
+    expect(row).toMatchObject({ is_deleted: false, status: "ACTIVE" });
+    // A deleted row is restored, then switched on, never created again.
+    Object.assign(row, { is_deleted: true, status: "INACTIVE" });
+    expect(
+      (await setLookupActiveAction({ table: "sub_county", id, active: true, deleted: true }))
+        .resultCode
+    ).toBe(200);
+    expect(row).toMatchObject({ is_deleted: false, status: "ACTIVE" });
+    expect(getMockStore().sub_county.filter((item) => item.id === id)).toHaveLength(1);
   });
 
   it("rejects cross-parent edits and scoped admin grants", async () => {
@@ -139,10 +146,18 @@ describe("lookup administration", () => {
     });
     actor.id = 13;
     actor.token = issueMockToken(13);
+    // Restoring keeps the pillar switched off; switching it on is what the check refuses.
     expect(
-      (await setLookupActiveAction({ table: "pillar", id: pillar.id, active: true })).resultCode
+      (
+        await setLookupActiveAction({
+          table: "pillar",
+          id: pillar.id,
+          active: true,
+          deleted: true,
+        })
+      ).resultCode
     ).toBe(403);
-    expect(pillar.is_deleted).toBe(true);
+    expect(pillar.status).toBe("INACTIVE");
   });
 
   it("supports a precise audit history link for a lookup row", async () => {
@@ -202,7 +217,7 @@ describe("lookup administration", () => {
     expect((await request({ case_type_id: historical })).resultCode).toBe(422);
   });
 
-  it("exports only selected rows at the current geographic level and audits the export", async () => {
+  it("exports only selected rows at the current geographic level", async () => {
     const store = getMockStore();
     const first = store.sub_county[0];
     const second = store.sub_county.find((row) => row.county_id !== first.county_id)!;
@@ -215,7 +230,8 @@ describe("lookup administration", () => {
     if (!exportResult.success) return;
     expect(exportResult.content).toContain(`"${first.name}"`);
     expect(exportResult.content).not.toContain(`"${second.name}"`);
-    expect(store.audit_logs.at(-1)).toMatchObject({ action: "EXPORT", entity_type: "sub_county" });
+    // Readable headers; the backend also sends the county's name, which replaces its id.
+    expect(exportResult.content.split("\r\n")[0]).toBe('"ID","Sub-county","County","Status"');
     const filtered = await exportLookupAction({ table: "donor", ids: [store.donor[0].id] });
     expect(filtered.success).toBe(true);
     if (filtered.success)
@@ -244,7 +260,9 @@ describe("lookup administration", () => {
     });
     actor.id = 13;
     actor.token = issueMockToken(13);
-    expect((await exportLookupAction({ table: "donor", ids: [] })).success).toBe(true);
+    expect((await exportLookupAction({ table: "donor", ids: [store.donor[0].id] })).success).toBe(
+      true
+    );
     const direct = await handleMockRequest({
       method: "GET",
       path: "/lookups/donor",

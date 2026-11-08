@@ -170,7 +170,7 @@ export function ToggleActiveDialog({
   onClose: () => void;
   onConfirm: (entry: LookupView) => void;
 }) {
-  const reactivating = Boolean(entry?.is_deleted);
+  const reactivating = Boolean(entry && (entry.is_deleted || entry.status !== "ACTIVE"));
   return (
     <ActionDialog
       open={entry !== null}

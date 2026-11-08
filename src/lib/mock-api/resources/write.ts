@@ -42,7 +42,15 @@ const PROVIDER_COLUMNS = [
   "notes",
   "status",
 ];
-const PROVIDER_TYPES = ["counsellor", "nurse", "trainer", "advocate", "facilitator", "other"];
+const PROVIDER_TYPES = [
+  "counsellor",
+  "nurse",
+  "trainer",
+  "advocate",
+  "facilitator",
+  "mediator",
+  "other",
+];
 const ASSESSMENT_RECOMMENDATIONS = new Set(["award", "capacity_support", "defer", "decline"]);
 
 /** Directory rules for external providers: writable columns, type and status values, contact formats. */

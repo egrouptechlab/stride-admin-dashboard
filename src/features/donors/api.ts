@@ -136,10 +136,7 @@ export function createDonorsApi(client: ApiClient, token: string) {
     },
     /** Removes the donor from every list; refused while projects still point at it. */
     remove(id: number) {
-      return client.request(
-        { method: "PATCH", ...item(id), body: { is_deleted: true } },
-        donorMutationSchema
-      );
+      return client.request({ method: "DELETE", ...item(id) }, donorMutationSchema);
     },
   };
 }

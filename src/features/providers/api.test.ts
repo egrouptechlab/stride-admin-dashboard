@@ -32,13 +32,21 @@ describe("providers directory", () => {
     const institution = store.partner_institution.find(
       (row) => row.id === faith.affiliated_institution_id
     )!;
+    // A deleted institution keeps its name, which the API sends with the professional.
     institution.is_deleted = true;
-    const { providers, institutions } = await apiFor(1).directory();
-    expect(providers.find((row) => row.name === "Faith Kimani")).toMatchObject({
+    let directory = await apiFor(1).directory();
+    expect(directory.providers.find((row) => row.name === "Faith Kimani")).toMatchObject({
+      institutionId: institution.id,
+      institution: institution.name,
+    });
+    expect(directory.institutions.some((row) => row.id === institution.id)).toBe(false);
+    // With no name to show, the row says so rather than "Independent".
+    store.partner_institution.splice(store.partner_institution.indexOf(institution), 1);
+    directory = await apiFor(1).directory();
+    expect(directory.providers.find((row) => row.name === "Faith Kimani")).toMatchObject({
       institutionId: institution.id,
       institution: "Unknown institution",
     });
-    expect(institutions.some((row) => row.id === institution.id)).toBe(false);
   });
 
   it("names an inactive institution but offers only active ones", async () => {

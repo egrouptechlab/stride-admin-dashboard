@@ -5,6 +5,7 @@ export const providerTypes = [
   "trainer",
   "advocate",
   "facilitator",
+  "mediator",
   "other",
 ] as const;
 export type ProviderType = (typeof providerTypes)[number];

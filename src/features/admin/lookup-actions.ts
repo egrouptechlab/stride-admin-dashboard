@@ -13,7 +13,9 @@ import { withSessionApi } from "@/lib/api/session-api";
 import { z } from "zod";
 import { requireSession } from "@/lib/auth/session-server";
 import { hasPermission } from "@/lib/auth/permissions";
-import { createAdminApi } from "./api";
+import { toCsv } from "@/lib/csv";
+import { createAdminApi, type LookupView } from "./api";
+import { lookupConfig } from "./lookups/config";
 import {
   lookupActionSchema,
   lookupActiveActionSchema,
@@ -106,7 +108,10 @@ export async function updateLookupAction(input: unknown) {
     );
   if (!hasPermission(session.grants, "MASTER_DATA_WRITE"))
     return actionResult(403, "Permission denied");
-  const values = validateValues(parsed.data.table, parsed.data.values, true);
+  // A pillar's code is fixed once created; the form shows it read-only, and it isn't sent.
+  const changes = { ...parsed.data.values };
+  if (parsed.data.table === "pillar") delete changes.code;
+  const values = validateValues(parsed.data.table, changes, true);
   if (!values.success || Object.keys(values.data).length === 0)
     return actionResult(422, "Check lookup details");
   try {
@@ -132,10 +137,12 @@ export async function setLookupActiveAction(input: unknown) {
   try {
     const response = await (
       await api()
-    ).updateLookup(parsed.data.table, parsed.data.id, {
-      status: parsed.data.active ? "ACTIVE" : "INACTIVE",
-      is_deleted: !parsed.data.active,
-    });
+    ).setLookupActive(
+      parsed.data.table,
+      parsed.data.id,
+      parsed.data.active,
+      parsed.data.deleted ?? false
+    );
     if (response.success) refresh(parsed.data.table);
     return actionResult(response.resultCode, response.message, response.data?.id);
   } catch {
@@ -156,13 +163,43 @@ export async function exportLookupAction(
     return { success: false, error: "Invalid export selection." };
   if (!hasPermission(session.grants, "MASTER_DATA_WRITE"))
     return { success: false, error: "Export permission required." };
+  // The API has no CSV export, so the file is built here from the rows the screen shows.
   try {
-    const response = await (
-      await api()
-    ).exportLookup(parsed.data.table, { ids: parsed.data.ids, parentId: parsed.data.parentId });
-    return response.success && response.data
-      ? { success: true, filename: response.data.filename, content: response.data.content }
-      : { success: false, error: response.message };
+    const { table, ids, parentId } = parsed.data;
+    const relation =
+      table === "sub_county" ? "county_id" : table === "ward" ? "sub_county_id" : undefined;
+    const selected = new Set(ids);
+    const rows = (await (await api()).allLookupRows(table)).filter(
+      (row) =>
+        selected.has(row.id) &&
+        (!relation || !parentId || (row as Record<string, unknown>)[relation] === parentId)
+    );
+    if (!rows.length) return { success: false, error: "Select at least one row to export." };
+    const config = lookupConfig[table];
+    // A foreign key reads better as the name the API sends next to it (county_id → county_name).
+    const cell = (row: LookupView, key: string) => {
+      const values = row as Record<string, unknown>;
+      const named = key.endsWith("_id") ? values[`${key.slice(0, -3)}_name`] : undefined;
+      return named ?? values[key];
+    };
+    const content = toCsv<LookupView>(
+      [
+        { label: "ID", value: (row) => row.id },
+        ...config.columns
+          .filter((column) => column.key !== "status")
+          .map((column) => ({
+            label: column.label,
+            value: (row: LookupView) => cell(row, column.key),
+          })),
+        {
+          label: "Status",
+          value: (row) => (row.is_deleted ? "DELETED" : row.status),
+        },
+      ],
+      rows
+    );
+    const date = new Date().toISOString().slice(0, 10);
+    return { success: true, filename: `${table}-${date}.csv`, content };
   } catch {
     return { success: false, error: "Could not export lookup rows." };
   }
