@@ -6,6 +6,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/dashboard",
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
+vi.mock("@/features/search/actions", () => ({ searchAction: vi.fn() }));
 vi.mock("@/lib/auth/actions", () => ({
   logoutAction: (allDevices?: boolean) => logoutAction(allDevices),
 }));

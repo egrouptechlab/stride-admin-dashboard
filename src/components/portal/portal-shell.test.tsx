@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 const navigation = vi.hoisted(() => ({ pathname: "/payouts", push: vi.fn() }));
 vi.mock("next/navigation", () => ({
   usePathname: () => navigation.pathname,
@@ -7,6 +7,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("@/lib/auth/actions", () => ({ logoutAction: vi.fn() }));
+vi.mock("@/features/search/actions", () => ({ searchAction: vi.fn() }));
 import { PortalShell } from "./portal-shell";
 import { PageHeading } from "./page-heading";
 afterEach(() => {
@@ -48,7 +49,7 @@ it("opens a labelled mobile drawer", async () => {
   expect(await screen.findByRole("dialog", { name: "Navigation" })).toBeInTheDocument();
 });
 
-it("shows the current page's title in the header, with no search box, and clears it on leaving", () => {
+it("shows the current page's title in the header beside the global search, and clears it on leaving", () => {
   const { rerender } = render(
     <PortalShell session={session}>
       <PageHeading title="Women's Economic Empowerment" section="Pillars" />
@@ -56,8 +57,7 @@ it("shows the current page's title in the header, with no search box, and clears
   );
   const header = screen.getByRole("banner");
   expect(header).toHaveTextContent("Women's Economic Empowerment");
-  expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
-  expect(screen.queryByPlaceholderText(/Search portal/)).not.toBeInTheDocument();
+  expect(within(header).getByRole("search")).toBeInTheDocument();
   rerender(
     <PortalShell session={session}>
       <PageHeading title="Participants" section="Records" />
