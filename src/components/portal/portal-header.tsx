@@ -8,7 +8,6 @@ import { hasPermission, type EffectiveGrant } from "@/lib/auth/grants";
 import { PERMISSIONS } from "@/lib/auth/catalog";
 import { useHeaderTitle } from "./page-title";
 import { Button } from "@/components/ui/button";
-import { GlobalSearch } from "./global-search";
 import { UserMenu } from "./user-menu";
 import { openWorkspaces } from "./workspaces";
 
@@ -39,7 +38,7 @@ export function PortalHeader({
 }) {
   const title = useHeaderTitle();
   return (
-    <header className="sticky top-0 z-20 flex flex-wrap items-center gap-3.5 border-b border-psp-line bg-psp-surface px-4 py-3 lg:flex-nowrap lg:px-7">
+    <header className="sticky top-0 z-20 flex flex-wrap items-center gap-3.5 border-b border-psp-line-strong bg-psp-shade px-4 py-3 lg:flex-nowrap lg:px-7">
       {!withSidebar && (
         <Image
           src={logo}
@@ -77,7 +76,6 @@ export function PortalHeader({
         </>
       )}
       <p className="min-w-0 flex-1 truncate font-heading text-xl font-bold lg:text-2xl">{title}</p>
-      <GlobalSearch />
       <div className="flex items-center gap-3">
         <UserMenu
           user={user}

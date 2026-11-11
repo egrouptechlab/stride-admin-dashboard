@@ -1,9 +1,10 @@
 "use client";
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, Lock, LogOut, Search, Sparkles } from "lucide-react";
+import { ArrowRight, CalendarDays, Lock, LogOut, Sparkles } from "lucide-react";
 import type { EffectiveGrant } from "@/lib/auth/grants";
 import { cn } from "@/lib/utils";
+import { GlobalSearch } from "./global-search";
 import { continueTarget, readLastWorkspace } from "./last-workspace";
 import {
   WORKSPACE_FEATURES,
@@ -15,11 +16,6 @@ import {
 
 /** The saved workspace never changes while the picker is open, so there is nothing to watch. */
 const noSubscription = () => () => {};
-
-/** Focuses the header's global search, the same box "/" focuses. */
-function focusSearch() {
-  document.querySelector<HTMLInputElement>('[role="search"] input')?.focus();
-}
 
 /**
  * Where a user with several workspaces lands. A brand hero greets them with their roles, the last
@@ -172,17 +168,7 @@ function QuickBar({
 }) {
   return (
     <div className="flex flex-col gap-3 rounded-[18px] border border-psp-line bg-white p-3 shadow-[0_18px_40px_-24px_rgba(20,26,58,.45)] md:flex-row md:items-center">
-      <button
-        type="button"
-        onClick={focusSearch}
-        className="flex h-12 min-w-0 flex-1 items-center gap-3 rounded-[12px] border border-psp-line-strong bg-psp-canvas px-4 text-left text-[14.5px] text-psp-faint hover:border-psp-brand-line focus-visible:outline-2 focus-visible:outline-primary"
-      >
-        <Search size={19} aria-hidden="true" className="shrink-0 text-primary" />
-        <span className="truncate">Find a merchant, reference, receipt, phone number or id</span>
-        <kbd className="ml-auto hidden rounded border border-psp-line bg-white px-1.5 text-[11px] text-psp-faint sm:inline">
-          /
-        </kbd>
-      </button>
+      <GlobalSearch className="min-w-0 flex-1" />
       {shortcuts.length > 0 && (
         <nav aria-label="Shortcuts" className="flex flex-wrap gap-2">
           {shortcuts.map((shortcut) => (

@@ -27,7 +27,7 @@ type State =
  * (possibly a phone number) never appears in a URL, the history or an access log. The panel says
  * what the input was read as and lists the results the user may view, grouped by kind.
  */
-export function GlobalSearch() {
+export function GlobalSearch({ className }: { className?: string }) {
   const [text, setText] = useState("");
   const [state, setState] = useState<State>({ phase: "idle" });
   const { ref, open, toggle, close } = usePopover();
@@ -64,11 +64,7 @@ export function GlobalSearch() {
   }
 
   return (
-    <div
-      ref={ref}
-      role="search"
-      className="relative order-last w-full lg:order-none lg:w-[min(440px,36vw)]"
-    >
+    <div ref={ref} role="search" className={cn("relative w-full", className)}>
       <form
         onSubmit={(event) => {
           event.preventDefault();

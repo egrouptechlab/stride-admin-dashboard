@@ -27,6 +27,7 @@ const tokens: Record<string, string> = {
   "psp-line-strong": "#d2d9e5",
   "psp-divider": "#ecf0f6",
   "psp-neutral-soft": "#eef1f6",
+  "psp-shade": "#e9eff8",
   "psp-danger": "#c0221e",
   "psp-danger-soft": "#fdecea",
   "psp-danger-line": "#f2c4c0",

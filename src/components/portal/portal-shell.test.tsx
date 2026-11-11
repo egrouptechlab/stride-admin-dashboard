@@ -49,7 +49,7 @@ it("opens a labelled mobile drawer", async () => {
   expect(await screen.findByRole("dialog", { name: "Navigation" })).toBeInTheDocument();
 });
 
-it("shows the current page's title in the header beside the global search, and clears it on leaving", () => {
+it("shows the current page's title in the header, with no search box, and clears it on leaving", () => {
   const { rerender } = render(
     <PortalShell session={session}>
       <PageHeading title="Women's Economic Empowerment" section="Pillars" />
@@ -57,7 +57,7 @@ it("shows the current page's title in the header beside the global search, and c
   );
   const header = screen.getByRole("banner");
   expect(header).toHaveTextContent("Women's Economic Empowerment");
-  expect(within(header).getByRole("search")).toBeInTheDocument();
+  expect(within(header).queryByRole("search")).not.toBeInTheDocument();
   rerender(
     <PortalShell session={session}>
       <PageHeading title="Participants" section="Records" />
