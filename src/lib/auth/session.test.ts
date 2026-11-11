@@ -26,7 +26,7 @@ describe("session resolution", () => {
   it("resolves the signed-in user and grants through /auth/me", async () => {
     cookieStore.get.mockReturnValue({ value: issueMockToken(1) });
     const session = await getSession();
-    expect(session?.user).toMatchObject({ name: "Wanjiku Kamau" });
+    expect(session?.user).toMatchObject({ name: "John Doe" });
     expect(session?.user.email).toContain("@onwards.example");
     expect(session?.grants.length).toBeGreaterThan(0);
     expect(session?.user.roles).toEqual(["Auditor", "PSP administrator"]);
@@ -49,6 +49,6 @@ describe("forced password change (spec X-01)", () => {
 
   it("lets everyone else through", async () => {
     cookieStore.get.mockReturnValue({ value: issueMockToken(1) });
-    await expect(requireSession()).resolves.toMatchObject({ user: { username: "wanjiku.kamau" } });
+    await expect(requireSession()).resolves.toMatchObject({ user: { username: "john.doe" } });
   });
 });

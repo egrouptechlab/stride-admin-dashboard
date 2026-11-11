@@ -29,7 +29,7 @@ interface Pair {
 
 async function loginPair(): Promise<Pair> {
   const password = await call("POST", "/auth/login", undefined, {
-    username: "wanjiku.kamau",
+    username: "john.doe",
     password: "onwards-demo",
   });
   expect(password.resultCode).toBe(200);

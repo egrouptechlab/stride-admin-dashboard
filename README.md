@@ -46,7 +46,7 @@ Sign-in has two steps: a password, then a 6-digit code. In mock mode every accou
 
 | Field             | Value                              |
 | ----------------- | ---------------------------------- |
-| Username or email | e.g. `wanjiku.kamau`               |
+| Username or email | e.g. `john.doe`               |
 | Password          | `onwards-demo`                     |
 | Verification code | `246810` (no SMS or email is sent) |
 
@@ -54,7 +54,7 @@ There is one account per PSP role, plus a second approver for maker-checker and 
 
 | Username         | Roles                                  | Shows                                                     |
 | ---------------- | -------------------------------------- | --------------------------------------------------------- |
-| `wanjiku.kamau`  | PSP administrator, Auditor             | Every workspace (read-only) plus staff administration     |
+| `john.doe`  | PSP administrator, Auditor             | Every workspace (read-only) plus staff administration     |
 | `ian.mugo`       | PSP administrator                      | Administration only                                       |
 | `brian.otieno`   | Onboarding officer                     | Onboarding                                                |
 | `achieng.odera`  | Onboarding approver                    | Onboarding, with KYB decisions                            |

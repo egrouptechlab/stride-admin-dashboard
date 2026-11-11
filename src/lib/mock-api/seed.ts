@@ -10,7 +10,7 @@ export const MOCK_PASSWORD = "onwards-demo";
 /** The one-time sign-in code in mock mode; no SMS or email is sent. */
 export const MOCK_OTP_CODE = "246810";
 /** The account the sign-in page offers as its demo. */
-export const MOCK_DEMO_USERNAME = "wanjiku.kamau";
+export const MOCK_DEMO_USERNAME = "john.doe";
 
 const SEEDED = "2026-11-02T08:00:00.000Z";
 const tracked = (id: number, at = SEEDED) => ({
@@ -35,9 +35,9 @@ interface StaffSeed {
 /** The demo staff, in id order (README lists them with what each shows). */
 export const DEMO_STAFF: readonly StaffSeed[] = [
   {
-    username: "wanjiku.kamau",
-    first: "Wanjiku",
-    last: "Kamau",
+    username: "john.doe",
+    first: "John",
+    last: "Doe",
     phone: "254712000101",
     roles: ["PSP_ADMIN", "PSP_AUDITOR"],
   },

@@ -47,7 +47,7 @@ function maskPhone(phone: string | null): string | null {
   return phone ? `0${phone.slice(3, 4)}•• ••• ${phone.slice(-3)}` : null;
 }
 
-/** `wanjiku.kamau@onwards.example` -> `wa•••••@onwards.example`. */
+/** `john.doe@onwards.example` -> `jo•••••@onwards.example`. */
 function maskEmail(email: string | null): string | null {
   if (!email) return null;
   const [name, domain] = email.split("@");

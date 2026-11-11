@@ -26,12 +26,12 @@ beforeEach(() => {
 
 describe("createMockSessionBridge", () => {
   it("gives a live session a mock token for the same username", async () => {
-    const bridge = createMockSessionBridge(liveBackend({ "live-a": "Wanjiku.Kamau" }));
+    const bridge = createMockSessionBridge(liveBackend({ "live-a": "John.Doe" }));
 
     const token = await bridge.mockToken("live-a", "c1");
 
     expect(token).toBeDefined();
-    expect(resolveMockToken(token)).toBe(mockUserId("wanjiku.kamau"));
+    expect(resolveMockToken(token)).toBe(mockUserId("john.doe"));
   });
 
   it("asks the backend once per live token and reuses the mock token", async () => {
@@ -72,7 +72,7 @@ describe("createMockSessionBridge", () => {
   });
 
   it("ends the mock session when the live one is forgotten", async () => {
-    const bridge = createMockSessionBridge(liveBackend({ "live-f": "wanjiku.kamau" }));
+    const bridge = createMockSessionBridge(liveBackend({ "live-f": "john.doe" }));
     const token = await bridge.mockToken("live-f", "c1");
 
     bridge.forget("live-f");

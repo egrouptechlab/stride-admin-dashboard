@@ -16,13 +16,10 @@ const call = (method: "GET" | "POST", path: ApiRouteTemplate, body?: unknown, to
     body,
   });
 
-const signIn = (username = "wanjiku.kamau", password = "onwards-demo") =>
+const signIn = (username = "john.doe", password = "onwards-demo") =>
   call("POST", "/auth/login", { username, password });
 
-async function challengeFor(
-  username = "wanjiku.kamau",
-  password = "onwards-demo"
-): Promise<string> {
+async function challengeFor(username = "john.doe", password = "onwards-demo"): Promise<string> {
   const response = await signIn(username, password);
   expect(response.resultCode).toBe(200);
   return (response.data as { challengeId: string }).challengeId;
@@ -42,7 +39,7 @@ describe("password step", () => {
       data: {
         challengeId: expect.stringMatching(/^[0-9a-f-]{36}$/i),
         maskedPhone: "07•• ••• 101",
-        maskedEmail: "wa•••••@onwards.example",
+        maskedEmail: "jo•••••@onwards.example",
       },
     });
     expect(JSON.stringify(response.data)).not.toContain("token");
@@ -50,22 +47,22 @@ describe("password step", () => {
   });
 
   it("accepts the staff email in place of the username", async () => {
-    expect((await signIn("Wanjiku.Kamau@onwards.example")).resultCode).toBe(200);
+    expect((await signIn("John.Doe@onwards.example")).resultCode).toBe(200);
   });
 
   it("counts down failed attempts and locks the account for 15 minutes", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-09-30T08:00:00Z"));
-    expect(await signIn("wanjiku.kamau", "wrong")).toMatchObject({
+    expect(await signIn("john.doe", "wrong")).toMatchObject({
       resultCode: 403,
       message: "Incorrect email or password. 4 attempts left before the account is locked.",
     });
-    await signIn("wanjiku.kamau", "wrong");
-    await signIn("wanjiku.kamau", "wrong");
-    expect(await signIn("wanjiku.kamau", "wrong")).toMatchObject({
+    await signIn("john.doe", "wrong");
+    await signIn("john.doe", "wrong");
+    expect(await signIn("john.doe", "wrong")).toMatchObject({
       message: "Incorrect email or password. 1 attempt left before the account is locked.",
     });
-    expect((await signIn("wanjiku.kamau", "wrong")).resultCode).toBe(423);
+    expect((await signIn("john.doe", "wrong")).resultCode).toBe(423);
     // The right password is refused while the lock holds.
     expect((await signIn()).resultCode).toBe(423);
     vi.setSystemTime(new Date("2026-09-30T08:15:01Z"));
@@ -80,9 +77,9 @@ describe("password step", () => {
   });
 
   it("clears the failure count after a correct password", async () => {
-    await signIn("wanjiku.kamau", "wrong");
+    await signIn("john.doe", "wrong");
     await signIn();
-    expect((await signIn("wanjiku.kamau", "wrong")).message).toContain("4 attempts left");
+    expect((await signIn("john.doe", "wrong")).message).toContain("4 attempts left");
   });
 });
 
@@ -108,7 +105,7 @@ describe("verification step", () => {
     expect(await call("GET", "/auth/me", undefined, token)).toMatchObject({
       resultCode: 200,
       data: {
-        user: { first_name: "Wanjiku", last_name: "Kamau" },
+        user: { first_name: "John", last_name: "Doe" },
         roles: ["Auditor", "PSP administrator"],
       },
     });
@@ -149,7 +146,7 @@ describe("password reset", () => {
     call("POST", "/auth/password-reset/verify", { email, code });
   const confirm = (email: string, code: string, newPassword: string) =>
     call("POST", "/auth/password-reset/confirm", { email, code, newPassword });
-  const verifiedCode = async (email = "wanjiku.kamau@onwards.example") => {
+  const verifiedCode = async (email = "john.doe@onwards.example") => {
     await requestCode(email);
     await verifyCode(email);
     return MOCK_OTP_CODE;
@@ -158,7 +155,7 @@ describe("password reset", () => {
   it("answers known and unknown emails with the same generic response", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-09-30T08:00:00Z"));
-    const known = await requestCode("wanjiku.kamau@onwards.example");
+    const known = await requestCode("john.doe@onwards.example");
     const unknown = await requestCode("nobody@onwards.example");
     expect(known.resultCode).toBe(200);
     expect(unknown.resultCode).toBe(200);
@@ -172,7 +169,7 @@ describe("password reset", () => {
       token: string;
       refreshToken: string;
     };
-    const email = "wanjiku.kamau@onwards.example";
+    const email = "john.doe@onwards.example";
     await requestCode(email);
     expect((await confirm(email, MOCK_OTP_CODE, "Str0ng!Passw0rd")).resultCode).toBe(401);
     expect((await verifyCode(email)).resultCode).toBe(200);
@@ -181,29 +178,29 @@ describe("password reset", () => {
     expect(
       (await call("POST", "/auth/refresh", { refreshToken: session.refreshToken })).resultCode
     ).toBe(401);
-    expect((await signIn("wanjiku.kamau", "onwards-demo")).resultCode).toBe(403);
-    expect((await signIn("wanjiku.kamau", "Str0ng!Passw0rd")).resultCode).toBe(200);
+    expect((await signIn("john.doe", "onwards-demo")).resultCode).toBe(403);
+    expect((await signIn("john.doe", "Str0ng!Passw0rd")).resultCode).toBe(200);
     expect((await confirm(email, MOCK_OTP_CODE, "An0ther!Passw0rd")).resultCode).toBe(401);
   });
 
   it("unlocks a locked account", async () => {
-    for (let attempt = 0; attempt < 5; attempt++) await signIn("wanjiku.kamau", "wrong");
+    for (let attempt = 0; attempt < 5; attempt++) await signIn("john.doe", "wrong");
     expect((await signIn()).resultCode).toBe(423);
-    const email = "wanjiku.kamau@onwards.example";
+    const email = "john.doe@onwards.example";
     const code = await verifiedCode(email);
     await confirm(email, code, "Str0ng!Passw0rd");
-    expect((await signIn("wanjiku.kamau", "Str0ng!Passw0rd")).resultCode).toBe(200);
+    expect((await signIn("john.doe", "Str0ng!Passw0rd")).resultCode).toBe(200);
   });
 
   it("refuses a weak password but keeps the verified code usable", async () => {
-    const email = "wanjiku.kamau@onwards.example";
+    const email = "john.doe@onwards.example";
     const code = await verifiedCode(email);
     expect((await confirm(email, code, "short")).resultCode).toBe(422);
     expect((await confirm(email, code, "Str0ng!Passw0rd")).resultCode).toBe(200);
   });
 
   it("rejects previously used passwords", async () => {
-    const email = "wanjiku.kamau@onwards.example";
+    const email = "john.doe@onwards.example";
     const firstCode = await verifiedCode(email);
     expect((await confirm(email, firstCode, "Str0ng!Passw0rd")).resultCode).toBe(200);
     const secondCode = await verifiedCode(email);
@@ -213,7 +210,7 @@ describe("password reset", () => {
   it("expires a reset code after 30 minutes", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-09-30T08:00:00Z"));
-    const email = "wanjiku.kamau@onwards.example";
+    const email = "john.doe@onwards.example";
     await requestCode(email);
     vi.setSystemTime(new Date("2026-09-30T08:30:01Z"));
     expect((await verifyCode(email)).resultCode).toBe(401);
@@ -261,8 +258,8 @@ describe("PSP sign-in rules (spec X-01)", () => {
     const me = await call("GET", "/auth/me", undefined, pair.token);
     expect(me.data).toMatchObject({
       user: {
-        username: "wanjiku.kamau",
-        email: "wanjiku.kamau@onwards.example",
+        username: "john.doe",
+        email: "john.doe@onwards.example",
         phone_number: "••••••0101",
         password_change_required: false,
       },
