@@ -63,7 +63,9 @@ describe("sign-in screen", () => {
     expect(screen.getByText("Four teams, one back office")).toBeInTheDocument();
     for (const team of ["Onboarding", "Collections", "Payouts", "Finance"])
       expect(screen.getByText(team)).toBeInTheDocument();
-    expect(screen.getByText("Staff access only. Every action is recorded.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Authorised users only. Every action is recorded.")
+    ).toBeInTheDocument();
   });
 
   it("warns when Caps Lock is on while typing the password", () => {
@@ -191,7 +193,7 @@ describe("password reset", () => {
     });
     render(<LoginForm />);
     fireEvent.click(screen.getByRole("button", { name: "Forgot password?" }));
-    fireEvent.change(screen.getByLabelText("Work email"), {
+    fireEvent.change(screen.getByLabelText("Email"), {
       target: { value: "judy.mwangi@creaw.org" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Send verification code" }));

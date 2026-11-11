@@ -63,7 +63,7 @@ export function SignInView({
 
   return (
     <>
-      <AuthHeading title="Sign in">Use your Onwards staff account.</AuthHeading>
+      <AuthHeading title="Sign in">Use your Onwards account.</AuthHeading>
       {error && <AuthAlert tone={error.tone}>{error.message}</AuthAlert>}
       <form onSubmit={handleSubmit} className="flex flex-col gap-[18px]" noValidate>
         <AuthField

@@ -423,7 +423,7 @@ describe("password reset", () => {
     vi.stubGlobal("fetch", fetchSpy);
     expect(await requestPasswordResetAction("wanjiku.kamau")).toEqual({
       success: false,
-      error: "Enter a valid work email address.",
+      error: "Enter a valid email address.",
     });
     expect(await verifyPasswordResetAction("wanjiku.kamau@onwards.example", "bad")).toEqual({
       success: false,

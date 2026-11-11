@@ -20,7 +20,7 @@ export async function requestPasswordResetAction(
   email: string
 ): Promise<PasswordResetRequestResult> {
   if (typeof email !== "string" || !EMAIL.test(email.trim()))
-    return { success: false, error: "Enter a valid work email address." };
+    return { success: false, error: "Enter a valid email address." };
   try {
     const response = await postAuth("/auth/password-reset/request", { email: email.trim() });
     if (!response.success) return { success: false, error: response.message };

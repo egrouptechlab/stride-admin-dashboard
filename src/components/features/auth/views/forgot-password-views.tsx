@@ -59,12 +59,12 @@ export function ForgotView({
       <BackToSignIn onClick={onBack} />
       <AuthHeading title={required ? "Set a new password" : "Reset your password"} icon={KeyRound}>
         {required
-          ? "Your administrator asked you to set a new password before you continue. Enter your work email and we'll send a verification code to your registered phone."
-          : "Enter your work email and we'll send a verification code to your registered phone."}
+          ? "Your administrator asked you to set a new password before you continue. Enter your email and we'll send a verification code to your registered phone."
+          : "Enter your email and we'll send a verification code to your registered phone."}
       </AuthHeading>
       <form onSubmit={handleSubmit} className="flex flex-col gap-[18px]" noValidate>
         <AuthField
-          label="Work email"
+          label="Email"
           icon={Mail}
           type="email"
           autoComplete="email"

@@ -69,16 +69,16 @@ export function AuthShell({ children }: { children: ReactNode }) {
       </section>
 
       <section className="relative z-10 order-1 flex items-center justify-center px-5 pt-10 pb-2 min-[1040px]:order-2 min-[1040px]:justify-start min-[1040px]:py-10 min-[1040px]:pr-8 min-[1040px]:pl-2">
-        <div className="flex w-full max-w-[580px] flex-col gap-5 rounded-[20px] border border-t-4 border-psp-line border-t-psp-accent bg-white px-[clamp(22px,4vw,44px)] pt-7 pb-6 shadow-[0_30px_70px_-20px_rgba(0,0,0,.55),0_2px_6px_rgba(0,0,0,.08)] min-[1040px]:w-full">
+        <div className="flex w-full max-w-[580px] flex-col gap-5 rounded-[20px] border border-psp-line bg-white px-[clamp(22px,4vw,44px)] pt-7 pb-6 shadow-[0_30px_70px_-20px_rgba(0,0,0,.55),0_2px_6px_rgba(0,0,0,.08)] min-[1040px]:w-full">
           {children}
         </div>
       </section>
       <footer className="relative z-10 order-3 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 px-[clamp(28px,5vw,64px)] py-5 text-[13px] text-psp-brand-line min-[1040px]:col-span-2">
         <span className="flex items-center gap-1.5">
           <ShieldCheck size={17} className="shrink-0 text-psp-success-line" aria-hidden />
-          Staff access only. Every action is recorded.
+          Authorised users only. Every action is recorded.
         </span>
-        <span>Need access? Ask a PSP administrator.</span>
+        <span>Need access? Ask your account administrator.</span>
       </footer>
     </main>
   );

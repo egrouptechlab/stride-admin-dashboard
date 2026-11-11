@@ -28,7 +28,7 @@ interface OtpViewProps {
   onBack: () => void;
 }
 
-/** Step two: the 6-digit code sent to the contacts on the staff record. */
+/** Step two: the 6-digit code sent to the contacts on the user's account. */
 export function OtpView({ channels, onVerified, onExpired, onBack }: OtpViewProps) {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
@@ -72,8 +72,8 @@ export function OtpView({ channels, onVerified, onExpired, onBack }: OtpViewProp
     <>
       <BackToSignIn onClick={onBack} />
       <AuthHeading title="Verify it's you" icon={Smartphone}>
-        This portal moves money and holds merchant data, so we ask for a second step. Enter the
-        6-digit code we sent to the contact details on your staff record.
+        This portal moves money and holds account data, so we ask for a second step. Enter the
+        6-digit code we sent to the contact details on your account.
       </AuthHeading>
       <div className="flex flex-col gap-2">
         {channels.maskedPhone && (
