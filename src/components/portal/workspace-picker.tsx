@@ -109,7 +109,7 @@ function Greeting({
   return (
     <section
       aria-label="Welcome"
-      className="relative overflow-hidden bg-psp-navy px-4 py-6 md:px-7 md:py-7"
+      className="relative overflow-hidden bg-psp-navy px-4 py-8 md:px-7 md:py-10"
     >
       {/* The logo's swirl, as on the sign-in screen: a sky ring and an orange arc. */}
       <div
