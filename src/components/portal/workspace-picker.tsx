@@ -1,7 +1,7 @@
 "use client";
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, Lock, LogOut, Sparkles } from "lucide-react";
+import { ArrowRight, CalendarDays, Lock, LogOut } from "lucide-react";
 import type { EffectiveGrant } from "@/lib/auth/grants";
 import { cn } from "@/lib/utils";
 import { continueTarget, readLastWorkspace } from "./last-workspace";
@@ -17,9 +17,9 @@ import {
 const noSubscription = () => () => {};
 
 /**
- * Where a user with several workspaces lands. A brand hero greets them with their roles, the last
- * workspace used is one click away, and each team workspace says what this user can do there.
- * Workspaces their roles don't open are named once, quietly.
+ * Where a user with several workspaces lands. Built to fit one laptop screen without scrolling: a
+ * slim greeting band, the team workspaces in one row (the last one used is marked, not repeated),
+ * Administration as a slim row, and one quiet line for workspaces their roles don't open.
  */
 export function WorkspacePicker({
   firstName,
@@ -43,43 +43,52 @@ export function WorkspacePicker({
   const teams = open.filter((workspace) => workspace.id !== "admin");
   const admin = open.find((workspace) => workspace.id === "admin");
   const locked = WORKSPACES.filter((workspace) => !open.includes(workspace));
-  return (
-    <div className="relative -mx-4 -mt-4 min-h-[calc(100dvh-70px)] bg-[radial-gradient(circle,var(--psp-line)_1px,transparent_1px)] [background-size:22px_22px] px-4 pb-16 md:-mx-7 md:-mt-[26px] md:px-7">
-      <h1 className="sr-only">Choose a workspace</h1>
-      <Hero firstName={firstName} roles={roles} greeting={greeting} today={today} />
 
-      <div className="mx-auto mt-5 flex max-w-[1120px] flex-col gap-5">
+  return (
+    <div className="-mx-4 -mt-4 md:-mx-7 md:-mt-[26px]">
+      <h1 className="sr-only">Choose a workspace</h1>
+      <Greeting firstName={firstName} roles={roles} greeting={greeting} today={today} />
+      <div className="mx-auto flex max-w-[1180px] flex-col gap-4 px-4 pt-5 md:px-7">
         {open.length === 0 ? (
           <NoWorkspace />
         ) : (
           <>
-            {resume && <ContinueCard workspace={resume} grants={grants} />}
             {teams.length > 0 && (
-              <section aria-labelledby="teams-heading" className="flex flex-col gap-3">
+              <section aria-labelledby="teams-heading" className="flex flex-col gap-2.5">
                 <h2
                   id="teams-heading"
                   className="text-[12px] font-semibold tracking-[.14em] text-psp-faint uppercase"
                 >
                   Team workspaces
                 </h2>
-                <ul className="grid gap-4 md:grid-cols-2">
+                <ul
+                  className={cn(
+                    "grid gap-3.5 sm:grid-cols-2",
+                    teams.length === 3 && "lg:grid-cols-3",
+                    teams.length >= 4 && "lg:grid-cols-4"
+                  )}
+                >
                   {teams.map((workspace) => (
                     <li key={workspace.id}>
-                      <WorkspaceCard workspace={workspace} grants={grants} />
+                      <WorkspaceCard
+                        workspace={workspace}
+                        grants={grants}
+                        lastUsed={workspace.id === resume?.id}
+                      />
                     </li>
                   ))}
                 </ul>
               </section>
             )}
             {admin && (
-              <section aria-labelledby="platform-heading" className="flex flex-col gap-3">
+              <section aria-labelledby="platform-heading" className="flex flex-col gap-2.5">
                 <h2
                   id="platform-heading"
                   className="text-[12px] font-semibold tracking-[.14em] text-psp-faint uppercase"
                 >
                   Platform
                 </h2>
-                <AdminRow workspace={admin} grants={grants} />
+                <AdminRow workspace={admin} grants={grants} lastUsed={admin.id === resume?.id} />
               </section>
             )}
             {locked.length > 0 && (
@@ -97,7 +106,7 @@ export function WorkspacePicker({
   );
 }
 
-function Hero({
+function Greeting({
   firstName,
   roles,
   greeting,
@@ -111,33 +120,33 @@ function Hero({
   return (
     <section
       aria-label="Welcome"
-      className="relative -mx-4 overflow-hidden bg-psp-navy px-4 py-4 md:-mx-7 md:px-7"
+      className="relative overflow-hidden bg-psp-navy px-4 py-3.5 md:px-7"
     >
       {/* The logo's swirl, as on the sign-in screen: a sky ring and an orange arc. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-40 -right-24 size-[360px] rounded-full border-[40px] border-psp-sky opacity-20"
+        className="pointer-events-none absolute -top-40 -right-24 size-[300px] rounded-full border-[36px] border-psp-sky opacity-20"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 right-16 size-[220px] rounded-full border-2 border-psp-accent/50"
+        className="pointer-events-none absolute -top-28 right-20 size-[180px] rounded-full border-2 border-psp-accent/50"
       />
-      <div className="relative mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <div className="flex flex-col gap-0.5">
-          <p className="flex items-center gap-2 text-[12.5px] font-semibold text-psp-brand-line">
+      <div className="relative mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <p className="font-heading text-[clamp(19px,2vw,23px)] leading-tight font-bold text-white">
+            {greeting}, {firstName}
+          </p>
+          <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-psp-brand-line">
             <CalendarDays size={14} aria-hidden="true" />
             {today}
           </p>
-          <p className="font-heading text-[clamp(20px,2.4vw,26px)] leading-tight font-bold text-white">
-            {greeting}, {firstName}
-          </p>
         </div>
         {roles.length > 0 && (
-          <ul aria-label="Your roles" className="flex flex-wrap gap-2">
+          <ul aria-label="Your roles" className="flex flex-wrap gap-1.5">
             {roles.map((role) => (
               <li
                 key={role}
-                className="rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[12.5px] font-semibold text-white"
+                className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[12px] font-semibold text-white"
               >
                 {role}
               </li>
@@ -149,77 +158,18 @@ function Hero({
   );
 }
 
-/** "3 of 11 features for your roles", and the first few of them as chips. */
-function FeatureSummary({
-  workspace,
-  grants,
-  chips = 3,
-}: {
-  workspace: Workspace;
-  grants: readonly EffectiveGrant[];
-  chips?: number;
-}) {
-  const mine = featuresFor(workspace.id, grants);
-  const all = WORKSPACE_FEATURES[workspace.id].length;
-  return (
-    <div className="flex flex-col gap-2">
-      <ul
-        aria-label={`${workspace.name} features for your roles`}
-        className="flex flex-wrap gap-1.5"
-      >
-        {mine.slice(0, chips).map((feature) => (
-          <li
-            key={feature.id}
-            className="rounded-md bg-psp-neutral-soft px-2 py-0.5 text-[12px] font-semibold text-psp-body"
-          >
-            {feature.name}
-          </li>
-        ))}
-        {mine.length > chips && (
-          <li className="rounded-md px-1 py-0.5 text-[12px] font-semibold text-psp-muted">
-            +{mine.length - chips} more
-          </li>
-        )}
-      </ul>
-      <p className="text-[12.5px] text-psp-muted">
-        {mine.length} of {all} features for your roles
-      </p>
-    </div>
-  );
-}
-
-/** Reserved for the workspace's live figures (approvals waiting, suspense past SLA…). */
-function FiguresSlot() {
-  return (
-    <p className="flex items-center gap-1.5 rounded-[10px] border border-dashed border-psp-line-strong px-3 py-2 text-[12.5px] text-psp-muted">
-      <Sparkles size={14} aria-hidden="true" className="shrink-0" />
-      Live figures arrive with this workspace&apos;s dashboard
-    </p>
-  );
-}
-
 const cardFrame =
-  "group relative flex h-full flex-col gap-4 overflow-hidden rounded-[18px] border border-psp-line bg-white p-5 transition-[box-shadow,border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-psp-brand-line hover:shadow-[0_16px_36px_-18px_rgba(20,26,58,.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none motion-reduce:hover:translate-y-0";
+  "group relative flex h-full overflow-hidden rounded-[16px] border bg-white transition-[box-shadow,border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-psp-brand-line hover:shadow-[0_14px_32px_-18px_rgba(20,26,58,.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none motion-reduce:hover:translate-y-0";
 
-function AccentBar({ workspace }: { workspace: Workspace }) {
+function IconTile({ workspace, size }: { workspace: Workspace; size: number }) {
   return (
     <span
       aria-hidden="true"
-      className="absolute inset-y-0 left-0 w-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
-      style={{ backgroundColor: workspace.accent }}
-    />
-  );
-}
-
-function IconTile({ workspace, size = 48 }: { workspace: Workspace; size?: number }) {
-  return (
-    <span
-      aria-hidden="true"
-      className="relative flex shrink-0 items-center justify-center rounded-[14px]"
+      className="relative flex shrink-0 items-center justify-center rounded-[12px]"
       style={{ width: size, height: size, color: workspace.accent }}
     >
       <span
-        className="absolute inset-0 rounded-[14px] opacity-10"
+        className="absolute inset-0 rounded-[12px] opacity-10"
         style={{ backgroundColor: workspace.accent }}
       />
       <workspace.icon size={Math.round(size / 2)} strokeWidth={2.2} />
@@ -227,66 +177,59 @@ function IconTile({ workspace, size = 48 }: { workspace: Workspace; size?: numbe
   );
 }
 
-function WorkspaceCard({
-  workspace,
-  grants,
-}: {
-  workspace: Workspace;
-  grants: readonly EffectiveGrant[];
-}) {
+/** "Last used" on the workspace the user was in last, in place of a separate continue card. */
+function LastUsed() {
   return (
-    <Link href={workspace.href} className={cardFrame}>
-      <AccentBar workspace={workspace} />
-      <div className="flex items-start gap-4">
-        <IconTile workspace={workspace} />
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="font-heading text-[19px] font-bold text-psp-ink">{workspace.name}</span>
-          <span className="text-[13px] text-psp-body">{workspace.description}</span>
-        </div>
-        <ArrowRight
-          size={20}
-          aria-hidden="true"
-          className="mt-1 shrink-0 text-psp-faint transition-transform group-hover:translate-x-1 group-hover:text-primary motion-reduce:transition-none"
-        />
-      </div>
-      <FeatureSummary workspace={workspace} grants={grants} />
-      <div className="mt-auto">
-        <FiguresSlot />
-      </div>
-    </Link>
+    <span className="rounded-full bg-psp-brand-soft px-2 py-0.5 text-[11.5px] font-semibold text-primary">
+      Last used
+    </span>
   );
 }
 
-function ContinueCard({
+function featureCount(workspace: Workspace, grants: readonly EffectiveGrant[]) {
+  const mine = featuresFor(workspace.id, grants).length;
+  return `${mine} of ${WORKSPACE_FEATURES[workspace.id].length} features for your roles`;
+}
+
+function WorkspaceCard({
   workspace,
   grants,
+  lastUsed,
 }: {
   workspace: Workspace;
   grants: readonly EffectiveGrant[];
+  lastUsed: boolean;
 }) {
   return (
     <Link
       href={workspace.href}
-      className={cn(cardFrame, "md:flex-row md:items-center md:gap-6")}
-      style={{ borderLeft: `4px solid ${workspace.accent}` }}
+      aria-label={`${workspace.name}${lastUsed ? ", last used" : ""}`}
+      className={cn(
+        cardFrame,
+        "flex-col gap-3 p-4",
+        lastUsed ? "border-psp-brand-line ring-1 ring-psp-brand-line" : "border-psp-line"
+      )}
+      style={{ borderTop: `3px solid ${workspace.accent}` }}
     >
-      <div className="flex min-w-0 flex-1 items-center gap-4">
-        <IconTile workspace={workspace} size={56} />
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-[12px] font-semibold tracking-[.14em] text-psp-faint uppercase">
-            Continue where you left off
-          </span>
-          <span className="font-heading text-[22px] font-bold text-psp-ink">{workspace.name}</span>
-          <span className="text-[13px] text-psp-muted">{workspace.team}</span>
-        </div>
+      <div className="flex items-center justify-between gap-2">
+        <IconTile workspace={workspace} size={40} />
+        {lastUsed ? (
+          <LastUsed />
+        ) : (
+          <ArrowRight
+            size={18}
+            aria-hidden="true"
+            className="text-psp-faint transition-transform group-hover:translate-x-1 group-hover:text-primary motion-reduce:transition-none"
+          />
+        )}
       </div>
-      <div className="md:max-w-[420px]">
-        <FeatureSummary workspace={workspace} grants={grants} chips={4} />
+      <div className="flex flex-col gap-1">
+        <span className="font-heading text-[17px] font-bold text-psp-ink">{workspace.name}</span>
+        <span className="line-clamp-2 text-[13px] leading-snug text-psp-body">
+          {workspace.description}
+        </span>
       </div>
-      <span className="inline-flex h-11 shrink-0 items-center gap-2 self-start rounded-[10px] bg-primary px-4 text-[14px] font-semibold text-white group-hover:bg-psp-brand-strong md:self-center">
-        Continue in {workspace.name}
-        <ArrowRight size={18} aria-hidden="true" />
-      </span>
+      <span className="mt-auto text-[12px] text-psp-muted">{featureCount(workspace, grants)}</span>
     </Link>
   );
 }
@@ -294,23 +237,32 @@ function ContinueCard({
 function AdminRow({
   workspace,
   grants,
+  lastUsed,
 }: {
   workspace: Workspace;
   grants: readonly EffectiveGrant[];
+  lastUsed: boolean;
 }) {
   return (
-    <Link href={workspace.href} className={cn(cardFrame, "flex-row items-center gap-4 p-4")}>
-      <AccentBar workspace={workspace} />
-      <IconTile workspace={workspace} size={40} />
+    <Link
+      href={workspace.href}
+      aria-label={`${workspace.name}${lastUsed ? ", last used" : ""}`}
+      className={cn(
+        cardFrame,
+        "items-center gap-3.5 px-4 py-3",
+        lastUsed ? "border-psp-brand-line ring-1 ring-psp-brand-line" : "border-psp-line"
+      )}
+    >
+      <IconTile workspace={workspace} size={36} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="font-heading text-[16px] font-bold text-psp-ink">{workspace.name}</span>
-        <span className="truncate text-[13px] text-psp-body">{workspace.description}</span>
+        <span className="font-heading text-[15.5px] font-bold text-psp-ink">{workspace.name}</span>
+        <span className="truncate text-[13px] text-psp-body">
+          {featuresFor(workspace.id, grants)
+            .map((feature) => feature.name)
+            .join(" · ")}
+        </span>
       </div>
-      <span className="hidden text-[12.5px] text-psp-muted sm:inline">
-        {featuresFor(workspace.id, grants)
-          .map((feature) => feature.name)
-          .join(" · ")}
-      </span>
+      {lastUsed && <LastUsed />}
       <ArrowRight
         size={18}
         aria-hidden="true"
@@ -324,13 +276,13 @@ function NoWorkspace() {
   return (
     <section
       aria-labelledby="no-workspace"
-      className="flex flex-col items-center gap-3 rounded-[18px] border border-psp-line bg-white px-6 py-12 text-center shadow-[0_18px_40px_-24px_rgba(20,26,58,.45)]"
+      className="flex flex-col items-center gap-3 rounded-[16px] border border-psp-line bg-white px-6 py-10 text-center"
     >
       <span
         aria-hidden="true"
-        className="flex size-14 items-center justify-center rounded-2xl bg-psp-neutral-soft text-psp-faint"
+        className="flex size-12 items-center justify-center rounded-2xl bg-psp-neutral-soft text-psp-faint"
       >
-        <Lock size={26} />
+        <Lock size={24} />
       </span>
       <h2 id="no-workspace" className="font-heading text-xl font-bold text-psp-ink">
         No workspace yet
