@@ -31,7 +31,7 @@ export function PageHeading({
       data-page-heading
       className="mb-[22px] flex flex-wrap items-center justify-between gap-x-4 gap-y-2"
     >
-      <p className="text-[13px] text-creaw-faint">
+      <p className="text-[13px] text-psp-faint">
         Home <span aria-hidden="true"> / </span>
         {section}
         <span aria-hidden="true"> / </span>

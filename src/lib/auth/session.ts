@@ -1,11 +1,11 @@
 /** The short-lived API access token. */
-export const SESSION_COOKIE_NAME = "creaw_session";
+export const SESSION_COOKIE_NAME = "psp_session";
 /** The refresh token that renews the access token. */
-export const REFRESH_COOKIE_NAME = "creaw_refresh";
+export const REFRESH_COOKIE_NAME = "psp_refresh";
 /** When the access token expires and whether the user chose to stay signed in. */
-export const SESSION_META_COOKIE_NAME = "creaw_session_meta";
+export const SESSION_META_COOKIE_NAME = "psp_session_meta";
 /** Holds the open login challenge between the password step and the one-time code. */
-export const LOGIN_CHALLENGE_COOKIE_NAME = "creaw_login_challenge";
+export const LOGIN_CHALLENGE_COOKIE_NAME = "psp_login_challenge";
 
 export interface SessionUser {
   id: number;

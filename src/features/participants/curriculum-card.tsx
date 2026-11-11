@@ -20,11 +20,11 @@ export function CurriculumProgressCard({
   return (
     <section
       aria-label="Curriculum progress"
-      className="rounded-2xl border border-creaw-line bg-white p-[18px]"
+      className="rounded-2xl border border-psp-line bg-white p-[18px]"
     >
       <div className="mb-3 flex items-center gap-2.5">
         <h2 className="text-[15px] font-bold">Curriculum progress</h2>
-        <span className="text-[13px] text-creaw-faint">
+        <span className="text-[13px] text-psp-faint">
           {card.participants.toLocaleString()} enrolled
         </span>
         {card.behind !== null && card.behind > 0 && (

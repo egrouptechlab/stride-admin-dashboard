@@ -48,7 +48,7 @@ export function FacilitatorName({
 }
 
 const iconButton =
-  "flex size-[34px] items-center justify-center rounded-lg text-creaw-body hover:bg-[#F4EEE8] disabled:opacity-50";
+  "flex size-[34px] items-center justify-center rounded-lg text-psp-body hover:bg-psp-neutral-soft disabled:opacity-50";
 
 /** A group session as the record panel: overview, attendance, files and history. */
 export function SessionDrawer({
@@ -166,18 +166,18 @@ export function SessionDrawer({
                 </Button>
               </div>
               {detailLoading && (
-                <p role="status" className="text-[13.5px] text-creaw-faint">
+                <p role="status" className="text-[13.5px] text-psp-faint">
                   Loading attendance…
                 </p>
               )}
               {attendees.map((attendee) => (
                 <div
                   key={attendee.attendanceId}
-                  className="flex items-center gap-3 rounded-xl border border-creaw-line bg-white px-3.5 py-3"
+                  className="flex items-center gap-3 rounded-xl border border-psp-line bg-white px-3.5 py-3"
                 >
                   <Link href="/participants" className="flex flex-1 flex-col hover:underline">
                     <span className="text-sm font-semibold">{attendee.name}</span>
-                    <span className="text-[12.5px] text-creaw-faint">
+                    <span className="text-[12.5px] text-psp-faint">
                       {attendee.ward ?? "Ward not recorded"}
                     </span>
                   </Link>
@@ -193,7 +193,7 @@ export function SessionDrawer({
                 </div>
               ))}
               {!detailLoading && attendees.length === 0 && (
-                <p className="text-[13.5px] text-creaw-faint">No attendees recorded yet.</p>
+                <p className="text-[13.5px] text-psp-faint">No attendees recorded yet.</p>
               )}
             </div>
           ),
@@ -243,7 +243,7 @@ export function SessionDrawer({
                 />
               ))}
               {!detailLoading && documents.length === 0 && (
-                <p className="text-[13.5px] text-creaw-faint">No files attached yet.</p>
+                <p className="text-[13.5px] text-psp-faint">No files attached yet.</p>
               )}
             </div>
           ),

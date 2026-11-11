@@ -58,13 +58,11 @@ export function StageList({
             type="button"
             onClick={() => onOpen(stage)}
             aria-label={`Open ${stage.name}`}
-            className="w-fit whitespace-nowrap text-left font-semibold text-creaw-ink underline decoration-creaw-line-strong underline-offset-[3px] hover:text-primary hover:decoration-primary focus-visible:outline-2 focus-visible:outline-primary"
+            className="w-fit whitespace-nowrap text-left font-semibold text-psp-ink underline decoration-psp-line-strong underline-offset-[3px] hover:text-primary hover:decoration-primary focus-visible:outline-2 focus-visible:outline-primary"
           >
             {stage.name}
           </button>
-          {stage.code && (
-            <span className="font-mono text-[12px] text-creaw-faint">{stage.code}</span>
-          )}
+          {stage.code && <span className="font-mono text-[12px] text-psp-faint">{stage.code}</span>}
         </div>
       ),
     },
@@ -76,13 +74,13 @@ export function StageList({
         return (
           <div className="flex flex-wrap gap-1.5">
             {index === 0 && (
-              <span className={`${tag} bg-[#E7EEF8] text-[#2F5E9A]`}>Entry stage</span>
+              <span className={`${tag} bg-psp-info-soft text-psp-info`}>Entry stage</span>
             )}
             {index === last && index !== 0 && (
-              <span className={`${tag} bg-[#E7EEF8] text-[#2F5E9A]`}>Exit stage</span>
+              <span className={`${tag} bg-psp-info-soft text-psp-info`}>Exit stage</span>
             )}
             <span
-              className={`${tag} ${stage.is_optional ? "bg-[#FDEFD9] text-[#9A5A0E]" : "bg-[#E3F3EA] text-[#1F7A4D]"}`}
+              className={`${tag} ${stage.is_optional ? "bg-psp-warning-soft text-psp-warning" : "bg-psp-success-soft text-psp-success"}`}
             >
               {stage.is_optional ? "Optional" : "Required"}
             </span>
@@ -94,7 +92,7 @@ export function StageList({
       id: "tool",
       header: "Recorded in",
       cell: (stage) => (
-        <span className="whitespace-nowrap text-[13.5px] text-creaw-ink-soft">
+        <span className="whitespace-nowrap text-[13.5px] text-psp-ink-soft">
           {stage.system_tool ?? "—"}
         </span>
       ),
@@ -103,7 +101,7 @@ export function StageList({
       id: "duration",
       header: "Typical duration",
       cell: (stage) => (
-        <span className="whitespace-nowrap text-[13.5px] text-creaw-ink-soft">
+        <span className="whitespace-nowrap text-[13.5px] text-psp-ink-soft">
           {stage.typical_duration ?? "—"}
         </span>
       ),

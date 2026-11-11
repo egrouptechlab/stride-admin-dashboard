@@ -26,7 +26,7 @@ import {
 } from "./session-dialogs";
 import { FacilitatorName, SessionDrawer } from "./session-drawer";
 
-const text = "font-medium text-creaw-ink-soft";
+const text = "font-medium text-psp-ink-soft";
 
 const columns: DataColumn<SessionView>[] = [
   {
@@ -183,7 +183,7 @@ export function SessionRegister({
           topic ? (
             <p
               role="status"
-              className="flex items-center gap-3 rounded-xl bg-creaw-line/40 px-4 py-2 text-sm"
+              className="flex items-center gap-3 rounded-xl bg-psp-line/40 px-4 py-2 text-sm"
             >
               Showing sessions on {topic.topic}
               <button type="button" onClick={onClearTopic} className="font-semibold underline">

@@ -36,40 +36,40 @@ export function MatrixTab({
   );
 
   return (
-    <section className="rounded-2xl border border-creaw-line bg-white">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-creaw-divider px-5 py-4">
+    <section className="rounded-2xl border border-psp-line bg-white">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-psp-divider px-5 py-4">
         <div>
           <h2 className="font-heading text-xl font-bold">Role × permission matrix</h2>
-          <p className="text-sm text-creaw-faint">
+          <p className="text-sm text-psp-faint">
             Click any cell to grant or revoke. Changes are staged until you save.
           </p>
         </div>
-        <ul aria-label="Legend" className="flex flex-wrap gap-4 text-xs text-creaw-body">
+        <ul aria-label="Legend" className="flex flex-wrap gap-4 text-xs text-psp-body">
           <li className="flex items-center gap-1.5">
-            <span className="flex size-5 items-center justify-center rounded-md bg-[#E3F3EA] text-[#1F7A4D]">
+            <span className="flex size-5 items-center justify-center rounded-md bg-psp-success-soft text-psp-success">
               <Check size={13} strokeWidth={3} aria-hidden="true" />
             </span>
             Granted
           </li>
           <li className="flex items-center gap-1.5">
-            <span className="flex size-5 items-center justify-center rounded-md border border-creaw-line">
-              <span className="size-1 rounded-full bg-[#CFC6BC]" />
+            <span className="flex size-5 items-center justify-center rounded-md border border-psp-line">
+              <span className="size-1 rounded-full bg-psp-line-strong" />
             </span>
             Not granted
           </li>
           <li className="flex items-center gap-1.5">
-            <span className="size-5 rounded-md bg-white ring-2 ring-[#E0822F] ring-inset" />
+            <span className="size-5 rounded-md bg-white ring-2 ring-psp-accent ring-inset" />
             Unsaved
           </li>
           <li className="flex items-center gap-1.5">
-            <LockKeyhole size={14} aria-hidden="true" className="text-creaw-faint" />
+            <LockKeyhole size={14} aria-hidden="true" className="text-psp-faint" />
             Built-in role
           </li>
         </ul>
       </div>
       <div className="flex flex-wrap items-center gap-3 px-5 py-3.5">
-        <label className="flex h-10 min-w-52 max-w-[360px] flex-1 items-center gap-2 rounded-[10px] border border-creaw-line bg-creaw-canvas px-3">
-          <Search size={18} aria-hidden className="shrink-0 text-creaw-faint" />
+        <label className="flex h-10 min-w-52 max-w-[360px] flex-1 items-center gap-2 rounded-[10px] border border-psp-line bg-psp-canvas px-3">
+          <Search size={18} aria-hidden className="shrink-0 text-psp-faint" />
           <span className="sr-only">Search matrix permissions</span>
           <input
             type="search"
@@ -79,7 +79,7 @@ export function MatrixTab({
             className="w-full min-w-0 bg-transparent text-sm outline-none"
           />
         </label>
-        <label className="flex items-center gap-2 text-[13px] font-semibold text-creaw-body">
+        <label className="flex items-center gap-2 text-[13px] font-semibold text-psp-body">
           Module
           <select
             value={moduleFilter}
@@ -94,27 +94,27 @@ export function MatrixTab({
             ))}
           </select>
         </label>
-        <span className="ml-auto text-[13px] text-creaw-faint">
+        <span className="ml-auto text-[13px] text-psp-faint">
           {shown.length} permissions × {roles.length} roles
         </span>
       </div>
       {/* Scrolls in both directions inside the card, so the role names and permission names stay in view. */}
-      <div className="max-h-[calc(100vh-330px)] min-h-80 overflow-auto border-t border-creaw-divider">
+      <div className="max-h-[calc(100vh-330px)] min-h-80 overflow-auto border-t border-psp-divider">
         <table className="min-w-full border-separate border-spacing-0 text-sm">
           <thead>
             <tr>
-              <th className="sticky left-0 top-0 z-30 min-w-64 border-b border-r border-creaw-line bg-creaw-surface px-4 py-3 text-left text-xs font-semibold uppercase tracking-[.06em] text-creaw-faint">
+              <th className="sticky left-0 top-0 z-30 min-w-64 border-b border-r border-psp-line bg-psp-surface px-4 py-3 text-left text-xs font-semibold uppercase tracking-[.06em] text-psp-faint">
                 Permission
               </th>
               {roles.map((role) => (
                 <th
                   key={role.id}
                   scope="col"
-                  className="sticky top-0 z-20 min-w-[92px] max-w-[110px] border-b border-creaw-line bg-creaw-surface px-2 py-3 align-bottom text-[11.5px] font-semibold leading-tight text-creaw-ink-soft"
+                  className="sticky top-0 z-20 min-w-[92px] max-w-[110px] border-b border-psp-line bg-psp-surface px-2 py-3 align-bottom text-[11.5px] font-semibold leading-tight text-psp-ink-soft"
                 >
                   <span className="flex flex-col items-center gap-1">
                     {role.is_system_role && (
-                      <LockKeyhole size={12} aria-label="Built-in" className="text-creaw-faint" />
+                      <LockKeyhole size={12} aria-label="Built-in" className="text-psp-faint" />
                     )}
                     {role.name}
                   </span>
@@ -130,28 +130,28 @@ export function MatrixTab({
                   <tr>
                     <th
                       scope="colgroup"
-                      className="sticky left-0 z-10 border-b border-r border-creaw-line bg-[#FBF7F3] px-4 py-2 text-left text-[11.5px] font-semibold uppercase tracking-[.1em] text-primary"
+                      className="sticky left-0 z-10 border-b border-r border-psp-line bg-psp-surface px-4 py-2 text-left text-[11.5px] font-semibold uppercase tracking-[.1em] text-primary"
                     >
                       {module.replaceAll("_", " ")}
-                      <span className="ml-2 font-medium normal-case tracking-normal text-creaw-faint">
+                      <span className="ml-2 font-medium normal-case tracking-normal text-psp-faint">
                         {rows.length}
                       </span>
                     </th>
                     <td
                       colSpan={roles.length}
-                      className="border-b border-creaw-line bg-[#FBF7F3]"
+                      className="border-b border-psp-line bg-psp-surface"
                     />
                   </tr>
                   {rows.map((permission) => (
                     <tr key={permission.id} className="group/row">
                       <th
                         scope="row"
-                        className="sticky left-0 z-10 border-b border-r border-creaw-divider bg-white px-4 py-2 text-left font-medium group-hover/row:bg-creaw-surface"
+                        className="sticky left-0 z-10 border-b border-r border-psp-divider bg-white px-4 py-2 text-left font-medium group-hover/row:bg-psp-surface"
                       >
-                        <span className="block text-[13.5px] leading-snug text-creaw-ink">
+                        <span className="block text-[13.5px] leading-snug text-psp-ink">
                           {permission.name}
                         </span>
-                        <span className="block font-mono text-[11px] font-normal text-creaw-faint">
+                        <span className="block font-mono text-[11px] font-normal text-psp-faint">
                           {permission.code}
                         </span>
                       </th>
@@ -161,7 +161,7 @@ export function MatrixTab({
                         return (
                           <td
                             key={role.id}
-                            className="border-b border-creaw-divider px-2 py-2 text-center group-hover/row:bg-creaw-surface"
+                            className="border-b border-psp-divider px-2 py-2 text-center group-hover/row:bg-psp-surface"
                           >
                             <button
                               type="button"
@@ -169,14 +169,14 @@ export function MatrixTab({
                               aria-pressed={granted}
                               disabled={!canManagePermissions || isLocked(role)}
                               onClick={() => onToggle(role, permission)}
-                              className={`mx-auto flex size-7 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary disabled:cursor-not-allowed ${granted ? "bg-[#E3F3EA] text-[#1F7A4D] enabled:hover:bg-[#CDEBD9]" : "border border-transparent enabled:hover:border-creaw-line-strong enabled:hover:bg-white"} ${unsaved ? "ring-2 ring-[#E0822F] ring-inset" : ""} ${isLocked(role) ? "opacity-70" : ""}`}
+                              className={`mx-auto flex size-7 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary disabled:cursor-not-allowed ${granted ? "bg-psp-success-soft text-psp-success enabled:hover:bg-psp-success-line" : "border border-transparent enabled:hover:border-psp-line-strong enabled:hover:bg-white"} ${unsaved ? "ring-2 ring-psp-accent ring-inset" : ""} ${isLocked(role) ? "opacity-70" : ""}`}
                             >
                               {granted ? (
                                 <Check size={15} strokeWidth={3} aria-hidden="true" />
                               ) : (
                                 <span
                                   aria-hidden="true"
-                                  className="size-1 rounded-full bg-[#CFC6BC]"
+                                  className="size-1 rounded-full bg-psp-line-strong"
                                 />
                               )}
                             </button>
@@ -191,7 +191,7 @@ export function MatrixTab({
           </tbody>
         </table>
         {shown.length === 0 && (
-          <p className="p-8 text-center text-sm text-creaw-faint">No permissions match.</p>
+          <p className="p-8 text-center text-sm text-psp-faint">No permissions match.</p>
         )}
       </div>
     </section>

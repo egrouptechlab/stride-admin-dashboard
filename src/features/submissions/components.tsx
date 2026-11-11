@@ -129,10 +129,10 @@ export function SubmissionsContent({
               type="button"
               onClick={() => list.filter({ status: tab === "All" ? undefined : tab })}
               aria-pressed={active === tab}
-              className={`flex items-center gap-2 rounded-[10px] border px-4 py-[9px] text-sm font-semibold ${active === tab ? "border-[#F0CDBB] bg-creaw-orange-soft text-primary" : "border-creaw-line-strong bg-white text-creaw-body"}`}
+              className={`flex items-center gap-2 rounded-[10px] border px-4 py-[9px] text-sm font-semibold ${active === tab ? "border-psp-brand-line bg-psp-brand-soft text-primary" : "border-psp-line-strong bg-white text-psp-body"}`}
             >
               {tab}{" "}
-              <span className="rounded-full border border-creaw-line bg-white px-2 py-px text-xs text-creaw-body">
+              <span className="rounded-full border border-psp-line bg-white px-2 py-px text-xs text-psp-body">
                 {tab === "All" ? total : (counts[tab] ?? 0)}
               </span>
             </button>
@@ -146,7 +146,7 @@ export function SubmissionsContent({
       <FormBanner tone="success">{feedback}</FormBanner>
       <FormBanner tone="error">{list.error}</FormBanner>
       {visible.length === 0 ? (
-        <div className="rounded-2xl border bg-white p-10 text-center text-sm text-creaw-faint">
+        <div className="rounded-2xl border bg-white p-10 text-center text-sm text-psp-faint">
           No submissions match these filters.
         </div>
       ) : (

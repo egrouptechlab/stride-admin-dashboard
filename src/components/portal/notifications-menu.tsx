@@ -67,9 +67,9 @@ function noticesFor(status: NavigationStatus | undefined): Notice[] {
 }
 
 const toneClass = {
-  crit: "bg-creaw-danger-soft text-creaw-danger",
-  warn: "bg-[#FDEFD9] text-[#9A5A0E]",
-  info: "bg-[#E9EEF9] text-[#36548e]",
+  crit: "bg-psp-danger-soft text-psp-danger",
+  warn: "bg-psp-warning-soft text-psp-warning",
+  info: "bg-psp-info-soft text-psp-info",
 };
 
 /** Up to 99, then "99+", so the badge stays a small pill. */
@@ -106,13 +106,13 @@ export function NotificationsMenu({ status }: { status?: NavigationStatus }) {
         }
         aria-expanded={menuOpen}
         onClick={toggleMenu}
-        className="relative rounded-full border-creaw-line text-creaw-body"
+        className="relative rounded-full border-psp-line text-psp-body"
       >
         <Bell aria-hidden="true" />
         {unread > 0 && (
           <span
             aria-hidden="true"
-            className={`absolute -right-1.5 -top-1.5 flex h-[20px] min-w-[20px] items-center justify-center rounded-full border-2 border-white px-1 text-[11px] font-bold leading-none text-white tabular-nums ${urgent ? "bg-creaw-danger" : "bg-[#E0822F]"}`}
+            className={`absolute -right-1.5 -top-1.5 flex h-[20px] min-w-[20px] items-center justify-center rounded-full border-2 border-white px-1 text-[11px] font-bold leading-none text-white tabular-nums ${urgent ? "bg-psp-danger" : "bg-psp-accent"}`}
           >
             {badgeText(unread)}
           </span>
@@ -121,9 +121,9 @@ export function NotificationsMenu({ status }: { status?: NavigationStatus }) {
       {menuOpen && (
         <section
           aria-label="Notifications"
-          className="absolute right-0 top-[54px] z-30 w-[min(380px,calc(100vw-2rem))] overflow-hidden rounded-[14px] border border-creaw-line bg-white shadow-[0_16px_40px_-12px_rgba(34,28,24,.25)]"
+          className="absolute right-0 top-[54px] z-30 w-[min(380px,calc(100vw-2rem))] overflow-hidden rounded-[14px] border border-psp-line bg-white shadow-[0_16px_40px_-12px_rgba(34,28,24,.25)]"
         >
-          <div className="flex items-center justify-between border-b border-creaw-divider px-4 py-3.5">
+          <div className="flex items-center justify-between border-b border-psp-divider px-4 py-3.5">
             <h2 className="font-heading text-lg font-bold">Notifications</h2>
             {unread > 0 && (
               <button
@@ -143,7 +143,7 @@ export function NotificationsMenu({ status }: { status?: NavigationStatus }) {
                 markRead([notice]);
                 closeMenu();
               }}
-              className={`flex items-start gap-3 border-b border-[#F7F2EC] px-4 py-3 hover:bg-creaw-surface ${isUnread(notice) ? "" : "opacity-60"}`}
+              className={`flex items-start gap-3 border-b border-psp-canvas px-4 py-3 hover:bg-psp-surface ${isUnread(notice) ? "" : "opacity-60"}`}
             >
               <span
                 className={`flex size-9 shrink-0 items-center justify-center rounded-full ${toneClass[notice.tone]}`}
@@ -152,12 +152,12 @@ export function NotificationsMenu({ status }: { status?: NavigationStatus }) {
               </span>
               <span className="flex flex-col gap-0.5">
                 <span className="text-sm font-semibold leading-snug">{notice.title}</span>
-                <span className="text-[12.5px] text-creaw-faint">{notice.detail}</span>
+                <span className="text-[12.5px] text-psp-faint">{notice.detail}</span>
               </span>
             </Link>
           ))}
           {notices.length === 0 && (
-            <p className="px-4 py-6 text-center text-sm text-creaw-faint">
+            <p className="px-4 py-6 text-center text-sm text-psp-faint">
               You&apos;re all caught up.
             </p>
           )}

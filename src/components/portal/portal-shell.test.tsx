@@ -107,5 +107,5 @@ it("shows the picker without a sidebar or its toggles", () => {
   expect(screen.queryByRole("navigation", { name: "Main navigation" })).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Collapse sidebar" })).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Open navigation" })).not.toBeInTheDocument();
-  expect(screen.getByRole("img", { name: /CREAW/ })).toBeInTheDocument();
+  expect(screen.getByRole("img", { name: /Onwards/ })).toBeInTheDocument();
 });

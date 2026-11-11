@@ -91,7 +91,7 @@ export function AssessmentsContent({
         ))}
       </div>
       {!list.loading && !data.items.length && (
-        <p className="rounded-2xl border bg-white p-8 text-center text-sm text-creaw-faint">
+        <p className="rounded-2xl border bg-white p-8 text-center text-sm text-psp-faint">
           No assessments available.
         </p>
       )}

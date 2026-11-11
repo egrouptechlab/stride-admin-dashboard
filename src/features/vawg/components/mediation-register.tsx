@@ -44,9 +44,9 @@ import { SessionCard } from "./case-drawer";
 import { CloseMediationDialog, EditMediationDialog } from "./mediation-dialogs";
 import { MediationSessionDialog, RemoveSessionDialog } from "./session-dialogs";
 
-const text = "font-medium text-creaw-ink-soft";
+const text = "font-medium text-psp-ink-soft";
 const iconButton =
-  "flex size-[34px] items-center justify-center rounded-lg text-creaw-body hover:bg-[#F4EEE8]";
+  "flex size-[34px] items-center justify-center rounded-lg text-psp-body hover:bg-psp-neutral-soft";
 
 /** "Open" while a mediation runs, else how it ended. */
 export const mediationStatusLabel = (outcome: string | null) =>
@@ -68,7 +68,7 @@ const columns: DataColumn<MediationCaseView>[] = [
     cell: (row) => (
       <div>
         <span className="whitespace-nowrap font-semibold">{row.number}</span>
-        <p className="text-[12.5px] text-creaw-faint">{row.survivor}</p>
+        <p className="text-[12.5px] text-psp-faint">{row.survivor}</p>
       </div>
     ),
   },
@@ -239,7 +239,7 @@ function MediationDrawer({
                 Mediation sessions
               </SectionTitle>
               {loading && (
-                <p role="status" className="text-[13.5px] text-creaw-faint">
+                <p role="status" className="text-[13.5px] text-psp-faint">
                   Loading sessions…
                 </p>
               )}
@@ -281,7 +281,7 @@ function MediationDrawer({
                 />
               ))}
               {!loading && list.length === 0 && (
-                <p className="text-[13.5px] text-creaw-faint">No mediation sessions yet.</p>
+                <p className="text-[13.5px] text-psp-faint">No mediation sessions yet.</p>
               )}
             </div>
           ),
@@ -312,7 +312,7 @@ function MediationFiles({
 }) {
   const files = mediation.documents ?? [];
   if (files.length === 0)
-    return <p className="text-[13.5px] text-creaw-faint">No files attached yet.</p>;
+    return <p className="text-[13.5px] text-psp-faint">No files attached yet.</p>;
   return (
     <div className="flex flex-col gap-2.5">
       {files.map((file) => (

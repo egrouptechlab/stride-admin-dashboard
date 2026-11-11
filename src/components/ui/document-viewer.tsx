@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./dialog"
 import { Button } from "./button";
 import { formatDate, titleCase } from "@/lib/format";
 // Imported, so the URL carries a hash of the file and a new logo is never served from cache.
-import logo from "../../../public/creaw-logo.png";
+import logo from "../../../public/onwards-logo.png";
 
 /** A document the API has let the user open; its access is already in the audit log. */
 export interface ViewedDocument {
@@ -48,11 +48,11 @@ function PdfPage({ document }: { document: ViewedDocument }) {
   return (
     <div className="flex aspect-[1/1.3] w-full max-w-[420px] flex-col gap-3 bg-white px-[30px] py-8 shadow-[0_8px_30px_-10px_rgba(34,28,24,.35)]">
       <div className="flex items-center justify-between border-b-2 border-primary pb-2.5">
-        <Image src={logo} alt="CREAW" width={84} height={60} className="h-auto w-[84px]" />
-        <span className="font-mono text-[10px] text-creaw-faint">{reference}</span>
+        <Image src={logo} alt="Onwards" width={355} height={120} className="h-auto w-[96px]" />
+        <span className="font-mono text-[10px] text-psp-faint">{reference}</span>
       </div>
       <p className="font-heading text-xl font-bold">{document.name}</p>
-      <p className="text-[11.5px] text-creaw-body">Record: {document.linkedRecord}</p>
+      <p className="text-[11.5px] text-psp-body">Record: {document.linkedRecord}</p>
       {[
         [100, 94, 97, 70],
         [88, 96, 60],
@@ -61,7 +61,7 @@ function PdfPage({ document }: { document: ViewedDocument }) {
           {lines.map((width, index) => (
             <span
               key={index}
-              className="h-[7px] rounded-[3px] bg-[#EEE8E1]"
+              className="h-[7px] rounded-[3px] bg-psp-line"
               style={{ width: `${width}%` }}
             />
           ))}
@@ -69,17 +69,17 @@ function PdfPage({ document }: { document: ViewedDocument }) {
       ))}
       <div className="mt-auto flex items-end justify-between gap-4">
         <div className="flex flex-1 flex-col gap-1">
-          <span className="h-[34px] border-b border-[#A39A92] bg-[repeating-linear-gradient(135deg,#F4EFE9_0_5px,#fff_5px_10px)]" />
-          <span className="text-[10px] text-creaw-faint">Signature</span>
+          <span className="h-[34px] border-b border-psp-faint bg-[repeating-linear-gradient(135deg,#F4EFE9_0_5px,#fff_5px_10px)]" />
+          <span className="text-[10px] text-psp-faint">Signature</span>
         </div>
         <div className="flex w-[90px] flex-col gap-1">
           <span className="text-[11px] font-semibold">
             {document.uploadedAt ? formatDate(document.uploadedAt) : "—"}
           </span>
-          <span className="text-[10px] text-creaw-faint">Date</span>
+          <span className="text-[10px] text-psp-faint">Date</span>
         </div>
       </div>
-      <p className="text-center text-[10px] text-[#A39A92]">Preview · page 1</p>
+      <p className="text-center text-[10px] text-psp-faint">Preview · page 1</p>
     </div>
   );
 }
@@ -111,12 +111,12 @@ export function DocumentViewer({
       <DialogContent className="flex max-h-[calc(100dvh-3rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[980px]">
         {shown && (
           <>
-            <div className="flex flex-col gap-0.5 border-b border-creaw-divider px-6 py-5">
+            <div className="flex flex-col gap-0.5 border-b border-psp-divider px-6 py-5">
               <DialogTitle>{shown.name}</DialogTitle>
               <DialogDescription className="pr-10">{shown.linkedRecord}</DialogDescription>
             </div>
             <div className="flex min-h-0 flex-1 flex-wrap overflow-y-auto">
-              <div className="flex min-h-[460px] min-w-0 flex-[1_1_440px] items-center justify-center bg-[#EDE8E2] p-6">
+              <div className="flex min-h-[460px] min-w-0 flex-[1_1_440px] items-center justify-center bg-psp-line p-6">
                 {kind === "image" ? (
                   <div className="relative flex aspect-[4/3] w-full max-w-[520px] items-center justify-center overflow-hidden rounded-[10px] bg-[repeating-linear-gradient(135deg,#E3DAD0_0_10px,#EEE7DF_10px_20px)]">
                     {fetchable ? (
@@ -124,10 +124,10 @@ export function DocumentViewer({
                       <img
                         src={shown.fileUrl}
                         alt={shown.name}
-                        className="absolute inset-0 size-full bg-creaw-ink object-contain"
+                        className="absolute inset-0 size-full bg-psp-ink object-contain"
                       />
                     ) : (
-                      <span className="rounded-md bg-white/85 px-2.5 py-1.5 font-mono text-[13px] text-creaw-body">
+                      <span className="rounded-md bg-white/85 px-2.5 py-1.5 font-mono text-[13px] text-psp-body">
                         photo · {shown.name}
                       </span>
                     )}
@@ -137,7 +137,7 @@ export function DocumentViewer({
                 ) : (
                   <div className="flex w-full max-w-[420px] flex-col items-center gap-2 rounded-[10px] bg-white p-10 text-center shadow-[0_8px_30px_-10px_rgba(34,28,24,.35)]">
                     <span className="font-heading text-xl font-bold">{shown.name}</span>
-                    <span className="text-[13px] text-creaw-faint">
+                    <span className="text-[13px] text-psp-faint">
                       {kind === "sheet" ? "Spreadsheet" : "This file type"} opens in its own
                       application after download.
                     </span>
@@ -155,12 +155,12 @@ export function DocumentViewer({
                   ] as const
                 ).map(([label, value]) => (
                   <div key={label} className="flex flex-col gap-0.5">
-                    <span className="text-[12.5px] text-creaw-faint">{label}</span>
+                    <span className="text-[12.5px] text-psp-faint">{label}</span>
                     <span className="break-words text-sm font-semibold">{value}</span>
                   </div>
                 ))}
                 {!fetchable && (
-                  <p className="rounded-[10px] bg-creaw-canvas px-3 py-2.5 text-[12.5px] text-creaw-body">
+                  <p className="rounded-[10px] bg-psp-canvas px-3 py-2.5 text-[12.5px] text-psp-body">
                     Only the file&apos;s reference is stored here, so there is no copy to download.
                   </p>
                 )}

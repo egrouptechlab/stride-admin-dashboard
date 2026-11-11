@@ -32,15 +32,15 @@ export function AuthHeading({
           className={cn(
             "mb-2 grid h-[54px] w-[54px] place-items-center rounded-[14px]",
             tone === "success"
-              ? "bg-creaw-success-soft text-creaw-success"
-              : "bg-creaw-orange-soft text-creaw-orange"
+              ? "bg-psp-success-soft text-psp-success"
+              : "bg-psp-brand-soft text-psp-brand"
           )}
         >
           <Icon size={27} aria-hidden />
         </span>
       )}
       <h2 className="font-heading text-[30px] font-bold">{title}</h2>
-      <p className="text-[15.5px] leading-normal text-creaw-faint">{children}</p>
+      <p className="text-[15.5px] leading-normal text-psp-faint">{children}</p>
     </div>
   );
 }
@@ -50,7 +50,7 @@ export function BackToSignIn({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="flex items-center gap-1.5 self-start text-sm font-semibold text-creaw-body hover:text-creaw-ink"
+      className="flex items-center gap-1.5 self-start text-sm font-semibold text-psp-body hover:text-psp-ink"
     >
       <ArrowLeft size={18} aria-hidden />
       Back to sign in
@@ -73,8 +73,8 @@ export function AuthAlert({
       className={cn(
         "flex items-start gap-2.5 rounded-[10px] border px-3.5 py-3 text-sm leading-[1.45]",
         tone === "warn"
-          ? "border-[#F2D3A4] bg-[#FDEFD9] text-[#7A4A0E]"
-          : "border-[#F3CCC6] bg-creaw-danger-soft text-[#6E2019]"
+          ? "border-psp-warning-line bg-psp-warning-soft text-psp-warning"
+          : "border-psp-danger-line bg-psp-danger-soft text-psp-danger"
       )}
     >
       <Icon size={20} className="shrink-0" aria-hidden />
@@ -109,23 +109,23 @@ export function AuthField({
   return (
     <div className="flex flex-col gap-[7px]">
       <div className="flex items-baseline justify-between">
-        <label htmlFor={id} className="text-sm font-semibold text-creaw-ink-soft">
+        <label htmlFor={id} className="text-sm font-semibold text-psp-ink-soft">
           {label}
         </label>
         {labelAside}
       </div>
       <div
         className={cn(
-          "flex h-[46px] items-center gap-2.5 rounded-[10px] border bg-white pl-3.5 focus-within:border-creaw-orange",
+          "flex h-[46px] items-center gap-2.5 rounded-[10px] border bg-white pl-3.5 focus-within:border-psp-brand",
           trailing ? "pr-1.5" : "pr-3.5",
-          invalid ? "border-[#E8A59C]" : "border-creaw-line-strong"
+          invalid ? "border-psp-danger-line" : "border-psp-line-strong"
         )}
       >
-        <Icon size={20} className="shrink-0 text-[#A39A92]" aria-hidden />
+        <Icon size={20} className="shrink-0 text-psp-faint" aria-hidden />
         <input
           id={id}
           aria-invalid={invalid || undefined}
-          className="min-w-0 flex-1 bg-transparent text-[15.5px] text-creaw-ink outline-none placeholder:text-[#A39A92]"
+          className="min-w-0 flex-1 bg-transparent text-[15.5px] text-psp-ink outline-none placeholder:text-psp-faint"
           {...input}
         />
         {trailing}
@@ -137,7 +137,7 @@ export function AuthField({
 
 export function FieldError({ children }: { children: ReactNode }) {
   return (
-    <span role="alert" className="text-[13px] text-creaw-danger">
+    <span role="alert" className="text-[13px] text-psp-danger">
       {children}
     </span>
   );
@@ -160,10 +160,10 @@ export function SubmitButton({
       className={cn(
         "flex h-12 w-full items-center justify-center gap-2.5 rounded-[10px] text-base font-semibold text-white",
         loading
-          ? "cursor-wait bg-creaw-ink"
+          ? "cursor-wait bg-psp-ink"
           : disabled
-            ? "cursor-not-allowed bg-[#D9CFC6]"
-            : "bg-creaw-ink hover:bg-black"
+            ? "cursor-not-allowed bg-psp-line-strong"
+            : "bg-psp-ink hover:bg-black"
       )}
     >
       {loading && (
@@ -192,7 +192,7 @@ export function ResendButton({
       type="button"
       onClick={cooldown ? undefined : onClick}
       aria-disabled={cooldown > 0}
-      className={cn("text-sm font-semibold", cooldown ? "text-[#A39A92]" : "text-creaw-orange")}
+      className={cn("text-sm font-semibold", cooldown ? "text-psp-faint" : "text-psp-brand")}
     >
       {cooldown ? `Resend in ${cooldown}s` : label}
     </button>

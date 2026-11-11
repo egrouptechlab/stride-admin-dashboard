@@ -5,7 +5,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { reportStatus } from "@/features/reporting/status";
 import type { DashboardOverview } from "../api";
 
-const card = "flex flex-col rounded-2xl border border-creaw-line bg-white p-6";
+const card = "flex flex-col rounded-2xl border border-psp-line bg-white p-6";
 
 export function SectionHeader({
   title,
@@ -22,7 +22,7 @@ export function SectionHeader({
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
         <h2 className="font-heading text-[22px] font-bold">{title}</h2>
-        <p className="mt-0.5 text-[13.5px] text-creaw-faint">{subtitle}</p>
+        <p className="mt-0.5 text-[13.5px] text-psp-faint">{subtitle}</p>
       </div>
       {href && (
         <Link href={href} className="text-sm font-semibold text-primary">
@@ -42,9 +42,9 @@ export function OverdueAlert({ alerts }: { alerts: string[] }) {
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center gap-3.5 rounded-xl border border-[#F3CCC6] bg-creaw-danger-soft px-[18px] py-3.5 text-[14.5px] text-[#6E2019]"
+      className="flex flex-wrap items-center gap-3.5 rounded-xl border border-psp-danger-line bg-psp-danger-soft px-[18px] py-3.5 text-[14.5px] text-psp-danger"
     >
-      <CircleAlert size={22} aria-hidden="true" className="shrink-0 text-creaw-danger" />
+      <CircleAlert size={22} aria-hidden="true" className="shrink-0 text-psp-danger" />
       <p className="min-w-60 flex-1">
         <strong>{report ?? alerts[0]}</strong>
         {lateness ?? ""}.
@@ -55,7 +55,7 @@ export function OverdueAlert({ alerts }: { alerts: string[] }) {
           </span>
         )}
       </p>
-      <Link href="/reporting" className="text-sm font-semibold text-creaw-danger">
+      <Link href="/reporting" className="text-sm font-semibold text-psp-danger">
         Open reporting calendar →
       </Link>
     </div>
@@ -83,10 +83,10 @@ export function FieldPreview({
           const body = (
             <>
               <div className="flex h-[110px] items-end justify-between bg-[repeating-linear-gradient(135deg,#EFE7DE_0_8px,#F7F2EC_8px_16px)] p-2">
-                <span className="rounded bg-white/80 px-1.5 py-0.5 font-mono text-[10.5px] text-creaw-faint">
+                <span className="rounded bg-white/80 px-1.5 py-0.5 font-mono text-[10.5px] text-psp-faint">
                   photo · {(item.type ?? "field update").toLowerCase()}
                 </span>
-                <span className="flex items-center rounded-full bg-creaw-ink/60 p-1 text-white">
+                <span className="flex items-center rounded-full bg-psp-ink/60 p-1 text-white">
                   <Camera size={13} aria-hidden="true" />
                 </span>
               </div>
@@ -99,7 +99,7 @@ export function FieldPreview({
                   {item.type ? ` · ${item.type}` : ""}
                 </p>
                 <p className="text-sm font-semibold leading-snug">{item.title}</p>
-                <p className="text-[12.5px] text-creaw-faint">{formatDayMonth(item.captured)}</p>
+                <p className="text-[12.5px] text-psp-faint">{formatDayMonth(item.captured)}</p>
                 <span className="mt-1 self-start">
                   <StatusBadge tone={item.status === "Flagged" ? "danger" : "warning"}>
                     {item.status}
@@ -109,13 +109,13 @@ export function FieldPreview({
             </>
           );
           const className =
-            "flex flex-col overflow-hidden rounded-xl border border-creaw-line bg-white text-left";
+            "flex flex-col overflow-hidden rounded-xl border border-psp-line bg-white text-left";
           return canView ? (
             <Link
               key={item.id}
               href="/field-submissions"
               aria-label={`Review ${item.title}`}
-              className={`${className} hover:border-[#E2C7B6]`}
+              className={`${className} hover:border-psp-brand-line`}
             >
               {body}
             </Link>
@@ -126,7 +126,7 @@ export function FieldPreview({
           );
         })}
         {submissions.length === 0 && (
-          <p className="text-sm text-creaw-faint">No submissions to review.</p>
+          <p className="text-sm text-psp-faint">No submissions to review.</p>
         )}
       </div>
     </section>
@@ -152,10 +152,10 @@ export function CalendarPreview({ reports }: { reports: DashboardOverview["upcom
             <li key={report.key ?? report.id}>
               <Link
                 href="/reporting"
-                className="flex items-center gap-3 border-b border-creaw-divider py-2.5 hover:bg-creaw-surface"
+                className="flex items-center gap-3 border-b border-psp-divider py-2.5 hover:bg-psp-surface"
               >
-                <span className="flex size-11 shrink-0 flex-col items-center justify-center rounded-[10px] bg-creaw-canvas leading-[1.1]">
-                  <span className="text-[10.5px] font-semibold uppercase text-creaw-faint">
+                <span className="flex size-11 shrink-0 flex-col items-center justify-center rounded-[10px] bg-psp-canvas leading-[1.1]">
+                  <span className="text-[10.5px] font-semibold uppercase text-psp-faint">
                     {MONTHS_SHORT[due.getMonth()]}
                   </span>
                   <span className="font-heading text-[19px] font-bold">{due.getDate()}</span>
@@ -163,9 +163,7 @@ export function CalendarPreview({ reports }: { reports: DashboardOverview["upcom
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-sm font-semibold">{report.title}</span>
                   {report.project && (
-                    <span className="truncate text-[12.5px] text-creaw-faint">
-                      {report.project}
-                    </span>
+                    <span className="truncate text-[12.5px] text-psp-faint">{report.project}</span>
                   )}
                 </span>
                 <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
@@ -174,7 +172,7 @@ export function CalendarPreview({ reports }: { reports: DashboardOverview["upcom
           );
         })}
         {reports.length === 0 && (
-          <li className="py-3 text-sm text-creaw-faint">No reports need attention.</li>
+          <li className="py-3 text-sm text-psp-faint">No reports need attention.</li>
         )}
       </ul>
     </section>
@@ -219,11 +217,11 @@ export function ActivityFeed({
           return (
             <li
               key={item.id}
-              className="flex items-start gap-3.5 border-b border-[#F7F2EC] py-2.5 text-sm"
+              className="flex items-start gap-3.5 border-b border-psp-canvas py-2.5 text-sm"
             >
               <span
                 aria-hidden="true"
-                className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-[#F7E6DC] text-xs font-bold text-[#8C3F20]"
+                className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-[#F7E6DC] text-xs font-bold text-psp-brand-strong"
               >
                 {initials(item.who)}
               </span>
@@ -235,14 +233,11 @@ export function ActivityFeed({
                     {item.entityId ? ` #${item.entityId}` : ""}
                   </span>
                 </p>
-                <p className="text-[12.5px] text-creaw-faint">
+                <p className="text-[12.5px] text-psp-faint">
                   {titleCase(item.entity)} · via {item.source === "KAFKA" ? "system job" : "portal"}
                 </p>
               </div>
-              <time
-                className="whitespace-nowrap text-[12.5px] text-creaw-faint"
-                dateTime={item.when}
-              >
+              <time className="whitespace-nowrap text-[12.5px] text-psp-faint" dateTime={item.when}>
                 {formatDayMonth(item.when)}
               </time>
             </li>

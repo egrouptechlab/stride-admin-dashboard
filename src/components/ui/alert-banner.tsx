@@ -16,9 +16,9 @@ export function AlertBanner({
       className={cn(
         "flex flex-wrap items-center gap-3 rounded-xl border px-5 py-4 text-sm",
         tone === "danger"
-          ? "border-[#f4cec8] bg-[#fce9e6] text-[#a23227]"
+          ? "border-psp-danger-line bg-psp-danger-soft text-psp-danger"
           : tone === "warning"
-            ? "border-[#f0dfc8] bg-[#fdf3e3] text-[#83541e]"
+            ? "border-psp-line bg-psp-warning-soft text-psp-warning"
             : "border-border bg-accent text-foreground"
       )}
     >

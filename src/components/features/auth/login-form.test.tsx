@@ -55,20 +55,15 @@ function enterCode(code: string) {
 }
 
 describe("sign-in screen", () => {
-  it("uses the design's hero copy, pillars and footer", () => {
+  it("uses the design's hero copy, teams and footer", () => {
     render(<LoginForm />);
     expect(
-      screen.getByRole("heading", {
-        level: 1,
-        name: "Every woman counted. Every outcome measured.",
-      })
+      screen.getByRole("heading", { level: 1, name: "Money in. Money out. Books that balance." })
     ).toBeInTheDocument();
-    expect(screen.getByText("Five pillars, one evidence base")).toBeInTheDocument();
-    for (const pillar of ["VAWG", "WEE", "SRHR", "Skilling", "WROs"])
-      expect(screen.getByText(pillar)).toBeInTheDocument();
-    expect(
-      screen.getByText("Protected under the Kenya Data Protection Act, 2019")
-    ).toBeInTheDocument();
+    expect(screen.getByText("Four teams, one back office")).toBeInTheDocument();
+    for (const team of ["Onboarding", "Collections", "Payouts", "Finance"])
+      expect(screen.getByText(team)).toBeInTheDocument();
+    expect(screen.getByText("Staff access only. Every action is recorded.")).toBeInTheDocument();
   });
 
   it("warns when Caps Lock is on while typing the password", () => {

@@ -17,11 +17,11 @@ function actionTone(action: string) {
   return "info";
 }
 const actionTones = {
-  good: "bg-[#E3F3EA] text-[#1F7A4D]",
-  info: "bg-[#E7EEF8] text-[#2F5E9A]",
-  crit: "bg-creaw-danger-soft text-creaw-danger",
-  warn: "bg-[#FDEFD9] text-[#9A5A0E]",
-  neutral: "bg-[#F4EEE8] text-creaw-body",
+  good: "bg-psp-success-soft text-psp-success",
+  info: "bg-psp-info-soft text-psp-info",
+  crit: "bg-psp-danger-soft text-psp-danger",
+  warn: "bg-psp-warning-soft text-psp-warning",
+  neutral: "bg-psp-neutral-soft text-psp-body",
 };
 
 /** Audit columns from the design: entity, action, source, performed by and when. */
@@ -32,7 +32,7 @@ export const auditColumns: DataColumn<AuditRow>[] = withSortValues(auditSortValu
     cell: (row) => (
       <span className="font-mono text-[13px] font-semibold">
         {row.entity_type ?? "system"}{" "}
-        {row.entity_id ? <span className="text-[#A39A92]">#{row.entity_id}</span> : null}
+        {row.entity_id ? <span className="text-psp-faint">#{row.entity_id}</span> : null}
       </span>
     ),
   },
@@ -52,7 +52,7 @@ export const auditColumns: DataColumn<AuditRow>[] = withSortValues(auditSortValu
     header: "Source",
     cell: (row) => (
       <span
-        className={`rounded-full px-2.5 py-[3px] text-xs font-bold ${row.source === "KAFKA" ? "bg-[#E7EEF8] text-[#2F5E9A]" : "bg-[#F4EEE8] text-creaw-body"}`}
+        className={`rounded-full px-2.5 py-[3px] text-xs font-bold ${row.source === "KAFKA" ? "bg-psp-info-soft text-psp-info" : "bg-psp-neutral-soft text-psp-body"}`}
       >
         {sourceLabel(row.source)}
       </span>
@@ -63,7 +63,7 @@ export const auditColumns: DataColumn<AuditRow>[] = withSortValues(auditSortValu
     header: "Performed by",
     cell: (row) => (
       <span
-        className={`whitespace-nowrap font-semibold ${row.performed_by_name ? "" : "text-creaw-faint"}`}
+        className={`whitespace-nowrap font-semibold ${row.performed_by_name ? "" : "text-psp-faint"}`}
       >
         {row.performed_by_name ?? "System (background job)"}
       </span>
@@ -75,7 +75,7 @@ export const auditColumns: DataColumn<AuditRow>[] = withSortValues(auditSortValu
     cell: (row) => (
       <time
         dateTime={row.performed_at}
-        className="whitespace-nowrap font-mono text-[13px] text-creaw-body"
+        className="whitespace-nowrap font-mono text-[13px] text-psp-body"
       >
         {displayDate(row.performed_at)}
       </time>

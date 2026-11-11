@@ -135,7 +135,7 @@ export function EditCaseDialog({
             className={fieldClass}
           />
         </label>
-        <p className="text-[12.5px] text-creaw-faint sm:col-span-2">
+        <p className="text-[12.5px] text-psp-faint sm:col-span-2">
           The court status and next court date follow the logged court sessions.
         </p>
         <div className="sm:col-span-2">
@@ -196,9 +196,7 @@ export function CloseCaseDialog({
             className={fieldClass}
           />
         </label>
-        <p className="text-[12.5px] text-creaw-faint">
-          A closed case takes no more court sessions.
-        </p>
+        <p className="text-[12.5px] text-psp-faint">A closed case takes no more court sessions.</p>
         <div>
           <Button type="button" variant="outline" disabled={submit.busy} onClick={close}>
             Cancel
@@ -429,7 +427,7 @@ export function OpenCaseDialog({
           </Button>
         </div>
         {!escalate && chosen?.route === "mediation_adr_first" && (
-          <p role="note" className="text-[12.5px] text-creaw-faint sm:col-span-2">
+          <p role="note" className="text-[12.5px] text-psp-faint sm:col-span-2">
             This case type usually starts with mediation.{" "}
             {onSuggestMediation && (
               <button

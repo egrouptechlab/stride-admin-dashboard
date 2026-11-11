@@ -15,7 +15,7 @@ export const reportColumns: DataColumn<ReportView>[] = withSortValues(reportSort
     cell: (row) => (
       <div>
         <span className="font-semibold">{row.title}</span>
-        <p className="text-[12.5px] text-creaw-faint">Owner · {ownerOf(row)}</p>
+        <p className="text-[12.5px] text-psp-faint">Owner · {ownerOf(row)}</p>
       </div>
     ),
   },
@@ -23,9 +23,9 @@ export const reportColumns: DataColumn<ReportView>[] = withSortValues(reportSort
     id: "programme",
     header: "Donor / programme",
     cell: (row) => (
-      <div className="font-medium text-creaw-ink-soft">
+      <div className="font-medium text-psp-ink-soft">
         {row.project}
-        <p className="text-[12.5px] font-normal text-creaw-faint">
+        <p className="text-[12.5px] font-normal text-psp-faint">
           {row.type === "grant" ? "Grant compliance" : "Narrative report"}
         </p>
       </div>
@@ -41,7 +41,7 @@ export const reportColumns: DataColumn<ReportView>[] = withSortValues(reportSort
     header: "Due",
     cell: (row) => (
       <span
-        className={`whitespace-nowrap font-medium ${row.status === "overdue" ? "text-creaw-danger" : "text-creaw-ink-soft"}`}
+        className={`whitespace-nowrap font-medium ${row.status === "overdue" ? "text-psp-danger" : "text-psp-ink-soft"}`}
       >
         {formatDate(row.dueDate)}
       </span>
@@ -50,7 +50,7 @@ export const reportColumns: DataColumn<ReportView>[] = withSortValues(reportSort
   {
     id: "owner",
     header: "Owner",
-    cell: (row) => <span className="font-medium text-creaw-ink-soft">{ownerOf(row)}</span>,
+    cell: (row) => <span className="font-medium text-psp-ink-soft">{ownerOf(row)}</span>,
   },
   {
     id: "status",

@@ -134,7 +134,7 @@ export function EditParticipantDialog({
             />
           </label>
           {canCorrectIdentity ? (
-            <fieldset className="grid gap-3 border-t border-creaw-line pt-3 sm:col-span-2 sm:grid-cols-2">
+            <fieldset className="grid gap-3 border-t border-psp-line pt-3 sm:col-span-2 sm:grid-cols-2">
               <legend className="text-sm font-semibold">Identity details</legend>
               <label className="text-sm">
                 Middle name
@@ -197,7 +197,7 @@ export function EditParticipantDialog({
               </label>
             </fieldset>
           ) : (
-            <p className="text-[13px] text-creaw-faint sm:col-span-2">
+            <p className="text-[13px] text-psp-faint sm:col-span-2">
               ID number, date of birth, gender, ward, disability and refugee status can only be
               corrected by a role with “Correct participant identity details”.
             </p>

@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { DashboardOverview } from "../api";
 import { ChartFilters } from "./chart-filters";
 
-const card = "flex flex-col gap-[18px] rounded-2xl border border-creaw-line bg-white p-6";
+const card = "flex flex-col gap-[18px] rounded-2xl border border-psp-line bg-white p-6";
 
 /** Paired monthly bars: new enrollments against completions. */
 export function MonthlyChart({
@@ -31,24 +31,24 @@ export function MonthlyChart({
           <h2 id="monthly-title" className="font-heading text-[22px] font-bold">
             Monthly enrollments
           </h2>
-          <p className="mt-0.5 text-[13.5px] text-creaw-faint">
+          <p className="mt-0.5 text-[13.5px] text-psp-faint">
             New vs. completed · {selected?.name ?? "all pillars"} · {periodLabel}
           </p>
         </div>
         <ChartFilters pillar={selected?.code ?? ""} pillars={pillars} />
       </div>
-      <div className="flex gap-[18px] text-[13px] text-creaw-body">
+      <div className="flex gap-[18px] text-[13px] text-psp-body">
         <span className="flex items-center gap-1.5">
-          <i className="inline-block size-2.5 rounded-[3px] bg-creaw-orange" /> New enrollments
+          <i className="inline-block size-2.5 rounded-[3px] bg-psp-brand" /> New enrollments
         </span>
         <span className="flex items-center gap-1.5">
-          <i className="inline-block size-2.5 rounded-[3px] bg-[#F2B25C]" /> Completed
+          <i className="inline-block size-2.5 rounded-[3px] bg-psp-accent" /> Completed
         </span>
       </div>
       <div className="flex h-[230px] gap-3">
         <div
           aria-hidden="true"
-          className="flex w-7 flex-col justify-between pb-[22px] text-right text-xs text-[#A39A92]"
+          className="flex w-7 flex-col justify-between pb-[22px] text-right text-xs text-psp-faint"
         >
           <span>{yMax}</span>
           <span>{yMax / 2}</span>
@@ -68,15 +68,15 @@ export function MonthlyChart({
             >
               <div className="flex h-full w-full items-end justify-center gap-[3px]">
                 <div
-                  className="w-[38%] max-w-3.5 rounded-t bg-creaw-orange"
+                  className="w-[38%] max-w-3.5 rounded-t bg-psp-brand"
                   style={{ height: `${(row.newCount / yMax) * 100}%` }}
                 />
                 <div
-                  className="w-[38%] max-w-3.5 rounded-t bg-[#F2B25C]"
+                  className="w-[38%] max-w-3.5 rounded-t bg-psp-accent"
                   style={{ height: `${(row.completedCount / yMax) * 100}%` }}
                 />
               </div>
-              <span className="h-4 whitespace-nowrap text-xs text-creaw-faint">
+              <span className="h-4 whitespace-nowrap text-xs text-psp-faint">
                 {index % labelEvery === 0 ? row.month : ""}
               </span>
             </div>
@@ -113,7 +113,7 @@ export function ParticipantsDonut({
         <h2 id="distribution-title" className="font-heading text-[22px] font-bold">
           Participants by pillar
         </h2>
-        <p className="mt-0.5 text-[13.5px] text-creaw-faint">
+        <p className="mt-0.5 text-[13.5px] text-psp-faint">
           {total.toLocaleString()} current enrollments · some participants hold two
         </p>
       </div>
@@ -138,7 +138,7 @@ export function ParticipantsDonut({
           <span className="font-heading text-3xl font-bold leading-none">
             {total.toLocaleString()}
           </span>
-          <span className="text-[12.5px] text-creaw-faint">enrollments</span>
+          <span className="text-[12.5px] text-psp-faint">enrollments</span>
         </div>
       </div>
       <ul className="flex flex-col gap-1 text-sm">
@@ -149,9 +149,9 @@ export function ParticipantsDonut({
                 className="size-2.5 shrink-0 rounded-[3px]"
                 style={{ backgroundColor: item.color }}
               />
-              <span className="flex-1 text-creaw-ink-soft">{item.name}</span>
+              <span className="flex-1 text-psp-ink-soft">{item.name}</span>
               <span className="font-semibold tabular-nums">{item.count}</span>
-              <span className="w-10 text-right text-creaw-faint tabular-nums">
+              <span className="w-10 text-right text-psp-faint tabular-nums">
                 {share(item.count)}%
               </span>
             </>

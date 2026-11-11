@@ -70,12 +70,12 @@ const columns: DataColumn<ProjectView>[] = withSortValues(
     {
       id: "donor",
       header: "Donor",
-      cell: (row) => <span className="text-creaw-ink-soft">{row.donor ?? "—"}</span>,
+      cell: (row) => <span className="text-psp-ink-soft">{row.donor ?? "—"}</span>,
     },
     {
       id: "period",
       header: "Period",
-      cell: (row) => <span className="whitespace-nowrap text-creaw-ink-soft">{period(row)}</span>,
+      cell: (row) => <span className="whitespace-nowrap text-psp-ink-soft">{period(row)}</span>,
     },
     {
       id: "applications",
@@ -429,7 +429,7 @@ function AwardAmountDialog({
             className={fieldClass}
           />
         </label>
-        <p className="text-xs text-creaw-faint">
+        <p className="text-xs text-psp-faint">
           It cannot be more than was requested
           {paid > 0 ? ` or less than the ${paid.toLocaleString("en-KE")} already paid` : ""}.
         </p>
@@ -750,14 +750,12 @@ export function ProjectsContent({
                   />
                   <section className="flex flex-col gap-2.5" aria-label="Applications">
                     <SectionTitle>Grant applications</SectionTitle>
-                    {detail.loading && <p className="text-[13.5px] text-creaw-faint">Loading…</p>}
-                    {detail.error && (
-                      <p className="text-[13.5px] text-creaw-faint">{detail.error}</p>
-                    )}
+                    {detail.loading && <p className="text-[13.5px] text-psp-faint">Loading…</p>}
+                    {detail.error && <p className="text-[13.5px] text-psp-faint">{detail.error}</p>}
                     {detail.data?.applications.map((item) => (
                       <div
                         key={item.id}
-                        className="flex flex-col gap-2 rounded-xl border border-creaw-line bg-white px-4 py-3 text-[14px]"
+                        className="flex flex-col gap-2 rounded-xl border border-psp-line bg-white px-4 py-3 text-[14px]"
                       >
                         <a
                           href={`/grants/${item.id}`}
@@ -765,14 +763,14 @@ export function ProjectsContent({
                         >
                           <span>
                             <span className="font-semibold">{item.applicant}</span>
-                            <span className="block text-[12.5px] text-creaw-faint">
+                            <span className="block text-[12.5px] text-psp-faint">
                               {titleCase(item.grantType)} · {kes(item.amount)} requested
                             </span>
                           </span>
                           <StatusBadge tone="neutral">{titleCase(item.status)}</StatusBadge>
                         </a>
                         {item.award && (
-                          <div className="flex flex-col gap-1 border-t border-creaw-divider pt-2">
+                          <div className="flex flex-col gap-1 border-t border-psp-divider pt-2">
                             <div className="flex items-center justify-between gap-2">
                               <span>
                                 Awarded <b>{kes(item.award.amount)}</b>
@@ -795,7 +793,7 @@ export function ProjectsContent({
                             {item.award.payments.map((payment, index) => (
                               <div
                                 key={payment.id}
-                                className="flex items-center justify-between gap-2 text-[13px] text-creaw-ink-soft"
+                                className="flex items-center justify-between gap-2 text-[13px] text-psp-ink-soft"
                               >
                                 <span>
                                   {payment.notes || `Payment ${index + 1}`}
@@ -826,7 +824,7 @@ export function ProjectsContent({
                               </div>
                             ))}
                             {item.award.payments.length === 0 && (
-                              <span className="text-[13px] text-creaw-faint">
+                              <span className="text-[13px] text-psp-faint">
                                 No payments recorded.
                               </span>
                             )}
@@ -835,7 +833,7 @@ export function ProjectsContent({
                       </div>
                     ))}
                     {detail.data && detail.data.applications.length === 0 && (
-                      <p className="text-[13.5px] text-creaw-faint">
+                      <p className="text-[13.5px] text-psp-faint">
                         No applications for this project yet.
                       </p>
                     )}
@@ -846,11 +844,11 @@ export function ProjectsContent({
                       {detail.data.reports.map((report) => (
                         <div
                           key={report.id}
-                          className="flex items-center justify-between rounded-xl border border-creaw-line bg-white px-4 py-3 text-[14px]"
+                          className="flex items-center justify-between rounded-xl border border-psp-line bg-white px-4 py-3 text-[14px]"
                         >
                           <span>
                             {report.period}
-                            <span className="block text-[12.5px] text-creaw-faint">
+                            <span className="block text-[12.5px] text-psp-faint">
                               Due {formatDate(report.due)}
                             </span>
                           </span>

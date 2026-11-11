@@ -6,7 +6,7 @@ import { usePortalNavigation } from "@/components/portal/portal-navigation";
 import { cleanLocation } from "@/lib/api/location";
 
 const select =
-  "h-[34px] rounded-lg border border-creaw-line-strong bg-white px-2.5 text-[13px] font-semibold text-creaw-ink-soft disabled:opacity-60";
+  "h-[34px] rounded-lg border border-psp-line-strong bg-white px-2.5 text-[13px] font-semibold text-psp-ink-soft disabled:opacity-60";
 
 /**
  * The dashboard's filters all live in the URL (period, location, chart pillar, funnel

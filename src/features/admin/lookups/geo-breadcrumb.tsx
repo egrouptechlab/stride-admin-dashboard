@@ -3,9 +3,8 @@ import { ChevronRight, MapPin } from "lucide-react";
 import type { LookupTable } from "../schemas";
 import type { Option } from "./config";
 
-const step =
-  "font-medium text-creaw-body underline-offset-[3px] hover:text-primary hover:underline";
-const here = "font-semibold text-creaw-ink";
+const step = "font-medium text-psp-body underline-offset-[3px] hover:text-primary hover:underline";
+const here = "font-semibold text-psp-ink";
 
 /**
  * Kenya › county › sub-county trail for the geography tables. `parent` is the
@@ -24,7 +23,7 @@ export function GeoBreadcrumb({
   return (
     <nav
       aria-label="Geography breadcrumb"
-      className="flex flex-wrap items-center gap-2 rounded-xl border border-creaw-line bg-white px-4 py-2.5 text-[13.5px]"
+      className="flex flex-wrap items-center gap-2 rounded-xl border border-psp-line bg-white px-4 py-2.5 text-[13.5px]"
     >
       <MapPin aria-hidden="true" size={16} className="text-primary" />
       {table === "county" ? (
@@ -36,7 +35,7 @@ export function GeoBreadcrumb({
       )}
       {(table === "sub_county" || table === "ward") && (
         <>
-          <ChevronRight aria-hidden="true" size={14} className="text-creaw-faint" />
+          <ChevronRight aria-hidden="true" size={14} className="text-psp-faint" />
           {table === "ward" && parent?.parentId ? (
             <Link href={`/admin/lookups/sub_county?countyId=${parent.parentId}`} className={step}>
               {counties.find((row) => row.id === parent.parentId)?.name ?? "County"}
@@ -50,11 +49,11 @@ export function GeoBreadcrumb({
       )}
       {table === "ward" && (
         <>
-          <ChevronRight aria-hidden="true" size={14} className="text-creaw-faint" />
+          <ChevronRight aria-hidden="true" size={14} className="text-psp-faint" />
           <span className={here}>{parent?.name ?? "All sub-counties"}</span>
         </>
       )}
-      <span className="ml-auto rounded-full bg-creaw-orange-soft px-2.5 py-0.5 text-[12px] font-semibold text-primary">
+      <span className="ml-auto rounded-full bg-psp-brand-soft px-2.5 py-0.5 text-[12px] font-semibold text-primary">
         {level}
       </span>
     </nav>

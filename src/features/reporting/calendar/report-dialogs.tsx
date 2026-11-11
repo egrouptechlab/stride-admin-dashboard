@@ -221,7 +221,7 @@ export function ReportDetailsDialog({
               </Button>
             </div>
           ) : (
-            <p className="text-[13.5px] text-creaw-faint">
+            <p className="text-[13.5px] text-psp-faint">
               No document was attached to this submission.
             </p>
           )}

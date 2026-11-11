@@ -25,7 +25,7 @@ const renderItem = (item: Item) => (
   <Combobox.Item
     key={item.value}
     value={item}
-    className="cursor-default px-3 py-2 text-creaw-ink outline-none data-[highlighted]:bg-creaw-orange-soft data-[selected]:font-semibold"
+    className="cursor-default px-3 py-2 text-psp-ink outline-none data-[highlighted]:bg-psp-brand-soft data-[selected]:font-semibold"
   >
     {item.label}
   </Combobox.Item>
@@ -110,21 +110,21 @@ export function SearchableSelect({
             compact ? filterSelectClass : fieldClass,
             "w-full pr-14",
             !compact && "mt-0",
-            compact && "placeholder:text-creaw-ink-soft"
+            compact && "placeholder:text-psp-ink-soft"
           )}
         />
-        <div className="absolute inset-y-0 right-2 flex items-center gap-0.5 text-creaw-faint">
+        <div className="absolute inset-y-0 right-2 flex items-center gap-0.5 text-psp-faint">
           {!required && (
             <Combobox.Clear
               aria-label={`Clear ${label ?? "selection"}`}
-              className="flex size-6 items-center justify-center rounded hover:bg-creaw-canvas"
+              className="flex size-6 items-center justify-center rounded hover:bg-psp-canvas"
             >
               <X size={14} aria-hidden="true" />
             </Combobox.Clear>
           )}
           <Combobox.Trigger
             aria-label={`Show ${label ?? "options"}`}
-            className="flex size-6 items-center justify-center rounded hover:bg-creaw-canvas"
+            className="flex size-6 items-center justify-center rounded hover:bg-psp-canvas"
           >
             <ChevronDown size={16} aria-hidden="true" />
           </Combobox.Trigger>
@@ -132,8 +132,8 @@ export function SearchableSelect({
       </div>
       <Combobox.Portal>
         <Combobox.Positioner sideOffset={4} className="z-[70] outline-none">
-          <Combobox.Popup className="max-h-72 w-[var(--anchor-width)] min-w-56 overflow-y-auto rounded-[10px] border border-creaw-line bg-white py-1 text-[14px] shadow-lg">
-            <Combobox.Empty className="px-3 py-2 text-[13px] text-creaw-faint empty:hidden">
+          <Combobox.Popup className="max-h-72 w-[var(--anchor-width)] min-w-56 overflow-y-auto rounded-[10px] border border-psp-line bg-white py-1 text-[14px] shadow-lg">
+            <Combobox.Empty className="px-3 py-2 text-[13px] text-psp-faint empty:hidden">
               No matches
             </Combobox.Empty>
             <Combobox.List>
@@ -141,7 +141,7 @@ export function SearchableSelect({
                 ? (group: ItemGroup) => (
                     <Combobox.Group key={group.value} items={group.items}>
                       {group.value && (
-                        <Combobox.GroupLabel className="px-3 pt-2 pb-1 text-[11.5px] font-bold uppercase tracking-[.06em] text-creaw-faint">
+                        <Combobox.GroupLabel className="px-3 pt-2 pb-1 text-[11.5px] font-bold uppercase tracking-[.06em] text-psp-faint">
                           {group.value}
                         </Combobox.GroupLabel>
                       )}

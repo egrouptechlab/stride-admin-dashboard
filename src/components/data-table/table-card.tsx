@@ -38,11 +38,11 @@ export function TableCard({
   children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col rounded-2xl border border-creaw-line bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-3.5 border-b border-creaw-divider px-5 py-4">
+    <section className="flex flex-col rounded-2xl border border-psp-line bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-3.5 border-b border-psp-divider px-5 py-4">
         <div>
           <h2 className="font-heading text-[22px] font-bold">{title}</h2>
-          {subtitle && <p className="mt-0.5 text-[13.5px] text-creaw-faint">{subtitle}</p>}
+          {subtitle && <p className="mt-0.5 text-[13.5px] text-psp-faint">{subtitle}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           {chips && (
@@ -56,8 +56,8 @@ export function TableCard({
                   className={cn(
                     "rounded-[9px] border px-3 py-[7px] text-[13px] font-semibold",
                     chip.active
-                      ? "border-[#F0CDBB] bg-creaw-orange-soft text-primary"
-                      : "border-creaw-line-strong bg-white text-creaw-body"
+                      ? "border-psp-brand-line bg-psp-brand-soft text-primary"
+                      : "border-psp-line-strong bg-white text-psp-body"
                   )}
                 >
                   {chip.label}
@@ -67,8 +67,8 @@ export function TableCard({
           )}
           {filters}
           {search && (
-            <label className="flex h-10 w-60 max-w-full items-center gap-2 rounded-[10px] border border-creaw-line bg-creaw-canvas px-3">
-              <Search size={18} aria-hidden="true" className="shrink-0 text-creaw-faint" />
+            <label className="flex h-10 w-60 max-w-full items-center gap-2 rounded-[10px] border border-psp-line bg-psp-canvas px-3">
+              <Search size={18} aria-hidden="true" className="shrink-0 text-psp-faint" />
               <span className="sr-only">{search.label}</span>
               <input
                 type="search"
@@ -83,7 +83,7 @@ export function TableCard({
         </div>
       </div>
       {children}
-      {footer && <div className="border-t border-creaw-divider px-5">{footer}</div>}
+      {footer && <div className="border-t border-psp-divider px-5">{footer}</div>}
     </section>
   );
 }

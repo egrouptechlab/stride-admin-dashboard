@@ -6,7 +6,7 @@ import { formatDate } from "@/lib/format";
 import { daysUntil, reportStatus } from "@/features/reporting/status";
 import type { GrantDetail, GrantHistoryEntry } from "../api";
 
-const card = "rounded-2xl border border-creaw-line bg-white p-6";
+const card = "rounded-2xl border border-psp-line bg-white p-6";
 
 const STEPS = ["Application", "Prepared", "Reviewed", "Approved"];
 
@@ -41,7 +41,7 @@ export function SignoffChain({
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="font-heading text-[22px] font-bold">Sign-off chain</h2>
         <div className="flex flex-wrap items-center gap-3.5 text-[13.5px]">
-          <span className="text-creaw-faint">Separate officer per step</span>
+          <span className="text-psp-faint">Separate officer per step</span>
           <button
             type="button"
             aria-expanded={showHistory}
@@ -63,20 +63,20 @@ export function SignoffChain({
             <li key={step} className="flex flex-col gap-2.5">
               <div className="flex items-center">
                 <span
-                  className={`flex size-9 shrink-0 items-center justify-center rounded-full border-2 ${done ? "border-creaw-success bg-creaw-success text-white" : current ? "border-primary bg-creaw-orange-soft text-primary" : "border-[#DCD4CB] bg-white text-creaw-faint"}`}
+                  className={`flex size-9 shrink-0 items-center justify-center rounded-full border-2 ${done ? "border-psp-success bg-psp-success text-white" : current ? "border-primary bg-psp-brand-soft text-primary" : "border-psp-line-strong bg-white text-psp-faint"}`}
                 >
                   {done ? <Check size={18} /> : <Circle size={12} fill="currentColor" />}
                 </span>
                 {index < STEPS.length - 1 && (
                   <span
                     aria-hidden="true"
-                    className={`mx-2 h-[3px] flex-1 rounded ${index < stage ? "bg-creaw-success" : "bg-creaw-divider"}`}
+                    className={`mx-2 h-[3px] flex-1 rounded ${index < stage ? "bg-psp-success" : "bg-psp-divider"}`}
                   />
                 )}
               </div>
               <div>
                 <p className="text-[15px] font-semibold">{step}</p>
-                <p className="text-[13px] text-creaw-faint">
+                <p className="text-[13px] text-psp-faint">
                   {done
                     ? "Signed off"
                     : current
@@ -93,7 +93,7 @@ export function SignoffChain({
       {showHistory && (
         <ol
           aria-label="Sign-off history"
-          className="mt-5 divide-y divide-creaw-divider border-t border-creaw-divider"
+          className="mt-5 divide-y divide-psp-divider border-t border-psp-divider"
         >
           {/* Newest first, as in the audit trail. */}
           {[...history].reverse().map((entry) => (
@@ -103,16 +103,16 @@ export function SignoffChain({
             >
               <span>
                 <span className="font-semibold">{HISTORY_LABEL[entry.event]}</span>
-                {entry.byName && <span className="text-creaw-body"> · {entry.byName}</span>}
+                {entry.byName && <span className="text-psp-body"> · {entry.byName}</span>}
               </span>
-              <time dateTime={entry.at} className="text-[13px] text-creaw-faint">
+              <time dateTime={entry.at} className="text-[13px] text-psp-faint">
                 {historyTime(entry.at)}
               </time>
             </li>
           ))}
         </ol>
       )}
-      <p className="mt-4 text-xs text-creaw-faint">
+      <p className="mt-4 text-xs text-psp-faint">
         Each decision is recorded against the officer in the audit trail.
       </p>
     </section>
@@ -168,7 +168,7 @@ export function DisbursementPanel({
           <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-baseline justify-between gap-1.5">
               <span className="font-heading text-[32px] font-bold">{kes(paid)}</span>
-              <span className="flex items-center gap-2 text-sm text-creaw-faint">
+              <span className="flex items-center gap-2 text-sm text-psp-faint">
                 of {kes(awarded)} awarded
                 {canEditAward && (
                   <Button
@@ -190,20 +190,20 @@ export function DisbursementPanel({
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={percent}
-              className="h-3 overflow-hidden rounded-full bg-[#F4EEE8]"
+              className="h-3 overflow-hidden rounded-full bg-psp-neutral-soft"
             >
-              <div className="h-full rounded-full bg-[#F2B25C]" style={{ width: `${percent}%` }} />
+              <div className="h-full rounded-full bg-psp-accent" style={{ width: `${percent}%` }} />
             </div>
           </div>
           <ul>
             {detail.disbursements.map((item, index) => (
               <li
                 key={item.id}
-                className="flex items-center justify-between border-b border-creaw-divider py-2.5 text-sm last:border-b-0"
+                className="flex items-center justify-between border-b border-psp-divider py-2.5 text-sm last:border-b-0"
               >
                 <div>
                   <p className="font-semibold">{item.notes || `Payment ${index + 1}`}</p>
-                  <p className="text-[13px] text-creaw-faint">
+                  <p className="text-[13px] text-psp-faint">
                     {item.date ? formatDate(item.date) : "Date pending"}
                   </p>
                 </div>
@@ -226,11 +226,11 @@ export function DisbursementPanel({
             ))}
           </ul>
           {!detail.disbursements.length && (
-            <p className="text-sm text-creaw-faint">No payments recorded.</p>
+            <p className="text-sm text-psp-faint">No payments recorded.</p>
           )}
         </>
       ) : (
-        <p className="rounded-[10px] bg-creaw-canvas p-3 text-[13.5px] text-creaw-faint">
+        <p className="rounded-[10px] bg-psp-canvas p-3 text-[13.5px] text-psp-faint">
           Disbursement opens once the application is approved.
         </p>
       )}
@@ -256,7 +256,7 @@ export function ComplianceReports({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-heading text-[22px] font-bold">Compliance reports</h2>
-          <p className="mt-0.5 text-[13.5px] text-creaw-faint">
+          <p className="mt-0.5 text-[13.5px] text-psp-faint">
             Periodic reports owed to the donor on this award
           </p>
         </div>
@@ -272,7 +272,7 @@ export function ComplianceReports({
             Log report
           </Button>
         ) : (
-          <span className="flex h-9 items-center gap-1.5 rounded-[9px] border border-dashed border-[#DCD4CB] px-3 text-[13.5px] font-semibold text-[#A39A92]">
+          <span className="flex h-9 items-center gap-1.5 rounded-[9px] border border-dashed border-psp-line-strong px-3 text-[13.5px] font-semibold text-psp-faint">
             <Lock size={15} aria-hidden="true" />
             Log report · locked until awarded
           </span>
@@ -291,11 +291,11 @@ export function ComplianceReports({
         return (
           <div
             key={report.id}
-            className={`flex flex-wrap items-center gap-3.5 rounded-xl px-3.5 py-3 ${late ? "border-[1.5px] border-dashed border-[#F3CCC6] bg-[#FFF8F6]" : "border border-creaw-divider bg-white"}`}
+            className={`flex flex-wrap items-center gap-3.5 rounded-xl px-3.5 py-3 ${late ? "border-[1.5px] border-dashed border-psp-danger-line bg-[#FFF8F6]" : "border border-psp-divider bg-white"}`}
           >
             <span
               aria-hidden="true"
-              className={`flex size-10 shrink-0 items-center justify-center rounded-[10px] ${late ? "bg-creaw-danger-soft text-creaw-danger" : "bg-creaw-canvas text-primary"}`}
+              className={`flex size-10 shrink-0 items-center justify-center rounded-[10px] ${late ? "bg-psp-danger-soft text-psp-danger" : "bg-psp-canvas text-primary"}`}
             >
               {late ? <CalendarX size={20} /> : <FileText size={20} />}
             </span>
@@ -303,7 +303,7 @@ export function ComplianceReports({
               <p className="text-[14.5px] font-semibold">
                 Reporting period {formatDate(report.periodStart)} – {formatDate(report.periodEnd)}
               </p>
-              <p className="text-[13px] text-creaw-faint">
+              <p className="text-[13px] text-psp-faint">
                 {report.submittedDate
                   ? `Submitted ${formatDate(report.submittedDate)} · due ${formatDate(report.dueDate)}`
                   : `Due ${formatDate(report.dueDate)}${late ? ` · ${-daysUntil(report.dueDate)} days late` : ""}`}
@@ -314,7 +314,7 @@ export function ComplianceReports({
         );
       })}
       {!detail.reports.length && (
-        <p className="rounded-[10px] bg-creaw-canvas p-3 text-[13.5px] leading-normal text-creaw-faint">
+        <p className="rounded-[10px] bg-psp-canvas p-3 text-[13.5px] leading-normal text-psp-faint">
           {awarded
             ? "No reporting periods logged yet."
             : "Reporting periods open once the application is approved and awarded."}

@@ -38,33 +38,33 @@ export function CurriculumSection({
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={percent}
-          className="h-2 flex-1 overflow-hidden rounded-full bg-creaw-line"
+          className="h-2 flex-1 overflow-hidden rounded-full bg-psp-line"
         >
           <div className="h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
         </div>
         <span className="text-[13.5px] font-semibold">{curriculumLine(summary)}</span>
         {summary.behind && <StatusBadge tone="warning">Behind</StatusBadge>}
       </div>
-      {error && <p className="text-[13.5px] text-creaw-faint">{error}</p>}
-      {loading && <p className="text-[13.5px] text-creaw-faint">Loading topics…</p>}
+      {error && <p className="text-[13.5px] text-psp-faint">{error}</p>}
+      {loading && <p className="text-[13.5px] text-psp-faint">Loading topics…</p>}
       {detail && (
         <>
           <ul className="flex flex-col gap-1.5" aria-label="Curriculum topics">
             {detail.topics.map((topic) => (
               <li
                 key={topic.id}
-                className="flex items-center gap-2.5 rounded-lg border border-creaw-line bg-white px-3.5 py-2.5 text-[13.5px]"
+                className="flex items-center gap-2.5 rounded-lg border border-psp-line bg-white px-3.5 py-2.5 text-[13.5px]"
               >
                 <Check
                   size={15}
                   aria-hidden="true"
-                  className={topic.attended ? "text-primary" : "text-creaw-line"}
+                  className={topic.attended ? "text-primary" : "text-psp-line"}
                 />
                 <span className="flex-1 font-medium">
                   {topic.name}
-                  <span className="ml-2 font-normal text-creaw-faint">{topic.type}</span>
+                  <span className="ml-2 font-normal text-psp-faint">{topic.type}</span>
                 </span>
-                <span className="text-creaw-faint">
+                <span className="text-psp-faint">
                   {topic.attended ? `Attended ${formatDate(topic.attended)}` : "Not yet"}
                 </span>
               </li>
@@ -75,9 +75,9 @@ export function CurriculumSection({
               {detail.milestones.map((milestone) => (
                 <div
                   key={milestone.id}
-                  className="rounded-lg border border-creaw-line bg-white px-3.5 py-2.5"
+                  className="rounded-lg border border-psp-line bg-white px-3.5 py-2.5"
                 >
-                  <dt className="text-[12.5px] text-creaw-faint">{milestone.name}</dt>
+                  <dt className="text-[12.5px] text-psp-faint">{milestone.name}</dt>
                   <dd className="text-[13.5px] font-semibold">
                     {milestone.reachedAt ? formatDate(milestone.reachedAt) : "Not yet"}
                   </dd>

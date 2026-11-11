@@ -29,7 +29,7 @@ import { OutcomeDialog, RecommendDialog, TraineeFormDialog } from "./trainee-dia
 import { TraineeDrawer } from "./trainee-drawer";
 import { HandoffBadge, TrainingStatusBadge } from "./status";
 
-const text = "font-medium text-creaw-ink-soft";
+const text = "font-medium text-psp-ink-soft";
 
 const columns: DataColumn<TraineeView>[] = [
   {
@@ -149,7 +149,7 @@ export function TraineeRegister({
               <select
                 value={status}
                 onChange={(event) => setFilter("training_status", event.target.value)}
-                className="rounded-lg border border-creaw-line-strong bg-white px-2.5 py-1.5"
+                className="rounded-lg border border-psp-line-strong bg-white px-2.5 py-1.5"
               >
                 <option value="All">All</option>
                 {trainingStatuses.map((value) => (

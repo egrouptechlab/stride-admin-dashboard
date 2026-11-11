@@ -45,10 +45,10 @@ describe("NotificationsMenu", () => {
     const { rerender } = render(<NotificationsMenu status={status} />);
     const badge = () =>
       screen.getByRole("button", { name: /^Notifications, / }).querySelector("span")!;
-    expect(badge()).toHaveClass("bg-creaw-danger");
+    expect(badge()).toHaveClass("bg-psp-danger");
     rerender(<NotificationsMenu status={{ ...status, overdueReports: 0 }} />);
     expect(badge()).toHaveTextContent("7");
-    expect(badge()).not.toHaveClass("bg-creaw-danger");
+    expect(badge()).not.toHaveClass("bg-psp-danger");
     rerender(<NotificationsMenu status={{ ...status, pendingSubmissions: 150 }} />);
     expect(badge()).toHaveTextContent("99+");
   });
@@ -77,7 +77,7 @@ describe("NotificationsMenu", () => {
     ).toHaveTextContent("2");
     expect(
       screen.getByRole("button", { name: /^Notifications, / }).querySelector("span")
-    ).not.toHaveClass("bg-creaw-danger");
+    ).not.toHaveClass("bg-psp-danger");
     // Fewer waiting stays read; more waiting is new again.
     rerender(<NotificationsMenu status={{ ...status, pendingSubmissions: 4 }} />);
     screen.getByRole("button", { name: "Notifications, 2 items waiting" });

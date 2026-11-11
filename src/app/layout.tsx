@@ -11,8 +11,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "CREAW MERL Portal",
-  description: "Monitoring, Evaluation, Research and Learning portal for CREAW.",
+  title: "Onwards PSP Back Office",
+  description:
+    "Back office for onboarding merchants, running collections and payouts, and controlling the books.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

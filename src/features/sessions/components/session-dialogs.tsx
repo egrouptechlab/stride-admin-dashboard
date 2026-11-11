@@ -398,7 +398,7 @@ export function AddAttendeeDialog({
           </select>
         </label>
         {!loading && options.length === 0 && (
-          <p className="text-[13px] text-creaw-faint">
+          <p className="text-[13px] text-psp-faint">
             {search ? "No participants match that search." : "No participants to show."}
           </p>
         )}

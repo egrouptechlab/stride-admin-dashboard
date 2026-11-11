@@ -60,12 +60,12 @@ export function SessionCard({
   return (
     <article
       aria-label={title}
-      className="flex flex-col gap-1.5 rounded-xl border border-creaw-line bg-white px-3.5 py-3"
+      className="flex flex-col gap-1.5 rounded-xl border border-psp-line bg-white px-3.5 py-3"
     >
       <div className="flex items-start justify-between gap-3">
         <span className="flex flex-col">
           <span className="text-sm font-semibold">{title}</span>
-          <span className="text-[12.5px] text-creaw-faint">
+          <span className="text-[12.5px] text-psp-faint">
             {formatDate(session.date)} · {sessionSummary(session)}
           </span>
         </span>
@@ -81,7 +81,7 @@ const courtSessionTitle = (session: CourtSessionView) =>
   `Session ${session.number} · ${courtSessionTypeLabels[session.type]}`;
 
 const iconButton =
-  "flex size-[34px] items-center justify-center rounded-lg text-creaw-body hover:bg-[#F4EEE8]";
+  "flex size-[34px] items-center justify-center rounded-lg text-psp-body hover:bg-psp-neutral-soft";
 
 /** A legal case as the design's record panel: overview, case files and history. */
 export function CaseDrawer({
@@ -263,16 +263,16 @@ export function CaseDrawer({
                   <SectionTitle>Linked records</SectionTitle>
                   <Link
                     href="/participants"
-                    className="flex items-center gap-3 rounded-xl border border-creaw-line bg-white px-3.5 py-3 hover:border-[#E2C7B6]"
+                    className="flex items-center gap-3 rounded-xl border border-psp-line bg-white px-3.5 py-3 hover:border-psp-brand-line"
                   >
                     <Gavel size={20} aria-hidden="true" style={{ color: look?.color }} />
                     <span className="flex flex-1 flex-col">
                       <span className="text-sm font-semibold">{legalCase.survivor}</span>
-                      <span className="text-[12.5px] text-creaw-faint">
+                      <span className="text-[12.5px] text-psp-faint">
                         Participant · Participant registry
                       </span>
                     </span>
-                    <ChevronRight size={20} aria-hidden="true" className="text-[#A39A92]" />
+                    <ChevronRight size={20} aria-hidden="true" className="text-psp-faint" />
                   </Link>
                 </section>
               )}
@@ -283,7 +283,7 @@ export function CaseDrawer({
           id: "sessions",
           label: detailLoading ? "Sessions" : `Sessions (${legalCase.courtSessions.length})`,
           content: detailLoading ? (
-            <p role="status" className="text-[13.5px] text-creaw-faint">
+            <p role="status" className="text-[13.5px] text-psp-faint">
               Loading sessions…
             </p>
           ) : (
@@ -335,7 +335,7 @@ export function CaseDrawer({
                 />
               ))}
               {legalCase.courtSessions.length === 0 && (
-                <p className="text-[13.5px] text-creaw-faint">No court sessions logged yet.</p>
+                <p className="text-[13.5px] text-psp-faint">No court sessions logged yet.</p>
               )}
               {legalCase.mediationSessions.length > 0 && (
                 <>
@@ -359,7 +359,7 @@ export function CaseDrawer({
           id: "documents",
           label: detailLoading ? "Documents & photos" : `Documents & photos (${fileCount})`,
           content: detailLoading ? (
-            <p role="status" className="text-[13.5px] text-creaw-faint">
+            <p role="status" className="text-[13.5px] text-psp-faint">
               Loading case files…
             </p>
           ) : (
@@ -426,7 +426,7 @@ export function CaseDrawer({
                 />
               ))}
               {fileCount === 0 && (
-                <p className="text-[13.5px] text-creaw-faint">No case files yet.</p>
+                <p className="text-[13.5px] text-psp-faint">No case files yet.</p>
               )}
             </div>
           ),

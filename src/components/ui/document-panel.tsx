@@ -26,12 +26,12 @@ export function DocumentPanel({
   return (
     <section
       aria-label={title}
-      className="flex flex-col gap-3 rounded-2xl border border-creaw-line bg-white p-6"
+      className="flex flex-col gap-3 rounded-2xl border border-psp-line bg-white p-6"
     >
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-heading text-[22px] font-bold">{title}</h2>
         {total > 0 && (
-          <span className="text-[13.5px] text-creaw-faint">
+          <span className="text-[13.5px] text-psp-faint">
             {documents.length} of {total} attached
           </span>
         )}
@@ -53,7 +53,7 @@ export function DocumentPanel({
         />
       ))}
       {!documents.length && !missing.length && (
-        <p className="text-sm text-creaw-faint">No documents added.</p>
+        <p className="text-sm text-psp-faint">No documents added.</p>
       )}
     </section>
   );

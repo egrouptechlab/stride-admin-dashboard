@@ -3,15 +3,15 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import type { DashboardReferrals } from "../api";
 import { SectionHeader } from "./panels";
 
-const card = "flex flex-col gap-4 rounded-2xl border border-creaw-line bg-white p-6";
+const card = "flex flex-col gap-4 rounded-2xl border border-psp-line bg-white p-6";
 const days = (count: number) => `${count} day${count === 1 ? "" : "s"}`;
 
 function Stat({ label, value, detail }: { label: string; value: string; detail: string }) {
   return (
-    <div className="rounded-xl bg-[#FBF7F3] px-3.5 py-3">
-      <p className="text-[12.5px] font-semibold text-creaw-faint">{label}</p>
+    <div className="rounded-xl bg-psp-surface px-3.5 py-3">
+      <p className="text-[12.5px] font-semibold text-psp-faint">{label}</p>
       <p className="font-heading text-[26px] font-bold leading-tight tabular-nums">{value}</p>
-      <p className="text-[12.5px] text-creaw-faint">{detail}</p>
+      <p className="text-[12.5px] text-psp-faint">{detail}</p>
     </div>
   );
 }
@@ -46,19 +46,19 @@ export function ReferralOversight({ referrals }: { referrals: DashboardReferrals
         />
       </div>
       {referrals.open === 0 ? (
-        <p className="text-sm text-creaw-faint">No referrals are waiting on a response.</p>
+        <p className="text-sm text-psp-faint">No referrals are waiting on a response.</p>
       ) : (
         <>
           <div>
-            <h3 className="mb-2 text-[13px] font-bold uppercase tracking-[.06em] text-creaw-faint">
+            <h3 className="mb-2 text-[13px] font-bold uppercase tracking-[.06em] text-psp-faint">
               Waiting longest
             </h3>
-            <ul className="flex flex-col divide-y divide-creaw-line">
+            <ul className="flex flex-col divide-y divide-psp-line">
               {referrals.oldest.map((row) => (
                 <li key={row.id} className="flex items-center justify-between gap-3 py-2.5">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold">{row.participant}</p>
-                    <p className="text-[12.5px] text-creaw-faint">
+                    <p className="text-[12.5px] text-psp-faint">
                       {row.from} → {row.to} · raised {formatDayMonth(row.raisedOn)}
                     </p>
                   </div>
@@ -70,14 +70,14 @@ export function ReferralOversight({ referrals }: { referrals: DashboardReferrals
             </ul>
           </div>
           <div>
-            <h3 className="mb-2 text-[13px] font-bold uppercase tracking-[.06em] text-creaw-faint">
+            <h3 className="mb-2 text-[13px] font-bold uppercase tracking-[.06em] text-psp-faint">
               Open by destination
             </h3>
             <ul className="flex flex-wrap gap-2">
               {referrals.byDestination.map((row) => (
                 <li
                   key={row.pillarId}
-                  className="flex items-center gap-2 rounded-full border border-creaw-line px-3 py-1 text-[13px]"
+                  className="flex items-center gap-2 rounded-full border border-psp-line px-3 py-1 text-[13px]"
                 >
                   <span
                     aria-hidden="true"
@@ -85,7 +85,7 @@ export function ReferralOversight({ referrals }: { referrals: DashboardReferrals
                     style={{ backgroundColor: row.color }}
                   />
                   <span className="font-semibold">{row.pillar}</span>
-                  <span className="tabular-nums text-creaw-faint">
+                  <span className="tabular-nums text-psp-faint">
                     {row.open} open · oldest {days(row.oldestDays)}
                   </span>
                 </li>

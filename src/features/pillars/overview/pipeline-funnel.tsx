@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-const card = "rounded-2xl border border-creaw-line bg-white p-6";
+const card = "rounded-2xl border border-psp-line bg-white p-6";
 
 /**
  * Stage-by-stage progression through a pillar's pipeline. Each bar is the
@@ -29,7 +29,7 @@ export function PipelineFunnel({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-heading text-[22px] font-bold">{title}</h2>
-          <p className="mt-0.5 text-[13.5px] text-creaw-faint">{subtitle}</p>
+          <p className="mt-0.5 text-[13.5px] text-psp-faint">{subtitle}</p>
         </div>
         {actions}
       </div>
@@ -40,13 +40,13 @@ export function PipelineFunnel({
             return (
               <li key={stage.name}>
                 <div className="mb-1.5 flex justify-between gap-3 text-sm">
-                  <span className="font-medium text-creaw-ink-soft">{stage.name}</span>
+                  <span className="font-medium text-psp-ink-soft">{stage.name}</span>
                   <span className="tabular-nums">
                     <strong className="font-semibold">{stage.count.toLocaleString()}</strong>
-                    <span className="font-medium text-[#A39A92]"> · {percent}%</span>
+                    <span className="font-medium text-psp-faint"> · {percent}%</span>
                   </span>
                 </div>
-                <div className="h-2.5 overflow-hidden rounded-full bg-[#F4EEE8]">
+                <div className="h-2.5 overflow-hidden rounded-full bg-psp-neutral-soft">
                   <div
                     className="h-full rounded-full"
                     style={{ width: `${percent}%`, backgroundColor: color }}
@@ -57,7 +57,7 @@ export function PipelineFunnel({
           })}
         </ol>
       ) : (
-        <p className="mt-3 text-sm text-creaw-faint">{emptyMessage}</p>
+        <p className="mt-3 text-sm text-psp-faint">{emptyMessage}</p>
       )}
     </section>
   );

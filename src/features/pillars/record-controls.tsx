@@ -50,7 +50,7 @@ export function PillarCreateButton({
         <div>
           <label
             htmlFor="pillar-participant-id"
-            className="block text-[13.5px] font-semibold text-creaw-ink-soft"
+            className="block text-[13.5px] font-semibold text-psp-ink-soft"
           >
             Participant ID
           </label>
@@ -66,7 +66,7 @@ export function PillarCreateButton({
         <div>
           <label
             htmlFor="pillar-category"
-            className="block text-[13.5px] font-semibold text-creaw-ink-soft"
+            className="block text-[13.5px] font-semibold text-psp-ink-soft"
           >
             Programme category
           </label>
@@ -125,7 +125,7 @@ export function PillarEditButton({
         <div>
           <label
             htmlFor={`pillar-category-${id}`}
-            className="block text-[13.5px] font-semibold text-creaw-ink-soft"
+            className="block text-[13.5px] font-semibold text-psp-ink-soft"
           >
             Programme category
           </label>
@@ -222,7 +222,7 @@ export function PillarDomainCreateButton({ code }: { code: PillarCode }) {
           <div key={name}>
             <label
               htmlFor={`domain-${code}-${name}`}
-              className="block text-[13.5px] font-semibold text-creaw-ink-soft"
+              className="block text-[13.5px] font-semibold text-psp-ink-soft"
             >
               {label}
             </label>

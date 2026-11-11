@@ -50,7 +50,7 @@ export function PillarOverview({
         </AlertBanner>
       )}
       <section
-        className="flex flex-wrap items-center gap-6 rounded-2xl border border-l-[5px] border-creaw-line bg-white p-6"
+        className="flex flex-wrap items-center gap-6 rounded-2xl border border-l-[5px] border-psp-line bg-white p-6"
         style={{ borderLeftColor: pillar.color }}
       >
         <div
@@ -62,7 +62,7 @@ export function PillarOverview({
         </div>
         <div className="flex min-w-0 flex-[1_1_260px] flex-col gap-0.5">
           <h2 className="font-heading text-[26px] font-bold leading-tight">{pillar.fullName}</h2>
-          <p className="text-sm text-creaw-faint">
+          <p className="text-sm text-psp-faint">
             {pillar.leadName
               ? `Pillar lead: ${pillar.leadName}`
               : pillar.leadUserId
@@ -78,14 +78,14 @@ export function PillarOverview({
         </div>
         <div className="flex flex-[1_1_280px] flex-col gap-2">
           <div className="flex justify-between gap-3 text-sm">
-            <span className="text-creaw-body">2026 target progress</span>
+            <span className="text-psp-body">2026 target progress</span>
             <strong>
               {pillar.target > 0
                 ? `${reached.toLocaleString()} / ${pillar.target.toLocaleString()} ${look?.unit ?? ""}`
                 : "No target set"}
             </strong>
           </div>
-          <div className="h-2.5 overflow-hidden rounded-full bg-[#F4EEE8]">
+          <div className="h-2.5 overflow-hidden rounded-full bg-psp-neutral-soft">
             <div
               className="h-full rounded-full"
               style={{ width: `${Math.min(100, percent)}%`, backgroundColor: pillar.color }}
@@ -153,11 +153,11 @@ export function PillarOverview({
               : "No stages configured yet."
           }
         />
-        <section className="flex flex-col gap-1.5 rounded-2xl border border-creaw-line bg-white p-6">
+        <section className="flex flex-col gap-1.5 rounded-2xl border border-psp-line bg-white p-6">
           <div className="mb-1.5 flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="font-heading text-[22px] font-bold">Field submissions</h2>
-              <p className="mt-0.5 text-[13.5px] text-creaw-faint">
+              <p className="mt-0.5 text-[13.5px] text-psp-faint">
                 {pillar.name} data captured on mobile
               </p>
             </div>
@@ -173,14 +173,14 @@ export function PillarOverview({
           {submissions.slice(0, 3).map((item) => (
             <div
               key={item.id}
-              className="flex flex-wrap items-center gap-3 border-b border-[#F7F2EC] py-2.5"
+              className="flex flex-wrap items-center gap-3 border-b border-psp-canvas py-2.5"
             >
-              <span className="flex size-[54px] shrink-0 items-center justify-center rounded-[10px] bg-[repeating-linear-gradient(135deg,#EFE7DE_0_6px,#F7F2EC_6px_12px)] text-[#A39A92]">
+              <span className="flex size-[54px] shrink-0 items-center justify-center rounded-[10px] bg-[repeating-linear-gradient(135deg,#EFE7DE_0_6px,#F7F2EC_6px_12px)] text-psp-faint">
                 <Camera size={20} aria-hidden="true" />
               </span>
               <div className="flex min-w-0 flex-1 flex-col">
                 <p className="text-sm font-semibold">{item.title}</p>
-                <p className="text-[12.5px] text-creaw-faint">
+                <p className="text-[12.5px] text-psp-faint">
                   {item.type} · {formatDayMonth(item.captured)}
                 </p>
               </div>
@@ -198,7 +198,7 @@ export function PillarOverview({
             </div>
           ))}
           {submissions.length === 0 && (
-            <p className="py-6 text-center text-sm text-creaw-faint">
+            <p className="py-6 text-center text-sm text-psp-faint">
               No mobile submissions this week.
             </p>
           )}

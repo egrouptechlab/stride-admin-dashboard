@@ -46,7 +46,7 @@ export function StageDialog({
       error={submit.error}
     >
       <form className="space-y-4" onSubmit={send}>
-        <p className="text-[14.5px] leading-relaxed text-creaw-ink-soft">
+        <p className="text-[14.5px] leading-relaxed text-psp-ink-soft">
           The organisation is recorded as having reached this stage today. The change is kept in its
           pipeline history and the audit log.
         </p>

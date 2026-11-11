@@ -72,8 +72,8 @@ export function OtpView({ channels, onVerified, onExpired, onBack }: OtpViewProp
     <>
       <BackToSignIn onClick={onBack} />
       <AuthHeading title="Verify it's you" icon={Smartphone}>
-        This portal holds survivor data, so we ask for a second step. Enter the 6-digit code we sent
-        to the contact details on your staff record.
+        This portal moves money and holds merchant data, so we ask for a second step. Enter the
+        6-digit code we sent to the contact details on your staff record.
       </AuthHeading>
       <div className="flex flex-col gap-2">
         {channels.maskedPhone && (
@@ -93,10 +93,10 @@ export function OtpView({ channels, onVerified, onExpired, onBack }: OtpViewProp
               className={cn(
                 "grid h-[60px] place-items-center rounded-xl border font-heading text-3xl font-bold",
                 index === code.length
-                  ? "border-creaw-orange bg-white"
+                  ? "border-psp-brand bg-white"
                   : code[index]
-                    ? "border-[#D3C9BF] bg-creaw-surface"
-                    : "border-creaw-line-strong bg-white"
+                    ? "border-psp-line-strong bg-psp-surface"
+                    : "border-psp-line-strong bg-white"
               )}
             >
               {code[index] ?? ""}
@@ -121,7 +121,7 @@ export function OtpView({ channels, onVerified, onExpired, onBack }: OtpViewProp
           {loading ? "Verifying…" : "Verify and sign in"}
         </SubmitButton>
       </form>
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-creaw-faint">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-psp-faint">
         <span>Code valid for 10 minutes.</span>
         <ResendButton label="Resend code" cooldown={cooldown} onClick={handleResend} />
       </div>
@@ -131,12 +131,12 @@ export function OtpView({ channels, onVerified, onExpired, onBack }: OtpViewProp
 
 function Channel({ icon: Icon, via, contact }: { icon: LucideIcon; via: string; contact: string }) {
   return (
-    <div className="flex items-center gap-2.5 rounded-[10px] border border-[#F0E3D2] bg-[#FDF6EC] px-3 py-2.5 text-sm text-creaw-ink-soft">
-      <Icon size={19} className="shrink-0 text-creaw-orange" aria-hidden />
+    <div className="flex items-center gap-2.5 rounded-[10px] border border-psp-line bg-psp-surface px-3 py-2.5 text-sm text-psp-ink-soft">
+      <Icon size={19} className="shrink-0 text-psp-brand" aria-hidden />
       <span className="flex-1">
-        {via} <b className="text-creaw-ink">{contact}</b>
+        {via} <b className="text-psp-ink">{contact}</b>
       </span>
-      <CircleCheck size={18} className="shrink-0 text-creaw-success" aria-hidden />
+      <CircleCheck size={18} className="shrink-0 text-psp-success" aria-hidden />
     </div>
   );
 }

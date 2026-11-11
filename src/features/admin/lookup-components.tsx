@@ -233,7 +233,7 @@ export function LookupContent({
         <h2 className="font-heading text-[26px] font-bold leading-tight">
           {parent ? `${parent.name} · ${config.label.toLowerCase()}` : config.label}
         </h2>
-        <p className="text-[14.5px] text-creaw-body">{config.subtitle}</p>
+        <p className="text-[14.5px] text-psp-body">{config.subtitle}</p>
       </div>
       {isGeo && <GeoBreadcrumb table={table} parent={parent} counties={counties} />}
       <ListStats items={stats} />
@@ -286,22 +286,22 @@ export function LookupContent({
         }
       />
       {needsParent && (
-        <p className="text-[13.5px] text-creaw-faint">
+        <p className="text-[13.5px] text-psp-faint">
           Showing every {config.singular}. Open a {table === "ward" ? "sub-county" : "county"} to
           add one under it.
         </p>
       )}
-      <section className="overflow-hidden rounded-2xl border border-creaw-line bg-white">
+      <section className="overflow-hidden rounded-2xl border border-psp-line bg-white">
         {checked.size > 0 && (
           <div
             role="status"
-            className="flex items-center gap-3 border-b border-[#F0CDBB] bg-creaw-orange-soft px-5 py-2.5 text-[13.5px]"
+            className="flex items-center gap-3 border-b border-psp-brand-line bg-psp-brand-soft px-5 py-2.5 text-[13.5px]"
           >
             <span className="font-semibold text-primary">{checked.size} selected</span>
             <button
               type="button"
               onClick={() => setChecked(new Set())}
-              className="font-semibold text-creaw-body underline-offset-2 hover:underline"
+              className="font-semibold text-psp-body underline-offset-2 hover:underline"
             >
               Clear selection
             </button>
@@ -322,12 +322,12 @@ export function LookupContent({
           onSortChange={refilter(sorting.onSortChange)}
           rowActions={(row) => <RowActions label={row.name} actions={rowActions(row)} />}
         />
-        <div className="border-t border-creaw-divider px-5">
+        <div className="border-t border-psp-divider px-5">
           <Pagination layout="centered" {...pager} />
         </div>
       </section>
       {table === "pillar" && isPillarShown("leadership") && (
-        <p className="rounded-xl border border-creaw-line bg-white p-4 text-sm text-creaw-body">
+        <p className="rounded-xl border border-psp-line bg-white p-4 text-sm text-psp-body">
           Leadership has a pillar row but no pipeline yet. Configure its pathway under Pipeline
           config.
         </p>

@@ -36,7 +36,7 @@ export function PillarCard({
   const percent = target > 0 ? Math.min(100, Math.max(0, (value / target) * 100)) : 0;
   return (
     <article
-      className="flex flex-col gap-3.5 rounded-2xl border border-t-4 border-creaw-line bg-white p-5"
+      className="flex flex-col gap-3.5 rounded-2xl border border-t-4 border-psp-line bg-white p-5"
       style={{ borderTopColor: color }}
     >
       <div className="flex items-center gap-3">
@@ -51,7 +51,7 @@ export function PillarCard({
         )}
         <div className="flex min-w-0 flex-col">
           <h3 className="font-heading text-xl font-bold leading-tight">{name}</h3>
-          <p className="truncate text-[12.5px] text-creaw-faint">{description}</p>
+          <p className="truncate text-[12.5px] text-psp-faint">{description}</p>
         </div>
       </div>
       <div className="flex flex-col gap-1.5">
@@ -59,7 +59,7 @@ export function PillarCard({
           <strong className="font-heading text-[28px] leading-tight">
             {value.toLocaleString()}
           </strong>
-          <span className="text-[13px] text-creaw-faint">
+          <span className="text-[13px] text-psp-faint">
             {target > 0 ? `of ${target.toLocaleString()} ${unit}` : "No target set"}
           </span>
         </div>
@@ -70,7 +70,7 @@ export function PillarCard({
           aria-valuemin={0}
           aria-valuemax={Math.max(value, target, 1)}
           aria-valuetext={target > 0 ? `${value} of ${target}` : "No target set"}
-          className="h-2 overflow-hidden rounded-full bg-[#F4EEE8]"
+          className="h-2 overflow-hidden rounded-full bg-psp-neutral-soft"
         >
           <div
             className="h-full rounded-full"
@@ -83,15 +83,15 @@ export function PillarCard({
           {stats.map(([label, stat]) => (
             <div
               key={label}
-              className="rounded-[10px] border border-creaw-divider bg-creaw-surface p-2.5"
+              className="rounded-[10px] border border-psp-divider bg-psp-surface p-2.5"
             >
-              <dt className="text-xs text-creaw-faint">{label}</dt>
+              <dt className="text-xs text-psp-faint">{label}</dt>
               <dd className="text-[15px] font-bold">{stat}</dd>
             </div>
           ))}
         </dl>
       )}
-      <div className="mt-auto flex items-center justify-between gap-3 text-[13px] text-creaw-faint">
+      <div className="mt-auto flex items-center justify-between gap-3 text-[13px] text-psp-faint">
         <span className="truncate">{lead ? `Lead: ${lead}` : ""}</span>
         {href && (
           <Link

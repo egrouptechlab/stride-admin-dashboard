@@ -225,7 +225,7 @@ export function RoleGrantsDialog({
           >
             <span>
               <strong>{roleName(row.role_id)}</strong>
-              <span className="block text-xs text-creaw-faint">{scopeOf(row)}</span>
+              <span className="block text-xs text-psp-faint">{scopeOf(row)}</span>
             </span>
             <Button
               size="sm"

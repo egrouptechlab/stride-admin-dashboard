@@ -50,7 +50,7 @@ function stubLiveResponse(status: number, body: unknown) {
 async function signIn(remember = true): Promise<string> {
   await loginAction("judy.mwangi", "creaw-demo", remember);
   expect(await verifyOtpAction(OTP)).toMatchObject({ success: true });
-  return jar.get("creaw_session")!;
+  return jar.get("psp_session")!;
 }
 
 const me = (token: string) =>
@@ -67,12 +67,12 @@ describe("password step", () => {
       challenge: { maskedPhone: "07•• ••• 344", maskedEmail: "ju•••••@creaw.org" },
     });
     expect(cookieStore.set).toHaveBeenCalledExactlyOnceWith(
-      "creaw_login_challenge",
+      "psp_login_challenge",
       expect.any(String),
       expect.objectContaining({ httpOnly: true, sameSite: "lax", path: "/", maxAge: 600 })
     );
-    expect(jar.has("creaw_session")).toBe(false);
-    const { id } = JSON.parse(jar.get("creaw_login_challenge")!);
+    expect(jar.has("psp_session")).toBe(false);
+    const { id } = JSON.parse(jar.get("psp_login_challenge")!);
     expect(JSON.stringify(result)).not.toContain(id);
   });
 
@@ -148,29 +148,29 @@ describe("verification step", () => {
     const protectedFor = (maxAge: number) =>
       expect.objectContaining({ httpOnly: true, sameSite: "lax", path: "/", maxAge });
     expect(cookieStore.set).toHaveBeenCalledWith(
-      "creaw_session",
+      "psp_session",
       expect.stringMatching(/^[0-9a-f-]{36}$/i),
       protectedFor(30 * 60)
     );
     expect(cookieStore.set).toHaveBeenCalledWith(
-      "creaw_refresh",
+      "psp_refresh",
       expect.stringMatching(/^[0-9a-f-]{36}$/i),
       protectedFor(7 * 24 * 60 * 60)
     );
-    expect(JSON.parse(jar.get("creaw_session_meta")!)).toEqual({
+    expect(JSON.parse(jar.get("psp_session_meta")!)).toEqual({
       expiresAt: Date.parse("2026-09-30T08:30:00Z"),
       remember: true,
     });
-    expect(JSON.stringify(result)).not.toContain(jar.get("creaw_session"));
-    expect(JSON.stringify(result)).not.toContain(jar.get("creaw_refresh"));
-    expect(jar.has("creaw_login_challenge")).toBe(false);
-    expect((await me(jar.get("creaw_session")!)).resultCode).toBe(200);
+    expect(JSON.stringify(result)).not.toContain(jar.get("psp_session"));
+    expect(JSON.stringify(result)).not.toContain(jar.get("psp_refresh"));
+    expect(jar.has("psp_login_challenge")).toBe(false);
+    expect((await me(jar.get("psp_session")!)).resultCode).toBe(200);
   });
 
   it("makes browser-session cookies when the user does not stay signed in", async () => {
     await signIn(false);
     for (const [name, , options] of cookieStore.set.mock.calls)
-      if (name !== "creaw_login_challenge") expect(options).not.toHaveProperty("maxAge");
+      if (name !== "psp_login_challenge") expect(options).not.toHaveProperty("maxAge");
   });
 
   it("reads a live token pair with the API's zone-less timestamps", async () => {
@@ -203,9 +203,9 @@ describe("verification step", () => {
         )
     );
     expect(await verifyOtpAction(OTP)).toMatchObject({ success: true });
-    expect(jar.get("creaw_session")).toBe("1DZ0bhqd6An9XTlUWj4FouNIxXn2eTQUPZ8ja49m-QQ");
-    expect(jar.get("creaw_refresh")).toBe("d38rpKxC6YUhfX7spl1eTzYZJCmc3QczezpQJwnJ7q8");
-    expect(JSON.parse(jar.get("creaw_session_meta")!).expiresAt).toBe(
+    expect(jar.get("psp_session")).toBe("1DZ0bhqd6An9XTlUWj4FouNIxXn2eTQUPZ8ja49m-QQ");
+    expect(jar.get("psp_refresh")).toBe("d38rpKxC6YUhfX7spl1eTzYZJCmc3QczezpQJwnJ7q8");
+    expect(JSON.parse(jar.get("psp_session_meta")!).expiresAt).toBe(
       Date.parse("2026-09-26T14:37:27Z")
     );
   });
@@ -223,8 +223,8 @@ describe("verification step", () => {
       expired: true,
       error: "Sign in failed. Please sign in again.",
     });
-    expect(jar.has("creaw_session")).toBe(false);
-    expect(jar.has("creaw_login_challenge")).toBe(false);
+    expect(jar.has("psp_session")).toBe(false);
+    expect(jar.has("psp_login_challenge")).toBe(false);
   });
 
   it.each([
@@ -263,9 +263,9 @@ describe("verification step", () => {
       refreshToken: "issued-refresh",
       allDevices: false,
     });
-    expect(jar.has("creaw_session")).toBe(false);
-    expect(jar.has("creaw_refresh")).toBe(false);
-    expect(jar.has("creaw_login_challenge")).toBe(false);
+    expect(jar.has("psp_session")).toBe(false);
+    expect(jar.has("psp_refresh")).toBe(false);
+    expect(jar.has("psp_login_challenge")).toBe(false);
   });
 
   it("keeps the challenge after a wrong code and creates no session", async () => {
@@ -274,7 +274,7 @@ describe("verification step", () => {
       success: false,
       error: "That code isn’t right. Check the latest SMS and try again.",
     });
-    expect(jar.has("creaw_session")).toBe(false);
+    expect(jar.has("psp_session")).toBe(false);
     expect(await verifyOtpAction(OTP)).toMatchObject({ success: true });
   });
 
@@ -283,8 +283,8 @@ describe("verification step", () => {
     await loginAction("judy.mwangi", "creaw-demo", true);
     for (let attempt = 0; attempt < 4; attempt++) await verifyOtpAction("000000");
     expect(await verifyOtpAction("000000")).toMatchObject({ success: false, expired: true });
-    expect(jar.has("creaw_login_challenge")).toBe(false);
-    expect(jar.has("creaw_session")).toBe(false);
+    expect(jar.has("psp_login_challenge")).toBe(false);
+    expect(jar.has("psp_session")).toBe(false);
   });
 
   it("rejects anything but six digits", async () => {
@@ -307,9 +307,9 @@ describe("verification step", () => {
 describe("logout", () => {
   it("revokes both tokens and removes every session cookie", async () => {
     const token = await signIn();
-    const refreshToken = jar.get("creaw_refresh")!;
+    const refreshToken = jar.get("psp_refresh")!;
     await logoutAction();
-    for (const name of ["creaw_session", "creaw_refresh", "creaw_session_meta"])
+    for (const name of ["psp_session", "psp_refresh", "psp_session_meta"])
       expect(cookieStore.delete).toHaveBeenCalledWith(name);
     expect((await me(token)).resultCode).toBe(401);
     const refreshed = await createPortalApiClient().request(
@@ -353,7 +353,7 @@ describe("logout", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-09-30T08:00:00Z"));
     const currentToken = await signIn();
-    const currentRefreshToken = jar.get("creaw_refresh")!;
+    const currentRefreshToken = jar.get("psp_refresh")!;
     const otherSession = issueMockSession(1);
     vi.setSystemTime(new Date("2026-09-30T08:31:00Z"));
 

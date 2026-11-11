@@ -22,14 +22,14 @@ export function participantColumns(
           <div className="flex items-center gap-3">
             <span
               aria-hidden="true"
-              className="flex size-[38px] shrink-0 items-center justify-center rounded-full bg-creaw-orange-soft text-[13px] font-bold text-primary"
+              className="flex size-[38px] shrink-0 items-center justify-center rounded-full bg-psp-brand-soft text-[13px] font-bold text-primary"
               style={look && { backgroundColor: look.tint, color: look.color }}
             >
               {initials(row.name)}
             </span>
             <div>
               <span className="whitespace-nowrap font-semibold">{row.name}</span>
-              <p className="whitespace-nowrap text-[12.5px] text-creaw-faint">
+              <p className="whitespace-nowrap text-[12.5px] text-psp-faint">
                 {row.idNumber ? `ID ${row.idNumber}` : "No ID recorded"}
               </p>
             </div>
@@ -41,9 +41,9 @@ export function participantColumns(
       id: "county",
       header: "County",
       cell: (row) => (
-        <div className="font-medium text-creaw-ink-soft">
+        <div className="font-medium text-psp-ink-soft">
           {row.county}
-          <p className="text-[12.5px] font-normal text-creaw-faint">{row.ward}</p>
+          <p className="text-[12.5px] font-normal text-psp-faint">{row.ward}</p>
         </div>
       ),
     },
@@ -74,9 +74,9 @@ export function participantColumns(
       id: "stage",
       header: "Current stage",
       cell: (row) => (
-        <div className="font-medium text-creaw-ink-soft">
+        <div className="font-medium text-psp-ink-soft">
           {row.currentStage}
-          <p className="text-[12.5px] font-normal text-creaw-faint">
+          <p className="text-[12.5px] font-normal text-psp-faint">
             {row.enrollments.length} enrollment{row.enrollments.length === 1 ? "" : "s"}
           </p>
         </div>
@@ -87,21 +87,21 @@ export function participantColumns(
       header: "Curriculum",
       cell: (row) =>
         row.curriculum ? (
-          <div className="font-medium text-creaw-ink-soft">
+          <div className="font-medium text-psp-ink-soft">
             {row.curriculum.done}/{row.curriculum.total}
             {row.curriculum.behind && (
-              <p className="text-[12.5px] font-normal text-[#9A5A0E]">Behind</p>
+              <p className="text-[12.5px] font-normal text-psp-warning">Behind</p>
             )}
           </div>
         ) : (
-          <span className="text-creaw-faint">—</span>
+          <span className="text-psp-faint">—</span>
         ),
     },
     {
       id: "registered",
       header: "Registered",
       cell: (row) => (
-        <span className="whitespace-nowrap font-medium text-creaw-ink-soft">
+        <span className="whitespace-nowrap font-medium text-psp-ink-soft">
           {formatDate(row.registered)}
         </span>
       ),

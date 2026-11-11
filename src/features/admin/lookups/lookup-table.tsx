@@ -49,7 +49,7 @@ export function lookupColumns(
 ): DataColumn<LookupView>[] {
   const label = (row: LookupView, key: string) =>
     labelFor(row, key, counties, subCounties, pillars, activityTypes);
-  const muted = (row: LookupView) => (isActiveRow(row) ? "" : "text-[#A39A92]");
+  const muted = (row: LookupView) => (isActiveRow(row) ? "" : "text-psp-faint");
   const parentKey = table === "sub_county" ? "county_id" : table === "ward" ? "sub_county_id" : "";
   const columns = lookupConfig[table].columns.filter(
     (column) => column.key !== "status" && !(hideParent && column.key === parentKey)
@@ -66,7 +66,7 @@ export function lookupColumns(
         const text = label(row, column.key);
         if (column.key === "institution_type" && text !== "—")
           return (
-            <span className="whitespace-nowrap rounded-md bg-creaw-orange-soft px-2 py-0.5 text-[12.5px] font-medium text-[#8A3F20]">
+            <span className="whitespace-nowrap rounded-md bg-psp-brand-soft px-2 py-0.5 text-[12.5px] font-medium text-psp-brand-strong">
               {text}
             </span>
           );
@@ -74,7 +74,7 @@ export function lookupColumns(
           return (
             <span
               className={cn(
-                "block max-w-[340px] truncate text-[13.5px] text-creaw-ink-soft",
+                "block max-w-[340px] truncate text-[13.5px] text-psp-ink-soft",
                 muted(row)
               )}
               title={text}
@@ -87,12 +87,12 @@ export function lookupColumns(
             <Link
               href={drillHref(table, row, parentId)}
               className={cn(
-                "inline-flex items-center gap-1 whitespace-nowrap font-semibold text-creaw-ink underline decoration-creaw-line-strong underline-offset-[3px] hover:text-primary hover:decoration-primary",
+                "inline-flex items-center gap-1 whitespace-nowrap font-semibold text-psp-ink underline decoration-psp-line-strong underline-offset-[3px] hover:text-primary hover:decoration-primary",
                 muted(row)
               )}
             >
               {text}
-              <ChevronRight aria-hidden="true" size={15} className="text-creaw-faint" />
+              <ChevronRight aria-hidden="true" size={15} className="text-psp-faint" />
             </Link>
           );
         return <span className={cn("whitespace-nowrap font-semibold", muted(row))}>{text}</span>;

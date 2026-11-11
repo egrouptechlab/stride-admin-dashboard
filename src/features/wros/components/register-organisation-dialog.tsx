@@ -120,10 +120,10 @@ export function RegisterOrganisationDialog({
           />
           <span>
             <span className="block font-semibold">Holds a bank account in its own name</span>
-            <span className="text-[12.5px] text-creaw-faint">Shown on the profile</span>
+            <span className="text-[12.5px] text-psp-faint">Shown on the profile</span>
           </span>
         </label>
-        <label className="flex items-start gap-2.5 rounded-[10px] border border-dashed border-[#F2C98A] bg-[#FFFBF4] p-3 text-sm sm:col-span-2">
+        <label className="flex items-start gap-2.5 rounded-[10px] border border-dashed border-psp-warning-line bg-psp-surface p-3 text-sm sm:col-span-2">
           <input
             type="checkbox"
             name="dataSharingAgreed"
@@ -132,7 +132,7 @@ export function RegisterOrganisationDialog({
           />
           <span>
             <span className="block font-semibold">Data-sharing agreement signed</span>
-            <span className="text-[12.5px] text-creaw-faint">
+            <span className="text-[12.5px] text-psp-faint">
               Signed by the organisation representative before any data is captured
             </span>
           </span>

@@ -18,21 +18,21 @@ export function ListStats({ items }: { items: readonly ListStat[] }) {
           key={label}
           className={cn(
             "flex items-center gap-3 rounded-2xl border px-3.5 py-3 sm:gap-4 sm:px-5 sm:py-4",
-            active ? "border-[#F0CDBB] bg-creaw-orange-soft" : "border-creaw-line bg-white"
+            active ? "border-psp-brand-line bg-psp-brand-soft" : "border-psp-line bg-white"
           )}
         >
           <span
             aria-hidden="true"
             className={cn(
               "hidden size-11 shrink-0 items-center justify-center rounded-full sm:flex",
-              active ? "bg-white text-primary" : "bg-creaw-orange-soft text-primary"
+              active ? "bg-white text-primary" : "bg-psp-brand-soft text-primary"
             )}
           >
             <Icon size={20} />
           </span>
           <div className="flex min-w-0 flex-col">
-            <p className="truncate text-[13px] text-creaw-body">{label}</p>
-            <strong className="font-heading text-[24px] font-bold leading-tight tabular-nums text-creaw-ink">
+            <p className="truncate text-[13px] text-psp-body">{label}</p>
+            <strong className="font-heading text-[24px] font-bold leading-tight tabular-nums text-psp-ink">
               {value}
             </strong>
           </div>

@@ -33,8 +33,8 @@ export function FormField({
         {/* The asterisk is drawn by CSS, so it stays out of the field's accessible name. */}
         <span
           className={cn(
-            "text-[12.5px] font-medium text-creaw-ink-soft",
-            required && "before:mr-0.5 before:text-creaw-danger before:content-['*']"
+            "text-[12.5px] font-medium text-psp-ink-soft",
+            required && "before:mr-0.5 before:text-psp-danger before:content-['*']"
           )}
         >
           {label}
@@ -44,7 +44,7 @@ export function FormField({
       {errors[name] ? (
         <FieldError errors={errors} name={name} />
       ) : (
-        hint && <span className="mt-1 text-[12px] text-creaw-faint">{hint}</span>
+        hint && <span className="mt-1 text-[12px] text-psp-faint">{hint}</span>
       )}
     </div>
   );

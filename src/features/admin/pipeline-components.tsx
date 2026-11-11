@@ -132,7 +132,7 @@ export function PipelineContent({
               </StatusBadge>
             )}
           </div>
-          <p className="text-[14.5px] text-creaw-body">
+          <p className="text-[14.5px] text-psp-body">
             {pipeline
               ? `Version ${pipeline.version} · ${stages.length} stages. The steps a ${selected?.name ?? "pillar"} participant moves through, in order.`
               : `${selected?.name ?? "This pillar"} has no pathway yet, so participants can't be staged in it.`}
@@ -161,7 +161,7 @@ export function PipelineContent({
         <>
           <ListStats items={stats} />
           {field && (
-            <p className="flex items-start gap-3 rounded-xl border border-[#C9D8EE] bg-[#F1F5FB] px-4 py-3 text-[13.5px] leading-relaxed text-[#2F4E7A]">
+            <p className="flex items-start gap-3 rounded-xl border border-psp-info-line bg-psp-info-soft px-4 py-3 text-[13.5px] leading-relaxed text-psp-info">
               <Smartphone aria-hidden="true" size={18} className="mt-0.5 shrink-0" />
               Field staff record these stages in the Android app. You can add, rename and reorder
               stages, and the app picks up the changes on its next sync. Stages can&apos;t be
@@ -174,7 +174,7 @@ export function PipelineContent({
             tint={tint}
             onOpen={(stage) => setOpenStageId(stage.id)}
           />
-          <section className="overflow-hidden rounded-2xl border border-creaw-line bg-white">
+          <section className="overflow-hidden rounded-2xl border border-psp-line bg-white">
             <StageList
               stages={stages}
               accent={accent}
@@ -185,14 +185,14 @@ export function PipelineContent({
               onRename={(stage) => setModal({ kind: "rename", stage })}
               onRemove={(stage) => setModal({ kind: "remove", stage })}
             />
-            <p className="border-t border-creaw-divider px-5 py-3.5 text-[12.5px] text-creaw-faint">
+            <p className="border-t border-psp-divider px-5 py-3.5 text-[12.5px] text-psp-faint">
               Reordering renumbers the steps. Records already at a stage keep it, along with their
               history.
             </p>
           </section>
         </>
       ) : (
-        <section className="flex flex-col items-start gap-3 rounded-2xl border border-dashed border-creaw-line-strong bg-white p-8">
+        <section className="flex flex-col items-start gap-3 rounded-2xl border border-dashed border-psp-line-strong bg-white p-8">
           <span
             aria-hidden="true"
             className="flex size-11 items-center justify-center rounded-full"
@@ -203,7 +203,7 @@ export function PipelineContent({
           <h3 className="font-heading text-xl font-bold">
             Create {selected?.name ?? "this pillar"}&apos;s pathway
           </h3>
-          <p className="max-w-lg text-sm text-creaw-body">
+          <p className="max-w-lg text-sm text-psp-body">
             Name the pathway and its first and last stages. You can add the stages in between
             afterwards.
             {leadershipWaiting && " Leadership is waiting on this before staff can stage anyone."}

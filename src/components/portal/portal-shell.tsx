@@ -42,7 +42,7 @@ export function PortalShell({
             {withSidebar && (
               <aside
                 className={cn(
-                  "sticky top-0 hidden h-screen shrink-0 border-r border-creaw-line transition-[width] duration-200 lg:block",
+                  "sticky top-0 hidden h-screen shrink-0 border-r border-psp-line transition-[width] duration-200 lg:block",
                   collapsed ? "w-[84px]" : "w-[264px]"
                 )}
               >
@@ -62,7 +62,7 @@ export function PortalShell({
               {pending && (
                 <div
                   role="status"
-                  className="fixed inset-x-0 top-0 z-[60] h-[3px] overflow-hidden bg-[#F4E3D3]"
+                  className="fixed inset-x-0 top-0 z-[60] h-[3px] overflow-hidden bg-psp-brand-soft"
                 >
                   <span className="sr-only">Updating…</span>
                   <div className="h-full w-1/3 animate-[portal-progress_1.1s_ease-in-out_infinite] bg-primary" />
@@ -83,7 +83,7 @@ export function PortalShell({
             <Dialog open={mobileOpen} onOpenChange={setMobileOpen}>
               <DialogContent className="left-0 top-0 h-dvh w-[280px] max-w-[90vw] translate-x-0 translate-y-0 gap-0 overflow-y-auto rounded-none p-0 sm:max-w-[280px]">
                 <DialogTitle className="sr-only">Navigation</DialogTitle>
-                <DialogDescription className="sr-only">CREAW portal navigation</DialogDescription>
+                <DialogDescription className="sr-only">Portal navigation</DialogDescription>
                 <PortalSidebar {...sidebarProps} onNavigate={() => setMobileOpen(false)} />
               </DialogContent>
             </Dialog>

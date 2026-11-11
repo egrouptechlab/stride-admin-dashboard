@@ -29,18 +29,18 @@ function WorkGroup({ title, group }: { title: string; group: WorkloadGroup }) {
       {group.recent.slice(0, RECENT_LIMIT).map((item) => (
         <div
           key={item.id}
-          className="flex items-center justify-between gap-3 rounded-xl border border-creaw-line bg-white px-3.5 py-3 text-sm"
+          className="flex items-center justify-between gap-3 rounded-xl border border-psp-line bg-white px-3.5 py-3 text-sm"
         >
           <span className="font-semibold">
             {item.label}
-            {item.pillar && <span className="font-normal text-creaw-faint"> · {item.pillar}</span>}
+            {item.pillar && <span className="font-normal text-psp-faint"> · {item.pillar}</span>}
           </span>
-          <span className="whitespace-nowrap text-[12.5px] text-creaw-faint">
+          <span className="whitespace-nowrap text-[12.5px] text-psp-faint">
             {formatDate(item.date)}
           </span>
         </div>
       ))}
-      {group.recent.length === 0 && <p className="text-[13.5px] text-creaw-faint">None yet</p>}
+      {group.recent.length === 0 && <p className="text-[13.5px] text-psp-faint">None yet</p>}
     </section>
   );
 }
@@ -58,19 +58,19 @@ function ContactCard({
   href: string;
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-3 rounded-[14px] border border-creaw-line bg-white px-4 py-3">
+    <div className="flex min-w-0 items-center gap-3 rounded-[14px] border border-psp-line bg-white px-4 py-3">
       <span
         aria-hidden="true"
-        className="flex size-9 shrink-0 items-center justify-center rounded-full bg-creaw-orange-soft text-primary"
+        className="flex size-9 shrink-0 items-center justify-center rounded-full bg-psp-brand-soft text-primary"
       >
         <Icon size={17} />
       </span>
       <div className="flex min-w-0 flex-col">
-        <span className="text-[12.5px] text-creaw-faint">{label}</span>
+        <span className="text-[12.5px] text-psp-faint">{label}</span>
         {value ? (
           <a
             href={href}
-            className="truncate text-[14.5px] font-semibold text-creaw-ink underline-offset-[3px] hover:text-primary hover:underline"
+            className="truncate text-[14.5px] font-semibold text-psp-ink underline-offset-[3px] hover:text-primary hover:underline"
           >
             {value}
           </a>

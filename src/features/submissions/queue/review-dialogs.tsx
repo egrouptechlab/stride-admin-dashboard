@@ -43,17 +43,17 @@ export function ReviewDialog({
         <>
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge tone={submissionTone[submission.status]}>{submission.status}</StatusBadge>
-            <span className="flex items-center gap-1 text-[13px] text-creaw-body">
+            <span className="flex items-center gap-1 text-[13px] text-psp-body">
               <Smartphone size={15} aria-hidden="true" />
               MERL {submission.source} app
             </span>
-            <span className="flex items-center gap-1 text-[13px] text-creaw-body">
+            <span className="flex items-center gap-1 text-[13px] text-psp-body">
               <CloudCheck size={15} aria-hidden="true" />
               Synced {formatDate(submission.captured)}
             </span>
           </div>
           {submission.flag && (
-            <p className="flex items-center gap-2 rounded-[10px] bg-creaw-danger-soft px-3 py-2.5 text-[13.5px] text-creaw-danger">
+            <p className="flex items-center gap-2 rounded-[10px] bg-psp-danger-soft px-3 py-2.5 text-[13.5px] text-psp-danger">
               <Flag size={17} aria-hidden="true" className="shrink-0" />
               Flag: {submission.flag}
             </p>
@@ -69,9 +69,9 @@ export function ReviewDialog({
                     type="button"
                     onClick={() => onViewPhoto?.(photo.id)}
                     aria-label={`Open photo: ${photo.name}`}
-                    className="flex aspect-[4/3] w-full items-end rounded-[10px] border border-creaw-line bg-[repeating-linear-gradient(135deg,#EFE7DE_0_8px,#F7F2EC_8px_16px)] p-1.5 hover:border-[#E2C7B6] focus-visible:outline-2 focus-visible:outline-primary"
+                    className="flex aspect-[4/3] w-full items-end rounded-[10px] border border-psp-line bg-[repeating-linear-gradient(135deg,#EFE7DE_0_8px,#F7F2EC_8px_16px)] p-1.5 hover:border-psp-brand-line focus-visible:outline-2 focus-visible:outline-primary"
                   >
-                    <span className="rounded bg-white/90 px-1.5 py-0.5 text-left font-mono text-[10.5px] text-creaw-body">
+                    <span className="rounded bg-white/90 px-1.5 py-0.5 text-left font-mono text-[10.5px] text-psp-body">
                       {photo.name}
                     </span>
                   </button>
@@ -91,12 +91,12 @@ export function ReviewDialog({
               ] as const
             ).map(([label, value]) => (
               <div key={label} className="flex flex-col gap-0.5">
-                <dt className="text-[12.5px] text-creaw-faint">{label}</dt>
+                <dt className="text-[12.5px] text-psp-faint">{label}</dt>
                 <dd className="text-sm font-semibold">{value}</dd>
               </div>
             ))}
           </dl>
-          <p className="text-[13.5px] text-creaw-body">
+          <p className="text-[13.5px] text-psp-body">
             {submission.status === "Approved"
               ? "Approved and merged into the linked programme record."
               : "Review the mobile update before merging it into the linked programme record."}
@@ -122,7 +122,7 @@ export function ReviewDialog({
         <div>
           <Button
             variant="outline"
-            className="border-[#F3CCC6] text-creaw-danger hover:bg-creaw-danger-soft"
+            className="border-psp-danger-line text-psp-danger hover:bg-psp-danger-soft"
             disabled={busy}
             onClick={() => onDecide("flag")}
           >

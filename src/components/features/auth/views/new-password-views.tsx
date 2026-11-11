@@ -17,11 +17,11 @@ import { AuthAlert, AuthField, AuthHeading, FieldError, SubmitButton } from "../
 
 // Indexed by how many of the four rules the password meets.
 const STRENGTH = [
-  { label: "Too weak", bar: "bg-creaw-line", text: "text-creaw-faint" },
-  { label: "Weak", bar: "bg-creaw-danger", text: "text-creaw-danger" },
-  { label: "Fair", bar: "bg-[#E0822F]", text: "text-[#E0822F]" },
-  { label: "Good", bar: "bg-[#C9921F]", text: "text-[#C9921F]" },
-  { label: "Strong", bar: "bg-creaw-success", text: "text-creaw-success" },
+  { label: "Too weak", bar: "bg-psp-line", text: "text-psp-faint" },
+  { label: "Weak", bar: "bg-psp-danger", text: "text-psp-danger" },
+  { label: "Fair", bar: "bg-psp-accent", text: "text-psp-accent" },
+  { label: "Good", bar: "bg-psp-warning", text: "text-psp-warning" },
+  { label: "Strong", bar: "bg-psp-success", text: "text-psp-success" },
 ];
 
 interface ResetViewProps {
@@ -85,7 +85,7 @@ export function ResetView({ email, code, onDone, onRequestNewCode }: ResetViewPr
               type="button"
               onClick={() => setShowPassword((shown) => !shown)}
               aria-label={showPassword ? "Hide password" : "Show password"}
-              className="grid h-[38px] w-[38px] place-items-center rounded-lg text-creaw-body hover:bg-creaw-canvas"
+              className="grid h-[38px] w-[38px] place-items-center rounded-lg text-psp-body hover:bg-psp-canvas"
             >
               {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
             </button>
@@ -97,17 +97,14 @@ export function ResetView({ email, code, onDone, onRequestNewCode }: ResetViewPr
                 key={rule.label}
                 className={cn(
                   "h-[5px] rounded-[3px]",
-                  index < score ? strength.bar : "bg-creaw-line"
+                  index < score ? strength.bar : "bg-psp-line"
                 )}
               />
             ))}
           </div>
           <span
             role="status"
-            className={cn(
-              "text-[13px] font-semibold",
-              password ? strength.text : "text-creaw-faint"
-            )}
+            className={cn("text-[13px] font-semibold", password ? strength.text : "text-psp-faint")}
           >
             {password ? strength.label : "Password strength"}
           </span>
@@ -121,7 +118,7 @@ export function ResetView({ email, code, onDone, onRequestNewCode }: ResetViewPr
                 key={rule.label}
                 className={cn(
                   "flex items-center gap-1.5 text-[13.5px]",
-                  met ? "text-creaw-success" : "text-creaw-faint"
+                  met ? "text-psp-success" : "text-psp-faint"
                 )}
               >
                 <Icon size={17} className="shrink-0" aria-hidden />
@@ -162,7 +159,7 @@ export function ResetDoneView({ onContinue }: { onContinue: () => void }) {
       <button
         type="button"
         onClick={onContinue}
-        className="h-12 rounded-[10px] bg-creaw-ink text-base font-semibold text-white hover:bg-black"
+        className="h-12 rounded-[10px] bg-psp-ink text-base font-semibold text-white hover:bg-black"
       >
         Continue to sign in
       </button>

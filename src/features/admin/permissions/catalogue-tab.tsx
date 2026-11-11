@@ -54,10 +54,10 @@ export function CatalogueTab({
       sortValue: (row) => row.name,
       cell: (permission) => (
         <>
-          <span className="block whitespace-nowrap font-semibold text-creaw-ink">
+          <span className="block whitespace-nowrap font-semibold text-psp-ink">
             {permission.name}
           </span>
-          <span className="block font-mono text-[11.5px] text-creaw-faint">{permission.code}</span>
+          <span className="block font-mono text-[11.5px] text-psp-faint">{permission.code}</span>
         </>
       ),
     },
@@ -66,7 +66,7 @@ export function CatalogueTab({
       header: "Module",
       sortValue: (row) => row.module,
       cell: (permission) => (
-        <span className="inline-block whitespace-nowrap rounded-md border border-creaw-line bg-creaw-surface px-2 py-0.5 text-[11.5px] font-semibold tracking-[.04em] text-creaw-ink-soft">
+        <span className="inline-block whitespace-nowrap rounded-md border border-psp-line bg-psp-surface px-2 py-0.5 text-[11.5px] font-semibold tracking-[.04em] text-psp-ink-soft">
           {moduleLabel(permission.module)}
         </span>
       ),
@@ -77,7 +77,7 @@ export function CatalogueTab({
       sortValue: (row) => row.description,
       className: "min-w-[260px] max-w-[380px]",
       cell: (permission) => (
-        <span className="text-[13.5px] leading-snug text-creaw-body">
+        <span className="text-[13.5px] leading-snug text-psp-body">
           {permission.description ?? "—"}
         </span>
       ),
@@ -168,7 +168,7 @@ export function CatalogueTab({
           </Button>
         }
       />
-      <section className="overflow-hidden rounded-2xl border border-creaw-line bg-white">
+      <section className="overflow-hidden rounded-2xl border border-psp-line bg-white">
         <DataTable
           framed={false}
           look="modern"
@@ -183,7 +183,7 @@ export function CatalogueTab({
             resetPage();
           }}
         />
-        <div className="border-t border-creaw-divider px-5">
+        <div className="border-t border-psp-divider px-5">
           <Pagination layout="centered" {...pager} />
         </div>
       </section>
@@ -193,14 +193,14 @@ export function CatalogueTab({
 
 /** The first few roles as chips, the rest folded into a "+N more" chip that names them on hover. */
 function RoleChips({ roles }: { roles: RoleView[] }) {
-  if (!roles.length) return <span className="text-[13px] text-creaw-faint">No roles</span>;
+  if (!roles.length) return <span className="text-[13px] text-psp-faint">No roles</span>;
   const rest = roles.slice(SHOWN_ROLES);
   return (
     <span className="flex gap-1">
       {roles.slice(0, SHOWN_ROLES).map((role) => (
         <span
           key={role.id}
-          className="whitespace-nowrap rounded-md bg-creaw-orange-soft px-2 py-0.5 text-[12px] font-medium text-[#8A3F20]"
+          className="whitespace-nowrap rounded-md bg-psp-brand-soft px-2 py-0.5 text-[12px] font-medium text-psp-brand-strong"
         >
           {role.name}
         </span>
@@ -208,7 +208,7 @@ function RoleChips({ roles }: { roles: RoleView[] }) {
       {rest.length > 0 && (
         <span
           title={rest.map((role) => role.name).join(", ")}
-          className="whitespace-nowrap rounded-md border border-creaw-line px-2 py-0.5 text-[12px] font-medium text-creaw-body"
+          className="whitespace-nowrap rounded-md border border-psp-line px-2 py-0.5 text-[12px] font-medium text-psp-body"
         >
           +{rest.length} more
           <span className="sr-only">: {rest.map((role) => role.name).join(", ")}</span>

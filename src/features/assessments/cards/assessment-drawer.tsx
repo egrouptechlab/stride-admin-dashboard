@@ -79,7 +79,7 @@ export function AssessmentDrawer({
           label: "Overview",
           content: (
             <div className="space-y-6">
-              <section className="rounded-[14px] border border-creaw-line bg-white p-[18px]">
+              <section className="rounded-[14px] border border-psp-line bg-white p-[18px]">
                 <div className="flex items-baseline justify-between">
                   <h3 className="font-heading text-lg font-bold">Capacity assessment</h3>
                   <span className="font-heading text-xl font-bold">
@@ -95,7 +95,7 @@ export function AssessmentDrawer({
                           {score.score} / {score.max ?? "Not set"}
                         </strong>
                       </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-[#F4EEE8]">
+                      <div className="h-2 overflow-hidden rounded-full bg-psp-neutral-soft">
                         <div
                           className="h-full rounded-full"
                           style={{
@@ -110,25 +110,21 @@ export function AssessmentDrawer({
               </section>
               <dl className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <dt className="text-xs font-semibold text-creaw-faint">
-                    Proposed recommendation
-                  </dt>
+                  <dt className="text-xs font-semibold text-psp-faint">Proposed recommendation</dt>
                   <dd className="mt-1">
                     {labelOf(assessment.proposedRecommendation, "Not recorded")}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs font-semibold text-creaw-faint">
-                    Approved recommendation
-                  </dt>
+                  <dt className="text-xs font-semibold text-psp-faint">Approved recommendation</dt>
                   <dd className="mt-1">{labelOf(assessment.recommendation, "Pending approval")}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs font-semibold text-creaw-faint">Follow-up visit</dt>
+                  <dt className="text-xs font-semibold text-psp-faint">Follow-up visit</dt>
                   <dd className="mt-1">{assessment.followUp ? "Needed" : "Not needed"}</dd>
                 </div>
                 <div className="sm:col-span-2">
-                  <dt className="text-xs font-semibold text-creaw-faint">Assessor notes</dt>
+                  <dt className="text-xs font-semibold text-psp-faint">Assessor notes</dt>
                   <dd className="mt-1 whitespace-pre-line">
                     {assessment.notes ?? "None recorded"}
                   </dd>

@@ -24,7 +24,7 @@ import { grantTone, stageLabel } from "./status";
 import { updatedColumn } from "@/components/data-table/record-columns";
 import { grantSortValues, grantStages as stages } from "./sort-values";
 
-const cellText = "font-medium text-creaw-ink-soft";
+const cellText = "font-medium text-psp-ink-soft";
 
 export const grantColumns: DataColumn<GrantRow>[] = withSortValues(grantSortValues, [
   {
@@ -43,7 +43,7 @@ export const grantColumns: DataColumn<GrantRow>[] = withSortValues(grantSortValu
           </span>
           <div>
             <span className="whitespace-nowrap font-semibold">{row.applicant}</span>
-            <p className="text-[12.5px] text-creaw-faint">Application #{row.id}</p>
+            <p className="text-[12.5px] text-psp-faint">Application #{row.id}</p>
           </div>
         </div>
       );

@@ -28,12 +28,12 @@ export function ProjectsPanel({
   return (
     <section
       aria-label={title}
-      className="flex flex-col gap-2.5 rounded-2xl border border-creaw-line bg-white p-6"
+      className="flex flex-col gap-2.5 rounded-2xl border border-psp-line bg-white p-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-heading text-[22px] font-bold">{title}</h2>
-          <p className="mt-0.5 text-[13.5px] text-creaw-faint">{subtitle}</p>
+          <p className="mt-0.5 text-[13.5px] text-psp-faint">{subtitle}</p>
         </div>
         <Link href={href} className="text-sm font-semibold text-primary">
           All projects
@@ -43,24 +43,24 @@ export function ProjectsPanel({
         {projects.map((project) => (
           <li
             key={project.id}
-            className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-creaw-divider py-2.5 last:border-b-0"
+            className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-psp-divider py-2.5 last:border-b-0"
           >
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate text-sm font-semibold">{project.name}</span>
-              <span className="truncate text-[12.5px] text-creaw-faint">
+              <span className="truncate text-[12.5px] text-psp-faint">
                 {project.donor_name ?? "No donor"}
                 {project.end_date ? ` · ends ${formatDate(project.end_date)}` : ""}
               </span>
             </span>
             {showPillar && <PillarChip id={project.pillar_id} fallback="Pillar" />}
             {project.applications_count !== null && (
-              <span className="text-[13px] text-creaw-ink-soft">
+              <span className="text-[13px] text-psp-ink-soft">
                 {project.applications_count} application
                 {project.applications_count === 1 ? "" : "s"}
               </span>
             )}
             {project.awarded_total !== null && (
-              <span className="text-[13px] text-creaw-ink-soft">
+              <span className="text-[13px] text-psp-ink-soft">
                 {kes(project.awarded_total)} awarded
               </span>
             )}
@@ -70,7 +70,7 @@ export function ProjectsPanel({
           </li>
         ))}
         {projects.length === 0 && (
-          <li className="py-3 text-sm text-creaw-faint">No active projects.</li>
+          <li className="py-3 text-sm text-psp-faint">No active projects.</li>
         )}
       </ul>
     </section>

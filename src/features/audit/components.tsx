@@ -76,7 +76,7 @@ export function AuditContent({
       {heading && <PageHeading {...heading} />}
       {query.targetId && (
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="rounded-full bg-creaw-orange-soft px-3 py-1 font-semibold text-creaw-orange">
+          <span className="rounded-full bg-psp-brand-soft px-3 py-1 font-semibold text-psp-brand">
             History for {query.module ?? "record"} #{query.targetId}
           </span>
           <Button

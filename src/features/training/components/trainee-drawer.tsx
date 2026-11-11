@@ -78,15 +78,15 @@ function RecommendButton({
 /** One step of the hand-off trail: done with its date, or still to come. */
 function Step({ done, title, detail }: { done: boolean; title: string; detail: string }) {
   return (
-    <li className="flex items-start gap-3 rounded-xl border border-creaw-line bg-white px-3.5 py-3">
+    <li className="flex items-start gap-3 rounded-xl border border-psp-line bg-white px-3.5 py-3">
       <BadgeCheck
         size={20}
         aria-hidden="true"
-        className={done ? "text-[#1F7A4D]" : "text-[#C9BFB6]"}
+        className={done ? "text-psp-success" : "text-[#C9BFB6]"}
       />
       <span className="flex flex-col">
         <span className="text-sm font-semibold">{title}</span>
-        <span className="text-[12.5px] text-creaw-faint">{detail}</span>
+        <span className="text-[12.5px] text-psp-faint">{detail}</span>
       </span>
     </li>
   );
@@ -97,7 +97,7 @@ function HandoffTrail({ trainee }: { trainee: TraineeView }) {
   const { handoff } = trainee;
   if (handoff.stage === "none")
     return (
-      <p className="text-[13.5px] text-creaw-faint">
+      <p className="text-[13.5px] text-psp-faint">
         Not recommended. Completed trainees can be recommended to WEE for a business grant; WEE then
         accepts or declines the referral.
       </p>
@@ -135,7 +135,7 @@ function HandoffTrail({ trainee }: { trainee: TraineeView }) {
         )}
       </ol>
       {declined && (
-        <p className="text-[13.5px] text-creaw-faint">
+        <p className="text-[13.5px] text-psp-faint">
           The trainee can be recommended again if their circumstances change.
         </p>
       )}

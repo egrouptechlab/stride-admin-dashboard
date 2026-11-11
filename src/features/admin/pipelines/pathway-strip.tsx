@@ -20,7 +20,7 @@ export function PathwayStrip({
   return (
     <section
       aria-label="Pathway at a glance"
-      className="overflow-x-auto rounded-2xl border border-creaw-line bg-white px-5 py-4"
+      className="overflow-x-auto rounded-2xl border border-psp-line bg-white px-5 py-4"
     >
       <ol className="flex min-w-max items-center">
         {stages.map((stage, index) => (
@@ -37,7 +37,7 @@ export function PathwayStrip({
                 type="button"
                 onClick={() => onOpen(stage)}
                 title={stage.is_optional ? `${stage.name} (optional)` : stage.name}
-                className="flex items-center gap-2 rounded-full border bg-white py-1.5 pl-1.5 pr-3.5 text-[13px] font-semibold text-creaw-ink transition-colors hover:bg-creaw-surface focus-visible:outline-2 focus-visible:outline-primary"
+                className="flex items-center gap-2 rounded-full border bg-white py-1.5 pl-1.5 pr-3.5 text-[13px] font-semibold text-psp-ink transition-colors hover:bg-psp-surface focus-visible:outline-2 focus-visible:outline-primary"
                 style={{
                   borderColor: accent,
                   borderStyle: stage.is_optional ? "dashed" : "solid",
@@ -55,7 +55,7 @@ export function PathwayStrip({
           </Fragment>
         ))}
       </ol>
-      <p className="mt-3 flex items-center gap-4 text-[12.5px] text-creaw-faint">
+      <p className="mt-3 flex items-center gap-4 text-[12.5px] text-psp-faint">
         <span className="flex items-center gap-1.5">
           <span
             className="inline-block h-3 w-5 rounded-full border"

@@ -116,7 +116,7 @@ export function PermissionDialog({
             placeholder="What this permission lets a role do"
           />
         </FormField>
-        <p className="flex gap-2 rounded-[10px] bg-creaw-canvas px-3.5 py-2.5 text-[12.5px] text-creaw-body sm:col-span-2">
+        <p className="flex gap-2 rounded-[10px] bg-psp-canvas px-3.5 py-2.5 text-[12.5px] text-psp-body sm:col-span-2">
           The code and module can&apos;t be changed once the permission is created; its name and
           description can. A new permission grants nothing until you add it to a role.
         </p>

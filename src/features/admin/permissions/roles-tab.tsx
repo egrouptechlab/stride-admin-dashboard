@@ -102,10 +102,10 @@ export function RolesTab({
 
   return (
     <div className="flex flex-wrap items-start gap-5">
-      <aside className="flex min-w-[260px] flex-[0_1_310px] flex-col overflow-hidden rounded-2xl border border-creaw-line bg-white">
-        <div className="border-b border-creaw-divider p-3.5">
-          <label className="flex h-10 items-center gap-2 rounded-[10px] border border-creaw-line bg-creaw-canvas px-3">
-            <Search size={18} aria-hidden className="shrink-0 text-creaw-faint" />
+      <aside className="flex min-w-[260px] flex-[0_1_310px] flex-col overflow-hidden rounded-2xl border border-psp-line bg-white">
+        <div className="border-b border-psp-divider p-3.5">
+          <label className="flex h-10 items-center gap-2 rounded-[10px] border border-psp-line bg-psp-canvas px-3">
+            <Search size={18} aria-hidden className="shrink-0 text-psp-faint" />
             <span className="sr-only">Search roles</span>
             <input
               type="search"
@@ -116,7 +116,7 @@ export function RolesTab({
             />
           </label>
         </div>
-        <p className="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[.12em] text-creaw-faint">
+        <p className="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[.12em] text-psp-faint">
           {visibleRoles.length} role{visibleRoles.length === 1 ? "" : "s"}
         </p>
         <div className="flex max-h-[calc(100vh-320px)] min-h-60 flex-col gap-0.5 overflow-y-auto px-2 pb-2">
@@ -130,7 +130,7 @@ export function RolesTab({
                 type="button"
                 onClick={() => onSelect(role.id)}
                 aria-current={on ? "true" : undefined}
-                className={`relative flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-left transition-colors ${on ? "bg-creaw-orange-soft" : "hover:bg-creaw-surface"}`}
+                className={`relative flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-left transition-colors ${on ? "bg-psp-brand-soft" : "hover:bg-psp-surface"}`}
               >
                 {on && (
                   <span
@@ -141,7 +141,7 @@ export function RolesTab({
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="flex items-center gap-1.5">
                     <span
-                      className={`truncate text-[14px] font-semibold ${on ? "text-primary" : "text-creaw-ink"}`}
+                      className={`truncate text-[14px] font-semibold ${on ? "text-primary" : "text-psp-ink"}`}
                     >
                       {role.name}
                     </span>
@@ -149,26 +149,26 @@ export function RolesTab({
                       <LockKeyhole
                         size={13}
                         aria-label="System role"
-                        className="shrink-0 text-creaw-faint"
+                        className="shrink-0 text-psp-faint"
                       />
                     )}
                     {unsaved && (
                       <span
                         title="Unsaved changes"
-                        className="size-2 shrink-0 rounded-full bg-[#E0822F]"
+                        className="size-2 shrink-0 rounded-full bg-psp-accent"
                       />
                     )}
                   </span>
-                  <span className="text-[12px] text-creaw-faint">
+                  <span className="text-[12px] text-psp-faint">
                     {count} permission{count === 1 ? "" : "s"}
                   </span>
                 </span>
                 <span
                   aria-hidden="true"
-                  className="h-1 w-12 shrink-0 overflow-hidden rounded-full bg-creaw-divider"
+                  className="h-1 w-12 shrink-0 overflow-hidden rounded-full bg-psp-divider"
                 >
                   <span
-                    className={`block h-full rounded-full ${on ? "bg-[#43B02A]" : "bg-[#A7D99A]"}`}
+                    className={`block h-full rounded-full ${on ? "bg-psp-success" : "bg-psp-success-line"}`}
                     style={{
                       width: `${permissions.length ? (count / permissions.length) * 100 : 0}%`,
                     }}
@@ -178,33 +178,33 @@ export function RolesTab({
             );
           })}
         </div>
-        <div className="border-t border-creaw-divider px-3.5 py-3">
+        <div className="border-t border-psp-divider px-3.5 py-3">
           <button
             type="button"
             disabled={!canManageRoles}
             onClick={onNewRole}
-            className="flex h-10 w-full items-center justify-center gap-1.5 rounded-[10px] border-[1.5px] border-dashed border-[#DCD4CB] text-sm font-semibold text-creaw-body hover:border-primary hover:text-primary disabled:opacity-50"
+            className="flex h-10 w-full items-center justify-center gap-1.5 rounded-[10px] border-[1.5px] border-dashed border-psp-line-strong text-sm font-semibold text-psp-body hover:border-primary hover:text-primary disabled:opacity-50"
           >
             <Plus size={18} aria-hidden="true" />
             New role
           </button>
         </div>
       </aside>
-      <section className="min-w-0 flex-[1_1_560px] rounded-2xl border border-creaw-line bg-white">
-        <div className="flex flex-wrap items-start justify-between gap-3.5 border-b border-creaw-divider px-[22px] py-5">
+      <section className="min-w-0 flex-[1_1_560px] rounded-2xl border border-psp-line bg-white">
+        <div className="flex flex-wrap items-start justify-between gap-3.5 border-b border-psp-divider px-[22px] py-5">
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <h2 className="font-heading text-[22px] font-bold">
               {selected?.name ?? "Select a role"}
             </h2>
-            <p className="text-sm leading-snug text-creaw-body">
+            <p className="text-sm leading-snug text-psp-body">
               {selected?.description ?? "Permissions assigned to this role"}
             </p>
             {selected && (
               <div className="mt-1 flex flex-wrap gap-2 text-xs font-semibold">
-                <span className="rounded-full bg-creaw-canvas px-2.5 py-[3px] font-mono text-creaw-ink-soft">
+                <span className="rounded-full bg-psp-canvas px-2.5 py-[3px] font-mono text-psp-ink-soft">
                   {selected.code}
                 </span>
-                <span className="flex items-center gap-1 rounded-full bg-creaw-orange-soft px-2.5 py-[3px] text-primary">
+                <span className="flex items-center gap-1 rounded-full bg-psp-brand-soft px-2.5 py-[3px] text-primary">
                   <KeyRound size={14} aria-hidden="true" />
                   {countFor(selected)} of {permissions.length} permissions
                 </span>
@@ -224,16 +224,16 @@ export function RolesTab({
           )}
         </div>
         {selected?.is_system_role && (
-          <p className="mx-[22px] mt-4 flex items-center gap-2.5 rounded-[10px] bg-creaw-canvas px-3.5 py-3 text-[13.5px] leading-normal text-creaw-body">
-            <LockKeyhole size={18} className="shrink-0 text-creaw-faint" />
+          <p className="mx-[22px] mt-4 flex items-center gap-2.5 rounded-[10px] bg-psp-canvas px-3.5 py-3 text-[13.5px] leading-normal text-psp-body">
+            <LockKeyhole size={18} className="shrink-0 text-psp-faint" />
             {isLocked(selected)
               ? "Built-in roles cannot be edited. System Administrator always has every permission."
               : "Built-in role. As a System Super Administrator you can change its permissions; changes apply to everyone who holds it."}
           </p>
         )}
         <div className="flex flex-wrap items-center gap-2.5 px-[22px] py-3.5">
-          <label className="flex h-10 min-w-[200px] max-w-[360px] flex-1 items-center gap-2 rounded-[10px] border border-creaw-line bg-creaw-canvas px-3">
-            <Search size={18} aria-hidden className="shrink-0 text-creaw-faint" />
+          <label className="flex h-10 min-w-[200px] max-w-[360px] flex-1 items-center gap-2 rounded-[10px] border border-psp-line bg-psp-canvas px-3">
+            <Search size={18} aria-hidden className="shrink-0 text-psp-faint" />
             <span className="sr-only">Search permissions</span>
             <input
               type="search"
@@ -256,7 +256,7 @@ export function RolesTab({
                   setFilter(label);
                   setExpanded({});
                 }}
-                className={`rounded-[9px] border px-3 py-[7px] text-[13px] font-semibold ${filter === label ? "border-[#F0CDBB] bg-creaw-orange-soft text-primary" : "border-creaw-line-strong bg-white text-creaw-body"}`}
+                className={`rounded-[9px] border px-3 py-[7px] text-[13px] font-semibold ${filter === label ? "border-psp-brand-line bg-psp-brand-soft text-primary" : "border-psp-line-strong bg-white text-psp-body"}`}
               >
                 {label}
               </button>
@@ -276,7 +276,7 @@ export function RolesTab({
           {selected &&
             areas.map((area) => (
               <section key={area.label} aria-label={area.label} className="flex flex-col gap-2.5">
-                <h3 className="text-[11px] font-semibold uppercase tracking-[.12em] text-[#A39A92]">
+                <h3 className="text-[11px] font-semibold uppercase tracking-[.12em] text-psp-faint">
                   {area.label}
                 </h3>
                 {/* Collapsed module cards in a grid: one line each until opened. */}
@@ -291,7 +291,7 @@ export function RolesTab({
                       <section
                         key={group.module}
                         aria-label={name}
-                        className={`group/module overflow-hidden rounded-xl border bg-white transition-colors ${opened ? "border-creaw-line-strong shadow-[0_6px_18px_-14px_rgba(74,44,24,.3)]" : "border-creaw-line hover:border-creaw-line-strong"}`}
+                        className={`group/module overflow-hidden rounded-xl border bg-white transition-colors ${opened ? "border-psp-line-strong shadow-[0_6px_18px_-14px_rgba(74,44,24,.3)]" : "border-psp-line hover:border-psp-line-strong"}`}
                       >
                         <div className="flex items-center gap-2 pr-3.5">
                           <button
@@ -303,23 +303,23 @@ export function RolesTab({
                             <ChevronRight
                               size={16}
                               aria-hidden="true"
-                              className={`shrink-0 text-creaw-faint transition-transform ${opened ? "rotate-90" : ""}`}
+                              className={`shrink-0 text-psp-faint transition-transform ${opened ? "rotate-90" : ""}`}
                             />
                             <span className="min-w-0 flex-1">
-                              <span className="block truncate text-[13.5px] font-semibold tracking-[.04em] text-creaw-ink">
+                              <span className="block truncate text-[13.5px] font-semibold tracking-[.04em] text-psp-ink">
                                 {name}
                               </span>
                               <span
                                 aria-hidden="true"
-                                className="mt-1.5 block h-[3px] overflow-hidden rounded-full bg-creaw-divider"
+                                className="mt-1.5 block h-[3px] overflow-hidden rounded-full bg-psp-divider"
                               >
                                 <span
-                                  className={`block h-full rounded-full ${full ? "bg-[#43B02A]" : "bg-[#8CCB7B]"}`}
+                                  className={`block h-full rounded-full ${full ? "bg-psp-success" : "bg-psp-success-line"}`}
                                   style={{ width: `${percent}%` }}
                                 />
                               </span>
                             </span>
-                            <span className="shrink-0 rounded-full bg-creaw-surface px-2 py-0.5 text-[12px] font-medium tabular-nums text-creaw-body">
+                            <span className="shrink-0 rounded-full bg-psp-surface px-2 py-0.5 text-[12px] font-medium tabular-nums text-psp-body">
                               {held.length} of {group.all.length}
                             </span>
                           </button>
@@ -349,18 +349,18 @@ export function RolesTab({
                                 aria-pressed={on}
                                 title={permission.description ?? undefined}
                                 onClick={() => onToggle(selected, permission)}
-                                className={`flex w-full items-center gap-3 border-t border-creaw-divider px-3.5 py-2.5 text-left hover:bg-creaw-surface disabled:cursor-not-allowed ${changed ? "bg-[#FFF8F2]" : "bg-white"}`}
+                                className={`flex w-full items-center gap-3 border-t border-psp-divider px-3.5 py-2.5 text-left hover:bg-psp-surface disabled:cursor-not-allowed ${changed ? "bg-psp-surface" : "bg-white"}`}
                               >
                                 <span
-                                  className={`flex size-[20px] shrink-0 items-center justify-center rounded-md border-[1.5px] text-white ${on ? (isLocked(selected) ? "border-[#C9C0B7] bg-[#C9C0B7]" : "border-primary bg-primary") : "border-[#CFC6BC] bg-white"}`}
+                                  className={`flex size-[20px] shrink-0 items-center justify-center rounded-md border-[1.5px] text-white ${on ? (isLocked(selected) ? "border-psp-line-strong bg-psp-line-strong" : "border-primary bg-primary") : "border-psp-line-strong bg-white"}`}
                                 >
                                   {on && <Check size={14} aria-hidden="true" />}
                                 </span>
                                 <span className="flex min-w-0 flex-1 flex-col">
-                                  <span className="text-[13.5px] font-medium leading-snug text-creaw-ink">
+                                  <span className="text-[13.5px] font-medium leading-snug text-psp-ink">
                                     {permission.name}
                                   </span>
-                                  <span className="truncate font-mono text-[11px] text-creaw-faint">
+                                  <span className="truncate font-mono text-[11px] text-psp-faint">
                                     {permission.code}
                                   </span>
                                 </span>
@@ -368,7 +368,7 @@ export function RolesTab({
                                   <span className="sr-only">{permission.description}</span>
                                 )}
                                 {changed && (
-                                  <span className="whitespace-nowrap rounded-full bg-creaw-orange-soft px-2 py-0.5 text-xs font-semibold text-primary">
+                                  <span className="whitespace-nowrap rounded-full bg-psp-brand-soft px-2 py-0.5 text-xs font-semibold text-primary">
                                     {on ? "Will be granted" : "Will be revoked"}
                                   </span>
                                 )}
@@ -382,7 +382,7 @@ export function RolesTab({
               </section>
             ))}
           {groups.length === 0 && (
-            <p className="py-8 text-center text-[14.5px] text-creaw-faint">
+            <p className="py-8 text-center text-[14.5px] text-psp-faint">
               No permissions match this filter.
             </p>
           )}

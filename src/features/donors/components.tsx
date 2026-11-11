@@ -429,19 +429,17 @@ export function DonorsContent({
                   />
                   <section className="flex flex-col gap-2.5" aria-label="Projects">
                     <SectionTitle>Projects</SectionTitle>
-                    {detail.loading && <p className="text-[13.5px] text-creaw-faint">Loading…</p>}
-                    {detail.error && (
-                      <p className="text-[13.5px] text-creaw-faint">{detail.error}</p>
-                    )}
+                    {detail.loading && <p className="text-[13.5px] text-psp-faint">Loading…</p>}
+                    {detail.error && <p className="text-[13.5px] text-psp-faint">{detail.error}</p>}
                     {detail.data?.projects.map((project) => (
                       <a
                         key={project.id}
                         href="/projects"
-                        className="flex items-center justify-between gap-3 rounded-xl border border-creaw-line bg-white px-4 py-3 text-[14px]"
+                        className="flex items-center justify-between gap-3 rounded-xl border border-psp-line bg-white px-4 py-3 text-[14px]"
                       >
                         <span>
                           <span className="font-semibold">{project.name}</span>
-                          <span className="block text-[12.5px] text-creaw-faint">
+                          <span className="block text-[12.5px] text-psp-faint">
                             {project.end ? `Ends ${formatDate(project.end)}` : "No end date"}
                           </span>
                         </span>
@@ -454,7 +452,7 @@ export function DonorsContent({
                       </a>
                     ))}
                     {detail.data && detail.data.projects.length === 0 && (
-                      <p className="text-[13.5px] text-creaw-faint">
+                      <p className="text-[13.5px] text-psp-faint">
                         No projects point at this donor yet.
                       </p>
                     )}

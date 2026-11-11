@@ -110,7 +110,7 @@ export function OrganisationDrawer({
               >
                 {current ? current.name : "Awaiting onboarding"}
               </SectionTitle>
-              <ol className="flex flex-col rounded-[14px] border border-creaw-line bg-white p-[18px]">
+              <ol className="flex flex-col rounded-[14px] border border-psp-line bg-white p-[18px]">
                 {stages.map((stage, index) => {
                   const done = index <= organisation.currentStage;
                   const upNext = index === organisation.currentStage + 1;
@@ -118,20 +118,20 @@ export function OrganisationDrawer({
                     <li key={stage.id} className="flex gap-3.5">
                       <div className="flex flex-col items-center">
                         <span
-                          className={`flex size-[30px] items-center justify-center rounded-full border-2 ${done ? "border-[#1F7A4D] bg-[#1F7A4D] text-white" : upNext ? "border-[#F2B25C] bg-[#FDEFD9] text-[#9A5A0E]" : "border-creaw-line-strong bg-white text-[#C9C0B7]"}`}
+                          className={`flex size-[30px] items-center justify-center rounded-full border-2 ${done ? "border-psp-success bg-psp-success text-white" : upNext ? "border-psp-accent bg-psp-warning-soft text-psp-warning" : "border-psp-line-strong bg-white text-psp-line-strong"}`}
                         >
                           {done ? <Check size={16} /> : <Circle size={10} fill="currentColor" />}
                         </span>
                         {index < stages.length - 1 && (
                           <span
                             aria-hidden="true"
-                            className={`min-h-4 w-0.5 flex-1 ${index < organisation.currentStage ? "bg-[#1F7A4D]" : "bg-creaw-line"}`}
+                            className={`min-h-4 w-0.5 flex-1 ${index < organisation.currentStage ? "bg-psp-success" : "bg-psp-line"}`}
                           />
                         )}
                       </div>
                       <div className="flex flex-col gap-0.5 pb-4">
                         <span className="text-sm font-semibold">{stage.name}</span>
-                        <span className="text-[12.5px] text-creaw-faint">
+                        <span className="text-[12.5px] text-psp-faint">
                           {stage.reachedAt
                             ? `Reached ${formatDate(stage.reachedAt)}`
                             : upNext
@@ -144,7 +144,7 @@ export function OrganisationDrawer({
                 })}
               </ol>
               {!stages.length && (
-                <p className="text-[13.5px] text-creaw-faint">
+                <p className="text-[13.5px] text-psp-faint">
                   The WRO pillar has no pipeline configured.
                 </p>
               )}
@@ -155,7 +155,7 @@ export function OrganisationDrawer({
           id: "assessments",
           label: "Assessments",
           content: (
-            <div className="flex flex-col gap-3 text-[13.5px] text-creaw-body">
+            <div className="flex flex-col gap-3 text-[13.5px] text-psp-body">
               <p>
                 Capacity scores, the due-diligence checklist and recommendations for this
                 organisation are kept with its assessments.

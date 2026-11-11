@@ -30,7 +30,7 @@ import { CounsellingFormDialog } from "./counselling-dialogs";
 import { CourtSessionDialog, RemoveSessionDialog } from "./session-dialogs";
 import { courtStatusLabel, courtStatusTone } from "./status";
 
-const text = "font-medium text-creaw-ink-soft";
+const text = "font-medium text-psp-ink-soft";
 
 /** The register as an audited CSV export. */
 /** Exports the case register, narrowed to the given location when there is one. */
@@ -48,7 +48,7 @@ const columns: DataColumn<LegalCaseView>[] = [
     cell: (row) => (
       <div>
         <span className="whitespace-nowrap font-semibold">{row.number}</span>
-        <p className="text-[12.5px] text-creaw-faint">{row.survivor}</p>
+        <p className="text-[12.5px] text-psp-faint">{row.survivor}</p>
       </div>
     ),
   },
@@ -89,7 +89,7 @@ const columns: DataColumn<LegalCaseView>[] = [
       <span className={text}>
         {row.sessionCount}
         {row.adjournmentCount > 0 && (
-          <span className="text-[12.5px] text-creaw-faint"> · {row.adjournmentCount} adj.</span>
+          <span className="text-[12.5px] text-psp-faint"> · {row.adjournmentCount} adj.</span>
         )}
       </span>
     ),

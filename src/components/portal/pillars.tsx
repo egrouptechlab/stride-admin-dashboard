@@ -99,7 +99,7 @@ export function PillarChip({ id, fallback }: { id: number; fallback?: string }) 
   const look = pillarLook(id);
   return (
     <span
-      className="whitespace-nowrap rounded-[7px] bg-creaw-orange-soft px-[9px] py-[3px] text-xs font-semibold text-primary"
+      className="whitespace-nowrap rounded-[7px] bg-psp-brand-soft px-[9px] py-[3px] text-xs font-semibold text-primary"
       style={look && { backgroundColor: look.tint, color: look.color }}
     >
       {look?.name ?? fallback ?? `Pillar #${id}`}

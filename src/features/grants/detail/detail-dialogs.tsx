@@ -107,7 +107,7 @@ export function SendBackDialog({
           Reason for sending back
           <textarea name="reason" required maxLength={255} rows={4} className={fieldClass} />
         </label>
-        <p className="-mt-2 text-xs text-creaw-faint">
+        <p className="-mt-2 text-xs text-psp-faint">
           Kept on the record and in the audit trail against your name.
         </p>
         <div>
@@ -169,7 +169,7 @@ export function DeclineDialog({
             className={fieldClass}
           />
         </label>
-        <p id="decline-reason-hint" className="-mt-2 text-xs text-creaw-faint">
+        <p id="decline-reason-hint" className="-mt-2 text-xs text-psp-faint">
           Kept on the record and in the audit trail against your name.
         </p>
         <div>
@@ -293,7 +293,7 @@ export function EditAwardDialog({
             className={fieldClass}
           />
         </label>
-        <p className="text-xs text-creaw-faint">
+        <p className="text-xs text-psp-faint">
           It cannot be more than was requested
           {paid > 0 ? ` or less than the ${paid.toLocaleString("en-KE")} already paid` : ""}. The
           change is recorded against your name in the audit trail.

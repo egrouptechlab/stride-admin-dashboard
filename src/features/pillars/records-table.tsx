@@ -26,7 +26,7 @@ const columns: DataColumn<PillarRecord>[] = [
   {
     id: "category",
     header: "Programme / area",
-    cell: (row) => <span className="font-medium text-creaw-ink-soft">{row.category}</span>,
+    cell: (row) => <span className="font-medium text-psp-ink-soft">{row.category}</span>,
     sortValue: (row) => row.category,
   },
   {
@@ -43,7 +43,7 @@ const columns: DataColumn<PillarRecord>[] = [
     id: "updated",
     header: "Updated",
     cell: (row) => (
-      <span className="whitespace-nowrap font-medium text-creaw-ink-soft">
+      <span className="whitespace-nowrap font-medium text-psp-ink-soft">
         {formatDate(row.updatedAt)}
       </span>
     ),

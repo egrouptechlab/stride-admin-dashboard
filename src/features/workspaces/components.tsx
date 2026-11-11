@@ -31,25 +31,25 @@ function PillarTile({ workspace }: { workspace: PillarWorkspace }) {
         aria-label={`${look.name}, no access`}
         className={cn(
           tileClass,
-          "cursor-not-allowed border border-dashed border-creaw-line-strong bg-white/60 text-creaw-faint"
+          "cursor-not-allowed border border-dashed border-psp-line-strong bg-white/60 text-psp-faint"
         )}
       >
         <span
           aria-hidden="true"
-          className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[#F4EEE8] text-creaw-faint"
+          className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-psp-neutral-soft text-psp-faint"
         >
           <Icon size={22} />
         </span>
         <div className="flex min-w-0 flex-1 flex-col">
-          <h2 className="font-heading text-[19px] font-bold leading-tight text-creaw-muted">
+          <h2 className="font-heading text-[19px] font-bold leading-tight text-psp-muted">
             {look.name}
           </h2>
-          <p className="text-[13.5px] leading-snug text-creaw-faint sm:truncate">{look.fullName}</p>
-          <p className="text-[12.5px] leading-snug text-creaw-faint">
+          <p className="text-[13.5px] leading-snug text-psp-faint sm:truncate">{look.fullName}</p>
+          <p className="text-[12.5px] leading-snug text-psp-faint">
             Ask a system administrator for access.
           </p>
         </div>
-        <Lock aria-hidden="true" size={16} className="shrink-0 text-creaw-faint" />
+        <Lock aria-hidden="true" size={16} className="shrink-0 text-psp-faint" />
       </div>
     );
   return (
@@ -58,7 +58,7 @@ function PillarTile({ workspace }: { workspace: PillarWorkspace }) {
       aria-label={`Open ${look.name} — ${look.fullName}`}
       className={cn(
         tileClass,
-        "border border-creaw-line bg-white shadow-[0_1px_2px_rgba(74,44,24,.04)] motion-safe:hover:-translate-y-0.5 hover:border-creaw-line-strong hover:shadow-[0_12px_28px_-16px_rgba(74,44,24,.28)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+        "border border-psp-line bg-white shadow-[0_1px_2px_rgba(74,44,24,.04)] motion-safe:hover:-translate-y-0.5 hover:border-psp-line-strong hover:shadow-[0_12px_28px_-16px_rgba(74,44,24,.28)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
       )}
     >
       <span
@@ -71,15 +71,15 @@ function PillarTile({ workspace }: { workspace: PillarWorkspace }) {
       </span>
       <div className="flex min-w-0 flex-1 flex-col">
         <h2 className="font-heading text-[19px] font-bold leading-tight">{look.name}</h2>
-        <p className="text-[13.5px] font-semibold leading-snug text-creaw-ink-soft sm:truncate">
+        <p className="text-[13.5px] font-semibold leading-snug text-psp-ink-soft sm:truncate">
           {look.fullName}
         </p>
-        <p className="line-clamp-2 text-[12.5px] leading-snug text-creaw-faint">{summary}</p>
+        <p className="line-clamp-2 text-[12.5px] leading-snug text-psp-faint">{summary}</p>
       </div>
       <ArrowRight
         aria-hidden="true"
         size={18}
-        className="shrink-0 text-creaw-faint transition motion-safe:group-hover:translate-x-0.5 group-hover:text-primary"
+        className="shrink-0 text-psp-faint transition motion-safe:group-hover:translate-x-0.5 group-hover:text-primary"
       />
     </Link>
   );
@@ -100,22 +100,22 @@ function WorkspaceLink({
   return (
     <Link
       href={href}
-      className="group flex items-center gap-3.5 rounded-xl border border-creaw-line bg-white px-4 py-3 transition hover:border-creaw-line-strong hover:shadow-[0_10px_24px_-16px_rgba(74,44,24,.25)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+      className="group flex items-center gap-3.5 rounded-xl border border-psp-line bg-white px-4 py-3 transition hover:border-psp-line-strong hover:shadow-[0_10px_24px_-16px_rgba(74,44,24,.25)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
     >
       <span
         aria-hidden="true"
-        className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-creaw-orange-soft text-primary"
+        className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-psp-brand-soft text-primary"
       >
         <Icon size={20} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="font-heading text-base font-bold">{title}</span>
-        <span className="truncate text-[12.5px] text-creaw-faint">{description}</span>
+        <span className="truncate text-[12.5px] text-psp-faint">{description}</span>
       </span>
       <ArrowRight
         aria-hidden="true"
         size={20}
-        className="shrink-0 text-creaw-faint transition motion-safe:group-hover:translate-x-1 group-hover:text-primary"
+        className="shrink-0 text-psp-faint transition motion-safe:group-hover:translate-x-1 group-hover:text-primary"
       />
     </Link>
   );
@@ -137,18 +137,18 @@ export function WorkspacePicker({
   return (
     <div className="relative mx-auto flex max-w-[1200px] flex-col gap-8 py-2 md:-mb-[72px] md:min-h-[calc(100dvh-120px)] md:py-6">
       {/* The whole page sits on lily white under a faint warm drafting grid that fades towards the edges. */}
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-creaw-surface">
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-psp-surface">
         <div className="absolute inset-0 bg-[linear-gradient(rgba(180,85,46,.07)_1px,transparent_1px),linear-gradient(90deg,rgba(180,85,46,.07)_1px,transparent_1px)] bg-[size:56px_56px] [mask-image:radial-gradient(ellipse_75%_75%_at_50%_35%,#000_30%,transparent_100%)]" />
       </div>
       <header className="relative flex flex-col items-center gap-3 text-center">
-        <p className="flex items-center gap-2 rounded-full border border-creaw-line bg-white px-3 py-1 text-[12.5px] font-semibold text-primary">
+        <p className="flex items-center gap-2 rounded-full border border-psp-line bg-white px-3 py-1 text-[12.5px] font-semibold text-primary">
           <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
           Welcome back{firstName ? `, ${firstName}` : ""}
         </p>
         <h1 className="font-heading text-[30px] font-bold leading-[1.1] tracking-tight md:text-[38px]">
           Choose a <span className="text-primary">pillar</span> to work in
         </h1>
-        <p className="max-w-[560px] text-[14.5px] leading-relaxed text-creaw-body">
+        <p className="max-w-[560px] text-[14.5px] leading-relaxed text-psp-body">
           Each pillar has its own dashboard and menu. You can switch pillars at any time from the
           sidebar.
         </p>
@@ -159,15 +159,15 @@ export function WorkspacePicker({
         ))}
       </section>
       {openCount === 0 && !canOpenAdministration && (
-        <p className="relative rounded-xl border border-creaw-line bg-white p-5 text-center text-sm text-creaw-body">
+        <p className="relative rounded-xl border border-psp-line bg-white p-5 text-center text-sm text-psp-body">
           Your account has no pillar access yet. Ask a system administrator to assign you a role.
         </p>
       )}
       {(canOpenOverview || canOpenAdministration) && (
         <section aria-label="Other workspaces" className="relative flex flex-col gap-3 md:mt-auto">
-          <h2 className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[.14em] text-creaw-faint">
+          <h2 className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[.14em] text-psp-faint">
             Across the organisation
-            <span aria-hidden="true" className="h-px flex-1 bg-creaw-line" />
+            <span aria-hidden="true" className="h-px flex-1 bg-psp-line" />
           </h2>
           <div className="grid gap-3 md:grid-cols-2">
             {canOpenOverview && (

@@ -23,7 +23,7 @@ export function staffColumns(
       header: "Staff name",
       cell: (user) => (
         <div className="flex items-center gap-2.5">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#FDEFD9] text-[11.5px] font-bold text-[#8C4A0E]">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-psp-warning-soft text-[11.5px] font-bold text-psp-warning">
             {user.first_name[0]}
             {user.last_name[0]}
           </span>
@@ -31,7 +31,7 @@ export function staffColumns(
             <button
               type="button"
               onClick={() => onOpen(user)}
-              className="whitespace-nowrap text-left font-semibold text-creaw-ink underline decoration-creaw-line-strong underline-offset-[3px] hover:text-primary hover:decoration-primary focus-visible:outline-2 focus-visible:outline-primary"
+              className="whitespace-nowrap text-left font-semibold text-psp-ink underline decoration-psp-line-strong underline-offset-[3px] hover:text-primary hover:decoration-primary focus-visible:outline-2 focus-visible:outline-primary"
             >
               {user.first_name} {user.last_name}
             </button>
@@ -47,7 +47,7 @@ export function staffColumns(
       id: "username",
       header: "Username",
       cell: (user) => (
-        <span className="whitespace-nowrap font-mono text-[13px] text-creaw-ink-soft">
+        <span className="whitespace-nowrap font-mono text-[13px] text-psp-ink-soft">
           {user.username}
         </span>
       ),
@@ -56,7 +56,7 @@ export function staffColumns(
       id: "email",
       header: "Email",
       cell: (user) => (
-        <span className="whitespace-nowrap text-[13.5px] text-creaw-ink-soft">
+        <span className="whitespace-nowrap text-[13.5px] text-psp-ink-soft">
           {user.email ?? "—"}
         </span>
       ),
@@ -65,7 +65,7 @@ export function staffColumns(
       id: "phone",
       header: "Phone number",
       cell: (user) => (
-        <span className="whitespace-nowrap font-mono text-[13px] text-creaw-ink-soft">
+        <span className="whitespace-nowrap font-mono text-[13px] text-psp-ink-soft">
           {user.phone_number ?? "—"}
         </span>
       ),
@@ -79,7 +79,7 @@ export function staffColumns(
       id: "scope",
       header: "Pillar scope",
       cell: (user) => (
-        <span className="whitespace-nowrap text-sm text-creaw-ink-soft">
+        <span className="whitespace-nowrap text-sm text-psp-ink-soft">
           {scopesOf(user, lookups)}
         </span>
       ),
@@ -102,14 +102,14 @@ const SHOWN_ROLES = 2;
 
 /** The first roles as chips, the rest folded into a "+N more" chip that names them on hover. */
 function RoleChips({ names }: { names: string[] }) {
-  if (!names.length) return <span className="text-creaw-faint">—</span>;
+  if (!names.length) return <span className="text-psp-faint">—</span>;
   const rest = names.slice(SHOWN_ROLES);
   return (
     <div className="flex gap-1.5">
       {names.slice(0, SHOWN_ROLES).map((name, index) => (
         <span
           key={`${name}-${index}`}
-          className="whitespace-nowrap rounded-md bg-creaw-orange-soft px-2 py-0.5 text-[12.5px] font-medium text-[#8A3F20]"
+          className="whitespace-nowrap rounded-md bg-psp-brand-soft px-2 py-0.5 text-[12.5px] font-medium text-psp-brand-strong"
         >
           {name}
         </span>
@@ -117,7 +117,7 @@ function RoleChips({ names }: { names: string[] }) {
       {rest.length > 0 && (
         <span
           title={rest.join(", ")}
-          className="whitespace-nowrap rounded-md border border-creaw-line px-2 py-0.5 text-[12.5px] font-medium text-creaw-body"
+          className="whitespace-nowrap rounded-md border border-psp-line px-2 py-0.5 text-[12.5px] font-medium text-psp-body"
         >
           +{rest.length} more
           <span className="sr-only">: {rest.join(", ")}</span>

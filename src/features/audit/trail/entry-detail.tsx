@@ -16,7 +16,7 @@ export function AuditEntryDetail({ row }: { row: AuditRow }) {
   const origin = row.endpoint ?? row.event_name ?? "—";
   return (
     <div>
-      <p className="mb-2.5 font-mono text-[12.5px] text-creaw-body">
+      <p className="mb-2.5 font-mono text-[12.5px] text-psp-body">
         #{row.id} · {sourceLabel(row.source)} · {origin} · {displayDate(row.performed_at)}
       </p>
       <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(240px,1fr))]">
@@ -28,10 +28,10 @@ export function AuditEntryDetail({ row }: { row: AuditRow }) {
           ] as const
         ).map(([label, value]) => (
           <div key={label} className="flex flex-col gap-1.5">
-            <span className="text-[11px] font-bold uppercase tracking-[.08em] text-creaw-faint">
+            <span className="text-[11px] font-bold uppercase tracking-[.08em] text-psp-faint">
               {label}
             </span>
-            <pre className="max-h-52 min-h-[60px] overflow-auto whitespace-pre-wrap break-words rounded-[10px] bg-creaw-ink p-3 font-mono text-xs leading-normal text-[#F3E6D8]">
+            <pre className="max-h-52 min-h-[60px] overflow-auto whitespace-pre-wrap break-words rounded-[10px] bg-psp-ink p-3 font-mono text-xs leading-normal text-psp-line">
               {formattedJson(value)}
             </pre>
           </div>

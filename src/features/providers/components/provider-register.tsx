@@ -37,8 +37,8 @@ import {
 import { DeactivateProviderDialog, ProviderFormDialog } from "./provider-dialogs";
 import { ProviderDrawer, type ProviderPermissions } from "./provider-drawer";
 
-const muted = "whitespace-nowrap text-[13.5px] text-creaw-ink-soft";
-const mono = "whitespace-nowrap font-mono text-[13px] text-creaw-ink-soft";
+const muted = "whitespace-nowrap text-[13.5px] text-psp-ink-soft";
+const mono = "whitespace-nowrap font-mono text-[13px] text-psp-ink-soft";
 
 /** A Kenyan number as "0712 345 678"; anything else as stored. */
 const displayPhone = (phone: string | null) =>
@@ -58,7 +58,7 @@ function providerColumns(onOpen: (provider: ProviderView) => void): DataColumn<P
         <div className="flex items-center gap-2.5">
           <span
             aria-hidden="true"
-            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#FDEFD9] text-[11.5px] font-bold text-[#8C4A0E]"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-psp-warning-soft text-[11.5px] font-bold text-psp-warning"
           >
             {initials(row)}
           </span>
@@ -66,7 +66,7 @@ function providerColumns(onOpen: (provider: ProviderView) => void): DataColumn<P
             type="button"
             onClick={() => onOpen(row)}
             aria-label={`Open ${row.name}`}
-            className="whitespace-nowrap text-left font-semibold text-creaw-ink underline decoration-creaw-line-strong underline-offset-[3px] hover:text-primary hover:decoration-primary focus-visible:outline-2 focus-visible:outline-primary"
+            className="whitespace-nowrap text-left font-semibold text-psp-ink underline decoration-psp-line-strong underline-offset-[3px] hover:text-primary hover:decoration-primary focus-visible:outline-2 focus-visible:outline-primary"
           >
             {row.name}
           </button>
@@ -78,7 +78,7 @@ function providerColumns(onOpen: (provider: ProviderView) => void): DataColumn<P
       header: "Profession",
       sortValue: (row) => row.type,
       cell: (row) => (
-        <span className="whitespace-nowrap rounded-md bg-creaw-orange-soft px-2 py-0.5 text-[12.5px] font-medium text-[#8A3F20]">
+        <span className="whitespace-nowrap rounded-md bg-psp-brand-soft px-2 py-0.5 text-[12.5px] font-medium text-psp-brand-strong">
           {providerTypeLabel(row.type)}
         </span>
       ),
@@ -89,7 +89,7 @@ function providerColumns(onOpen: (provider: ProviderView) => void): DataColumn<P
       sortValue: (row) => row.institution,
       cell: (row) => (
         <span
-          className="block max-w-[200px] truncate text-[13.5px] text-creaw-ink-soft"
+          className="block max-w-[200px] truncate text-[13.5px] text-psp-ink-soft"
           title={row.institution}
         >
           {row.institution}
@@ -304,17 +304,17 @@ export function ProviderRegister({
           </>
         }
       />
-      <section className="overflow-hidden rounded-2xl border border-creaw-line bg-white">
+      <section className="overflow-hidden rounded-2xl border border-psp-line bg-white">
         {checked.size > 0 && (
           <div
             role="status"
-            className="flex items-center gap-3 border-b border-[#F0CDBB] bg-creaw-orange-soft px-5 py-2.5 text-[13.5px]"
+            className="flex items-center gap-3 border-b border-psp-brand-line bg-psp-brand-soft px-5 py-2.5 text-[13.5px]"
           >
             <span className="font-semibold text-primary">{checked.size} selected</span>
             <button
               type="button"
               onClick={() => setChecked(new Set())}
-              className="font-semibold text-creaw-body underline-offset-2 hover:underline"
+              className="font-semibold text-psp-body underline-offset-2 hover:underline"
             >
               Clear selection
             </button>
@@ -363,7 +363,7 @@ export function ProviderRegister({
             />
           )}
         />
-        <div className="border-t border-creaw-divider px-5">
+        <div className="border-t border-psp-divider px-5">
           <Pagination
             layout="centered"
             {...pager}

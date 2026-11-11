@@ -67,7 +67,7 @@ export function PillarDomainTable({
     id: String(index),
     header,
     cell: (row) => (
-      <span className={index === 0 ? "font-semibold" : "font-medium text-creaw-ink-soft"}>
+      <span className={index === 0 ? "font-semibold" : "font-medium text-psp-ink-soft"}>
         {row.values[index] ?? "—"}
       </span>
     ),

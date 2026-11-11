@@ -317,7 +317,7 @@ export function CloseMediationDialog({
             />
           </label>
         )}
-        <p className="text-[12.5px] text-creaw-faint sm:col-span-2">
+        <p className="text-[12.5px] text-psp-faint sm:col-span-2">
           To take the matter to court instead, use Escalate to court.
         </p>
         <Buttons busy={submit.busy} onCancel={close} label="Close mediation" />

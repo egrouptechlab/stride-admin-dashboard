@@ -70,7 +70,7 @@ const columnsFor = (stages: readonly PipelineStageDef[]): DataColumn<Organisatio
           </span>
           <div>
             <span className="whitespace-nowrap font-semibold">{row.name}</span>
-            <p className="text-[12.5px] text-creaw-faint">
+            <p className="text-[12.5px] text-psp-faint">
               {row.registrationNumber ?? "No registration number"}
             </p>
           </div>
@@ -82,16 +82,16 @@ const columnsFor = (stages: readonly PipelineStageDef[]): DataColumn<Organisatio
     id: "legalForm",
     header: "Legal form",
     sortValue: (row) => row.legalForm,
-    cell: (row) => <span className="font-medium text-creaw-ink-soft">{row.legalForm}</span>,
+    cell: (row) => <span className="font-medium text-psp-ink-soft">{row.legalForm}</span>,
   },
   {
     id: "location",
     header: "County",
     sortValue: (row) => `${row.county} ${row.ward}`,
     cell: (row) => (
-      <div className="font-medium text-creaw-ink-soft">
+      <div className="font-medium text-psp-ink-soft">
         {row.county}
-        <p className="text-[12.5px] font-normal text-creaw-faint">{row.ward}</p>
+        <p className="text-[12.5px] font-normal text-psp-faint">{row.ward}</p>
       </div>
     ),
   },
@@ -100,9 +100,9 @@ const columnsFor = (stages: readonly PipelineStageDef[]): DataColumn<Organisatio
     header: "Pipeline stage",
     sortValue: (row) => row.currentStage,
     cell: (row) => (
-      <div className="font-medium text-creaw-ink-soft">
+      <div className="font-medium text-psp-ink-soft">
         {stageName(row, stages)}
-        <p className="text-[12.5px] font-normal text-creaw-faint">
+        <p className="text-[12.5px] font-normal text-psp-faint">
           {row.stageCount ? `Step ${row.currentStage + 1} of ${row.stageCount}` : "No pipeline"}
         </p>
       </div>
@@ -113,7 +113,7 @@ const columnsFor = (stages: readonly PipelineStageDef[]): DataColumn<Organisatio
     header: "Registered",
     sortValue: (row) => dateSortValue(row.registered),
     cell: (row) => (
-      <span className="whitespace-nowrap font-medium text-creaw-ink-soft">
+      <span className="whitespace-nowrap font-medium text-psp-ink-soft">
         {formatDate(row.registered)}
       </span>
     ),

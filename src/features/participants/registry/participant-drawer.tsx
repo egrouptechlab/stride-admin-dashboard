@@ -124,7 +124,7 @@ export function ParticipantDrawer({
                   return (
                     <div
                       key={item.id}
-                      className="flex items-center gap-3.5 rounded-xl border border-l-4 border-creaw-line bg-white px-4 py-3.5"
+                      className="flex items-center gap-3.5 rounded-xl border border-l-4 border-psp-line bg-white px-4 py-3.5"
                       style={{ borderLeftColor: look?.color }}
                     >
                       {Icon && (
@@ -139,7 +139,7 @@ export function ParticipantDrawer({
                         <span className="font-semibold">
                           {pillarName(item.pillarId)} · {item.category}
                         </span>
-                        <span className="text-[13px] text-creaw-faint">
+                        <span className="text-[13px] text-psp-faint">
                           Since {formatDate(item.date)}
                           {item.status === "ACTIVE" ? "" : ` · ${titleCase(item.status)}`}
                         </span>
@@ -151,7 +151,7 @@ export function ParticipantDrawer({
                   );
                 })}
                 {participant.enrollments.length === 0 && (
-                  <p className="text-[13.5px] text-creaw-faint">No pillar enrollments yet.</p>
+                  <p className="text-[13.5px] text-psp-faint">No pillar enrollments yet.</p>
                 )}
               </section>
             </div>

@@ -32,7 +32,7 @@ function Field({
         {label}
         {children}
       </label>
-      {hint && <p className="mt-1 text-[12.5px] text-creaw-faint">{hint}</p>}
+      {hint && <p className="mt-1 text-[12.5px] text-psp-faint">{hint}</p>}
     </div>
   );
 }

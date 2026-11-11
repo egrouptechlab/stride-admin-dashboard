@@ -14,7 +14,7 @@ function Detail({ title, text }: { title: string; text: string | null | undefine
     <section className="flex flex-col gap-2">
       <SectionTitle>{title}</SectionTitle>
       <p
-        className={`whitespace-pre-line rounded-[14px] border border-creaw-line bg-white px-4 py-3 text-[14.5px] leading-relaxed ${text ? "text-creaw-ink" : "text-creaw-faint"}`}
+        className={`whitespace-pre-line rounded-[14px] border border-psp-line bg-white px-4 py-3 text-[14.5px] leading-relaxed ${text ? "text-psp-ink" : "text-psp-faint"}`}
       >
         {text || "Not recorded"}
       </p>

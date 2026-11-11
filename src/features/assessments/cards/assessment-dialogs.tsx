@@ -256,7 +256,7 @@ export function NewAssessmentDialog({
         </div>
         {criteria.length > 0 && (
           <fieldset className="space-y-2.5">
-            <legend className="mb-2 text-[13.5px] font-semibold text-creaw-ink-soft">
+            <legend className="mb-2 text-[13.5px] font-semibold text-psp-ink-soft">
               Domain scores (1–5)
             </legend>
             {criteria.map((criterion) => (
@@ -264,7 +264,7 @@ export function NewAssessmentDialog({
                 key={criterion.id}
                 role="radiogroup"
                 aria-label={criterion.label}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-creaw-divider px-3 py-2"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-psp-divider px-3 py-2"
               >
                 <span className="text-sm font-medium">{criterion.label}</span>
                 <span className="flex gap-1">
@@ -278,7 +278,7 @@ export function NewAssessmentDialog({
                         aria-checked={on}
                         aria-label={`${criterion.label}: ${value}`}
                         onClick={() => setScores({ ...scores, [criterion.id]: value })}
-                        className={`size-9 rounded-lg border text-sm font-semibold ${on ? "border-primary bg-primary text-white" : "border-creaw-line-strong bg-white text-creaw-ink-soft hover:bg-accent"}`}
+                        className={`size-9 rounded-lg border text-sm font-semibold ${on ? "border-primary bg-primary text-white" : "border-psp-line-strong bg-white text-psp-ink-soft hover:bg-accent"}`}
                       >
                         {value}
                       </button>
@@ -288,7 +288,7 @@ export function NewAssessmentDialog({
               </div>
             ))}
             {unscored && (
-              <p role="alert" className="text-[13px] text-creaw-danger">
+              <p role="alert" className="text-[13px] text-psp-danger">
                 Score every domain before saving.
               </p>
             )}
@@ -308,11 +308,11 @@ export function NewAssessmentDialog({
           <input type="checkbox" name="followUp" className="mt-0.5 size-[18px] accent-primary" />
           <span>
             <span className="block font-semibold">Needs follow-up visit</span>
-            <span className="text-[12.5px] text-creaw-faint">Adds to next month&apos;s plan</span>
+            <span className="text-[12.5px] text-psp-faint">Adds to next month&apos;s plan</span>
           </span>
         </label>
         <fieldset>
-          <legend className="mb-2 text-[13.5px] font-semibold text-creaw-ink-soft">
+          <legend className="mb-2 text-[13.5px] font-semibold text-psp-ink-soft">
             Due-diligence documents to collect
           </legend>
           <div className="grid gap-2 sm:grid-cols-2">

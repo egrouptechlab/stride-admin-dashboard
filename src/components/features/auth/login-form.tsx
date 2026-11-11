@@ -131,12 +131,12 @@ export function LoginForm({ demo }: { demo?: DemoCredentials }) {
       )}
       {view === "done" && <ResetDoneView onContinue={() => showSignIn()} />}
       {demo && (view === "login" || view === "otp") && (
-        <div className="flex items-start gap-2.5 rounded-[10px] border border-dashed border-[#E2C7B6] bg-[#FFFBF7] px-3.5 py-3 text-[13px] leading-normal text-[#6B5A4C]">
-          <FlaskConical size={18} className="shrink-0 text-creaw-orange" aria-hidden />
+        <div className="flex items-start gap-2.5 rounded-[10px] border border-dashed border-psp-brand-line bg-psp-surface px-3.5 py-3 text-[13px] leading-normal text-psp-ink-soft">
+          <FlaskConical size={18} className="shrink-0 text-psp-brand" aria-hidden />
           <span>
-            Demo: sign in as <b className="text-creaw-ink">{demo.username}</b> with password{" "}
-            <b className="text-creaw-ink">{demo.password}</b>. Verification code:{" "}
-            <b className="font-mono text-creaw-ink">{demo.code}</b>
+            Demo: sign in as <b className="text-psp-ink">{demo.username}</b> with password{" "}
+            <b className="text-psp-ink">{demo.password}</b>. Verification code:{" "}
+            <b className="font-mono text-psp-ink">{demo.code}</b>
           </span>
         </div>
       )}

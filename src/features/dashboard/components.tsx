@@ -129,7 +129,7 @@ export function DashboardContent({
           <h2 id="pillar-glance" className="font-heading text-[22px] font-bold">
             {overview.pillars.length === 1 ? "Your pillar" : "Pillars at a glance"}
           </h2>
-          <p className="text-[13.5px] text-creaw-faint">Reach against {year} annual targets</p>
+          <p className="text-[13.5px] text-psp-faint">Reach against {year} annual targets</p>
         </div>
         <div className="grid gap-[18px] md:grid-cols-2 xl:grid-cols-3">
           {overview.pillars.map((pillar) => {

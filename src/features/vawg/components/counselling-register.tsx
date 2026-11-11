@@ -29,7 +29,7 @@ import {
 } from "../model";
 import { CounsellingFormDialog } from "./counselling-dialogs";
 
-const text = "font-medium text-creaw-ink-soft";
+const text = "font-medium text-psp-ink-soft";
 const kindTag = { staff: "Staff", provider: "Provider" } as const;
 const typeLabel = (session: CounsellingSessionView) =>
   session.type ? counsellingTypeLabels[session.type] : "Session";
@@ -65,7 +65,7 @@ const columns: DataColumn<SurvivorCounselling>[] = [
       row.lastDate ? (
         <div>
           <span className={`whitespace-nowrap ${text}`}>{formatDate(row.lastDate)}</span>
-          <p className="text-[12.5px] text-creaw-faint">
+          <p className="text-[12.5px] text-psp-faint">
             {row.lastType ? counsellingTypeLabels[row.lastType] : "Session"}
           </p>
         </div>
@@ -150,7 +150,7 @@ function SurvivorDrawer({
                 Counselling sessions
               </SectionTitle>
               {loading && (
-                <p role="status" className="text-[13.5px] text-creaw-faint">
+                <p role="status" className="text-[13.5px] text-psp-faint">
                   Loading sessions…
                 </p>
               )}
@@ -158,14 +158,14 @@ function SurvivorDrawer({
                 <article
                   key={session.id}
                   aria-label={`Session ${session.number}`}
-                  className="flex flex-col gap-1.5 rounded-xl border border-creaw-line bg-white px-3.5 py-3"
+                  className="flex flex-col gap-1.5 rounded-xl border border-psp-line bg-white px-3.5 py-3"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <span className="flex flex-col">
                       <span className="text-sm font-semibold">
                         {`Session ${session.number} · ${typeLabel(session)}`}
                       </span>
-                      <span className="text-[12.5px] text-creaw-faint">
+                      <span className="text-[12.5px] text-psp-faint">
                         {formatDate(session.date)}
                       </span>
                     </span>
@@ -192,7 +192,7 @@ function SurvivorDrawer({
                 </article>
               ))}
               {!loading && list.length === 0 && (
-                <p className="text-[13.5px] text-creaw-faint">No counselling sessions yet.</p>
+                <p className="text-[13.5px] text-psp-faint">No counselling sessions yet.</p>
               )}
             </div>
           ),
@@ -201,17 +201,17 @@ function SurvivorDrawer({
           id: "linked",
           label: "Linked records",
           content: survivor.caseNumber ? (
-            <div className="flex items-center gap-3 rounded-xl border border-creaw-line bg-white px-3.5 py-3">
+            <div className="flex items-center gap-3 rounded-xl border border-psp-line bg-white px-3.5 py-3">
               <Scale size={20} aria-hidden="true" style={{ color: look?.color }} />
               <span className="flex flex-col">
                 <span className="text-sm font-semibold">{survivor.caseNumber}</span>
-                <span className="text-[12.5px] text-creaw-faint">
+                <span className="text-[12.5px] text-psp-faint">
                   Legal case · open it from the legal case register
                 </span>
               </span>
             </div>
           ) : (
-            <p className="text-[13.5px] text-creaw-faint">
+            <p className="text-[13.5px] text-psp-faint">
               No legal case. Counselling can continue without one.
             </p>
           ),

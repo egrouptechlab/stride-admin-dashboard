@@ -23,14 +23,14 @@ export const referralColumns: DataColumn<ReferralView>[] = withSortValues(referr
         <div className="flex items-center gap-3">
           <span
             aria-hidden="true"
-            className="flex size-[38px] shrink-0 items-center justify-center rounded-full bg-[#E7EEF8] text-[13px] font-bold text-[#2F5E9A]"
+            className="flex size-[38px] shrink-0 items-center justify-center rounded-full bg-psp-info-soft text-[13px] font-bold text-psp-info"
             style={to && { backgroundColor: to.tint, color: to.color }}
           >
             {initials(row.participant)}
           </span>
           <div>
             <span className="whitespace-nowrap font-semibold">{row.participant}</span>
-            <p className="text-[12.5px] text-creaw-faint">
+            <p className="text-[12.5px] text-psp-faint">
               {from?.name ?? row.fromPillar} →{" "}
               {row.external ? `${row.destinationName} (external)` : (to?.name ?? row.toPillar)}
             </p>
@@ -49,7 +49,7 @@ export const referralColumns: DataColumn<ReferralView>[] = withSortValues(referr
           {!row.external && <PillarChip id={row.toPillarId} fallback={row.toPillar} />}
         </div>
         {row.external && (
-          <span className="text-[12.5px] text-creaw-faint">
+          <span className="text-[12.5px] text-psp-faint">
             → <span>{row.destinationName}</span>
           </span>
         )}
@@ -60,15 +60,15 @@ export const referralColumns: DataColumn<ReferralView>[] = withSortValues(referr
     id: "reason",
     header: "Reason",
     cell: (row) => (
-      <span className="line-clamp-2 max-w-xs font-medium text-creaw-ink-soft">{row.reason}</span>
+      <span className="line-clamp-2 max-w-xs font-medium text-psp-ink-soft">{row.reason}</span>
     ),
   },
   {
     id: "referredBy",
     header: "Referred by",
     cell: (row) => (
-      <span className="font-medium text-creaw-ink-soft">
-        {row.referredBy ?? <span className="text-creaw-faint">Not recorded</span>}
+      <span className="font-medium text-psp-ink-soft">
+        {row.referredBy ?? <span className="text-psp-faint">Not recorded</span>}
       </span>
     ),
   },
@@ -76,9 +76,9 @@ export const referralColumns: DataColumn<ReferralView>[] = withSortValues(referr
     id: "date",
     header: "Date",
     cell: (row) => (
-      <div className="whitespace-nowrap font-medium text-creaw-ink-soft">
+      <div className="whitespace-nowrap font-medium text-psp-ink-soft">
         {formatDate(row.date)}
-        <p className="text-[12.5px] font-normal text-creaw-faint">{row.ageDays} days ago</p>
+        <p className="text-[12.5px] font-normal text-psp-faint">{row.ageDays} days ago</p>
       </div>
     ),
   },

@@ -129,7 +129,7 @@ export function CounsellingFormDialog({
           </label>
         )}
         {!session && survivor !== "" && (
-          <p role="status" className="text-sm text-creaw-faint sm:col-span-2">
+          <p role="status" className="text-sm text-psp-faint sm:col-span-2">
             {`This will be session ${nextNumber} for ${name ?? "this survivor"}.`}
           </p>
         )}

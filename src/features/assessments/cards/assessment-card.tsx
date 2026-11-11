@@ -26,7 +26,7 @@ export function AssessmentCard({
   const missing = assessment.documents.filter((doc) => doc.status !== "obtained");
 
   return (
-    <article className="flex flex-col gap-3.5 rounded-2xl border border-creaw-line bg-white p-[22px]">
+    <article className="flex flex-col gap-3.5 rounded-2xl border border-psp-line bg-white p-[22px]">
       <div className="flex items-center gap-3">
         <span
           aria-hidden="true"
@@ -36,7 +36,7 @@ export function AssessmentCard({
         </span>
         <div className="min-w-0 flex-1">
           <h3 className="text-[15.5px] font-bold leading-snug">{assessment.organisation}</h3>
-          <p className="text-[13px] text-creaw-faint">
+          <p className="text-[13px] text-psp-faint">
             WRO partner · {titleCase(assessment.dueDiligence)}
           </p>
         </div>
@@ -44,7 +44,7 @@ export function AssessmentCard({
           <strong className="font-heading text-[28px] leading-none">
             {assessment.score.toFixed(1)}
           </strong>
-          <p className="text-[11.5px] text-creaw-faint">
+          <p className="text-[11.5px] text-psp-faint">
             of {assessment.maxScore?.toFixed(1) ?? "—"}
           </p>
         </div>
@@ -55,8 +55,8 @@ export function AssessmentCard({
             key={score.label}
             className="grid grid-cols-[minmax(0,130px)_1fr_30px] items-center gap-2.5 text-[13px]"
           >
-            <span className="truncate text-creaw-body">{score.label}</span>
-            <span className="h-2 overflow-hidden rounded-full bg-[#F4EEE8]">
+            <span className="truncate text-psp-body">{score.label}</span>
+            <span className="h-2 overflow-hidden rounded-full bg-psp-neutral-soft">
               <span
                 className="block h-full rounded-full"
                 style={{
@@ -69,10 +69,10 @@ export function AssessmentCard({
           </div>
         ))}
       </div>
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-creaw-divider pt-2.5">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-psp-divider pt-2.5">
         <div className="flex flex-col gap-0.5">
           <p
-            className={`flex items-center gap-1.5 text-[13px] font-semibold ${complete ? "text-[#1F7A4D]" : "text-[#9A5A0E]"}`}
+            className={`flex items-center gap-1.5 text-[13px] font-semibold ${complete ? "text-psp-success" : "text-psp-warning"}`}
           >
             {complete ? (
               <CircleCheck size={17} aria-hidden="true" />
@@ -82,7 +82,7 @@ export function AssessmentCard({
             Due diligence {obtained} of {assessment.documents.length}
           </p>
           {missing.length > 0 && (
-            <p className="text-xs text-[#9A5A0E]">
+            <p className="text-xs text-psp-warning">
               Missing: {missing.map((doc) => doc.name).join(", ")}
             </p>
           )}

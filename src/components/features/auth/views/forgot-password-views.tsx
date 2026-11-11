@@ -58,7 +58,7 @@ export function ForgotView({ email, onEmailChange, onSent, onBack }: ForgotViewP
           icon={Mail}
           type="email"
           autoComplete="email"
-          placeholder="name@creaw.org"
+          placeholder="name@onwards.example"
           value={email}
           onChange={(event) => {
             onEmailChange(event.target.value);
@@ -132,8 +132,8 @@ export function SentView({
   return (
     <>
       <AuthHeading title="Check your phone" icon={MailCheck} tone="success">
-        If <b className="text-creaw-ink">{email}</b> matches a CREAW account, a verification code
-        was sent to {maskedPhone}. The code expires at{" "}
+        If <b className="text-psp-ink">{email}</b> matches a CREAW account, a verification code was
+        sent to {maskedPhone}. The code expires at{" "}
         {new Date(expiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.
       </AuthHeading>
       <form onSubmit={handleVerify} className="flex flex-col gap-[18px]" noValidate>
@@ -157,14 +157,14 @@ export function SentView({
           Verify code
         </SubmitButton>
       </form>
-      <div className="flex flex-wrap items-center justify-between gap-2.5 text-sm text-creaw-faint">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 text-sm text-psp-faint">
         <span>Didn&apos;t get it?</span>
         <ResendButton label="Resend code" cooldown={cooldown} onClick={handleResend} />
       </div>
       <button
         type="button"
         onClick={onBack}
-        className="h-[46px] rounded-[10px] border border-creaw-line-strong bg-white text-[15px] font-semibold text-creaw-ink-soft hover:bg-[#FBF3EE]"
+        className="h-[46px] rounded-[10px] border border-psp-line-strong bg-white text-[15px] font-semibold text-psp-ink-soft hover:bg-psp-brand-soft"
       >
         Back to sign in
       </button>

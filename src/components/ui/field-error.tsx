@@ -15,7 +15,7 @@ export function fieldProps(errors: Record<string, string>, name: string) {
     id: fieldId(name),
     "aria-invalid": message ? true : undefined,
     "aria-describedby": message ? `${name}-error` : undefined,
-    className: cn(fieldClass, message && "border-creaw-danger focus-visible:border-creaw-danger"),
+    className: cn(fieldClass, message && "border-psp-danger focus-visible:border-psp-danger"),
   };
 }
 
@@ -24,7 +24,7 @@ export function FieldError({ errors, name }: { errors: Record<string, string>; n
   const message = errors[name];
   if (!message) return null;
   return (
-    <span id={`${name}-error`} className="mt-1 block text-[12.5px] font-normal text-creaw-danger">
+    <span id={`${name}-error`} className="mt-1 block text-[12.5px] font-normal text-psp-danger">
       {message}
     </span>
   );

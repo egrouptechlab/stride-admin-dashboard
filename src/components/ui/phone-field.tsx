@@ -43,18 +43,18 @@ export function PhoneField({
     <>
       <div
         className={cn(
-          "mt-1.5 flex min-h-11 items-center rounded-[10px] border border-[#E6DED5] bg-white focus-within:border-primary",
-          message && "border-creaw-danger focus-within:border-creaw-danger"
+          "mt-1.5 flex min-h-11 items-center rounded-[10px] border border-psp-line-strong bg-white focus-within:border-primary",
+          message && "border-psp-danger focus-within:border-psp-danger"
         )}
       >
         {/* The native select sits invisibly over the flag, so it keeps keyboard and screen-reader use. */}
-        <span className="relative flex items-center gap-1 self-stretch border-r border-[#E6DED5] pl-3 pr-2">
+        <span className="relative flex items-center gap-1 self-stretch border-r border-psp-line-strong pl-3 pr-2">
           {Flag && (
             <span className="block w-5 overflow-hidden rounded-[2px] [&>svg]:block [&>svg]:h-auto [&>svg]:w-full">
               <Flag title={countryName(country)} />
             </span>
           )}
-          <ChevronDown size={14} aria-hidden="true" className="text-creaw-faint" />
+          <ChevronDown size={14} aria-hidden="true" className="text-psp-faint" />
           <select
             aria-label="Phone number country"
             value={country}
@@ -80,7 +80,7 @@ export function PhoneField({
           placeholder={placeholder ?? (country === DEFAULT_PHONE_COUNTRY ? "0712 345 678" : "")}
           aria-invalid={message ? true : undefined}
           aria-describedby={message ? `${name}-error` : undefined}
-          className="min-w-0 flex-1 bg-transparent px-3 py-2 text-[14.5px] tabular-nums text-creaw-ink shadow-none outline-none placeholder:text-[#A39A92]"
+          className="min-w-0 flex-1 bg-transparent px-3 py-2 text-[14.5px] tabular-nums text-psp-ink shadow-none outline-none placeholder:text-psp-faint"
         />
       </div>
       {/* A number that won't store goes as typed, so the action can say what's wrong with it. */}

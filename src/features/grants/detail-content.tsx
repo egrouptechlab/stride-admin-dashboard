@@ -118,12 +118,12 @@ export function GrantDetailContent({
       {heading && <PageHeading {...heading} />}
       <Link
         href={backHref}
-        className="inline-flex items-center gap-2 text-sm font-semibold text-creaw-body"
+        className="inline-flex items-center gap-2 text-sm font-semibold text-psp-body"
       >
         <ArrowLeft size={16} />
         All applications
       </Link>
-      <section className="flex flex-wrap items-center justify-between gap-5 rounded-2xl border border-creaw-line bg-white p-6">
+      <section className="flex flex-wrap items-center justify-between gap-5 rounded-2xl border border-psp-line bg-white p-6">
         <div className="flex items-center gap-4">
           <span
             aria-hidden="true"
@@ -133,7 +133,7 @@ export function GrantDetailContent({
           </span>
           <div>
             <h2 className="font-heading text-2xl font-bold">{detail.applicant}</h2>
-            <p className="text-sm text-creaw-faint">
+            <p className="text-sm text-psp-faint">
               Application #{detail.id} · {detail.project} · {titleCase(detail.grantType)} ·{" "}
               {detail.requestedAmount} requested
             </p>
@@ -179,20 +179,20 @@ export function GrantDetailContent({
       <FormBanner tone="success">{feedback}</FormBanner>
       {!modal && <FormBanner tone="error">{error}</FormBanner>}
       {detail.sendBackReason && (
-        <section className="rounded-2xl border border-[#F0DFC8] bg-[#FDF6EC] p-5">
+        <section className="rounded-2xl border border-psp-line bg-psp-surface p-5">
           <h2 className="font-heading text-lg font-bold">Sign-off sent back</h2>
           <p className="mt-1 text-[15px]">{detail.sendBackReason}</p>
         </section>
       )}
       {detail.declineReason !== null && (
-        <section className="rounded-2xl border border-[#F3CCC6] bg-creaw-danger-soft p-6">
-          <h2 className="font-heading text-[22px] font-bold text-[#6E2019]">
+        <section className="rounded-2xl border border-psp-danger-line bg-psp-danger-soft p-6">
+          <h2 className="font-heading text-[22px] font-bold text-psp-danger">
             Application declined
           </h2>
-          <p className="mt-1 text-[15px] text-[#6E2019]">
+          <p className="mt-1 text-[15px] text-psp-danger">
             {detail.declineReason || "No reason was recorded."}
           </p>
-          <p className="mt-2 text-xs text-creaw-body">
+          <p className="mt-2 text-xs text-psp-body">
             This decision is final. Who declined it and when is in the audit trail.
           </p>
         </section>

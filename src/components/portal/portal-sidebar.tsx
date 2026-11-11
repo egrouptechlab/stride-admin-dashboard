@@ -3,7 +3,7 @@ import { useState, type FocusEvent, type MouseEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 // Imported, so the URL carries a hash of the file and a new logo is never served from cache.
-import logo from "../../../public/creaw-logo.png";
+import logo from "../../../public/onwards-logo.png";
 import type { EffectiveGrant } from "@/lib/auth/permissions";
 import { cn } from "@/lib/utils";
 import { ArrowLeftRight } from "lucide-react";
@@ -85,9 +85,9 @@ export function PortalSidebar({
         onClick={onNavigate}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "relative flex items-center gap-3 rounded-[10px] px-3 font-semibold text-creaw-ink-soft hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary",
+          "relative flex items-center gap-3 rounded-[10px] px-3 font-semibold text-psp-ink-soft hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary",
           nested ? "min-h-8 py-1.5 text-[13.5px]" : "min-h-10 py-2 text-[14.5px]",
-          active && "bg-creaw-orange-soft text-primary",
+          active && "bg-psp-brand-soft text-primary",
           collapsed && "justify-center px-2"
         )}
         style={active && pillar ? { backgroundColor: pillar.tint, color: pillar.color } : undefined}
@@ -97,7 +97,7 @@ export function PortalSidebar({
             aria-hidden="true"
             size={20}
             className="shrink-0"
-            style={{ color: item.color ?? (active ? undefined : "#8A8078") }}
+            style={{ color: item.color ?? (active ? undefined : "var(--psp-faint)") }}
           />
         )}
         <span className={collapsed ? "sr-only" : "flex-1 whitespace-nowrap"}>{item.label}</span>
@@ -105,10 +105,10 @@ export function PortalSidebar({
           (collapsed ? (
             <span
               aria-hidden="true"
-              className="absolute right-3 top-1.5 size-[7px] rounded-full bg-[#E0822F]"
+              className="absolute right-3 top-1.5 size-[7px] rounded-full bg-psp-accent"
             />
           ) : (
-            <span className="rounded-full bg-[#FDEFD9] px-2 py-0.5 text-[11px] font-bold text-[#9A5A0E]">
+            <span className="rounded-full bg-psp-warning-soft px-2 py-0.5 text-[11px] font-bold text-psp-warning">
               {waiting}
             </span>
           ))}
@@ -120,25 +120,25 @@ export function PortalSidebar({
     <div className="flex h-full flex-col bg-white">
       <div
         className={cn(
-          "mb-1.5 flex items-center justify-center border-b border-[#F0DFC8] bg-[#FDF6EC]",
+          "mb-1.5 flex items-center justify-center border-b border-psp-line bg-psp-surface",
           collapsed ? "px-0 py-2.5" : "px-5 py-2.5"
         )}
       >
         {collapsed ? (
           <span
-            aria-label="CREAW MERL Portal"
-            className="flex size-11 items-center justify-center rounded-xl bg-primary font-heading text-2xl font-bold text-white shadow-[inset_0_-3px_0_#F2B25C]"
+            aria-label="Onwards PSP Back Office"
+            className="flex size-11 items-center justify-center rounded-xl bg-primary font-heading text-2xl font-bold text-white shadow-[inset_0_-3px_0_var(--psp-accent)]"
           >
-            C
+            O
           </span>
         ) : (
           <Image
             src={logo}
-            alt="CREAW — Centre for Rights Education and Awareness"
-            width={594}
-            height={420}
-            sizes="108px"
-            style={{ width: 108, height: "auto" }}
+            alt="Onwards PSP Back Office"
+            width={355}
+            height={120}
+            sizes="136px"
+            style={{ width: 136, height: "auto" }}
             preload
           />
         )}
@@ -165,7 +165,7 @@ export function PortalSidebar({
             >
               {pillar.name}
             </p>
-            <p className="truncate text-xs text-creaw-ink-soft">{pillar.fullName}</p>
+            <p className="truncate text-xs text-psp-ink-soft">{pillar.fullName}</p>
           </div>
         </div>
       )}
@@ -177,13 +177,13 @@ export function PortalSidebar({
           <section key={group.label} aria-label={group.label}>
             <h2
               className={cn(
-                "px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-[.12em] text-[#A39A92]",
+                "px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-[.12em] text-psp-faint",
                 collapsed && "sr-only"
               )}
             >
               {group.label}
             </h2>
-            {collapsed && <div aria-hidden="true" className="mx-2.5 mb-2 h-px bg-creaw-divider" />}
+            {collapsed && <div aria-hidden="true" className="mx-2.5 mb-2 h-px bg-psp-divider" />}
             <ul className="space-y-0.5">
               {group.items.map((item) => {
                 const open = isOpen(item);
@@ -198,7 +198,7 @@ export function PortalSidebar({
                     {children && (
                       <ul
                         aria-label={item.label}
-                        className="ml-[22px] mt-0.5 space-y-0.5 border-l border-creaw-divider pl-2.5"
+                        className="ml-[22px] mt-0.5 space-y-0.5 border-l border-psp-divider pl-2.5"
                       >
                         {children.map((child) => (
                           <li key={child.href}>
@@ -220,31 +220,31 @@ export function PortalSidebar({
       {collapsed && tip && (
         <span
           role="tooltip"
-          className="pointer-events-none fixed z-50 -translate-y-1/2 whitespace-nowrap rounded-md bg-creaw-ink px-2.5 py-1.5 text-[13px] font-semibold text-white shadow-lg"
+          className="pointer-events-none fixed z-50 -translate-y-1/2 whitespace-nowrap rounded-md bg-psp-ink px-2.5 py-1.5 text-[13px] font-semibold text-white shadow-lg"
           style={{ top: tip.top, left: tip.left }}
         >
           {tip.label}
         </span>
       )}
       {showsCalendar && !collapsed && (
-        <div className="mx-4 mb-3 mt-auto flex flex-col gap-1.5 rounded-[14px] bg-[#FDF3E3] p-[18px]">
-          <p className="font-heading text-lg font-bold text-[#8C3F20]">
+        <div className="mx-4 mb-3 mt-auto flex flex-col gap-1.5 rounded-[14px] bg-psp-warning-soft p-[18px]">
+          <p className="font-heading text-lg font-bold text-psp-brand-strong">
             {window.quarter} reporting window
           </p>
-          <p className="text-[13px] leading-snug text-[#6B5A4C]">
+          <p className="text-[13px] leading-snug text-psp-ink-soft">
             {overdue} donor report{overdue === 1 ? "" : "s"} overdue. Submit before{" "}
             {window.deadline} to stay compliant.
           </p>
           <Link
             href="/reporting"
             onClick={onNavigate}
-            className="mt-1.5 self-start rounded-lg bg-primary px-3.5 py-2 text-[13px] font-semibold text-white hover:bg-[#8C3F20]"
+            className="mt-1.5 self-start rounded-lg bg-primary px-3.5 py-2 text-[13px] font-semibold text-white hover:bg-psp-brand-strong"
           >
             Review calendar
           </Link>
         </div>
       )}
-      <div className={cn("border-t border-creaw-divider px-3.5 py-3", collapsed && "px-2")}>
+      <div className={cn("border-t border-psp-divider px-3.5 py-3", collapsed && "px-2")}>
         <Link
           href="/pillars"
           onClick={onNavigate}
@@ -253,11 +253,11 @@ export function PortalSidebar({
           onFocus={showTip("Switch workspace")}
           onBlur={hideTip}
           className={cn(
-            "flex min-h-10 items-center gap-3 rounded-[10px] px-3 py-2 text-[14px] font-semibold text-creaw-ink-soft hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary",
+            "flex min-h-10 items-center gap-3 rounded-[10px] px-3 py-2 text-[14px] font-semibold text-psp-ink-soft hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary",
             collapsed && "justify-center px-2"
           )}
         >
-          <ArrowLeftRight aria-hidden="true" size={18} className="shrink-0 text-creaw-faint" />
+          <ArrowLeftRight aria-hidden="true" size={18} className="shrink-0 text-psp-faint" />
           <span className={collapsed ? "sr-only" : "flex-1"}>Switch workspace</span>
         </Link>
       </div>

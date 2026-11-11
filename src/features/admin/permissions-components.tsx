@@ -115,7 +115,7 @@ export function PermissionsContent({
       <div
         role="tablist"
         aria-label="Roles and permissions"
-        className="flex gap-1 overflow-x-auto border-b border-creaw-line-strong"
+        className="flex gap-1 overflow-x-auto border-b border-psp-line-strong"
       >
         {tabs.map(({ value, label, Icon, count }) => (
           <button
@@ -124,11 +124,11 @@ export function PermissionsContent({
             role="tab"
             aria-selected={tab === value}
             onClick={() => setTab(value)}
-            className={`flex shrink-0 items-center gap-2 border-b-2 px-3 py-2 text-sm font-semibold ${tab === value ? "border-creaw-orange text-creaw-orange" : "border-transparent text-creaw-body"}`}
+            className={`flex shrink-0 items-center gap-2 border-b-2 px-3 py-2 text-sm font-semibold ${tab === value ? "border-psp-brand text-psp-brand" : "border-transparent text-psp-body"}`}
           >
             <Icon size={18} />
             {label}
-            <span className="rounded-full bg-creaw-divider px-2 py-0.5 text-xs">{count}</span>
+            <span className="rounded-full bg-psp-divider px-2 py-0.5 text-xs">{count}</span>
           </button>
         ))}
       </div>
@@ -171,7 +171,7 @@ export function PermissionsContent({
         />
       )}
       {matrix.changes.length > 0 && (
-        <div className="sticky bottom-4 z-20 ml-auto flex w-fit max-w-full flex-wrap items-center gap-3 rounded-xl bg-creaw-ink p-3 text-sm text-white shadow-xl">
+        <div className="sticky bottom-4 z-20 ml-auto flex w-fit max-w-full flex-wrap items-center gap-3 rounded-xl bg-psp-ink p-3 text-sm text-white shadow-xl">
           <span>
             {matrix.changes.length} unsaved change{matrix.changes.length === 1 ? "" : "s"}
           </span>
