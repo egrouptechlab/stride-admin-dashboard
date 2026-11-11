@@ -206,7 +206,7 @@ function WorkspaceCard({
       aria-label={`${workspace.name}${lastUsed ? ", last used" : ""}`}
       className={cn(
         cardFrame,
-        "flex-col gap-3 p-4",
+        "flex-col gap-3.5 p-5",
         lastUsed ? "border-psp-brand-line ring-1 ring-psp-brand-line" : "border-psp-line"
       )}
       style={{ borderTop: `3px solid ${workspace.accent}` }}
@@ -247,7 +247,7 @@ function AdminRow({
       aria-label={`${workspace.name}${lastUsed ? ", last used" : ""}`}
       className={cn(
         cardFrame,
-        "items-center gap-3.5 px-4 py-3",
+        "items-center gap-3.5 px-5 py-3.5",
         lastUsed ? "border-psp-brand-line ring-1 ring-psp-brand-line" : "border-psp-line"
       )}
     >
