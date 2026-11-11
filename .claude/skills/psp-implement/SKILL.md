@@ -1,6 +1,6 @@
 ---
 name: psp-implement
-description: Use when implementing, continuing or finishing work on the PSP back-office portal, either a GitHub issue that has a spec (docs/analysis/issue-{N}.md) or a whole area from a module brief (00-foundation, 01-onboarding, 02-collections, 03-payouts, 04-finance), including "build" or "execute" a spec feature like PAY-03.
+description: Use when implementing, continuing or finishing work on the PSP back-office portal, either a GitHub issue that has a spec (docs/analysis/issue-{N}.md) or a whole area from a module brief (00-foundation, 01-onboarding, 02-collections, 03-payouts, 04-finance, 05-merchant-portal), including "build" or "execute" a spec feature like PAY-03.
 argument-hint: "<issue-number | module brief, e.g. 03-payouts | feature id, e.g. PAY-03>"
 effort: xhigh
 ---

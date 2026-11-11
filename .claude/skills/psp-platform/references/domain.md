@@ -28,7 +28,9 @@ every rule. Read the feature section before building it.
 | Finance | `PSP_FINANCE_ANALYST`, `_CONTROLLER` | `psp.ledger.view`, `psp.report.view`, `psp.ledger.adjust`, `psp.float.fund` | FIN-01…08 |
 | Administration | `PSP_ADMIN`, `PSP_AUDITOR` | `psp.staff.manage`, `psp.audit.view` | staff, channel blocks, audit (X-05) |
 
-`PSP_AUDITOR` reads every screen. "Read-only for other teams" in a feature means the page needs the
+| Merchant portal (`/merchant`) | `PSP_MERCHANT_VIEWER`, `PSP_MAKER`, `PSP_CHECKER`, `PSP_MERCHANT_ADMIN` (audience MERCHANT, per organisation) | `merchant.dashboard.view`, `merchant.collection.view`, `merchant.payout.view/create/upload/approve`, `merchant.beneficiary.manage`, `merchant.statement.view`, `merchant.webhook.manage`, `merchant.apikey.manage`, `merchant.user.manage` (draft) | MER-00…10 |
+
+`PSP_AUDITOR` reads every staff screen. "Read-only for other teams" in a feature means the page needs the
 view code of *any* team that may read it; actions still need the acting code.
 
 Separation of duties (UI hides + BFF refuses):
@@ -45,6 +47,7 @@ Separation of duties (UI hides + BFF refuses):
 | Onboarding | ONB-01 merchant list/board · 02 profile (tabs) · 03 capture · 04 documents and checks · 05 KYB decision · 06 PSP features · 07 collection setup · 08 payout setup · 09 merchant users · 10 API keys | |
 | Collections | COL-01 payments · 02 reference lookup · 03 paybill messages · 04 suspense queue · 05 webhooks · 06 providers and paybills · 07 fee plans · 08 dashboard | |
 | Payouts | PAY-01 payouts · 02 bulk files · 03 approval queue · 04 needing attention · 05 screening · 06 beneficiaries · 07 float · 08 routes/funding/banks · 09 fee plans · 10 webhooks · 11 dashboard | |
+| Merchant portal | MER-00 sign-in and organisation context · 01 dashboard · 02 collections · 03 payouts · 04 bulk files · 05 approvals · 06 beneficiaries · 07 statements · 08 webhooks · 09 API keys · 10 team | |
 | Finance | FIN-01 balances · 02 statements and entries · 03 ledger controls · 04 reconciliation · 05 holds · 06 adjustments and reversals · 07 float funding and sweeps · 08 revenue and costs | |
 
 ## Status vocabularies → tone

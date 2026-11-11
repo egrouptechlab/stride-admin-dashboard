@@ -15,6 +15,7 @@ raise it and fix this document.
 - [Staff and roles](#staff-and-roles)
 - [Audit log](#audit-log) (X-05)
 - [Search](#search) (X-03)
+- [Merchant portal (draft)](#merchant-portal-draft) (MER-*)
 - [Feature routes](#feature-routes)
 - [Permission codes](#permission-codes)
 - [Open questions](#open-questions)
@@ -184,8 +185,9 @@ session.
 
 PSP rules (X-01):
 
-- Only `user_type = 'STAFF'` accounts with `status = 'ACTIVE'` sign in; anything else answers like a
-  wrong password (no account existence leak).
+- Only `user_type = 'STAFF'` accounts with `status = 'ACTIVE'` sign in today; anything else answers
+  like a wrong password (no account existence leak). Merchant users join once the merchant portal
+  ships (see *Merchant portal (draft)*).
 - An active `BLOCKED` row in `user_channel_access` for `BACK_OFFICE` → 403 `CHANNEL_BLOCKED` after
   the password is checked.
 - 5 wrong passwords lock sign-in for 15 min (423); unknown usernames are counted the same way.
@@ -333,6 +335,55 @@ as a string.
 
 ---
 
+## Merchant portal (draft)
+
+Added 2026-11-11 when the merchant portal came into scope (spec → *Merchant portal features*). A
+draft for review with the BFF team; nothing below is built yet.
+
+### Who signs in
+
+- Sign-in is the same flow (`/auth/login` → `/auth/otp/verify` → `/auth/me`). It accepts `STAFF`
+  accounts on channel `BACK_OFFICE` and `ORGANISATION_USER` accounts with at least one ACTIVE
+  `organisation_user` link on channel `MERCHANT_PORTAL`. A block on the account's channel → 403
+  `CHANNEL_BLOCKED`.
+- `/auth/me` adds:
+
+```json
+{
+  "account_type": "STAFF | ORGANISATION_USER",
+  "organisations": [{ "id": 12, "trading_name": "Acme Traders", "merchant_code": "ACME", "status": "ACTIVE" }],
+  "active_organisation_id": 12
+}
+```
+
+  `organisations` and `active_organisation_id` are empty/null for staff. For a merchant user,
+  `grants` are the `merchant.*` codes of their roles **in the active organisation**.
+
+### Organisation context
+
+| Call | Body | Notes |
+| --- | --- | --- |
+| POST `/auth/organisation` | `{ "organisation_id": 12 }` | Sets the session's active organisation; 404 if the user has no ACTIVE link to it. Grants are re-read from it |
+
+Every `/merchant/*` route is scoped to the session's active organisation by the BFF. No request
+names an organisation; a record of another organisation answers 404. Audit rows carry
+`channel = 'MERCHANT_PORTAL'` and the active `organisation_id`.
+
+### Route families (to be detailed per feature)
+
+| Feature | Routes | Permission |
+| --- | --- | --- |
+| MER-01 | GET `/merchant/dashboard` | `merchant.dashboard.view` |
+| MER-02 | GET `/merchant/payment-requests[/:publicId]`, `/merchant/received-payments[/:id]`, POST `/merchant/references/lookup` | `merchant.collection.view` |
+| MER-03 | GET `/merchant/payouts[/:publicId]`; POST `/merchant/payouts/preview`, `/merchant/payouts` | view · `merchant.payout.create` |
+| MER-04 | POST `/merchant/payout-batches` (file); GET `/merchant/payout-batches[/:id]`; POST `/merchant/payout-batches/:id/cancel` | `merchant.payout.upload` |
+| MER-05 | GET `/merchant/approvals`; POST `/merchant/approvals/:subjectType/:id` `{ decision, comment }` | `merchant.payout.approve` |
+| MER-06 | GET/POST `/merchant/beneficiaries`, POST `/merchant/beneficiaries/:id/name-enquiry`, PATCH `/merchant/beneficiaries/:id` | `merchant.beneficiary.manage` |
+| MER-07 | GET `/merchant/accounts`, `/merchant/accounts/:id/statement` | `merchant.statement.view` |
+| MER-08 | GET `/merchant/webhooks`; POST `/merchant/webhooks/:id/resend`; PATCH `/merchant/settings/webhooks` | view · `merchant.webhook.manage` |
+| MER-09 | GET/POST `/merchant/api-clients`; POST `/merchant/api-clients/:id/rotate`, `/status` | `merchant.apikey.manage` |
+| MER-10 | GET/POST `/merchant/users`; POST `/merchant/users/:id/roles`, `/status` | `merchant.user.manage` |
+
 ## Feature routes
 
 Added by the feature briefs as they are built, one section per area:
@@ -360,11 +411,17 @@ From the spec's role table. Grants are global (no scoping).
 | `PSP_FINANCE_CONTROLLER` | STAFF | analyst + `psp.ledger.adjust`, `psp.float.fund` |
 | `PSP_AUDITOR` | STAFF | `psp.audit.view` + every `*.view` code (read-only everywhere) |
 | `PSP_ADMIN` | STAFF | `psp.staff.manage`, `psp.audit.view` |
-| `PSP_MAKER`, `PSP_CHECKER` | MERCHANT | merchant-side roles (ONB-09); never assigned to staff |
+| `PSP_MERCHANT_VIEWER` | MERCHANT | `merchant.dashboard.view`, `merchant.collection.view`, `merchant.payout.view`, `merchant.statement.view` (draft) |
+| `PSP_MAKER` | MERCHANT | viewer + `merchant.payout.create`, `merchant.payout.upload`, `merchant.beneficiary.manage` (draft) |
+| `PSP_CHECKER` | MERCHANT | viewer + `merchant.payout.approve` (draft) |
+| `PSP_MERCHANT_ADMIN` | MERCHANT | viewer + `merchant.user.manage`, `merchant.webhook.manage`, `merchant.apikey.manage` (draft) |
 
 ---
 
 ## Open questions
+
+Merchant portal questions are listed in the spec → *Open points for the merchant portal*.
+
 
 1. **Forced password change.** `identity.user_account.password_change_required` exists, but there is
    no change-password route for a signed-in user. Until the BFF adds one, the portal sends such a

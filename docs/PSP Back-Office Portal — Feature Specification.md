@@ -13,7 +13,9 @@ How an implementing agent should use it:
 3. Apply the cross-cutting features (`X-01` to `X-07`) and the implementation rules to every screen, without restating them per feature.
 4. When a feature and an implementation rule disagree, the implementation rule wins.
 
-Out of scope: the merchant-facing portal, customer channels (USSD, app, WhatsApp) and the provider adapters.
+In scope since 2026-11-11: the **merchant portal**, the same app used by merchants' own users to see and run their payments (see *Merchant portal features*, `MER-*`). Staff features and merchant features share sign-in and components but never data scope.
+
+Out of scope: customer channels (USSD, app, WhatsApp) and the provider adapters.
 
 ## Platform context
 
@@ -461,6 +463,105 @@ Chart of accounts the screens use:
 - **Data:** `FEE_REVENUE` and `PROVIDER_FEE_EXPENSE` lines; `received_payment.fee_amount`; `payout.fee_amount`; `payout_attempt.provider_fee`.
 - **Screen:** for a period: collection fees by merchant and service; payout fees by merchant and destination type; provider charges by provider and rail; net revenue.
 - **Rules:** totals here equal the ledger's `FEE_REVENUE` and `PROVIDER_FEE_EXPENSE` movements for the same period; a difference is shown as a break.
+
+## Merchant portal features
+
+> **Draft (2026-11-11).** Added when the merchant portal came into scope. Feature lists, roles and permission codes below are proposals for review; open points are listed at the end of the section.
+
+Merchants' own users sign in to the same portal to follow their money: what came in, what went out, what is waiting for their approval, and what they hold. Everything they see is limited to their own organisation. The data model already supports this: payouts made here carry `origin_system = 'MERCHANT_PORTAL'` and `requested_by_principal_type = 'ORGANISATION_USER'`, and merchant checkers approve as `approver_principal_type = 'ORGANISATION_USER'`.
+
+### Merchant users, roles and permissions
+
+A merchant user is a `user_account` with `user_type = 'ORGANISATION_USER'`, linked to one or more merchants through `organisation_user` (status ACTIVE). Onboarding staff invite the first users (ONB-09); a merchant administrator invites the rest (MER-10). Roles are platform-defined with audience MERCHANT and assigned per organisation (`role_assignment` scoped by `organisation_id`); staff roles can never be given to a merchant user, and merchant roles never to staff.
+
+| Role code | Can do |
+| --- | --- |
+| `PSP_MERCHANT_VIEWER` | View the dashboard, collections, payouts, statements |
+| `PSP_MAKER` | Viewer rights, plus create payouts, upload bulk files, manage beneficiaries |
+| `PSP_CHECKER` | Viewer rights, plus approve or reject payouts and batches made by someone else |
+| `PSP_MERCHANT_ADMIN` | Viewer rights, plus invite and manage the merchant's users, webhooks and API keys |
+
+| Permission | Granted to |
+| --- | --- |
+| `merchant.dashboard.view`, `merchant.collection.view`, `merchant.payout.view`, `merchant.statement.view` | All merchant roles |
+| `merchant.payout.create`, `merchant.payout.upload`, `merchant.beneficiary.manage` | Maker |
+| `merchant.payout.approve` | Checker |
+| `merchant.user.manage`, `merchant.webhook.manage`, `merchant.apikey.manage` | Merchant admin |
+
+Rules the portal enforces for every merchant screen:
+
+- **Organisation scope.** The active organisation comes from the session (MER-00), never from a value the browser sends. A record of another organisation answers 404, never 403.
+- **Maker-checker.** A checker never approves a payout or batch they made (`ck_appr_four_eyes`), approves a subject once (`uq_approval_once`), and a rejection needs a comment. Integration apps never approve.
+- **No staff data.** Suspense cases, providers and paybill internals, fee plans, ledger internals other than the merchant's own accounts, other merchants and the audit log of staff actions are never shown.
+- **Everything else in X-01 to X-07 and the implementation rules applies** (masking, whole-unit money, EAT times, idempotency, versions, audit with `channel = 'MERCHANT_PORTAL'`).
+
+### MER-00 Merchant sign-in and organisation context
+
+- **Users:** every merchant user.
+- **Rules:** sign-in is the same password-then-code flow as staff (X-01), allowed for `ORGANISATION_USER` accounts with at least one ACTIVE `organisation_user` link, and refused when `user_channel_access` blocks `MERCHANT_PORTAL`. After sign-in a staff account goes to the workspace picker and a merchant user to their merchant dashboard; a user linked to several merchants picks one first and can switch later. Switching changes the session's active organisation; every later request is scoped to it. A merchant whose PSP status is not ACTIVE (ONB-02 effective status) can sign in to view, but every write is refused with the status shown.
+
+### MER-01 Merchant dashboard
+
+- **Shows, for a chosen period:** available and reserved balance per currency (`MERCHANT_AVAILABLE`, `MERCHANT_RESERVED`); money received; payouts by status; items waiting for this user's approval; payouts that failed or were returned; webhooks FAILED or DEAD.
+- **Rules:** every figure links to the filtered list behind it. Balances come from the ledger, as in FIN-01.
+
+### MER-02 Collections
+
+- **Data:** the merchant's own `payment_request`, `received_payment`, `payment_reference`, `merchant_webhook` rows.
+- **Screens:** requests and received payments as in COL-01, limited to the merchant's services; reference lookup within the merchant's own references (COL-02 rules: Damm check, paybill).
+- **Rules:** read-only. Payments still in suspense are not the merchant's until allocated and never show.
+
+### MER-03 Payouts
+
+- **Data:** the merchant's own `payout`, `payout_attempt`, `payout_approval`, `beneficiary`.
+- **Screens:** list and detail as in PAY-01, without provider internals (route, funding account, raw provider messages).
+- **Actions (maker):** create a payout to a saved or new beneficiary; the fee, route and limits shown are the payout service's preview. The payout is `origin_system = 'MERCHANT_PORTAL'`, `requested_by_principal_type = 'ORGANISATION_USER'`.
+- **Rules:** amounts are whole numbers within `per_payout_limit` and the remaining `daily_limit`; the confirmation restates amount, fee, total debit and destination. When `approval_required` (or the amount is over `approval_threshold`) the payout waits in MER-05.
+
+### MER-04 Bulk payout files
+
+- **Actions (maker):** upload a file (`source = 'FILE_UPLOAD'`, `created_by_principal_type = 'ORGANISATION_USER'`), see each row's validation result, follow the batch, cancel it before processing.
+- **Rules:** as PAY-02.
+
+### MER-05 Approvals
+
+- **Users:** checker (`merchant.payout.approve`).
+- **Screen:** the merchant's payouts and batches in PENDING\_APPROVAL made by its users or API clients; each shows the maker, amount, fee, beneficiary and its verification, and today's total against `daily_limit`.
+- **Actions:** approve; reject with a comment (releases the hold).
+- **Rules:** as PAY-03, with `approver_principal_type = 'ORGANISATION_USER'`. The maker sees their own items read-only.
+
+### MER-06 Beneficiaries
+
+- **Actions (maker):** add a beneficiary (destination fields by type, as PAY-06), run a name enquiry, disable or re-enable one.
+- **Rules:** the same destination is saved once per merchant (`destination_fingerprint`); the settlement account is managed by onboarding (ONB-08) and is read-only here.
+
+### MER-07 Statements
+
+- **Screen:** the statement of each of the merchant's own ledger accounts for a date range, as FIN-02 (opening, lines, closing); download as CSV.
+- **Rules:** `source_reference` links open the merchant's own payment or payout; other references show as text.
+
+### MER-08 Webhooks
+
+- **Screen:** the merchant's webhook deliveries (collection and payout) with attempts, as COL-05 and PAY-10.
+- **Actions (admin):** resend FAILED or DEAD deliveries; change the webhook URLs (`https://` only).
+
+### MER-09 API keys
+
+- **Actions (admin):** see the merchant's API clients with `last_used_at`; create a SANDBOX client; rotate a secret (shown once); suspend or revoke.
+- **Rules:** as ONB-10. LIVE clients are created by onboarding staff only.
+
+### MER-10 Team
+
+- **Actions (admin):** invite users (an existing person is reused), assign merchant roles, suspend or remove a user from this merchant.
+- **Rules:** as ONB-09. Nobody changes their own roles or status; at least one active merchant admin always remains.
+
+### Open points for the merchant portal
+
+1. Confirm the four merchant roles and the `merchant.*` permission codes, and whether `PSP_MAKER`/`PSP_CHECKER` keep their names.
+2. Can a merchant admin change webhook URLs and create sandbox keys themselves, or only request them from onboarding?
+3. Merchants not yet live (Captured to Configuring): can their invited users sign in to watch progress?
+4. Statement download formats beyond CSV (PDF for accounting)?
+5. Does a merchant see suspense cases about payments that may be theirs, to help resolve them faster?
 
 ## Implementation rules
 

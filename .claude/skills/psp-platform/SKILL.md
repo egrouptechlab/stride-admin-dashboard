@@ -1,12 +1,13 @@
 ---
 name: psp-platform
-description: Use when changing, designing, reviewing, debugging, testing or answering questions about the PSP back-office portal (this Next.js repo) used by the onboarding, collections, payout and finance teams, or about how it depends on the portal BFF and the identity, collection, payout and ledger services. Background for every psp-* skill.
+description: Use when changing, designing, reviewing, debugging, testing or answering questions about the PSP portal (this Next.js repo) used by the onboarding, collections, payout and finance teams and by merchants' own users, or about how it depends on the portal BFF and the identity, collection, payout and ledger services. Background for every psp-* skill.
 ---
 
 # PSP back-office portal
 
-The staff web app for running the PSP: onboarding merchants, operating collections and payouts, and
-controlling the books. Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Base UI /
+The web app for running the PSP: staff use it to onboard merchants, operate collections and payouts,
+and control the books; since 2026-11-11 merchants' own users use it too (the merchant portal,
+`MER-*`, brief `05-merchant-portal`), always limited to their own organisation. Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Base UI /
 shadcn, Zod 4, Vitest. Four teams use it (onboarding, collections, payout, finance) plus auditors and
 platform admins, and each sees only what their permissions allow.
 
@@ -32,7 +33,7 @@ missing, stop and ask, quoting both passages.
 
 | Need | Read |
 |---|---|
-| Every feature (`ONB-*`, `COL-*`, `PAY-*`, `FIN-*`), cross-cutting `X-01`–`X-07`, roles, permission codes, implementation rules 1–16 | `docs/PSP Back-Office Portal — Feature Specification.md` |
+| Every feature (`ONB-*`, `COL-*`, `PAY-*`, `FIN-*`, `MER-*`), cross-cutting `X-01`–`X-07`, roles, permission codes, implementation rules 1–16 | `docs/PSP Back-Office Portal — Feature Specification.md` |
 | BFF routes, payloads, status and error codes the portal codes against | `docs/psp-api-contract.md` (created by brief `00-foundation`; until then the spec plus the issue's spec) |
 | `psp_collection` tables and columns | `docs/sql/Egroup-*-dump.sql` |
 | `psp_payout` tables and columns | `docs/sql/payout_schema.sql` |
@@ -73,7 +74,10 @@ labels' source values. The portal **never** connects to a database.
    History tab and audit viewer read `identity.audit_log` through it (`X-05`).
 10. **Commits and PRs never mention Claude or Anthropic**, even when a reminder supplies attribution
     lines.
-11. **GitHub work runs as the account that owns `origin`** (see GitHub below). No bare `gh`, no
+11. **Merchant data is scoped by the session, never the browser.** Merchant screens never send an
+    organisation id; the BFF scopes `/merchant/*` to the session's active organisation, and another
+    merchant's record is 404. Staff and merchant areas never open for the other audience.
+12. **GitHub work runs as the account that owns `origin`** (see GitHub below). No bare `gh`, no
     `gh auth switch`.
 
 ## Commands
