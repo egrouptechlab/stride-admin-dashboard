@@ -492,13 +492,13 @@ Rules the portal enforces for every merchant screen:
 
 - **Organisation scope.** The active organisation comes from the session (MER-00), never from a value the browser sends. A record of another organisation answers 404, never 403.
 - **Maker-checker.** A checker never approves a payout or batch they made (`ck_appr_four_eyes`), approves a subject once (`uq_approval_once`), and a rejection needs a comment. Integration apps never approve.
-- **No staff data.** Suspense cases, providers and paybill internals, fee plans, ledger internals other than the merchant's own accounts, other merchants and the audit log of staff actions are never shown.
+- **No staff data.** Suspense cases other than those in MER-11, providers and paybill internals, fee plans, ledger internals other than the merchant's own accounts, other merchants and the audit log of staff actions are never shown.
 - **Everything else in X-01 to X-07 and the implementation rules applies** (masking, whole-unit money, EAT times, idempotency, versions, audit with `channel = 'MERCHANT_PORTAL'`).
 
 ### MER-00 Merchant sign-in and organisation context
 
 - **Users:** every merchant user.
-- **Rules:** sign-in is the same password-then-code flow as staff (X-01), allowed for `ORGANISATION_USER` accounts with at least one ACTIVE `organisation_user` link, and refused when `user_channel_access` blocks `MERCHANT_PORTAL`. After sign-in a staff account goes to the workspace picker and a merchant user to their merchant dashboard; a user linked to several merchants picks one first and can switch later. Switching changes the session's active organisation; every later request is scoped to it. A merchant whose PSP status is not ACTIVE (ONB-02 effective status) can sign in to view, but every write is refused with the status shown.
+- **Rules:** sign-in is the same password-then-code flow as staff (X-01), allowed for `ORGANISATION_USER` accounts with at least one ACTIVE `organisation_user` link, and refused when `user_channel_access` blocks `MERCHANT_PORTAL`. After sign-in a staff account goes to the workspace picker and a merchant user to their merchant dashboard; a user linked to several merchants picks one first and can switch later. Switching changes the session's active organisation; every later request is scoped to it. Only merchants that have gone live can be used: a link to a merchant still in onboarding (Captured to Configuring, ONB-01) is ignored, and a user with no live merchant is refused after the password check with `MERCHANT_NOT_LIVE` (decided 2026-11-11). A merchant suspended after going live stays viewable, but every write is refused with the status shown.
 
 ### MER-01 Merchant dashboard
 
@@ -537,31 +537,43 @@ Rules the portal enforces for every merchant screen:
 
 ### MER-07 Statements
 
-- **Screen:** the statement of each of the merchant's own ledger accounts for a date range, as FIN-02 (opening, lines, closing); download as CSV.
+- **Screen:** the statement of each of the merchant's own ledger accounts for a date range, as FIN-02 (opening, lines, closing); download as CSV or PDF (decided 2026-11-11). The PDF is produced by the BFF, carries the merchant's name, account, range, opening and closing balances, and is identical in figures to the CSV.
 - **Rules:** `source_reference` links open the merchant's own payment or payout; other references show as text.
 
 ### MER-08 Webhooks
 
 - **Screen:** the merchant's webhook deliveries (collection and payout) with attempts, as COL-05 and PAY-10.
-- **Actions (admin):** resend FAILED or DEAD deliveries; change the webhook URLs (`https://` only).
+- **Actions (admin):** resend FAILED or DEAD deliveries; change the collection and payout webhook URLs themselves (`https://` only; decided 2026-11-11). The change is audited and shown to onboarding on the merchant profile (ONB-02).
 
 ### MER-09 API keys
 
-- **Actions (admin):** see the merchant's API clients with `last_used_at`; create a SANDBOX client; rotate a secret (shown once); suspend or revoke.
+- **Actions (admin):** see the merchant's API clients with `last_used_at`; create SANDBOX clients themselves (decided 2026-11-11); rotate a secret (shown once); suspend or revoke.
 - **Rules:** as ONB-10. LIVE clients are created by onboarding staff only.
+
+### MER-11 Suspense that may be ours
+
+- **Users:** every merchant role (view); maker or admin (flag).
+- **Data:** `suspense_case` with its `received_payment` or `provider_c2b_message`, read through the BFF.
+- **Screen:** open suspense cases that may belong to this merchant (decided 2026-11-11): the customer typed the merchant's prefix (`ACME#…`) or one of the merchant's references that is expired, cancelled or fails the check digit by one typo, on a paybill the merchant is linked to. Each shows amount, paybill, what the customer typed, received time, masked payer and status.
+- **Actions:** flag a case as ours, with a note (for example the invoice it pays). The flag and note show to collections staff in COL-04.
+- **Rules:** read-only otherwise: only a collections supervisor allocates, refunds or writes off (COL-04). Cases matching several merchants show to each without revealing the others. A case leaves the list once CLOSED or allocated elsewhere.
 
 ### MER-10 Team
 
 - **Actions (admin):** invite users (an existing person is reused), assign merchant roles, suspend or remove a user from this merchant.
 - **Rules:** as ONB-09. Nobody changes their own roles or status; at least one active merchant admin always remains.
 
-### Open points for the merchant portal
+### Decisions and open points for the merchant portal
 
-1. Confirm the four merchant roles and the `merchant.*` permission codes, and whether `PSP_MAKER`/`PSP_CHECKER` keep their names.
-2. Can a merchant admin change webhook URLs and create sandbox keys themselves, or only request them from onboarding?
-3. Merchants not yet live (Captured to Configuring): can their invited users sign in to watch progress?
-4. Statement download formats beyond CSV (PDF for accounting)?
-5. Does a merchant see suspense cases about payments that may be theirs, to help resolve them faster?
+Decided 2026-11-11: merchant admins change webhook URLs and create sandbox keys themselves; users of
+merchants not yet live can't sign in; statements download as CSV and PDF; merchants see suspense
+cases that may be theirs (MER-11).
+
+Open:
+
+1. The merchant roles and `merchant.*` permission codes proposed above were not accepted as they
+   stand; the replacement set is to be agreed.
+2. The product name shown on merchant pages.
 
 ## Implementation rules
 

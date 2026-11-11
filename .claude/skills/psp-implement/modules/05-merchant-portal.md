@@ -1,4 +1,4 @@
-# Module brief 05: merchant portal (MER-00 … MER-10)
+# Module brief 05: merchant portal (MER-00 … MER-11)
 
 Merchants' own users in the same app: their dashboard, collections, payouts, approvals,
 beneficiaries, statements, webhooks, API keys and team. Sources: spec → *Merchant portal features*
@@ -29,9 +29,11 @@ takes an organisation id from client input is a CRITICAL review finding.
    failed webhooks; every figure links to its list.
 3. **MER-02 collections**, **MER-03 payouts** (list, detail without provider internals, create with
    the service's preview), **MER-05 approvals** (four-eyes, comment on reject, maker read-only).
-4. **MER-04 bulk files**, **MER-06 beneficiaries**, **MER-07 statements**.
-5. **MER-08 webhooks**, **MER-09 API keys** (sandbox only; secret once), **MER-10 team** (at least one
-   active merchant admin remains).
+4. **MER-04 bulk files**, **MER-06 beneficiaries**, **MER-07 statements** (CSV and PDF, both from
+   the BFF).
+5. **MER-08 webhooks** (admins change URLs themselves), **MER-09 API keys** (admins create sandbox
+   keys themselves; secret once), **MER-10 team** (at least one active merchant admin remains),
+   **MER-11 suspense that may be ours** (view and flag only; never allocate).
 
 ## Decided design
 
@@ -49,6 +51,13 @@ Every MER rule has a business-logic test, especially organisation scoping (anoth
 404, no organisation id accepted from the browser), maker-checker for merchant checkers, and the
 staff/merchant separation in both directions; each merchant role is checked in the browser
 (`psp-verify`); the gate is green.
+
+## Decided (2026-11-11)
+
+Admins self-serve webhook URLs and sandbox keys; users of merchants not yet live can't sign in
+(`MERCHANT_NOT_LIVE`); statements in CSV and PDF; merchants see and flag suspense that may be theirs.
+Still open: the merchant roles and permission codes (the draft set was not accepted) and the product
+name.
 
 ## Raise these; don't decide them alone
 

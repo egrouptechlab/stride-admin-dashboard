@@ -76,7 +76,8 @@ Failures add `errorCode` and, for field problems, `errors`:
 | `FORBIDDEN` | 403 | Missing permission |
 | `SELF_ACCESS` | 403 | Changing your own status, roles or channel access |
 | `STAFF_ROLE_ONLY` | 422 | A non-staff role offered to a staff account |
-| `CHANNEL_BLOCKED` | 403 | Sign-in refused: `user_channel_access` blocks `BACK_OFFICE` |
+| `CHANNEL_BLOCKED` | 403 | Sign-in refused: `user_channel_access` blocks the channel |
+| `MERCHANT_NOT_LIVE` | 403 | Merchant sign-in refused: none of the user's merchants has gone live (draft) |
 | service codes | as returned | Passed through from the owning service, e.g. `ck_appr_four_eyes`, `uq_approval_once`; the portal shows "plain words (code)" |
 
 ### Idempotency (rule 12)
@@ -344,8 +345,9 @@ draft for review with the BFF team; nothing below is built yet.
 
 - Sign-in is the same flow (`/auth/login` → `/auth/otp/verify` → `/auth/me`). It accepts `STAFF`
   accounts on channel `BACK_OFFICE` and `ORGANISATION_USER` accounts with at least one ACTIVE
-  `organisation_user` link on channel `MERCHANT_PORTAL`. A block on the account's channel → 403
-  `CHANNEL_BLOCKED`.
+  `organisation_user` link to a **live** merchant on channel `MERCHANT_PORTAL`. Links to merchants still
+  in onboarding are ignored; none left → 403 `MERCHANT_NOT_LIVE` after the password check. A block on
+  the account's channel → 403 `CHANNEL_BLOCKED`.
 - `/auth/me` adds:
 
 ```json
@@ -379,10 +381,11 @@ names an organisation; a record of another organisation answers 404. Audit rows 
 | MER-04 | POST `/merchant/payout-batches` (file); GET `/merchant/payout-batches[/:id]`; POST `/merchant/payout-batches/:id/cancel` | `merchant.payout.upload` |
 | MER-05 | GET `/merchant/approvals`; POST `/merchant/approvals/:subjectType/:id` `{ decision, comment }` | `merchant.payout.approve` |
 | MER-06 | GET/POST `/merchant/beneficiaries`, POST `/merchant/beneficiaries/:id/name-enquiry`, PATCH `/merchant/beneficiaries/:id` | `merchant.beneficiary.manage` |
-| MER-07 | GET `/merchant/accounts`, `/merchant/accounts/:id/statement` | `merchant.statement.view` |
+| MER-07 | GET `/merchant/accounts`, `/merchant/accounts/:id/statement?format=json\|csv\|pdf` | `merchant.statement.view` |
 | MER-08 | GET `/merchant/webhooks`; POST `/merchant/webhooks/:id/resend`; PATCH `/merchant/settings/webhooks` | view · `merchant.webhook.manage` |
 | MER-09 | GET/POST `/merchant/api-clients`; POST `/merchant/api-clients/:id/rotate`, `/status` | `merchant.apikey.manage` |
 | MER-10 | GET/POST `/merchant/users`; POST `/merchant/users/:id/roles`, `/status` | `merchant.user.manage` |
+| MER-11 | GET `/merchant/suspense`; POST `/merchant/suspense/:id/flag` `{ note }` | view · flag (maker or admin) |
 
 ## Feature routes
 
