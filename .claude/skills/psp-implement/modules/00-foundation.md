@@ -72,7 +72,7 @@ Built on `feature/00-foundation`, in this order:
 | 3 + 6 + 9 Switch | `5b0eb8b` | PSP mock BFF (`lib/mock-api`), `lib/auth/catalog.ts`, workspaces and picker, MERL removed |
 | 7 Search | `48fb029` | Header search via a Server Action (no query in URLs); `lib/damm.ts`; `features/search` |
 | 8 Staff and audit | `811ab7d` | `/admin/staff`, `/audit`, `features/audit/components/history-tab.tsx` (HistoryTab lives with the audit feature, not `components/ui`) |
-| 2 Forced password change | (next commit) | `requireSession` sends flagged users to `/login?change=required` |
+| 2 Forced password change | `4cf9aac` | `requireSession` sends flagged users to `/login?change=required` |
 
 Decided in the run: login keeps password + SMS/email OTP; tests cover business logic only; the
 feature catalogue (`WORKSPACE_FEATURES`) lists each workspace's spec features and a brief sets
