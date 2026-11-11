@@ -45,10 +45,10 @@ export function WorkspacePicker({
   const locked = WORKSPACES.filter((workspace) => !open.includes(workspace));
 
   return (
-    <div className="-mx-4 -mt-4 md:-mx-7 md:-mt-[26px]">
+    <div className="-mx-4 -mt-4 flex min-h-[calc(100dvh-172px)] flex-col md:-mx-7 md:-mt-[26px]">
       <h1 className="sr-only">Choose a workspace</h1>
       <Greeting firstName={firstName} roles={roles} greeting={greeting} today={today} />
-      <div className="mx-auto flex max-w-[1180px] flex-col gap-4 px-4 pt-5 md:px-7">
+      <div className="mx-auto flex w-full max-w-[1320px] flex-1 flex-col justify-center gap-5 px-4 py-6 md:px-7">
         {open.length === 0 ? (
           <NoWorkspace />
         ) : (
@@ -64,8 +64,8 @@ export function WorkspacePicker({
                 <ul
                   className={cn(
                     "grid gap-3.5 sm:grid-cols-2",
-                    teams.length === 3 && "lg:grid-cols-3",
-                    teams.length >= 4 && "lg:grid-cols-4"
+                    teams.length === 3 && "xl:grid-cols-3",
+                    teams.length >= 4 && "xl:grid-cols-4"
                   )}
                 >
                   {teams.map((workspace) => (
@@ -131,7 +131,7 @@ function Greeting({
         aria-hidden="true"
         className="pointer-events-none absolute -top-28 right-20 size-[180px] rounded-full border-2 border-psp-accent/50"
       />
-      <div className="relative mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-x-6 gap-y-2">
+      <div className="relative mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <div className="flex flex-col-reverse gap-1">
           <p className="font-heading text-[clamp(22px,2.6vw,28px)] leading-tight font-bold text-white">
             {greeting}, {firstName}
@@ -206,13 +206,24 @@ function WorkspaceCard({
       aria-label={`${workspace.name}${lastUsed ? ", last used" : ""}`}
       className={cn(
         cardFrame,
-        "flex-col gap-3.5 p-5",
+        // Below xl the card lies flat (icon beside the text) so two rows stay short; from xl, four
+        // stand side by side with the icon above the text.
+        "grid grid-cols-[auto_1fr_auto] items-start gap-x-4 gap-y-3 p-5 xl:grid-cols-[1fr_auto] xl:p-6",
         lastUsed ? "border-psp-brand-line ring-1 ring-psp-brand-line" : "border-psp-line"
       )}
       style={{ borderTop: `3px solid ${workspace.accent}` }}
     >
-      <div className="flex items-center justify-between gap-2">
-        <IconTile workspace={workspace} size={40} />
+      <span className="xl:col-start-1 xl:row-start-1">
+        <IconTile workspace={workspace} size={44} />
+      </span>
+      <span className="flex min-w-0 flex-col gap-1 xl:col-span-2 xl:row-start-2">
+        <span className="font-heading text-[17px] font-bold text-psp-ink xl:text-[18px]">
+          {workspace.name}
+        </span>
+        <span className="text-[13.5px] leading-snug text-psp-body">{workspace.tagline}</span>
+        <span className="mt-1.5 text-[12px] text-psp-muted">{featureCount(workspace, grants)}</span>
+      </span>
+      <span className="justify-self-end xl:col-start-2 xl:row-start-1">
         {lastUsed ? (
           <LastUsed />
         ) : (
@@ -222,12 +233,7 @@ function WorkspaceCard({
             className="text-psp-faint transition-transform group-hover:translate-x-1 group-hover:text-primary motion-reduce:transition-none"
           />
         )}
-      </div>
-      <div className="flex flex-col gap-1">
-        <span className="font-heading text-[17px] font-bold text-psp-ink">{workspace.name}</span>
-        <span className="text-[13px] leading-snug text-psp-body">{workspace.tagline}</span>
-      </div>
-      <span className="mt-auto text-[12px] text-psp-muted">{featureCount(workspace, grants)}</span>
+      </span>
     </Link>
   );
 }
