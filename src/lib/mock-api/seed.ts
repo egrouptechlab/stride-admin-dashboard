@@ -155,7 +155,7 @@ export const DEMO_STAFF: readonly StaffSeed[] = [
     first: "Jane",
     last: "Wairimu",
     phone: "254712000118",
-    roles: ["PSP_MAKER"],
+    roles: ["MERCHANT_MAKER"],
     userType: "ORGANISATION_USER",
   },
 ];

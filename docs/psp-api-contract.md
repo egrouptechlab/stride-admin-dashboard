@@ -75,7 +75,7 @@ Failures add `errorCode` and, for field problems, `errors`:
 | `STALE_VERSION` | 409 | See above |
 | `FORBIDDEN` | 403 | Missing permission |
 | `SELF_ACCESS` | 403 | Changing your own status, roles or channel access |
-| `STAFF_ROLE_ONLY` | 422 | A non-staff role offered to a staff account |
+| `STAFF_ROLE_ONLY` | 422 | A merchant role (`MERCHANT_*`) offered to a staff account |
 | `CHANNEL_BLOCKED` | 403 | Sign-in refused: `user_channel_access` blocks the channel |
 | `MERCHANT_NOT_LIVE` | 403 | Merchant sign-in refused: none of the user's merchants has gone live (draft) |
 | service codes | as returned | Passed through from the owning service, e.g. `ck_appr_four_eyes`, `uq_approval_once`; the portal shows "plain words (code)" |
@@ -385,7 +385,7 @@ names an organisation; a record of another organisation answers 404. Audit rows 
 | MER-08 | GET `/merchant/webhooks`; POST `/merchant/webhooks/:id/resend`; PATCH `/merchant/settings/webhooks` | view · `merchant.webhook.manage` |
 | MER-09 | GET/POST `/merchant/api-clients`; POST `/merchant/api-clients/:id/rotate`, `/status` | `merchant.apikey.manage` |
 | MER-10 | GET/POST `/merchant/users`; POST `/merchant/users/:id/roles`, `/status` | `merchant.user.manage` |
-| MER-11 | GET `/merchant/suspense`; POST `/merchant/suspense/:id/flag` `{ note }` | view · flag (maker or admin) |
+| MER-11 | GET `/merchant/suspense`; POST `/merchant/suspense/:id/flag` `{ note }` | view · `merchant.suspense.flag` |
 
 ## Feature routes
 
@@ -414,10 +414,13 @@ From the spec's role table. Grants are global (no scoping).
 | `PSP_FINANCE_CONTROLLER` | STAFF | analyst + `psp.ledger.adjust`, `psp.float.fund` |
 | `PSP_AUDITOR` | STAFF | `psp.audit.view` + every `*.view` code (read-only everywhere) |
 | `PSP_ADMIN` | STAFF | `psp.staff.manage`, `psp.audit.view` |
-| `PSP_MERCHANT_VIEWER` | MERCHANT | `merchant.dashboard.view`, `merchant.collection.view`, `merchant.payout.view`, `merchant.statement.view` (draft) |
-| `PSP_MAKER` | MERCHANT | viewer + `merchant.payout.create`, `merchant.payout.upload`, `merchant.beneficiary.manage` (draft) |
-| `PSP_CHECKER` | MERCHANT | viewer + `merchant.payout.approve` (draft) |
-| `PSP_MERCHANT_ADMIN` | MERCHANT | viewer + `merchant.user.manage`, `merchant.webhook.manage`, `merchant.apikey.manage` (draft) |
+| `MERCHANT_VIEWER` | MERCHANT | `merchant.dashboard.view`, `merchant.collection.view`, `merchant.payout.view`, `merchant.statement.view` |
+| `MERCHANT_MAKER` | MERCHANT | viewer + `merchant.payout.create`, `merchant.payout.upload`, `merchant.beneficiary.manage`, `merchant.suspense.flag` |
+| `MERCHANT_CHECKER` | MERCHANT | viewer + `merchant.payout.approve` |
+| `MERCHANT_ADMIN` | MERCHANT | viewer + `merchant.user.manage`, `merchant.webhook.manage`, `merchant.apikey.manage`, `merchant.suspense.flag` |
+
+An account holds only the codes of roles of its own audience: staff accounts staff codes, merchant
+users `merchant.*` codes (per active organisation once the merchant portal ships).
 
 ---
 

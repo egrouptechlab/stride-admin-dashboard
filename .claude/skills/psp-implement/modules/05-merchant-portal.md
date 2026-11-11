@@ -42,7 +42,7 @@ takes an organisation id from client input is a CRITICAL review finding.
 | App | Same Next.js app and sign-in; a separate area `app/(merchant)/merchant/...` with its own layout, menu and workspace identity. Staff code is never loaded for merchant routes |
 | Landing | `landingPath` takes the account type: staff as today; merchant user → `/merchant` (one organisation) or `/merchant/select` |
 | Permissions | `merchant.*` codes in `lib/auth/catalog.ts`; staff pages require staff codes, so a merchant can never open one (and the reverse) |
-| Copy | Merchant screens speak to the merchant ("Your payouts"), never to PSP teams; the product line on merchant pages is "Onwards for merchants" (confirm) |
+| Copy | Merchant screens speak to the merchant ("Your payouts"), never to PSP teams; the product line on merchant pages is "Onwards for merchants" |
 | Shared components | Reuse money, masking, timelines, confirm dialogs, tables; provider internals (routes, funding accounts, raw provider payloads) are never shown to merchants |
 
 ## Done when
@@ -56,10 +56,9 @@ staff/merchant separation in both directions; each merchant role is checked in t
 
 Admins self-serve webhook URLs and sandbox keys; users of merchants not yet live can't sign in
 (`MERCHANT_NOT_LIVE`); statements in CSV and PDF; merchants see and flag suspense that may be theirs.
-Still open: the merchant roles and permission codes (the draft set was not accepted) and the product
-name.
+Roles `MERCHANT_VIEWER`, `MERCHANT_MAKER`, `MERCHANT_CHECKER`, `MERCHANT_ADMIN` with the `merchant.*`
+codes in the spec (admin manages access but can't move money); product name "Onwards for merchants".
 
 ## Raise these; don't decide them alone
 
-Everything in the spec's *Open points for the merchant portal*; the merchant product name;
-whether merchant users get MFA beyond the one-time code; session length for merchant users.
+Anything new in the spec's *Decisions and open points for the merchant portal*; whether merchant users get MFA beyond the one-time code; session length for merchant users.

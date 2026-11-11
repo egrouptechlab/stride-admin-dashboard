@@ -1,5 +1,5 @@
 /**
- * The PSP's permission codes and platform roles, from the spec's "Users, roles and permissions"
+ * The PSP's permission codes and platform roles (staff and merchant), from the spec's "Users, roles and permissions"
  * (docs/psp-api-contract.md → Permission codes). Roles are platform-defined: the portal reads
  * them, it never creates or edits one. The mock BFF seeds identity from this list.
  */
@@ -31,6 +31,19 @@ export const PERMISSIONS = {
   floatFund: "psp.float.fund",
   auditView: "psp.audit.view",
   staffManage: "psp.staff.manage",
+  // Merchant portal (spec MER-*): held only by merchant users, per organisation.
+  merchantDashboardView: "merchant.dashboard.view",
+  merchantCollectionView: "merchant.collection.view",
+  merchantPayoutView: "merchant.payout.view",
+  merchantStatementView: "merchant.statement.view",
+  merchantPayoutCreate: "merchant.payout.create",
+  merchantPayoutUpload: "merchant.payout.upload",
+  merchantBeneficiaryManage: "merchant.beneficiary.manage",
+  merchantSuspenseFlag: "merchant.suspense.flag",
+  merchantPayoutApprove: "merchant.payout.approve",
+  merchantUserManage: "merchant.user.manage",
+  merchantWebhookManage: "merchant.webhook.manage",
+  merchantApikeyManage: "merchant.apikey.manage",
 } as const;
 
 export type PermissionCode = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -57,6 +70,12 @@ const payoutOperator = [
   P.routeManage,
 ] as const;
 const financeAnalyst = [P.ledgerView, P.reportView] as const;
+const merchantViewer = [
+  P.merchantDashboardView,
+  P.merchantCollectionView,
+  P.merchantPayoutView,
+  P.merchantStatementView,
+] as const;
 
 export const ROLES: readonly RoleDefinition[] = [
   {
@@ -143,18 +162,44 @@ export const ROLES: readonly RoleDefinition[] = [
     permissions: [P.staffManage, P.auditView],
   },
   {
-    code: "PSP_MAKER",
-    name: "Merchant maker",
+    code: "MERCHANT_VIEWER",
+    name: "Merchant viewer",
     audience: "MERCHANT",
-    description: "A merchant's user who prepares payouts in the merchant portal",
-    permissions: [],
+    description: "Sees the merchant's dashboard, collections, payouts and statements",
+    permissions: merchantViewer,
   },
   {
-    code: "PSP_CHECKER",
+    code: "MERCHANT_MAKER",
+    name: "Merchant maker",
+    audience: "MERCHANT",
+    description: "Prepares payouts and bulk files, manages beneficiaries, flags suspense",
+    permissions: [
+      ...merchantViewer,
+      P.merchantPayoutCreate,
+      P.merchantPayoutUpload,
+      P.merchantBeneficiaryManage,
+      P.merchantSuspenseFlag,
+    ],
+  },
+  {
+    code: "MERCHANT_CHECKER",
     name: "Merchant checker",
     audience: "MERCHANT",
-    description: "A merchant's user who approves payouts in the merchant portal",
-    permissions: [],
+    description: "Approves or rejects payouts and batches made by someone else",
+    permissions: [...merchantViewer, P.merchantPayoutApprove],
+  },
+  {
+    code: "MERCHANT_ADMIN",
+    name: "Merchant administrator",
+    audience: "MERCHANT",
+    description: "Manages the merchant's users, webhooks and API keys; can't move money",
+    permissions: [
+      ...merchantViewer,
+      P.merchantUserManage,
+      P.merchantWebhookManage,
+      P.merchantApikeyManage,
+      P.merchantSuspenseFlag,
+    ],
   },
 ];
 
@@ -186,4 +231,16 @@ export const PERMISSION_NAMES: Readonly<Record<PermissionCode, string>> = {
   "psp.float.fund": "Record float funding and sweeps",
   "psp.audit.view": "View the audit log",
   "psp.staff.manage": "Manage staff accounts",
+  "merchant.dashboard.view": "View the merchant dashboard",
+  "merchant.collection.view": "View the merchant's collections",
+  "merchant.payout.view": "View the merchant's payouts",
+  "merchant.statement.view": "View and download statements",
+  "merchant.payout.create": "Create payouts",
+  "merchant.payout.upload": "Upload bulk payout files",
+  "merchant.beneficiary.manage": "Manage beneficiaries",
+  "merchant.suspense.flag": "Flag suspense cases as ours",
+  "merchant.payout.approve": "Approve payouts and batches",
+  "merchant.user.manage": "Manage the merchant's users",
+  "merchant.webhook.manage": "Manage webhook URLs",
+  "merchant.apikey.manage": "Manage API keys",
 };

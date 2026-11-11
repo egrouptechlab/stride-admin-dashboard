@@ -20,8 +20,9 @@ export function isBackOfficeBlocked(userId: number, store: MockStore = getMockSt
 
 /**
  * The mock BFF's grant resolution: active `role_assignment` → `role` → `role_permission` →
- * `permission` rows, read on every request so a change applies at once. A suspended, pending
- * or deleted account, or one blocked from the back office, holds nothing.
+ * `permission` rows, read on every request so a change applies at once, counting only roles of the
+ * account's own audience. A suspended, pending or deleted account, or one blocked from the back
+ * office, holds nothing.
  */
 export function getEffectiveGrants(
   userId: number,
@@ -30,10 +31,15 @@ export function getEffectiveGrants(
   const account = store.user_account.find((row) => row.id === userId);
   if (!account || account.is_deleted || account.status !== "ACTIVE") return [];
   if (isBackOfficeBlocked(userId, store)) return [];
+  // An account only ever holds codes of its own audience: staff codes for staff, merchant codes
+  // for merchants' users, whatever role rows say.
+  const audience = account.user_type === "STAFF" ? "STAFF" : "MERCHANT";
   const codes = new Set<string>();
   for (const assignment of store.role_assignment) {
     if (assignment.user_account_id !== userId || assignment.is_deleted) continue;
-    const role = store.role.find((row) => row.id === assignment.role_id && !row.is_deleted);
+    const role = store.role.find(
+      (row) => row.id === assignment.role_id && !row.is_deleted && row.audience === audience
+    );
     if (!role) continue;
     for (const link of store.role_permission) {
       if (link.role_id !== role.id || link.is_deleted) continue;

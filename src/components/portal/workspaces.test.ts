@@ -37,7 +37,7 @@ describe("workspaces", () => {
   });
 
   it("open none for a merchant's role", () => {
-    expect(ids(grantsOf("PSP_MAKER"))).toEqual([]);
+    expect(ids(grantsOf("MERCHANT_MAKER"))).toEqual([]);
   });
 });
 

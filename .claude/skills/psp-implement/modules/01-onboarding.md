@@ -35,8 +35,8 @@ not in the repo — ask for it when a design needs more); `psp_collection.mercha
    `daily_limit ≥ per_payout_limit`), webhook + retry policy, fee plans per destination type,
    settlement account (VERIFIED only; one active per country) with name enquiry, `payouts_enabled`
    toggle (`psp.payout.enable`, only when `identity_status = 'ACTIVE'`).
-9. **ONB-09 merchant users** — invite (reuse person), merchant roles only (`PSP_MAKER`,
-   `PSP_CHECKER` …), suspend/remove from this merchant, unlock, force password change.
+9. **ONB-09 merchant users** — invite (reuse person), merchant roles only (`MERCHANT_ADMIN`, `MERCHANT_MAKER`, `MERCHANT_CHECKER`,
+   `MERCHANT_VIEWER`), suspend/remove from this merchant, unlock, force password change.
 10. **ONB-10 API keys** — create SANDBOX/LIVE (LIVE only with an ACTIVE feature), CIDR allow-list,
     token TTL, roles, rotate (show changeover expiry), suspend/revoke; secret shown once;
     `last_used_at` with an "unused for N days" hint.

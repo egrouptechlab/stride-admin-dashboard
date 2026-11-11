@@ -204,7 +204,7 @@ Onboarding takes a merchant from first capture to live on collection and payout.
 
 - **Users:** onboarding officer.
 - **Data:** `person`, `user_account` (`ORGANISATION_USER`), `organisation_user`, `role_assignment` scoped by `organisation_id`.
-- **Actions:** invite a user (status INVITED, `invited_by`, `job_title`, owner flag); assign merchant-side roles (for example `PSP_MAKER`, `PSP_CHECKER`); suspend or remove a user from this merchant; unlock an account or force a password change.
+- **Actions:** invite a user (status INVITED, `invited_by`, `job_title`, owner flag); assign merchant roles (`MERCHANT_ADMIN`, `MERCHANT_MAKER`, `MERCHANT_CHECKER`, `MERCHANT_VIEWER`; MER roles below); suspend or remove a user from this merchant; unlock an account or force a password change.
 - **Rules:** an existing person with the same phone or email is reused, never duplicated. Removing a user from one merchant leaves their other organisations untouched. Staff roles can never be assigned to a merchant user.
 
 ### ONB-10 API keys
@@ -474,19 +474,22 @@ Merchants' own users sign in to the same portal to follow their money: what came
 
 A merchant user is a `user_account` with `user_type = 'ORGANISATION_USER'`, linked to one or more merchants through `organisation_user` (status ACTIVE). Onboarding staff invite the first users (ONB-09); a merchant administrator invites the rest (MER-10). Roles are platform-defined with audience MERCHANT and assigned per organisation (`role_assignment` scoped by `organisation_id`); staff roles can never be given to a merchant user, and merchant roles never to staff.
 
-| Role code | Can do |
-| --- | --- |
-| `PSP_MERCHANT_VIEWER` | View the dashboard, collections, payouts, statements |
-| `PSP_MAKER` | Viewer rights, plus create payouts, upload bulk files, manage beneficiaries |
-| `PSP_CHECKER` | Viewer rights, plus approve or reject payouts and batches made by someone else |
-| `PSP_MERCHANT_ADMIN` | Viewer rights, plus invite and manage the merchant's users, webhooks and API keys |
+| Role code | For | Can do |
+| --- | --- | --- |
+| `MERCHANT_VIEWER` | Accountants, support, auditors | View the dashboard, collections, payouts, statements and suspense that may be theirs |
+| `MERCHANT_MAKER` | Whoever prepares payments | Viewer rights, plus create payouts, upload bulk files, manage beneficiaries, flag suspense cases |
+| `MERCHANT_CHECKER` | Whoever signs off money leaving | Viewer rights, plus approve or reject payouts and batches made by someone else |
+| `MERCHANT_ADMIN` | The business owner or IT lead | Viewer rights, plus manage the merchant's users, webhooks and API keys |
+
+Money and access are kept apart: an admin manages users and keys but can't move money; a person who needs both holds Admin and Checker. One person may hold Maker and Checker, and still never approves their own payout. The `owner_flag` on `organisation_user` (ONB-09) labels the person; it grants nothing.
 
 | Permission | Granted to |
 | --- | --- |
 | `merchant.dashboard.view`, `merchant.collection.view`, `merchant.payout.view`, `merchant.statement.view` | All merchant roles |
 | `merchant.payout.create`, `merchant.payout.upload`, `merchant.beneficiary.manage` | Maker |
+| `merchant.suspense.flag` | Maker, admin |
 | `merchant.payout.approve` | Checker |
-| `merchant.user.manage`, `merchant.webhook.manage`, `merchant.apikey.manage` | Merchant admin |
+| `merchant.user.manage`, `merchant.webhook.manage`, `merchant.apikey.manage` | Admin |
 
 Rules the portal enforces for every merchant screen:
 
@@ -552,7 +555,7 @@ Rules the portal enforces for every merchant screen:
 
 ### MER-11 Suspense that may be ours
 
-- **Users:** every merchant role (view); maker or admin (flag).
+- **Users:** every merchant role (view); `merchant.suspense.flag` (maker, admin) to flag.
 - **Data:** `suspense_case` with its `received_payment` or `provider_c2b_message`, read through the BFF.
 - **Screen:** open suspense cases that may belong to this merchant (decided 2026-11-11): the customer typed the merchant's prefix (`ACME#…`) or one of the merchant's references that is expired, cancelled or fails the check digit by one typo, on a paybill the merchant is linked to. Each shows amount, paybill, what the customer typed, received time, masked payer and status.
 - **Actions:** flag a case as ours, with a note (for example the invoice it pays). The flag and note show to collections staff in COL-04.
@@ -565,15 +568,12 @@ Rules the portal enforces for every merchant screen:
 
 ### Decisions and open points for the merchant portal
 
-Decided 2026-11-11: merchant admins change webhook URLs and create sandbox keys themselves; users of
+Decided 2026-11-11: the roles and codes above; the name "Onwards for merchants"; merchant admins change webhook URLs and create sandbox keys themselves; users of
 merchants not yet live can't sign in; statements download as CSV and PDF; merchants see suspense
 cases that may be theirs (MER-11).
 
-Open:
-
-1. The merchant roles and `merchant.*` permission codes proposed above were not accepted as they
-   stand; the replacement set is to be agreed.
-2. The product name shown on merchant pages.
+Open: none. Also decided: the four `MERCHANT_*` roles and `merchant.*` codes above (replacing
+`PSP_MAKER` and `PSP_CHECKER`), and the product name on merchant pages, **Onwards for merchants**.
 
 ## Implementation rules
 

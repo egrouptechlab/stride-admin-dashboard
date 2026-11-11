@@ -241,7 +241,7 @@ describe("status, roles and channel access", () => {
     const id = idOf("brian.otieno");
     expect(
       await call("POST", `/staff/${id}/roles`, "/staff/:id/roles", {
-        body: { role_code: "PSP_MAKER" },
+        body: { role_code: "MERCHANT_MAKER" },
       })
     ).toMatchObject({ resultCode: 422, errorCode: "STAFF_ROLE_ONLY" });
     expect(
@@ -309,7 +309,9 @@ describe("roles", () => {
     expect(roles.find((role) => role.code === "PSP_PAYOUT_APPROVER")).toMatchObject({
       audience: "STAFF",
     });
-    expect(roles.find((role) => role.code === "PSP_MAKER")).toMatchObject({ audience: "MERCHANT" });
+    expect(roles.find((role) => role.code === "MERCHANT_MAKER")).toMatchObject({
+      audience: "MERCHANT",
+    });
     expect((await call("POST", "/roles", "/roles", { body: { code: "NEW" } })).resultCode).toBe(
       422
     );

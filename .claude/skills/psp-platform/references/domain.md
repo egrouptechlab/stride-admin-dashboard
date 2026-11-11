@@ -28,7 +28,7 @@ every rule. Read the feature section before building it.
 | Finance | `PSP_FINANCE_ANALYST`, `_CONTROLLER` | `psp.ledger.view`, `psp.report.view`, `psp.ledger.adjust`, `psp.float.fund` | FIN-01…08 |
 | Administration | `PSP_ADMIN`, `PSP_AUDITOR` | `psp.staff.manage`, `psp.audit.view` | staff, channel blocks, audit (X-05) |
 
-| Merchant portal (`/merchant`) | `PSP_MERCHANT_VIEWER`, `PSP_MAKER`, `PSP_CHECKER`, `PSP_MERCHANT_ADMIN` (audience MERCHANT, per organisation) | `merchant.dashboard.view`, `merchant.collection.view`, `merchant.payout.view/create/upload/approve`, `merchant.beneficiary.manage`, `merchant.statement.view`, `merchant.webhook.manage`, `merchant.apikey.manage`, `merchant.user.manage` (draft) | MER-00…10 |
+| Merchant portal (`/merchant`) | `MERCHANT_VIEWER`, `MERCHANT_MAKER`, `MERCHANT_CHECKER`, `MERCHANT_ADMIN` (audience MERCHANT, per organisation) | `merchant.dashboard.view`, `merchant.collection.view`, `merchant.payout.view/create/upload/approve`, `merchant.beneficiary.manage`, `merchant.suspense.flag`, `merchant.statement.view`, `merchant.webhook.manage`, `merchant.apikey.manage`, `merchant.user.manage` | MER-00…10 |
 
 `PSP_AUDITOR` reads every staff screen. "Read-only for other teams" in a feature means the page needs the
 view code of *any* team that may read it; actions still need the acting code.

@@ -51,8 +51,24 @@ describe("effective grants", () => {
     expect(codes("rose.nyambura")).toEqual([]);
   });
 
-  it("are empty for a merchant's user, whose roles carry no staff permission", () => {
-    expect(codes("jane.wairimu")).toEqual([]);
+  it("give a merchant's user merchant codes only, never a staff one", () => {
+    const jane = codes("jane.wairimu");
+    expect(jane).toContain("merchant.payout.create");
+    expect(jane.every((code) => code.startsWith("merchant."))).toBe(true);
+  });
+
+  it("ignore a role of the other audience, even if one were assigned", () => {
+    const store = getMockStore();
+    const maker = store.role.find((row) => row.code === "MERCHANT_MAKER")!;
+    store.role_assignment.push({
+      id: 999,
+      role_id: maker.id,
+      user_account_id: idOf("brian.otieno"),
+      is_deleted: false,
+      created_at: "2026-11-11T00:00:00Z",
+      updated_at: "2026-11-11T00:00:00Z",
+    });
+    expect(codes("brian.otieno").some((code) => code.startsWith("merchant."))).toBe(false);
   });
 
   it("ignore a removed role assignment and a removed permission link", () => {
