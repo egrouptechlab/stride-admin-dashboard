@@ -78,7 +78,7 @@ export function PortalSidebar({
       <div
         className={cn(
           "mb-1.5 flex items-center justify-center border-b border-psp-line-strong bg-psp-shade",
-          collapsed ? "px-0 py-2.5" : "px-5 py-3"
+          collapsed ? "px-0 py-3.5" : "px-5 py-[18px]"
         )}
       >
         {collapsed ? (

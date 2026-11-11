@@ -4,7 +4,6 @@ import Link from "next/link";
 import { ArrowRight, CalendarDays, Lock, LogOut, Sparkles } from "lucide-react";
 import type { EffectiveGrant } from "@/lib/auth/grants";
 import { cn } from "@/lib/utils";
-import { GlobalSearch } from "./global-search";
 import { continueTarget, readLastWorkspace } from "./last-workspace";
 import {
   WORKSPACE_FEATURES,
@@ -19,8 +18,8 @@ const noSubscription = () => () => {};
 
 /**
  * Where a user with several workspaces lands. A brand hero greets them with their roles, the last
- * workspace used is one click away, each team workspace says what this user can do there, and
- * shortcuts reach built pages directly. Workspaces their roles don't open are named once, quietly.
+ * workspace used is one click away, and each team workspace says what this user can do there.
+ * Workspaces their roles don't open are named once, quietly.
  */
 export function WorkspacePicker({
   firstName,
@@ -44,25 +43,16 @@ export function WorkspacePicker({
   const teams = open.filter((workspace) => workspace.id !== "admin");
   const admin = open.find((workspace) => workspace.id === "admin");
   const locked = WORKSPACES.filter((workspace) => !open.includes(workspace));
-  const shortcuts = open
-    .flatMap((workspace) =>
-      featuresFor(workspace.id, grants)
-        .filter((feature) => feature.href)
-        .map((feature) => ({ ...feature, workspace }))
-    )
-    .slice(0, 4);
-
   return (
     <div className="relative -mx-4 -mt-4 min-h-[calc(100dvh-70px)] bg-[radial-gradient(circle,var(--psp-line)_1px,transparent_1px)] [background-size:22px_22px] px-4 pb-16 md:-mx-7 md:-mt-[26px] md:px-7">
       <h1 className="sr-only">Choose a workspace</h1>
       <Hero firstName={firstName} roles={roles} greeting={greeting} today={today} />
 
-      <div className="mx-auto -mt-10 flex max-w-[1120px] flex-col gap-6">
+      <div className="mx-auto mt-6 flex max-w-[1120px] flex-col gap-6">
         {open.length === 0 ? (
           <NoWorkspace />
         ) : (
           <>
-            <QuickBar shortcuts={shortcuts} />
             {resume && <ContinueCard workspace={resume} grants={grants} />}
             {teams.length > 0 && (
               <section aria-labelledby="teams-heading" className="flex flex-col gap-3">
@@ -121,7 +111,7 @@ function Hero({
   return (
     <section
       aria-label="Welcome"
-      className="relative -mx-4 overflow-hidden bg-psp-navy px-4 pt-9 pb-20 md:-mx-7 md:px-7"
+      className="relative -mx-4 overflow-hidden bg-psp-navy px-4 pt-6 pb-7 md:-mx-7 md:px-7"
     >
       {/* The logo's swirl, as on the sign-in screen: a sky ring and an orange arc. */}
       <div
@@ -132,12 +122,12 @@ function Hero({
         aria-hidden="true"
         className="pointer-events-none absolute -top-24 right-16 size-[220px] rounded-full border-2 border-psp-accent/50"
       />
-      <div className="relative mx-auto flex max-w-[1120px] flex-col gap-3">
+      <div className="relative mx-auto flex max-w-[1120px] flex-col gap-2">
         <p className="flex items-center gap-2 text-[13px] font-semibold text-psp-brand-line">
           <CalendarDays size={15} aria-hidden="true" />
           {today}
         </p>
-        <p className="font-heading text-[clamp(26px,4vw,38px)] leading-tight font-bold text-white">
+        <p className="font-heading text-[clamp(22px,3vw,30px)] leading-tight font-bold text-white">
           {greeting}, {firstName}
         </p>
         <p className="max-w-[620px] text-[15px] text-psp-brand-line">
@@ -158,36 +148,6 @@ function Hero({
         )}
       </div>
     </section>
-  );
-}
-
-function QuickBar({
-  shortcuts,
-}: {
-  shortcuts: { id: string; name: string; href?: string; workspace: Workspace }[];
-}) {
-  return (
-    <div className="flex flex-col gap-3 rounded-[18px] border border-psp-line bg-white p-3 shadow-[0_18px_40px_-24px_rgba(20,26,58,.45)] md:flex-row md:items-center">
-      <GlobalSearch className="min-w-0 flex-1" />
-      {shortcuts.length > 0 && (
-        <nav aria-label="Shortcuts" className="flex flex-wrap gap-2">
-          {shortcuts.map((shortcut) => (
-            <Link
-              key={shortcut.id}
-              href={shortcut.href!}
-              className="inline-flex h-12 items-center gap-2 rounded-[12px] border border-psp-line px-4 text-[13.5px] font-semibold text-psp-ink-soft hover:border-psp-brand-line hover:bg-psp-brand-soft focus-visible:outline-2 focus-visible:outline-primary"
-            >
-              <span
-                aria-hidden="true"
-                className="size-2 rounded-full"
-                style={{ backgroundColor: shortcut.workspace.accent }}
-              />
-              {shortcut.name}
-            </Link>
-          ))}
-        </nav>
-      )}
-    </div>
   );
 }
 
