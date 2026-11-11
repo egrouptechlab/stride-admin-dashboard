@@ -10,6 +10,16 @@ export const API_ROUTE_TEMPLATES = [
   "/auth/password-reset/confirm",
   "/auth/logout",
   "/auth/me",
+  // PSP BFF (docs/psp-api-contract.md): staff and roles, audit, search.
+  "/staff",
+  "/staff/:id",
+  "/staff/:id/status",
+  "/staff/:id/roles",
+  "/staff/:id/roles/:roleCode",
+  "/staff/:id/channel-access",
+  "/roles",
+  "/audit-logs/:id",
+  "/search",
   "/dashboard",
   "/field-submissions",
   "/field-submissions/:id",
@@ -90,6 +100,11 @@ export interface ApiRequest<TBody = undefined> {
   body?: TBody;
   token?: string;
   correlationId: string;
+  /**
+   * The submission's `Idempotency-Key` (contract → Idempotency). Writes always carry one: the
+   * form's key when it passes one, so a retried submission has one effect, else one per request.
+   */
+  idempotencyKey?: string;
 }
 
 export interface ApiTransport {

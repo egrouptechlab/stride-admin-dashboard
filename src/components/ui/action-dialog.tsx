@@ -48,7 +48,7 @@ export function ActionDialog({
           className
         )}
       >
-        <div className="flex flex-col gap-0.5 border-b border-creaw-divider px-6 py-5">
+        <div className="flex flex-col gap-0.5 border-b border-psp-divider px-6 py-5">
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription className="pr-10">{description}</DialogDescription>
         </div>

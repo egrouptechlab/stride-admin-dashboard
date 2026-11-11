@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 export type PageSize = 10 | 25 | 30 | 50 | 100;
 
 const pageButton =
-  "flex size-[34px] items-center justify-center rounded-lg border border-creaw-line-strong bg-white text-creaw-ink-soft disabled:opacity-40";
+  "flex size-[34px] items-center justify-center rounded-lg border border-psp-line-strong bg-white text-psp-ink-soft disabled:opacity-40";
 
 /** Page numbers to show: all of them when few, else the ends and the current page's neighbours. */
 function pageList(page: number, pages: number): (number | "gap")[] {
@@ -52,7 +52,7 @@ export function Pagination({
         onPageSizeChange(Number(event.target.value) as PageSize);
         onPageChange(1);
       }}
-      className="h-[34px] rounded-lg border border-creaw-line-strong bg-white px-2 text-creaw-ink-soft"
+      className="h-[34px] rounded-lg border border-psp-line-strong bg-white px-2 text-psp-ink-soft"
     >
       {[10, 25, 30, 50, 100].map((size) => (
         <option key={size} value={size}>
@@ -65,7 +65,7 @@ export function Pagination({
     return (
       <nav
         aria-label="Pagination"
-        className="flex flex-wrap items-center justify-between gap-3 py-3 text-[13.5px] text-creaw-faint"
+        className="flex flex-wrap items-center justify-between gap-3 py-3 text-[13.5px] text-psp-faint"
       >
         <div className="flex flex-wrap items-center gap-2.5">
           <span aria-live="polite" className="tabular-nums">
@@ -74,7 +74,7 @@ export function Pagination({
           {hint && (
             <>
               <span aria-hidden="true">·</span>
-              <span className="text-[#A39A92]">{hint}</span>
+              <span className="text-psp-faint">{hint}</span>
             </>
           )}
         </div>
@@ -84,7 +84,7 @@ export function Pagination({
             aria-label="Previous page"
             disabled={page <= 1}
             onClick={() => onPageChange(page - 1)}
-            className="flex size-[34px] items-center justify-center rounded-lg text-creaw-ink-soft hover:bg-creaw-surface disabled:opacity-35"
+            className="flex size-[34px] items-center justify-center rounded-lg text-psp-ink-soft hover:bg-psp-surface disabled:opacity-35"
           >
             <ChevronLeft size={18} aria-hidden="true" />
           </button>
@@ -100,7 +100,7 @@ export function Pagination({
                 aria-label={`Page ${item}`}
                 aria-current={item === page ? "page" : undefined}
                 onClick={() => onPageChange(item)}
-                className={`flex h-[34px] min-w-[34px] items-center justify-center rounded-lg border px-2 tabular-nums ${item === page ? "border-primary font-semibold text-primary" : "border-transparent text-creaw-ink-soft hover:bg-creaw-surface"}`}
+                className={`flex h-[34px] min-w-[34px] items-center justify-center rounded-lg border px-2 tabular-nums ${item === page ? "border-primary font-semibold text-primary" : "border-transparent text-psp-ink-soft hover:bg-psp-surface"}`}
               >
                 {item}
               </button>
@@ -111,7 +111,7 @@ export function Pagination({
             aria-label="Next page"
             disabled={page >= pages}
             onClick={() => onPageChange(page + 1)}
-            className="flex size-[34px] items-center justify-center rounded-lg text-creaw-ink-soft hover:bg-creaw-surface disabled:opacity-35"
+            className="flex size-[34px] items-center justify-center rounded-lg text-psp-ink-soft hover:bg-psp-surface disabled:opacity-35"
           >
             <ChevronRight size={18} aria-hidden="true" />
           </button>
@@ -122,7 +122,7 @@ export function Pagination({
   return (
     <nav
       aria-label="Pagination"
-      className="flex flex-wrap items-center justify-between gap-3 py-3 text-[13.5px] text-creaw-faint"
+      className="flex flex-wrap items-center justify-between gap-3 py-3 text-[13.5px] text-psp-faint"
     >
       <div className="flex flex-wrap items-center gap-2.5">
         <label className="flex items-center gap-2.5">
@@ -133,14 +133,14 @@ export function Pagination({
               onPageSizeChange(Number(event.target.value) as PageSize);
               onPageChange(1);
             }}
-            className="h-[34px] rounded-lg border border-creaw-line-strong bg-white px-2 font-semibold text-creaw-ink-soft"
+            className="h-[34px] rounded-lg border border-psp-line-strong bg-white px-2 font-semibold text-psp-ink-soft"
           >
             {[10, 25, 30, 50, 100].map((size) => (
               <option key={size}>{size}</option>
             ))}
           </select>
         </label>
-        {hint && <span className="text-[#A39A92]">{hint}</span>}
+        {hint && <span className="text-psp-faint">{hint}</span>}
       </div>
       <div className="flex items-center gap-2.5">
         <span aria-live="polite" className="tabular-nums">

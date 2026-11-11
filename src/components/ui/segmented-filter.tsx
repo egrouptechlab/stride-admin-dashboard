@@ -3,19 +3,19 @@ import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const tray = "inline-flex gap-1 rounded-[14px] border border-creaw-line bg-[#F4EFEA] p-1.5";
+const tray = "inline-flex gap-1 rounded-[14px] border border-psp-line bg-psp-canvas p-1.5";
 const pill =
   "flex shrink-0 items-center gap-2 whitespace-nowrap rounded-[10px] px-4 py-2 text-[14px] transition-colors focus-visible:outline-2 focus-visible:outline-primary";
 const chosen =
   "bg-white font-semibold text-primary shadow-[0_1px_2px_rgba(34,28,24,.08),0_2px_8px_-2px_rgba(34,28,24,.12)]";
-const idle = "font-medium text-creaw-body hover:text-creaw-ink";
+const idle = "font-medium text-psp-body hover:text-psp-ink";
 
 export interface SegmentOption {
   value: string;
   label: string;
   /** How many rows the option would show, shown after the label. */
   count?: number;
-  /** A colour dot before the label, e.g. a pillar's colour. */
+  /** A colour dot before the label, e.g. a status tone's colour. */
   dot?: string;
 }
 
@@ -60,7 +60,7 @@ export function SegmentedFilter({
                 <span
                   className={cn(
                     "rounded-full px-1.5 text-[12px] tabular-nums",
-                    active ? "bg-creaw-orange-soft text-primary" : "bg-white/70 text-creaw-faint"
+                    active ? "bg-psp-brand-soft text-primary" : "bg-white/70 text-psp-faint"
                   )}
                 >
                   {option.count}
@@ -93,7 +93,7 @@ export function SegmentedNav({
             className={cn(pill, "px-3.5", current ? chosen : idle)}
           >
             {Icon && (
-              <Icon aria-hidden="true" size={16} className={current ? "" : "text-creaw-faint"} />
+              <Icon aria-hidden="true" size={16} className={current ? "" : "text-psp-faint"} />
             )}
             {text}
           </Link>

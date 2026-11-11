@@ -10,7 +10,7 @@ export interface DrawerTab {
 }
 
 /**
- * Right-hand record panel from the design: avatar, "kind · pillar", title and
+ * Right-hand record panel from the design: avatar, "kind · context", title and
  * subtitle, a status badge, record actions, then tabbed sections.
  */
 export function RecordDrawer({
@@ -23,21 +23,21 @@ export function RecordDrawer({
   status,
   actions,
   tabs,
-  accent = "#B4552E",
-  tint = "#FBEDE5",
+  accent = "var(--psp-brand)",
+  tint = "var(--psp-brand-soft)",
   size = "default",
 }: {
   open: boolean;
   onClose: () => void;
   initials: string;
-  /** Small caption above the title, e.g. "Participant · VAWG". */
+  /** Small caption above the title, e.g. "Payout · Acme Traders". */
   kind: string;
   title: string;
   subtitle?: string;
   status?: ReactNode;
   actions?: ReactNode;
   tabs: DrawerTab[];
-  /** Pillar colours for the avatar. */
+  /** Avatar colours. */
   accent?: string;
   tint?: string;
   /** "wide" gives a record with more to show room for two columns (860px instead of 600px). */
@@ -59,7 +59,7 @@ export function RecordDrawer({
         className={`left-auto right-0 top-0 flex h-dvh ${size === "wide" ? "w-[min(860px,100vw)]" : "w-[min(600px,100vw)]"} max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none p-0 shadow-[-20px_0_50px_-20px_rgba(34,28,24,.35)] sm:max-w-none`}
       >
         <header
-          className={`flex flex-col gap-3.5 border-b border-creaw-divider px-6 pt-[22px] ${tabs.length > 1 ? "" : "pb-4"}`}
+          className={`flex flex-col gap-3.5 border-b border-psp-divider px-6 pt-[22px] ${tabs.length > 1 ? "" : "pb-4"}`}
         >
           <div className="flex items-start gap-3.5">
             <span
@@ -79,7 +79,7 @@ export function RecordDrawer({
               <DialogTitle className="pr-0 font-heading text-[25px] font-bold leading-[1.1]">
                 {title}
               </DialogTitle>
-              <DialogDescription className="mt-0.5 text-[13.5px] text-creaw-faint">
+              <DialogDescription className="mt-0.5 text-[13.5px] text-psp-faint">
                 {subtitle ?? kind}
               </DialogDescription>
             </div>
@@ -87,14 +87,14 @@ export function RecordDrawer({
               type="button"
               aria-label="Close record"
               onClick={onClose}
-              className="flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-creaw-canvas text-creaw-body hover:bg-creaw-line"
+              className="flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-psp-canvas text-psp-body hover:bg-psp-line"
             >
               <X size={20} aria-hidden="true" />
             </button>
           </div>
           {(status || actions) && (
             // A rule sets the record's status and actions apart from its title.
-            <div className="-mx-6 flex flex-wrap items-center gap-2 border-t border-creaw-divider px-6 pt-3.5">
+            <div className="-mx-6 flex flex-wrap items-center gap-2 border-t border-psp-divider px-6 pt-3.5">
               {status}
               <div className="ml-auto flex flex-wrap gap-2">{actions}</div>
             </div>
@@ -110,7 +110,7 @@ export function RecordDrawer({
                   aria-selected={tab.id === current?.id}
                   aria-controls={`${baseId}-panel`}
                   onClick={() => setActive(tab.id)}
-                  className={`border-b-2 px-3 py-2.5 text-sm font-semibold ${tab.id === current?.id ? "border-primary text-primary" : "border-transparent text-creaw-body"}`}
+                  className={`border-b-2 px-3 py-2.5 text-sm font-semibold ${tab.id === current?.id ? "border-primary text-primary" : "border-transparent text-psp-body"}`}
                 >
                   {tab.label}
                 </button>
@@ -122,7 +122,7 @@ export function RecordDrawer({
           role="tabpanel"
           id={`${baseId}-panel`}
           aria-labelledby={tabs.length > 1 && current ? `${baseId}-tab-${current.id}` : undefined}
-          className="flex-1 overflow-y-auto bg-creaw-surface px-6 pb-8 pt-[22px] text-sm"
+          className="flex-1 overflow-y-auto bg-psp-surface px-6 pb-8 pt-[22px] text-sm"
         >
           {current?.content}
         </div>

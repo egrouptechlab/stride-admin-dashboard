@@ -133,10 +133,10 @@ export function DataTable<T>({
           <table aria-label={label} className="w-full min-w-[640px] text-left text-[14.5px]">
             <thead
               className={cn(
-                "border-b border-creaw-divider font-semibold",
+                "border-b border-psp-divider font-semibold",
                 modern
-                  ? "bg-[#FBF1EA] text-[13.5px] text-creaw-ink-soft"
-                  : "bg-creaw-surface text-[13px] text-creaw-faint"
+                  ? "bg-psp-brand-soft text-[13.5px] text-psp-ink-soft"
+                  : "bg-psp-surface text-[13px] text-psp-faint"
               )}
             >
               <tr>
@@ -173,7 +173,7 @@ export function DataTable<T>({
                   (modern ? (
                     <th
                       scope="col"
-                      className="sticky right-0 bg-[#FBF1EA] px-3.5 py-3.5 text-center shadow-[-8px_0_12px_-10px_rgba(74,44,24,.25)]"
+                      className="sticky right-0 bg-psp-brand-soft px-3.5 py-3.5 text-center shadow-[-8px_0_12px_-10px_rgba(74,44,24,.25)]"
                     >
                       Actions
                     </th>
@@ -199,7 +199,7 @@ export function DataTable<T>({
                         onRowOpen ? (event) => fromControl(event) || onRowOpen(row) : undefined
                       }
                       className={cn(
-                        "group/row border-b border-creaw-divider last:border-b-0 hover:bg-creaw-surface",
+                        "group/row border-b border-psp-divider last:border-b-0 hover:bg-psp-surface",
                         onRowOpen && "cursor-pointer"
                       )}
                     >
@@ -224,7 +224,7 @@ export function DataTable<T>({
                         <td
                           className={
                             modern
-                              ? "sticky right-0 bg-white px-3 py-2 text-center shadow-[-8px_0_12px_-10px_rgba(74,44,24,.25)] group-hover/row:bg-creaw-surface"
+                              ? "sticky right-0 bg-white px-3 py-2 text-center shadow-[-8px_0_12px_-10px_rgba(74,44,24,.25)] group-hover/row:bg-psp-surface"
                               : "px-3 py-2 text-right"
                           }
                         >
@@ -237,7 +237,7 @@ export function DataTable<T>({
                             type="button"
                             aria-label={rowOpenLabel(row)}
                             onClick={() => onRowOpen?.(row)}
-                            className="rounded-md p-0.5 text-[#A39A92] hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+                            className="rounded-md p-0.5 text-psp-faint hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
                           >
                             <ChevronRight size={20} aria-hidden="true" />
                           </button>
@@ -245,7 +245,7 @@ export function DataTable<T>({
                       )}
                     </tr>
                     {expanded && (
-                      <tr className="border-b border-creaw-divider bg-creaw-surface">
+                      <tr className="border-b border-psp-divider bg-psp-surface">
                         <td colSpan={span} className="px-5 py-4">
                           {expanded}
                         </td>

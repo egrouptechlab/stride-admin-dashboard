@@ -1,47 +1,89 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-import { getEffectiveGrants, hasPermission, hasModulePermission } from "./permissions";
+import { getEffectiveGrants } from "./permissions";
 import { getMockStore, resetMockStore } from "../mock-api/store";
+import { DEMO_STAFF } from "../mock-api/seed";
 
 beforeEach(() => resetMockStore());
+
+const idOf = (username: string) => DEMO_STAFF.findIndex((staff) => staff.username === username) + 1;
+const codes = (username: string) =>
+  getEffectiveGrants(idOf(username))
+    .map((grant) => grant.permissionCode)
+    .sort();
+
 describe("effective grants", () => {
-  it("honours pillar scope and platform-wide grants", () => {
-    const grants = [{ permissionCode: "PARTICIPANT_WRITE", pillarId: 2 }];
-    expect(hasPermission(grants, "PARTICIPANT_WRITE", { pillarId: 2 })).toBe(true);
-    expect(hasPermission(grants, "PARTICIPANT_WRITE", { pillarId: 3 })).toBe(false);
-    expect(hasPermission(grants, "PARTICIPANT_WRITE")).toBe(false);
-    expect(
-      hasPermission(
-        [{ permissionCode: "PARTICIPANT_WRITE", pillarId: null }],
-        "PARTICIPANT_WRITE",
-        {
-          pillarId: 3,
-        }
-      )
-    ).toBe(true);
+  it("are the permissions of the account's active roles, from the spec's matrix", () => {
+    expect(codes("brian.otieno")).toEqual([
+      "psp.kyb.review",
+      "psp.merchant.edit",
+      "psp.merchant.view",
+    ]);
+    expect(codes("joseph.mwangi")).toContain("psp.payout.approve");
+    expect(codes("mercy.wambui")).not.toContain("psp.payout.approve");
   });
-  it("opens a module for a scoped grant without broadening record access", () => {
-    const grants = [{ permissionCode: "PARTICIPANT_READ", pillarId: 2 }];
-    expect(hasModulePermission(grants, "PARTICIPANT_READ")).toBe(true);
-    expect(hasPermission(grants, "PARTICIPANT_READ", { pillarId: 1 })).toBe(false);
+
+  it("join several roles without duplicates", () => {
+    const nancy = codes("nancy.atieno");
+    expect(nancy).toEqual([...new Set(nancy)]);
+    expect(nancy).toEqual(expect.arrayContaining(["psp.payout.view", "psp.ledger.view"]));
   });
-  it("walks active user_role, role, role_permission and permission rows, not names", () => {
+
+  it("give the auditor every view code and no write code", () => {
+    expect(codes("samuel.kariuki")).toEqual([
+      "psp.audit.view",
+      "psp.collection.view",
+      "psp.ledger.view",
+      "psp.merchant.view",
+      "psp.payout.view",
+      "psp.report.view",
+    ]);
+  });
+
+  it("are empty for a suspended, pending or deleted account", () => {
+    expect(codes("tom.ochieng")).toEqual([]);
+    expect(codes("alex.kimani")).toEqual([]);
+    getMockStore().user_account[idOf("brian.otieno") - 1].is_deleted = true;
+    expect(codes("brian.otieno")).toEqual([]);
+  });
+
+  it("are empty while the back office channel is blocked, so live sessions stop at once", () => {
+    expect(codes("rose.nyambura")).toEqual([]);
+  });
+
+  it("give a merchant's user merchant codes only, never a staff one", () => {
+    const jane = codes("jane.wairimu");
+    expect(jane).toContain("merchant.payout.create");
+    expect(jane.every((code) => code.startsWith("merchant."))).toBe(true);
+  });
+
+  it("ignore a role of the other audience, even if one were assigned", () => {
     const store = getMockStore();
-    expect(getEffectiveGrants(1).length).toBeGreaterThan(0);
-    store.role[0].name = "Unrecognised role label";
-    expect(getEffectiveGrants(1).length).toBeGreaterThan(0);
-    store.role[0].is_deleted = true;
-    expect(getEffectiveGrants(1)).toEqual([]);
+    const maker = store.role.find((row) => row.code === "MERCHANT_MAKER")!;
+    store.role_assignment.push({
+      id: 999,
+      role_id: maker.id,
+      user_account_id: idOf("brian.otieno"),
+      is_deleted: false,
+      created_at: "2026-11-11T00:00:00Z",
+      updated_at: "2026-11-11T00:00:00Z",
+    });
+    expect(codes("brian.otieno").some((code) => code.startsWith("merchant."))).toBe(false);
   });
-  it("excludes disabled accounts and revoked links", () => {
-    getMockStore().user[0].status = "INACTIVE";
-    expect(getEffectiveGrants(1)).toEqual([]);
-    resetMockStore();
-    getMockStore()
-      .user_role.filter((row) => row.user_id === 1)
-      .forEach((row) => {
-        row.is_deleted = true;
-      });
-    expect(getEffectiveGrants(1)).toEqual([]);
+
+  it("ignore a removed role assignment and a removed permission link", () => {
+    const store = getMockStore();
+    const assignment = store.role_assignment.find(
+      (row) => row.user_account_id === idOf("mercy.wambui")
+    )!;
+    assignment.is_deleted = true;
+    expect(codes("mercy.wambui")).toEqual([]);
+
+    const approver = store.role.find((row) => row.code === "PSP_PAYOUT_APPROVER")!;
+    const approve = store.permission.find((row) => row.code === "psp.payout.approve")!;
+    store.role_permission.find(
+      (row) => row.role_id === approver.id && row.permission_id === approve.id
+    )!.is_deleted = true;
+    expect(codes("joseph.mwangi")).not.toContain("psp.payout.approve");
   });
 });

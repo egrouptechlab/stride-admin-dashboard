@@ -1,1069 +1,489 @@
-import type { DbTables, MockStore, TableName } from "@/types/db";
-import { tableDefinitions } from "./schema";
-import { makeRow } from "./rows";
-import { story } from "./story";
-import { caseSummary } from "./vawg-cases";
+import { PERMISSION_NAMES, ROLES, type PermissionCode } from "../auth/catalog";
+import type { MockStore, MockTables, Person, UserAccount } from "@/types/db";
 
-export const MOCK_PASSWORD = "creaw-demo";
-/** The mock sends no SMS or email, so every login challenge accepts this code. */
+// Demo data for mock mode. Every person, merchant and number here is invented; phone numbers are
+// masked wherever a route returns them. One staff account per PSP role, plus a second onboarding
+// approver and a second payout approver for maker-checker, and accounts that can't sign in.
+
+/** Every demo account's password in mock mode (README → Demo accounts). */
+export const MOCK_PASSWORD = "onwards-demo";
+/** The one-time sign-in code in mock mode; no SMS or email is sent. */
 export const MOCK_OTP_CODE = "246810";
-const SEED_DATE = "2026-09-27T09:00:00.000Z";
-const pillarIds: Record<string, number> = {
-  vawg: 1,
-  wee: 2,
-  srhr: 3,
-  leadership: 4,
-  wro: 5,
-  skill: 6,
-};
+/** The account the sign-in page offers as its demo. */
+export const MOCK_DEMO_USERNAME = "john.doe";
 
-/** What each field form's photos show, in the order the mobile app captures them. */
-const fieldPhotoLabels: Record<string, string[]> = {
-  "Session attendance": [
-    "group photo",
-    "attendance sheet",
-    "venue",
-    "materials",
-    "facilitator",
-    "close-up",
-  ],
-  "Participant registration": ["ID front", "consent signature"],
-  "Business visit": ["shop front", "stock", "owner at work", "receipts", "premises"],
-  "Assessment scoring": ["office exterior", "board minutes", "policy file", "staff"],
-  "Attendance register": ["register page 1", "register page 2"],
-  "Case update": ["court notice"],
-};
+const SEEDED = "2026-11-02T08:00:00.000Z";
+const tracked = (id: number, at = SEEDED) => ({
+  id,
+  is_deleted: false,
+  created_at: at,
+  updated_at: at,
+});
+
+interface StaffSeed {
+  username: string;
+  first: string;
+  last: string;
+  phone: string;
+  roles: string[];
+  status?: string;
+  /** Blocks sign-in on the back office channel. */
+  blocked?: string;
+  userType?: string;
+}
+
+/** The demo staff, in id order (README lists them with what each shows). */
+export const DEMO_STAFF: readonly StaffSeed[] = [
+  {
+    username: "john.doe",
+    first: "John",
+    last: "Doe",
+    phone: "254712000101",
+    roles: ["PSP_ADMIN", "PSP_AUDITOR"],
+  },
+  { username: "ian.mugo", first: "Ian", last: "Mugo", phone: "254712000102", roles: ["PSP_ADMIN"] },
+  {
+    username: "brian.otieno",
+    first: "Brian",
+    last: "Otieno",
+    phone: "254712000103",
+    roles: ["PSP_ONBOARDING_OFFICER"],
+  },
+  {
+    username: "achieng.odera",
+    first: "Achieng",
+    last: "Odera",
+    phone: "254712000104",
+    roles: ["PSP_ONBOARDING_APPROVER"],
+  },
+  {
+    username: "kevin.mutua",
+    first: "Kevin",
+    last: "Mutua",
+    phone: "254712000105",
+    roles: ["PSP_ONBOARDING_APPROVER"],
+  },
+  {
+    username: "faith.njeri",
+    first: "Faith",
+    last: "Njeri",
+    phone: "254712000106",
+    roles: ["PSP_COLLECTIONS_AGENT"],
+  },
+  {
+    username: "daniel.kiprop",
+    first: "Daniel",
+    last: "Kiprop",
+    phone: "254712000107",
+    roles: ["PSP_COLLECTIONS_SUPERVISOR"],
+  },
+  {
+    username: "mercy.wambui",
+    first: "Mercy",
+    last: "Wambui",
+    phone: "254712000108",
+    roles: ["PSP_PAYOUT_OPERATOR"],
+  },
+  {
+    username: "joseph.mwangi",
+    first: "Joseph",
+    last: "Mwangi",
+    phone: "254712000109",
+    roles: ["PSP_PAYOUT_APPROVER"],
+  },
+  {
+    username: "lucy.chebet",
+    first: "Lucy",
+    last: "Chebet",
+    phone: "254712000110",
+    roles: ["PSP_PAYOUT_APPROVER"],
+  },
+  {
+    username: "peter.omondi",
+    first: "Peter",
+    last: "Omondi",
+    phone: "254712000111",
+    roles: ["PSP_FINANCE_ANALYST"],
+  },
+  {
+    username: "grace.akinyi",
+    first: "Grace",
+    last: "Akinyi",
+    phone: "254712000112",
+    roles: ["PSP_FINANCE_CONTROLLER"],
+  },
+  {
+    username: "samuel.kariuki",
+    first: "Samuel",
+    last: "Kariuki",
+    phone: "254712000113",
+    roles: ["PSP_AUDITOR"],
+  },
+  {
+    username: "nancy.atieno",
+    first: "Nancy",
+    last: "Atieno",
+    phone: "254712000114",
+    roles: ["PSP_PAYOUT_OPERATOR", "PSP_FINANCE_ANALYST"],
+  },
+  {
+    username: "tom.ochieng",
+    first: "Tom",
+    last: "Ochieng",
+    phone: "254712000115",
+    roles: ["PSP_COLLECTIONS_AGENT"],
+    status: "SUSPENDED",
+  },
+  {
+    username: "rose.nyambura",
+    first: "Rose",
+    last: "Nyambura",
+    phone: "254712000116",
+    roles: ["PSP_FINANCE_ANALYST"],
+    blocked: "Left the finance team on 31 Oct",
+  },
+  {
+    username: "alex.kimani",
+    first: "Alex",
+    last: "Kimani",
+    phone: "254712000117",
+    roles: ["PSP_ONBOARDING_OFFICER"],
+    status: "PENDING",
+  },
+  {
+    username: "jane.wairimu",
+    first: "Jane",
+    last: "Wairimu",
+    phone: "254712000118",
+    roles: ["MERCHANT_MAKER"],
+    userType: "ORGANISATION_USER",
+  },
+];
+
+const MERCHANTS: readonly [string, string, string | null, string][] = [
+  ["Acme Traders Limited", "Acme Traders", "ACME", "PVT-2019-001234"],
+  ["Baraka Hardware Limited", "Baraka Hardware", "BARAKA", "PVT-2020-004417"],
+  ["Jua Kali Solar Company Limited", "Jua Kali Solar", "JUAKALI", "PVT-2021-008802"],
+  ["Mama Mboga Fresh Limited", "Mama Mboga Fresh", "MBOGA", "PVT-2018-000391"],
+  ["Pwani Water Services Limited", "Pwani Water", "PWANI", "PVT-2022-010550"],
+  ["Tausi Pharmacy Limited", "Tausi Pharmacy", null, "PVT-2026-021178"],
+];
+
+/** "254712345521" → "••••••5521": the mask the services return for phone numbers. */
+export const maskMsisdn = (msisdn: string) => `••••••${msisdn.slice(-4)}`;
+
+function identity(): Pick<
+  MockTables,
+  | "person"
+  | "user_account"
+  | "role"
+  | "permission"
+  | "role_permission"
+  | "role_assignment"
+  | "user_channel_access"
+> {
+  const permission = (Object.keys(PERMISSION_NAMES) as PermissionCode[]).map((code, index) => ({
+    ...tracked(index + 1),
+    code,
+    name: PERMISSION_NAMES[code],
+    description: null,
+  }));
+  const role = ROLES.map((definition, index) => ({
+    ...tracked(index + 1),
+    code: definition.code,
+    name: definition.name,
+    description: definition.description,
+    audience: definition.audience,
+  }));
+  const role_permission = ROLES.flatMap((definition, index) =>
+    definition.permissions.map((code) => ({
+      role_id: index + 1,
+      permission_id: permission.find((row) => row.code === code)!.id,
+    }))
+  ).map((link, index) => ({ ...tracked(index + 1), ...link }));
+
+  const person: Person[] = [];
+  const user_account: UserAccount[] = [];
+  const role_assignment: MockTables["role_assignment"] = [];
+  const user_channel_access: MockTables["user_channel_access"] = [];
+  DEMO_STAFF.forEach((staff, index) => {
+    const id = index + 1;
+    person.push({
+      ...tracked(id),
+      first_name: staff.first,
+      middle_name: null,
+      last_name: staff.last,
+      phone_number: staff.phone,
+      email: `${staff.username}@onwards.example`,
+    });
+    user_account.push({
+      ...tracked(id),
+      user_type: staff.userType ?? "STAFF",
+      person_id: id,
+      username: staff.username,
+      password_change_required: false,
+      status: staff.status ?? "ACTIVE",
+      status_description: staff.status === "SUSPENDED" ? "On extended leave" : null,
+    });
+    for (const code of staff.roles)
+      role_assignment.push({
+        ...tracked(role_assignment.length + 1),
+        role_id: role.find((row) => row.code === code)!.id,
+        user_account_id: id,
+      });
+    if (staff.blocked)
+      user_channel_access.push({
+        ...tracked(user_channel_access.length + 1, "2026-10-31T15:20:00.000Z"),
+        user_account_id: id,
+        channel: "BACK_OFFICE",
+        status: "BLOCKED",
+        status_description: staff.blocked,
+      });
+  });
+  return {
+    person,
+    user_account,
+    role,
+    permission,
+    role_permission,
+    role_assignment,
+    user_channel_access,
+  };
+}
+
+function merchants(): MockTables["organisation"] {
+  return MERCHANTS.map(([legal, trading, code, registration], index) => ({
+    ...tracked(index + 1, `2026-0${index + 3}-1${index}T09:00:00.000Z`),
+    legal_name: legal,
+    trading_name: trading,
+    organisation_type: "PRIVATE_COMPANY",
+    registration_number: registration,
+    country_code: "KE",
+    status: code ? "ACTIVE" : "PENDING",
+    merchant_code: code,
+  }));
+}
+
+/** Money and ledger rows for search: a few of each, across merchants and statuses. */
+function transactions(): Pick<
+  MockTables,
+  "payment_reference" | "payment_request" | "received_payment" | "payout" | "ledger_entry"
+> {
+  const payer = "254722334455";
+  return {
+    // Codes pass the Damm check; 482913859 is the spec's own example.
+    payment_reference: [
+      {
+        id: 1,
+        reference_code: "482913859",
+        paybill: "400200",
+        organisation_id: 1,
+        service_name: "Invoices",
+        status: "ACTIVE",
+        created_at: "2026-11-10T07:12:00.000Z",
+      },
+      {
+        id: 2,
+        reference_code: "712044963",
+        paybill: "400200",
+        organisation_id: 2,
+        service_name: "Counter sales",
+        status: "CONSUMED",
+        created_at: "2026-11-09T11:40:00.000Z",
+      },
+      {
+        id: 3,
+        reference_code: "309582173",
+        paybill: "400300",
+        organisation_id: 3,
+        service_name: "Solar instalments",
+        status: "EXPIRED",
+        created_at: "2026-11-01T06:00:00.000Z",
+      },
+      {
+        id: 4,
+        reference_code: "9012345677",
+        paybill: "400300",
+        organisation_id: 5,
+        service_name: "Water bills",
+        status: "ACTIVE",
+        created_at: "2026-11-11T05:30:00.000Z",
+      },
+    ],
+    payment_request: [
+      {
+        id: 1,
+        public_id: "0193a2b4-7c1d-7e2f-9a10-3b4c5d6e7f80",
+        organisation_id: 1,
+        merchant_transaction_id: "INV-2026-1187",
+        payer_msisdn: payer,
+        payer_msisdn_masked: maskMsisdn(payer),
+        amount: "12500",
+        currency: "KES",
+        status: "SUCCESS",
+        created_at: "2026-11-10T07:12:00.000Z",
+      },
+      {
+        id: 2,
+        public_id: "0193a2b9-1e2f-7a3b-8c4d-5e6f7a8b9c01",
+        organisation_id: 3,
+        merchant_transaction_id: "JKS-LOAN-0091",
+        payer_msisdn: "254733998877",
+        payer_msisdn_masked: maskMsisdn("254733998877"),
+        amount: "4800",
+        currency: "KES",
+        status: "TIMED_OUT",
+        created_at: "2026-11-11T06:45:00.000Z",
+      },
+    ],
+    received_payment: [
+      {
+        id: 8812,
+        provider_transaction_id: "SJK3L9XQ2P",
+        paybill: "400200",
+        organisation_id: 1,
+        payer_msisdn: payer,
+        payer_msisdn_masked: maskMsisdn(payer),
+        amount: "12500",
+        currency: "KES",
+        status: "ALLOCATED",
+        received_at: "2026-11-10T07:13:05.000Z",
+      },
+      {
+        id: 8813,
+        provider_transaction_id: "SJK4M2RT7Q",
+        paybill: "400200",
+        organisation_id: null,
+        payer_msisdn: "254711002233",
+        payer_msisdn_masked: maskMsisdn("254711002233"),
+        amount: "3000",
+        currency: "KES",
+        status: "SUSPENSE",
+        received_at: "2026-11-11T05:02:44.000Z",
+      },
+    ],
+    payout: [
+      {
+        id: 501,
+        public_id: "0193a2c0-5a6b-7c8d-9e0f-1a2b3c4d5e6f",
+        organisation_id: 2,
+        client_reference: "PAYROLL-NOV-014",
+        recipient_name: "Otieno Wekesa",
+        msisdn: payer,
+        destination_masked: maskMsisdn(payer),
+        provider_transaction_id: "SJL8P3ZK1D",
+        amount: "25000",
+        currency: "KES",
+        status: "SUCCESS",
+        created_at: "2026-11-10T13:00:00.000Z",
+      },
+      {
+        id: 502,
+        public_id: "0193a2c4-9b8a-7f6e-8d5c-4b3a29180f7e",
+        organisation_id: 4,
+        client_reference: "SUPPLIER-2231",
+        recipient_name: "Kilimo Fresh Supplies",
+        msisdn: null,
+        destination_masked: "••••7731 · Equity Bank",
+        provider_transaction_id: null,
+        amount: "250000",
+        currency: "KES",
+        status: "PENDING_APPROVAL",
+        created_at: "2026-11-11T08:20:00.000Z",
+      },
+    ],
+    ledger_entry: [
+      {
+        ledger_entry_id: 70412,
+        entry_type: "COLLECTION",
+        description: "Received payment SJK3L9XQ2P",
+        amount: "12500",
+        currency: "KES",
+        created_at: "2026-11-10T07:13:06.000Z",
+      },
+      {
+        ledger_entry_id: 70433,
+        entry_type: "PAYOUT",
+        description: "Payout PAYROLL-NOV-014",
+        amount: "25000",
+        currency: "KES",
+        created_at: "2026-11-10T13:00:41.000Z",
+      },
+    ],
+  };
+}
+
+function auditTrail(): MockTables["audit_log"] {
+  const row = (
+    id: number,
+    created_at: string,
+    user_account_id: number,
+    action: string,
+    entity_type: string,
+    entity_id: number,
+    new_values: Record<string, unknown> | null,
+    old_values: Record<string, unknown> | null = null
+  ) => ({
+    id,
+    user_account_id,
+    api_client_id: null,
+    organisation_id: null,
+    channel: "BACK_OFFICE",
+    action,
+    entity_type,
+    entity_id,
+    old_values,
+    new_values,
+    ip_address: "10.0.4.17",
+    user_agent: "Mozilla/5.0 (X11; Linux x86_64)",
+    created_at,
+  });
+  return [
+    row(
+      1,
+      "2026-10-31T15:20:00.000Z",
+      1,
+      "CHANNEL_BLOCKED",
+      "user_account",
+      16,
+      { channel: "BACK_OFFICE", status: "BLOCKED" },
+      { channel: "BACK_OFFICE", status: "ACTIVE" }
+    ),
+    row(
+      2,
+      "2026-11-03T09:05:00.000Z",
+      1,
+      "STAFF_STATUS_CHANGED",
+      "user_account",
+      15,
+      { status: "SUSPENDED" },
+      { status: "ACTIVE" }
+    ),
+    row(3, "2026-11-04T10:30:00.000Z", 1, "STAFF_CREATED", "user_account", 17, {
+      username: "alex.kimani",
+      status: "PENDING",
+      phone_number: maskMsisdn("254712000117"),
+    }),
+    row(4, "2026-11-04T10:31:00.000Z", 1, "STAFF_ROLE_ASSIGNED", "user_account", 17, {
+      role_code: "PSP_ONBOARDING_OFFICER",
+    }),
+    row(5, "2026-11-11T06:58:00.000Z", 9, "LOGIN_SUCCESS", "user_account", 9, null),
+  ];
+}
 
 export function createSeed(): MockStore {
-  const store = Object.fromEntries(
-    Object.keys(tableDefinitions).map((table) => [table, []])
-  ) as unknown as MockStore;
-  store.sessions = new Map();
-  store.refreshTokens = new Map();
-  store.loginChallenges = new Map();
-  store.failedLogins = new Map();
-  store.resetChallenges = new Map();
-  store.passwords = new Map();
-  store.passwordHistory = new Map();
-  function add<K extends TableName>(table: K, input: Partial<DbTables[K]>) {
-    const row = makeRow(table, input, store[table].length + 1, SEED_DATE);
-    (store[table] as DbTables[K][]).push(row);
-    return row;
-  }
-
-  /**
-   * Mediation and court histories for the VAWG survivors: a resolved mediation, one that
-   * escalated into case 1, one still open; and court sessions consistent with each
-   * case's status. Each case's summary then follows from its sessions.
-   */
-  function seedMediationAndCourt() {
-    const mediation = (
-      input: Partial<DbTables["mediation_case"]>,
-      sessions: Partial<DbTables["mediation_session"]>[]
-    ) => {
-      const row = add("mediation_case", input);
-      sessions.forEach((session, index) =>
-        add("mediation_session", { ...session, mediation_case_id: row.id, session_no: index + 1 })
-      );
-      return row;
-    };
-    mediation(
-      {
-        enrollment_id: 1,
-        case_type_id: 2,
-        opened_date: "2026-01-20",
-        mediator: "Chief J. Mutua",
-        respondent_name: "Partner (name on file)",
-        outcome: "escalated",
-        escalated_to_legal_case_id: 1,
-        closed_date: "2026-02-14",
-      },
-      [
-        {
-          session_date: "2026-01-27",
-          outcome: "held",
-          venue: "Chief's office, Kibera",
-          attended_by: "Cynthia Chelimo",
-          respondent_present: true,
-          next_session_date: "2026-02-05",
-          notes: "Parties heard; no agreement.",
-        },
-        {
-          session_date: "2026-02-05",
-          outcome: "held",
-          venue: "Chief's office, Kibera",
-          attended_by: "Cynthia Chelimo",
-          respondent_present: true,
-          notes: "Violence continued; survivor chose to report.",
-        },
-      ]
-    );
-    mediation(
-      {
-        enrollment_id: 20,
-        case_type_id: 1,
-        opened_date: "2026-06-10",
-        mediator: "Grace Wanjiru",
-        respondent_name: "Child's father (name on file)",
-        outcome: "resolved",
-        agreement_terms:
-          "KES 6,000 monthly child maintenance from July 2026; father visits every other Saturday.",
-        closed_date: "2026-07-01",
-      },
-      [
-        {
-          session_date: "2026-06-17",
-          outcome: "held",
-          venue: "CREAW office, Nairobi",
-          attended_by: "Amina Wekesa",
-          respondent_present: true,
-          next_session_date: "2026-07-01",
-          notes: "Maintenance amount discussed.",
-        },
-        {
-          session_date: "2026-07-01",
-          outcome: "held",
-          venue: "CREAW office, Nairobi",
-          attended_by: "Amina Wekesa",
-          respondent_present: true,
-          notes: "Agreement signed by both parties.",
-        },
-      ]
-    );
-    mediation(
-      {
-        enrollment_id: 7,
-        case_type_id: 7,
-        opened_date: "2026-09-10",
-        mediator: "Amina Wekesa",
-      },
-      [
-        {
-          session_date: "2026-09-18",
-          outcome: "adjourned",
-          adjournment_reason: "Respondent did not attend",
-          venue: "Police gender desk, Kilimani",
-          attended_by: "Amina Wekesa",
-          respondent_present: false,
-          next_session_date: "2026-10-16",
-        },
-      ]
-    );
-    const court: [number, Partial<DbTables["court_session"]>[]][] = [
-      [
-        1,
-        [
-          {
-            session_type: "plea",
-            session_date: "2026-03-10",
-            outcome: "held",
-            next_session_date: "2026-04-14",
-          },
-          {
-            session_type: "mention",
-            session_date: "2026-04-14",
-            outcome: "adjourned",
-            adjournment_reason: "Accused absent",
-            accused_present: false,
-            next_session_date: "2026-05-19",
-          },
-          {
-            session_type: "mention",
-            session_date: "2026-05-19",
-            outcome: "held",
-            next_session_date: "2026-07-08",
-          },
-          {
-            session_type: "hearing",
-            session_date: "2026-07-08",
-            outcome: "held",
-            presiding_officer: "Hon. R. Wanjiku",
-            next_session_date: "2026-10-03",
-          },
-        ],
-      ],
-      [
-        2,
-        [
-          {
-            session_type: "plea",
-            session_date: "2026-06-03",
-            outcome: "held",
-            next_session_date: "2026-07-15",
-          },
-          {
-            session_type: "mention",
-            session_date: "2026-07-15",
-            outcome: "adjourned",
-            adjournment_reason: "Prosecution witness unavailable",
-            next_session_date: "2026-10-20",
-          },
-        ],
-      ],
-      [
-        3,
-        [
-          {
-            session_type: "plea",
-            session_date: "2026-09-20",
-            outcome: "held",
-            next_session_date: "2026-10-22",
-          },
-        ],
-      ],
-      [
-        4,
-        [
-          {
-            session_type: "hearing",
-            session_date: "2026-03-12",
-            outcome: "held",
-            next_session_date: "2026-06-10",
-          },
-          { session_type: "judgment", session_date: "2026-06-10", outcome: "judgment_delivered" },
-        ],
-      ],
-    ];
-    for (const [legalCaseId, sessions] of court) {
-      const legalCase = store.legal_case.find((row) => row.id === legalCaseId)!;
-      sessions.forEach((session, index) =>
-        add("court_session", {
-          attended_by: legalCase.assigned_officer,
-          court_name: legalCase.court_name,
-          ...session,
-          legal_case_id: legalCaseId,
-          session_no: index + 1,
-        })
-      );
-      Object.assign(legalCase, caseSummary(store, legalCase));
-    }
-  }
-
-  for (const user of story.users)
-    add("user", {
-      first_name: user[1].split(" ")[0],
-      last_name: user[1].split(" ").slice(1).join(" "),
-      username: user[2],
-      password_hash: "mock-only:no-real-password-hash",
-      email: user[7],
-      phone_number: user[8].replaceAll(" ", ""),
-      status: user[6] === "Active" ? "ACTIVE" : user[6].toUpperCase(),
-    });
-  const leaders = [5, 3, 9, null, 8, 10];
-  story.lookups.Pillars.forEach((pillar, i) =>
-    add("pillar", { code: pillar[0], name: pillar[1], lead_user_id: leaders[i] })
-  );
-  const roleNames = [
-    "System Administrator",
-    "Head of MERL",
-    "Pillar Lead",
-    "Case Officer",
-    "Counsellor",
-    "M&E Officer",
-    "Grants & Finance Officer",
-    "Data Entry",
-    "External Assessor",
-    "Community Volunteer",
-    "Portal Viewer",
-  ];
-  roleNames.forEach((name, i) =>
-    add("role", {
-      name,
-      code: [
-        "SYSTEM_ADMIN",
-        "HEAD_MERL",
-        "PILLAR_LEAD",
-        "CASE_OFFICER",
-        "COUNSELLOR",
-        "ME_OFFICER",
-        "GRANTS_OFFICER",
-        "DATA_ENTRY",
-        "EXTERNAL_ASSESSOR",
-        "COMMUNITY_VOLUNTEER",
-        "PORTAL_VIEWER",
-      ][i],
-      // As in the SQL seed: only System Administrator is built-in (and locked).
-      is_system_role: i === 0,
-    })
-  );
-  story.permissions.forEach((permission) => add("permission", permission));
-  const roleCodes: Record<number, string[]> = {
-    3: [
-      "REPORT_READ",
-      "PARTICIPANT_READ",
-      "PARTICIPANT_UPDATE",
-      "SENSITIVE_REVEAL",
-      "PARTICIPANT_WRITE",
-      "FIELD_SUBMISSION_REVIEW",
-      "REPORT_WRITE",
-      "RECORD_READ",
-      "RECORD_UPDATE",
-      "RECORD_WRITE",
-      "GRANT_REVIEW",
-    ],
-    4: [
-      "REPORT_READ",
-      "RECORD_READ",
-      "RECORD_UPDATE",
-      "PARTICIPANT_READ",
-      "PARTICIPANT_UPDATE",
-      "RECORD_WRITE",
-      "PARTICIPANT_WRITE",
-    ],
-    5: ["PARTICIPANT_READ", "RECORD_READ", "RECORD_WRITE", "SENSITIVE_REVEAL"],
-    6: ["REPORT_READ", "PARTICIPANT_READ", "FIELD_SUBMISSION_REVIEW"],
-    7: [
-      "REPORT_READ",
-      "PARTICIPANT_READ",
-      "RECORD_READ",
-      "RECORD_UPDATE",
-      "GRANT_PREPARE",
-      "GRANT_REVIEW",
-      "RECORD_WRITE",
-      "REPORT_WRITE",
-    ],
-    8: ["PARTICIPANT_READ", "PARTICIPANT_UPDATE", "RECORD_READ", "RECORD_WRITE"],
-    9: ["PARTICIPANT_READ", "RECORD_READ", "RECORD_UPDATE", "RECORD_WRITE"],
-    10: ["PARTICIPANT_READ", "RECORD_READ", "RECORD_WRITE"],
-    11: ["REPORT_READ", "PARTICIPANT_READ"],
+  return {
+    ...identity(),
+    organisation: merchants(),
+    audit_log: auditTrail(),
+    ...transactions(),
+    sessions: new Map(),
+    refreshTokens: new Map(),
+    loginChallenges: new Map(),
+    resetChallenges: new Map(),
+    failedLogins: new Map(),
+    passwords: new Map(),
+    passwordHistory: new Map(),
+    idempotency: new Map(),
   };
-  for (const role of store.role)
-    for (const permission of store.permission) {
-      const granted =
-        role.id === 1 ||
-        (role.id === 2 &&
-          !["USER", "ACCESS", "AUDIT", "MASTER_DATA"].includes(permission.module)) ||
-        roleCodes[role.id]?.includes(permission.code);
-      if (granted) add("role_permission", { role_id: role.id, permission_id: permission.id });
-    }
-  const assignments: [number, number, number | null][] = [
-    [1, 1, null],
-    [2, 2, null],
-    [3, 3, 2],
-    [3, 7, 2],
-    [4, 4, 2],
-    [4, 7, 2],
-    [5, 3, 1],
-    [6, 4, 1],
-    [6, 5, 1],
-    [7, 4, 1],
-    [8, 3, 5],
-    [8, 7, 5],
-    [9, 3, 3],
-    [10, 3, 6],
-    [10, 8, 6],
-    [11, 8, 1],
-    [12, 10, 3],
-    [13, 11, null],
-    [14, 9, 5],
-  ];
-  assignments.forEach(([user_id, role_id, pillar_id]) =>
-    add("user_role", { user_id, role_id, pillar_id })
-  );
-
-  for (const [name, county] of Object.entries(story.geo)) {
-    const countyRow = add("county", { name });
-    for (const [subName, wards] of Object.entries(county.subs)) {
-      const sub = add("sub_county", { county_id: countyRow.id, name: subName });
-      (wards as readonly string[]).forEach((wardName) =>
-        add("ward", { sub_county_id: sub.id, name: wardName })
-      );
-    }
-  }
-  story.lookups.Donors.forEach(([name, notes]) => add("donor", { name, notes }));
-  story.lookups["Business sectors"].forEach(([name]) => add("business_sector", { name }));
-  story.lookups["Case types"].forEach(([name, forms, route]) =>
-    add("case_type", {
-      name,
-      pillar_id: 1,
-      requires_p3_prc_forms: forms === "Yes",
-      default_route: route === "Court, direct" ? "court_direct" : "mediation_adr_first",
-    })
-  );
-  story.lookups["Partner institutions"].forEach(([name, type, county]) =>
-    add("partner_institution", {
-      name,
-      institution_type: type.toLowerCase().replaceAll(" ", "_"),
-      county_id: store.county.find((row) => row.name === county)!.id,
-    })
-  );
-  add("partner_institution", {
-    name: "Mathare Skills Centre",
-    institution_type: "community_center",
-    county_id: store.county[0].id,
-  });
-  story.lookups["Activity types"].forEach(([pillar, name, description]) =>
-    add("activity_type_definition", { pillar_id: pillar === "SRHR" ? 3 : 6, name, description })
-  );
-  const typeIdOf = (name: string) =>
-    store.activity_type_definition.find((row) => row.name === name)!.id;
-  const plannedTopics: [string, string[]][] = [
-    ["YSLA", ["Savings cycle", "Loan rules & repayment", "Group governance", "Share-out"]],
-    ["Mentorship", ["Goal setting", "Self-esteem", "Healthy relationships"]],
-    ["Male Engagement", ["Positive masculinity", "GBV prevention", "Consent"]],
-    ["Health Talk", ["Menstrual health", "Contraception", "HIV & STIs", "Consent & GBV"]],
-    ["Life Skills Session", ["Workplace conduct", "Budgeting", "Communication"]],
-  ];
-  for (const [type, names] of plannedTopics)
-    names.forEach((name, index) =>
-      add("activity_topic", {
-        activity_type_id: typeIdOf(type),
-        name,
-        description: null,
-        sequence_no: index + 1,
-      })
-    );
-  const topicIdOf = (type: string, name: string) =>
-    store.activity_topic.find(
-      (row) => row.activity_type_id === typeIdOf(type) && row.name === name
-    )!.id;
-
-  const enrollmentSpecs: [number, number, string][] = [
-    [1, 1, "Legal aid & counselling"],
-    [2, 2, "Grant applicant"],
-    [3, 2, "Grant recipient"],
-    [4, 6, "Tailoring & design"],
-    [4, 2, "Grant applicant"],
-    [5, 3, "Youth champion"],
-    [6, 1, "Counselling"],
-    [7, 6, "ICT basics"],
-    [8, 1, "Legal aid"],
-    [8, 3, "Peer educator"],
-    [9, 2, "Business training"],
-    [10, 1, "Legal aid (minor)"],
-  ];
-  for (const participant of story.participants) {
-    const fields = Object.fromEntries(participant.fields.map((field) => [field[0], field[1]]));
-    const aliases: Record<string, string> = {
-      Kibera: "Laini Saba",
-      Mathare: "Mabatini",
-      Thika: "Township",
-      Nyalenda: "Nyalenda A",
-      Bondeni: "Kivumbini",
-      Mlolongo: "Syokimau/Mulolongo",
-    };
-    const ward = store.ward.find(
-      (row) => row.name === (aliases[fields["Ward / location"]] ?? fields["Ward / location"])
-    );
-    add("participant", {
-      first_name: participant.title.split(" ")[0],
-      last_name: participant.title.split(" ").slice(1).join(" "),
-      gender: fields.Gender.toLowerCase(),
-      phone_number: fields.Phone.replaceAll(" ", ""),
-      id_number: fields["National ID number"] ?? null,
-      id_number_type: fields["National ID number"] ? "national_id" : "none",
-      ward_id: ward?.id ?? null,
-      is_consent_given: true,
-      created_at: new Date(fields.Registered).toISOString(),
-    });
-  }
-  enrollmentSpecs.forEach(([participant_id, pillar_id, entry_category]) =>
-    add("enrollment", { participant_id, pillar_id, entry_category })
-  );
-  for (const organisation of story.organisations) {
-    const org = add("organisation", {
-      name: organisation.title,
-      legal_form: "ngo",
-      has_bank_account: true,
-      due_diligence_status: organisation.title === "Sauti ya Mama" ? "in_progress" : "passed",
-    });
-    add("enrollment", {
-      organisation_id: org.id,
-      pillar_id: 5,
-      entry_category: "Sub-grant applicant",
-    });
-  }
-  for (const [key, stages] of Object.entries(story.pipes)) {
-    const pipeline = add("pipeline_definition", {
-      pillar_id: pillarIds[key],
-      name: `${store.pillar.find((p) => p.id === pillarIds[key])!.code} pathway`,
-    });
-    stages.forEach((name, i) =>
-      add("stage_definition", {
-        pipeline_id: pipeline.id,
-        step_no: i + 1,
-        name,
-        leads_to_pillar_id: name === "Grant recommendation" ? 2 : null,
-      })
-    );
-  }
-  [
-    [2, "Jasiri business grants", 1],
-    [5, "WROs sub-grant facility", 3],
-    [3, "Adolescent SRHR", 2],
-    [1, "VAWG response", 4],
-    [6, "Skilling cohorts", 5],
-  ].forEach(([pillarId, name, donorId]) =>
-    add("project", {
-      pillar_id: Number(pillarId),
-      name: String(name),
-      donor_id: Number(donorId),
-      start_date: "2026-01-01",
-      end_date: "2026-12-31",
-    })
-  );
-  for (const ref of story.refs) {
-    const enrollment = store.enrollment.find(
-      (row) =>
-        row.participant_id === Number(ref.pk.slice(1)) && row.pillar_id === pillarIds[ref.from]
-    )!;
-    add("referral", {
-      enrollment_id: enrollment.id,
-      from_pillar_id: pillarIds[ref.from],
-      to_pillar_id: pillarIds[ref.to],
-      trigger_reason: ref.reason,
-      status: ref.status.toUpperCase(),
-      to_partner_institution_id:
-        "ext" in ref
-          ? (store.partner_institution.find((row) => row.name === ref.ext)?.id ?? null)
-          : null,
-      to_project_id:
-        "ext" in ref
-          ? null
-          : (store.project.find((row) => row.pillar_id === pillarIds[ref.to])?.id ?? null),
-    });
-    // Record who made the referral; `by: null` referrals come from the Kafka job below.
-    const referrer =
-      ref.by && store.user.find((row) => `${row.first_name} ${row.last_name}` === ref.by);
-    if (referrer)
-      add("audit_logs", {
-        entity_type: "referral",
-        entity_id: store.referral.length,
-        action: "CREATE",
-        source: "HTTP",
-        performed_by: referrer.id,
-        performed_at: SEED_DATE,
-      });
-  }
-  // Added after every other document, so earlier document ids stay stable.
-  const fieldPhotos: { submission: (typeof story.submissions)[number]; eventId: number }[] = [];
-  for (const submission of story.submissions) {
-    const pillarId = pillarIds[submission.pillar];
-    const participantByRecord: Record<string, number> = {
-      s1: 5,
-      p10: 10,
-      g1: 3,
-      s5: 5,
-      k1: 7,
-      g2: 2,
-      c1: 1,
-    };
-    const enrollment = store.enrollment.find(
-      (row) =>
-        row.pillar_id === pillarId &&
-        (submission.rec === "o3"
-          ? row.organisation_id === 3
-          : row.participant_id === participantByRecord[submission.rec])
-    )!;
-    const pipeline = store.pipeline_definition.find((row) => row.pillar_id === pillarId)!;
-    const event = add("participant_stage_event", {
-      enrollment_id: enrollment.id,
-      stage_definition_id: store.stage_definition.find((row) => row.pipeline_id === pipeline.id)!
-        .id,
-      notes: submission.title + (submission.flag ? ` — ${submission.flag}` : ""),
-      stage_event_status:
-        submission.status === "Approved"
-          ? "verified"
-          : submission.status === "Flagged"
-            ? "disputed"
-            : "recorded",
-      source_channel: "mobile",
-      local_ref: submission.id,
-    });
-    fieldPhotos.push({ submission, eventId: event.id });
-  }
-  add("legal_case", {
-    enrollment_id: 1,
-    case_type_id: 2,
-    court_name: "Kibera Law Courts",
-    assigned_officer: "Cynthia Chelimo",
-    next_court_date: "2026-10-03",
-    court_file_number: "CR 2210/26",
-    ob_number: "OB/44/2026",
-    counsellor: "Mary Achola",
-    opened_date: "2026-02-14",
-    court_status: "in_hearing",
-    mediation_attempted: true,
-    mediation_outcome: "unresolved",
-    outcome_notes: "Safety plan and shelter referral discussed.",
-  });
-  add("counselling_session", {
-    enrollment_id: 1,
-    session_no: 1,
-    session_date: "2026-02-14",
-    session_type: "psychological_first_aid",
-    notes: "Initial confidential counselling session.",
-  });
-  // The rest of the design's legal case register, with the columns the schema holds.
-  (
-    [
-      [7, 3, "2026-05-02", "mention", false, null, null, null],
-      [12, 6, "2026-09-06", "plea_taken", false, null, null, null],
-      [9, 1, "2025-12-11", "judgment_delivered", true, "agreement", "2026-06-10", "2026-06-20"],
-    ] as const
-  ).forEach(
-    ([
-      enrollment_id,
-      case_type_id,
-      opened_date,
-      court_status,
-      mediation,
-      outcome,
-      ruling,
-      closed,
-    ]) =>
-      add("legal_case", {
-        enrollment_id,
-        case_type_id,
-        court_name: null,
-        assigned_officer: null,
-        next_court_date: null,
-        court_file_number: null,
-        ob_number: null,
-        counsellor: null,
-        opened_date,
-        court_status,
-        mediation_attempted: mediation,
-        mediation_outcome: outcome,
-        ruling_date: ruling,
-        closed_date: closed,
-      })
-  );
-  (
-    [
-      [1, 2, "2026-03-02"],
-      [1, 3, "2026-04-06"],
-      [1, 4, "2026-05-11"],
-      [7, 1, "2026-05-04"],
-      [7, 2, "2026-06-01"],
-      [7, 3, "2026-07-06"],
-      [7, 4, "2026-08-03"],
-      [7, 5, "2026-09-07"],
-      [7, 6, "2026-09-21"],
-    ] as const
-  ).forEach(([enrollment_id, session_no, session_date]) =>
-    add("counselling_session", {
-      enrollment_id,
-      session_no,
-      session_date,
-      session_type: "follow_up",
-      notes: "Confidential counselling session.",
-    })
-  );
-  seedMediationAndCourt();
-  add("training_enrollment", {
-    enrollment_id: 4,
-    pathway: "apprenticeship",
-    partner_institution_id: 7,
-    course_name: "Tailoring & design",
-    training_status: "completed",
-    start_date: "2025-11-09",
-    completion_date: "2026-04-02",
-    recommended_for_grant: true,
-  });
-  add("training_enrollment", {
-    enrollment_id: 8,
-    pathway: "community_center",
-    course_name: "ICT basics",
-    start_date: "2026-07-15",
-  });
-  add("activity_session", {
-    pillar_id: 3,
-    activity_type_id: 4,
-    session_date: "2026-09-24",
-    venue: "Kilifi County Hospital",
-    topic: "Facility referral day",
-    activity_topic_id: null,
-    facilitator_user_id: 9,
-  });
-  add("activity_attendance", { session_id: 1, participant_id: 5 });
-  add("activity_session", {
-    pillar_id: 3,
-    activity_type_id: typeIdOf("Health Talk"),
-    activity_topic_id: topicIdOf("Health Talk", "Menstrual health"),
-    session_date: "2026-07-01",
-    venue: "Kibera Ward Office",
-    topic: null,
-    facilitator_user_id: 9,
-    notes: "Quarter-opening health talk.",
-  });
-  add("activity_session", {
-    pillar_id: 3,
-    activity_type_id: typeIdOf("YSLA"),
-    activity_topic_id: topicIdOf("YSLA", "Savings cycle"),
-    session_date: "2026-08-20",
-    venue: "Kibera Ward Office",
-    topic: null,
-    facilitator_user_id: 9,
-    notes: "Community-wide YSLA meeting.",
-  });
-  add("activity_session", {
-    pillar_id: 6,
-    activity_type_id: typeIdOf("Life Skills Session"),
-    activity_topic_id: topicIdOf("Life Skills Session", "Workplace conduct"),
-    session_date: "2026-08-01",
-    venue: "Rift Valley Technical",
-    topic: null,
-    facilitator_user_id: 9,
-    notes: "Life-skills session for TVET trainees.",
-  });
-  add("activity_attendance", { session_id: store.activity_session.at(-3)!.id, participant_id: 5 });
-  // External providers (SQL seed values); an institution link is kept only when that institution exists.
-  (
-    [
-      [
-        1,
-        "Faith",
-        "Kimani",
-        "counsellor",
-        "Trauma-focused psychosocial counselling",
-        3,
-        "0711 900 221",
-        "faith.kimani@nwh.example",
-      ],
-      [
-        2,
-        "Judy",
-        "Muthoni",
-        "advocate",
-        "CREAW-affiliated legal aid advocate — GBV litigation",
-        null,
-        "0722 441 018",
-        "judy.muthoni@legalaid.example",
-      ],
-      [
-        3,
-        "James",
-        "Otieno",
-        "trainer",
-        "Electrical installation instructor",
-        1,
-        "0733 220 447",
-        null,
-      ],
-    ] as const
-  ).forEach(
-    ([
-      ,
-      first_name,
-      last_name,
-      provider_type,
-      service_description,
-      institution,
-      phone_number,
-      email,
-    ]) =>
-      add("external_provider", {
-        first_name,
-        last_name,
-        provider_type,
-        service_description,
-        affiliated_institution_id:
-          institution !== null && store.partner_institution.some((row) => row.id === institution)
-            ? institution
-            : null,
-        phone_number,
-        email,
-      })
-  );
-  store.counselling_session[0].counsellor_provider_id = 1;
-  store.legal_case[0].advocate_provider_id = 2;
-  Object.assign(store.training_enrollment[0], {
-    trainer_provider_id: 3,
-    current_work_status: "self_employed",
-    workstation: "Tailoring workshop, Mathare",
-    monthly_salary: 18000,
-  });
-  // The Skilling → WEE referral is the one this trainee's grant recommendation created.
-  const skillingReferral = store.referral.find(
-    (row) => row.from_pillar_id === 6 && row.to_pillar_id === 2
-  );
-  if (skillingReferral)
-    skillingReferral.source_training_enrollment_id = store.training_enrollment[0].id;
-  Object.assign(
-    store.activity_session.find((row) => row.topic === "Facility referral day")!,
-    { facilitator_user_id: null, facilitator_provider_id: 1 }
-  );
-  [
-    [3, 60000, "Retail shop, Kondele Market"],
-    [2, 45000, "Poultry farming"],
-    [4, 38000, "Tailoring workshop"],
-    [9, 42000, "Business training"],
-  ].forEach(([participantId, amount, notes], i) =>
-    add("grant_application", {
-      project_id: 1,
-      participant_id: Number(participantId),
-      requested_amount: Number(amount),
-      grant_type: "staggered_by_milestone",
-      notes: String(notes),
-      status: ["APPROVED", "REVIEWED", "PREPARED"][i],
-    })
-  );
-  // Historical seed statuses need the same accountable transition evidence as new approvals.
-  for (const [applicationId, stages] of [
-    [
-      2,
-      [
-        ["ACTIVE", "PREPARED", 4],
-        ["PREPARED", "REVIEWED", 3],
-      ],
-    ],
-    [3, [["ACTIVE", "PREPARED", 4]]],
-    [4, [["ACTIVE", "PREPARED", 3]]],
-  ] as const) {
-    for (const [before, after, actor] of stages)
-      add("audit_logs", {
-        entity_type: "grant_application",
-        entity_id: applicationId,
-        action: "UPDATE",
-        source: "HTTP",
-        performed_by: actor,
-        performed_at: SEED_DATE,
-        endpoint: "/grants/:id",
-        previous_state: JSON.stringify({ status: before }),
-        new_state: JSON.stringify({ status: after }),
-      });
-  }
-  add("grant_award", {
-    application_id: 1,
-    amount_awarded: 55000,
-    sector_id: 3,
-    contract_start: "2026-05-15",
-    contract_end: "2027-05-14",
-  });
-  add("grant_disbursement", {
-    grant_id: 1,
-    amount: 27500,
-    percentage_of_total: 50,
-    disbursement_date: "2026-05-20",
-    notes: "First tranche",
-  });
-  add("grant_report", {
-    grant_award_id: 1,
-    reporting_period_start: "2026-04-01",
-    reporting_period_end: "2026-06-30",
-    due_date: "2026-08-30",
-    notes: "Peter Otieno grant report — Q2",
-  });
-  for (const report of story.reports.filter((row) => row.id !== "r2"))
-    add("narrative_report", {
-      project_id: store.project.find((row) => row.pillar_id === pillarIds[report.pillar])!.id,
-      reporting_period_start: "2026-07-01",
-      reporting_period_end: "2026-09-30",
-      report_status:
-        report.status === "Overdue"
-          ? "overdue"
-          : report.status === "Submitted"
-            ? "submitted"
-            : "pending",
-      submitted_date: report.status === "Submitted" ? "2026-08-28" : null,
-      notes: report.title,
-    });
-  add("assessment_instrument", {
-    code: "ORG_CAPACITY",
-    name: "Organisation capacity",
-    scoring_scale: "1-5",
-    notes: "",
-  });
-  add("assessment_instrument", { code: "DUE_DILIGENCE", name: "Due diligence", notes: "" });
-  [
-    "Governance",
-    "Financial management",
-    "Programme delivery",
-    "M&E capacity",
-    "Safeguarding",
-  ].forEach((label, i) =>
-    add("assessment_criterion", {
-      instrument_id: 1,
-      section: label,
-      label,
-      max_score: 5,
-      sort_order: i + 1,
-    })
-  );
-  store.organisation.forEach((org) => {
-    const assessment = add("organisation_assessment", {
-      organisation_id: org.id,
-      instrument_id: 1,
-      recorded_by: 8,
-      overall_recommendation: org.due_diligence_status === "passed" ? "award" : null,
-    });
-    store.assessment_criterion.forEach((criterion) =>
-      add("organisation_assessment_score", {
-        assessment_id: assessment.id,
-        criterion_id: criterion.id,
-        score: Math.round(story.organisations[org.id - 1].scores[criterion.id - 1][1]),
-      })
-    );
-    [
-      "Registration certificate",
-      "Constitution",
-      "Audited accounts 2025",
-      "Board member list",
-      "Safeguarding policy",
-      "Bank reference letter",
-    ].forEach((name, i) =>
-      add("assessment_document_check", {
-        assessment_id: assessment.id,
-        document_name: name,
-        document_check_status:
-          (org.id === 3 && i > 2) || (org.id === 1 && i === 5) ? "not_obtained" : "obtained",
-      })
-    );
-  });
-  for (const participant of store.participant)
-    add("document", {
-      owner_type: "participant",
-      owner_id: participant.id,
-      document_type: "consent_form",
-      file_url: `mock://documents/participant/${participant.id}/consent.pdf`,
-    });
-  add("document", {
-    owner_type: "grant_application",
-    owner_id: 1,
-    document_type: "business_plan",
-    file_url: "mock://documents/grants/1/business-plan.pdf",
-  });
-  add("audit_logs", {
-    entity_type: "referral",
-    entity_id: 2,
-    action: "CREATE",
-    source: "KAFKA",
-    performed_at: "2026-04-02T10:00:00.000Z",
-    event_name: "skilling.grant_recommended",
-  });
-  // Photos each officer captured with a submission, as the mobile app uploads them.
-  for (const { submission, eventId } of fieldPhotos)
-    (fieldPhotoLabels[submission.type] ?? ["photo"])
-      .slice(0, submission.nPhotos)
-      .forEach((label, index) =>
-        add("document", {
-          owner_type: "participant_stage_event",
-          owner_id: eventId,
-          document_type: label.replaceAll(" ", "_"),
-          file_url: `mock://documents/field/${submission.id}/${index + 1}.jpg`,
-        })
-      );
-  // Case files: an intake form for every case, plus the forms each case has on file.
-  (
-    [
-      [1, "case_intake_form"],
-      [1, "p3_form"],
-      [2, "case_intake_form"],
-      [3, "case_intake_form"],
-      [4, "case_intake_form"],
-      [4, "judgment"],
-    ] as const
-  ).forEach(([owner_id, document_type], index) =>
-    add("document", {
-      owner_type: "legal_case",
-      owner_id,
-      document_type,
-      file_url: `mock://documents/legal_case/${owner_id}/${index + 1}.pdf`,
-    })
-  );
-  seedTrainees(add, store);
-  seedCounselling(add, store);
-  return store;
-}
-
-/**
- * More Skilling trainees with varied outcomes: an employed TVET graduate, a drop-out,
- * and a graduate whose grant recommendation is waiting for WEE.
- */
-function seedTrainees(
-  add: <K extends TableName>(table: K, input: Partial<DbTables[K]>) => DbTables[K],
-  store: MockStore
-) {
-  const enrol = (participantId: number, category: string) =>
-    add("enrollment", { participant_id: participantId, pillar_id: 6, entry_category: category });
-  add("training_enrollment", {
-    enrollment_id: enrol(5, "Electrical installation").id,
-    pathway: "tvet",
-    partner_institution_id: 1,
-    course_name: "Electrical installation",
-    training_status: "completed",
-    start_date: "2026-01-12",
-    completion_date: "2026-07-30",
-    current_work_status: "employed",
-    workstation: "Solar installer, Eldoret",
-    monthly_salary: 24000,
-  });
-  add("training_enrollment", {
-    enrollment_id: enrol(8, "Hairdressing & beauty").id,
-    pathway: "apprenticeship",
-    course_name: "Hairdressing & beauty",
-    training_status: "dropped_out",
-    start_date: "2026-02-01",
-    completion_date: "2026-05-15",
-    current_work_status: "seeking_work",
-  });
-  const catering = add("training_enrollment", {
-    enrollment_id: enrol(1, "Catering").id,
-    pathway: "community_center",
-    partner_institution_id: 7,
-    course_name: "Catering & pastry",
-    training_status: "completed",
-    start_date: "2026-03-02",
-    completion_date: "2026-08-28",
-    current_work_status: "self_employed",
-    workstation: "Food kiosk, Kibera",
-    recommended_for_grant: true,
-  });
-  const referral = add("referral", {
-    enrollment_id: catering.enrollment_id,
-    from_pillar_id: 6,
-    to_pillar_id: 2,
-    to_project_id: store.project.find((row) => row.pillar_id === 2)?.id ?? null,
-    trigger_reason:
-      "Recommended for a business grant · Catering & pastry (Community centre) · Self-employed",
-    status: "NEW",
-    source_training_enrollment_id: catering.id,
-  });
-  add("audit_logs", {
-    entity_type: "referral",
-    entity_id: referral.id,
-    action: "CREATE",
-    source: "HTTP",
-    performed_by: store.user.find((row) => row.username === "ann.kamau")?.id ?? null,
-    performed_at: "2026-09-02T08:30:00.000Z",
-  });
-  // Trainees at the Skilling life-skills session.
-  const lifeSkills = store.activity_session.find((row) => row.pillar_id === 6);
-  if (lifeSkills)
-    for (const participantId of [4, 5])
-      add("activity_attendance", { session_id: lifeSkills.id, participant_id: participantId });
-}
-
-/**
- * Staff counselling: Cynthia Chelimo (a staff counsellor) runs the follow-ups for the
- * second survivor, and one survivor is counselled without any legal case.
- */
-function seedCounselling(
-  add: <K extends TableName>(table: K, input: Partial<DbTables[K]>) => DbTables[K],
-  store: MockStore
-) {
-  const cynthia = store.user.find((row) => row.username === "cynthia.chelimo")?.id ?? null;
-  for (const row of store.counselling_session)
-    if (row.enrollment_id === 7) row.counsellor_user_id = cynthia;
-  const enrollment = add("enrollment", {
-    participant_id: 2,
-    pillar_id: 1,
-    entry_category: "Counselling",
-  });
-  (
-    [
-      [1, "2026-08-18", "psychological_first_aid", { counsellor_provider_id: 1 }],
-      [2, "2026-09-15", "follow_up", { counsellor_user_id: cynthia }],
-    ] as const
-  ).forEach(([session_no, session_date, session_type, counsellor]) =>
-    add("counselling_session", {
-      enrollment_id: enrollment.id,
-      session_no,
-      session_date,
-      session_type,
-      notes: "Confidential counselling session.",
-      ...counsellor,
-    })
-  );
 }

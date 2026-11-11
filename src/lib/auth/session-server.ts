@@ -29,8 +29,9 @@ const meSchema = z.object({
         // Masked by the API; the profile shows it as it arrives.
         phone_number: z.string().nullable().optional(),
         status: z.string().optional(),
+        password_change_required: z.boolean().optional(),
       }),
-      grants: z.array(z.object({ permissionCode: z.string(), pillarId: z.number().nullable() })),
+      grants: z.array(z.object({ permissionCode: z.string() })),
       roles: z.array(z.string()).default([]),
     }),
     z.null(),
@@ -63,10 +64,15 @@ export const getSession = cache(async (): Promise<Session | null> => {
   }
 });
 
-/** The session, or a redirect to /login. Use in pages, layouts and Server Actions. */
+/**
+ * The session, or a redirect to /login. Use in pages, layouts and Server Actions. A user whose
+ * account requires a new password is sent to set one first, so no page opens and no write runs
+ * until they do (spec X-01; contract → Open questions 1).
+ */
 export async function requireSession(): Promise<Session> {
   const session = await getSession();
   if (!session) redirect("/login");
+  if (session.user.passwordChangeRequired) redirect("/login?change=required");
   return session;
 }
 

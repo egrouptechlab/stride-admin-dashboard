@@ -1,5 +1,5 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import type { Session } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
@@ -7,27 +7,23 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/compone
 import { PortalSidebar } from "./portal-sidebar";
 import { PortalHeader } from "./portal-header";
 import { PageTitleProvider } from "./page-title";
-import { navigationContext, type NavigationStatus } from "./navigation";
+import { navigationContext } from "./navigation";
+import { saveLastWorkspace } from "./last-workspace";
 import { PortalNavigationProvider } from "./portal-navigation";
 
-export function PortalShell({
-  session,
-  children,
-  availableRoutes,
-  status,
-}: {
-  session: Session;
-  children: ReactNode;
-  availableRoutes?: readonly string[];
-  /** Waiting-work counts for sidebar badges and notifications. */
-  status?: NavigationStatus;
-}) {
+export function PortalShell({ session, children }: { session: Session; children: ReactNode }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false),
     [mobileOpen, setMobileOpen] = useState(false);
-  const sidebarProps = { grants: session.grants, pathname, availableRoutes, status };
+  const sidebarProps = { grants: session.grants, pathname };
+  const context = navigationContext(pathname);
   // The workspace picker is where a user chooses a sidebar, so it has none of its own.
-  const withSidebar = navigationContext(pathname).kind !== "picker";
+  const withSidebar = context.kind !== "picker";
+  const workspaceId = context.kind === "workspace" ? context.workspace.id : null;
+  // Remembered per browser for the picker's "Continue where you left off".
+  useEffect(() => {
+    if (workspaceId) saveLastWorkspace(workspaceId);
+  }, [workspaceId]);
   return (
     <PageTitleProvider>
       <PortalNavigationProvider>
@@ -42,7 +38,7 @@ export function PortalShell({
             {withSidebar && (
               <aside
                 className={cn(
-                  "sticky top-0 hidden h-screen shrink-0 border-r border-creaw-line transition-[width] duration-200 lg:block",
+                  "sticky top-0 hidden h-screen shrink-0 border-r border-psp-line transition-[width] duration-200 lg:block",
                   collapsed ? "w-[84px]" : "w-[264px]"
                 )}
               >
@@ -56,13 +52,12 @@ export function PortalShell({
                 onToggleSidebar={() => setCollapsed((value) => !value)}
                 onOpenMobile={() => setMobileOpen(true)}
                 grants={session.grants}
-                status={status}
                 withSidebar={withSidebar}
               />
               {pending && (
                 <div
                   role="status"
-                  className="fixed inset-x-0 top-0 z-[60] h-[3px] overflow-hidden bg-[#F4E3D3]"
+                  className="fixed inset-x-0 top-0 z-[60] h-[3px] overflow-hidden bg-psp-brand-soft"
                 >
                   <span className="sr-only">Updating…</span>
                   <div className="h-full w-1/3 animate-[portal-progress_1.1s_ease-in-out_infinite] bg-primary" />
@@ -83,7 +78,7 @@ export function PortalShell({
             <Dialog open={mobileOpen} onOpenChange={setMobileOpen}>
               <DialogContent className="left-0 top-0 h-dvh w-[280px] max-w-[90vw] translate-x-0 translate-y-0 gap-0 overflow-y-auto rounded-none p-0 sm:max-w-[280px]">
                 <DialogTitle className="sr-only">Navigation</DialogTitle>
-                <DialogDescription className="sr-only">CREAW portal navigation</DialogDescription>
+                <DialogDescription className="sr-only">Portal navigation</DialogDescription>
                 <PortalSidebar {...sidebarProps} onNavigate={() => setMobileOpen(false)} />
               </DialogContent>
             </Dialog>

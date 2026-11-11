@@ -8,9 +8,9 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-[#8C3F20]",
+        default: "bg-primary text-primary-foreground hover:bg-psp-brand-strong",
         outline:
-          "border-creaw-line-strong bg-white text-creaw-ink-soft hover:bg-accent aria-expanded:bg-accent dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+          "border-psp-line-strong bg-white text-psp-ink-soft hover:bg-accent aria-expanded:bg-accent dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:

@@ -32,6 +32,21 @@ export function actionResult(
 /** What a field-level API error says when the API gives no message of its own. */
 const errorCodeMessages: Record<string, string> = { DUPLICATE: "Already in use" };
 
+/** Codes that describe field problems: their detail is on the fields, not in the message. */
+const FIELD_CODES = new Set(["VALIDATION", "DUPLICATE", "UNKNOWN_FIELD"]);
+export const STALE_MESSAGE = "Changed by someone else. Review the latest details and try again.";
+
+/**
+ * The message for a reply: a stale edit in the user's terms, a refusal as "plain words (code)"
+ * so support can trace it (spec rule 15), anything else as the API wrote it.
+ */
+function replyMessage(resultCode: number, message: string, errorCode?: string | null) {
+  if (errorCode === "STALE_VERSION") return STALE_MESSAGE;
+  if (resultCode >= 400 && errorCode && !FIELD_CODES.has(errorCode))
+    return `${message} (${errorCode})`;
+  return message;
+}
+
 /**
  * An action result for an API reply. `fields` maps the API's field names to the form's
  * (e.g. `{ first_name: "firstName" }`); errors on fields the form doesn't show stay in
@@ -41,7 +56,7 @@ export function apiActionResult(
   response: {
     resultCode: number;
     message: string;
-    data?: { id: number } | null;
+    data?: unknown;
     errorCode?: string | null;
     errors?: { field: string; message?: string | null }[] | null;
   },
@@ -57,7 +72,12 @@ export function apiActionResult(
       (response.errorCode && errorCodeMessages[response.errorCode]) ||
       "Check this field";
   }
-  return actionResult(resultCode, response.message, response.data?.id, fieldErrors);
+  return actionResult(
+    resultCode,
+    replyMessage(resultCode, response.message, response.errorCode),
+    (response.data as { id?: number } | null | undefined)?.id,
+    fieldErrors
+  );
 }
 
 /** A 422 for input the action's own schema rejected, with each issue on its field. */

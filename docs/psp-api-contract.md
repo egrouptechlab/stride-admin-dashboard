@@ -1,0 +1,449 @@
+# Onwards PSP Back Office — BFF API Contract
+
+The portal (this repo) talks to one API: the **portal BFF**. The BFF checks permissions, writes the
+audit row and calls the owning service (identity, collection, payout, ledger). This document is what
+the portal codes against and what the mock BFF in `src/lib/mock-api` implements.
+
+Feature behaviour is defined in `docs/PSP Back-Office Portal — Feature Specification.md` (cited as
+`ONB-03`, `X-04` …). Where this contract and the spec's implementation rules disagree, the rules win;
+raise it and fix this document.
+
+## Contents
+
+- [Conventions](#conventions)
+- [Authentication](#authentication) (X-01)
+- [Staff and roles](#staff-and-roles)
+- [Audit log](#audit-log) (X-05)
+- [Search](#search) (X-03)
+- [Merchant portal (draft)](#merchant-portal-draft) (MER-*)
+- [Feature routes](#feature-routes)
+- [Permission codes](#permission-codes)
+- [Open questions](#open-questions)
+
+---
+
+## Conventions
+
+### Transport
+
+- Base URL from config (`PORTAL_API_BASE_URL`); paths below are relative to it.
+- Methods: `GET`, `POST`, `PATCH`, `DELETE`.
+- Headers: `Authorization: Bearer <token>`, `x-correlation-id: <uuid>` (logged end to end),
+  `Content-Type: application/json` with a body, and **`Idempotency-Key: <uuid>` on every write**.
+- The client waits 10 s. Every response is JSON, errors included.
+
+### Envelope
+
+```json
+{ "resultCode": 200, "success": true, "message": "OK", "data": {} }
+```
+
+Failures add `errorCode` and, for field problems, `errors`:
+
+```json
+{
+  "resultCode": 422,
+  "success": false,
+  "message": "Check the highlighted fields",
+  "errorCode": "VALIDATION",
+  "errors": [{ "field": "username", "message": "Already in use" }],
+  "data": null
+}
+```
+
+`success` is `resultCode < 400`. `message` is safe to show users. `data` is always present.
+
+| Code | Meaning |
+| --- | --- |
+| 200 / 201 | OK / created |
+| 401 | Missing, expired or revoked access token (the portal refreshes once, then signs out) |
+| 403 | Permission missing, a separation-of-duties refusal, or wrong credentials at sign-in |
+| 404 | Record or route not found |
+| 409 | `STALE_VERSION`: the record changed since the version the edit was based on; `data` is the fresh record |
+| 410 | Expired sign-in code |
+| 422 | Malformed input, unknown field, duplicate, or a broken business rule |
+| 423 | Account locked after repeated failed sign-ins |
+
+### Error codes
+
+| `errorCode` | Status | When |
+| --- | --- | --- |
+| `VALIDATION` | 422 | Field rules; `errors[]` names each field |
+| `DUPLICATE` | 422 | A unique key already exists; `errors[]` names the field |
+| `UNKNOWN_FIELD` | 422 | A body key the route doesn't accept |
+| `IDEMPOTENCY_CONFLICT` | 422 | The same `Idempotency-Key` sent with a different body |
+| `STALE_VERSION` | 409 | See above |
+| `FORBIDDEN` | 403 | Missing permission |
+| `SELF_ACCESS` | 403 | Changing your own status, roles or channel access |
+| `STAFF_ROLE_ONLY` | 422 | A merchant role (`MERCHANT_*`) offered to a staff account |
+| `CHANNEL_BLOCKED` | 403 | Sign-in refused: `user_channel_access` blocks the channel |
+| `MERCHANT_NOT_LIVE` | 403 | Merchant sign-in refused: none of the user's merchants has gone live (draft) |
+| service codes | as returned | Passed through from the owning service, e.g. `ck_appr_four_eyes`, `uq_approval_once`; the portal shows "plain words (code)" |
+
+### Idempotency (rule 12)
+
+- Every `POST`, `PATCH` and `DELETE` carries an `Idempotency-Key` (UUID) generated once per
+  submission. A retry of the same submission sends the same key.
+- The same key with the same body within 24 h returns the **first response** again and changes
+  nothing. The same key with a different body → 422 `IDEMPOTENCY_CONFLICT`.
+
+### Versions (rule 13)
+
+- Every edit of an existing record sends the version it was based on: `updated_at` (ISO-8601 UTC as
+  read) or, for ledger accounts, `version`.
+- A mismatch → 409 `STALE_VERSION` with the current record in `data`. The portal shows "Changed by
+  someone else" with the fresh values and never retries automatically.
+
+### Records
+
+- JSON records use the **column names** of the owning table (`snake_case`), plus read-only display
+  fields the BFF joins in (`merchant_name`, `user_name` …). Writing a display field → 422
+  `UNKNOWN_FIELD`. The `/auth/*` bodies keep their existing camelCase names.
+- Ids: `public_id` (UUIDv7) where the record has one, otherwise `id` (rule 9).
+- Timestamps ISO-8601 UTC with `Z`; dates `YYYY-MM-DD`. The portal displays East Africa Time (rule 8).
+- `is_deleted = 1` rows never appear (rule 10).
+- Statuses and types are strings whose values come from the services (rule 7); the portal maps them
+  to labels and may meet values it doesn't know.
+
+### Money (rule 5)
+
+- Amounts are **decimal strings of whole currency units**, never JSON numbers:
+  `{ "amount": "12500", "fee_amount": "150", "currency": "KES" }`.
+- Inputs reject fractions, exponents and separators (`"12,500"`, `"12500.50"`, `"1e3"` → 422).
+- Fees, routes and limits are calculated by the services; the BFF returns previews, never the portal.
+
+### Protected data (X-04, rule 11, 16)
+
+- Phone, account and destination numbers are returned only as their `*_masked` value.
+- Responses never contain `*_hash`, `*_enc`, secrets or credentials (vault paths only).
+- Phone searches go in a `POST` body (see Search), never in a URL.
+
+### Lists (X-06)
+
+`GET` lists return:
+
+```json
+{ "items": [], "page": 1, "pageSize": 25, "totalItems": 132, "totalPages": 6 }
+```
+
+| Param | Rule |
+| --- | --- |
+| `page` | ≥ 1, default 1 |
+| `pageSize` | 1–100, default 25 |
+| `sort` | `field:asc` or `field:desc`, comma-separated; default newest first (`created_at:desc`) |
+| `search` | Free text over the list's text fields |
+| `from`, `to` | ISO-8601 UTC instants; `from` inclusive, `to` exclusive. The portal converts EAT days |
+| column filters | `status`, `merchant_id`, `currency` … exact match on columns the list's indexes support; anything else → 422 |
+
+Totals a screen shows for a filter come from the BFF (a `totals` object beside `items` where the
+feature says so), never from summing one page.
+
+---
+
+## Authentication
+
+The existing two-step sign-in is kept (decided 2026-11-11): a password, then a one-time code sent by
+SMS or email. The spec's TOTP is not used. Only `/auth/otp/verify` and `/auth/refresh` issue tokens.
+All `/auth/*` routes are `POST` except `GET /auth/me`; all are public except `/auth/me` and
+`/auth/logout`.
+
+| Method | Path | Body | `data` on success | Errors |
+| --- | --- | --- | --- | --- |
+| POST | `/auth/login` | `{ "username", "password" }` (username or email, any case) | `{ "challengeId", "maskedPhone", "maskedEmail" }` | 403 wrong credentials (message says attempts left) · 403 `CHANNEL_BLOCKED` · 423 locked |
+| POST | `/auth/otp/verify` | `{ "challengeId", "code" }` | `TokenPair` | 403 wrong code · 410 expired or 5 wrong codes |
+| POST | `/auth/otp/resend` | `{ "challengeId" }` | `null` | 410 expired |
+| POST | `/auth/refresh` | `{ "refreshToken" }` (no `Authorization`) | `TokenPair` | 401 expired, revoked or reused |
+| POST | `/auth/password-reset/request` | `{ "email" }` | `{ "maskedPhone", "expiresAt" }` | Same response whether or not the email is registered |
+| POST | `/auth/password-reset/verify` | `{ "email", "code" }` | `null` | 401 invalid, expired or locked code |
+| POST | `/auth/password-reset/confirm` | `{ "email", "code", "newPassword" }` | `null` | 401 · 422 `PASSWORD_TOO_WEAK`, `PASSWORD_REUSED` |
+| POST | `/auth/logout` | `{ "refreshToken", "allDevices" }` + access token | `null` | Always 200 |
+| GET | `/auth/me` | — | `{ "user", "grants", "roles" }` | 401 · 403 no grants |
+
+`TokenPair` = `{ "token", "expireAt", "refreshToken", "refreshExpireAt" }` (expiry times carry no
+offset; the portal reads them with `PORTAL_API_UTC_OFFSET`). Access tokens last 30 min, refresh tokens
+7 days from sign-in; rotation on every refresh with a 10 s grace; reuse after that revokes every
+session.
+
+`/auth/me`:
+
+```json
+{
+  "user": {
+    "id": 7,
+    "first_name": "Achieng",
+    "middle_name": null,
+    "last_name": "Odera",
+    "username": "achieng.odera",
+    "email": "achieng.odera@onwards.example",
+    "phone_number": "••••••5521",
+    "status": "ACTIVE",
+    "password_change_required": false
+  },
+  "grants": [{ "permissionCode": "psp.payout.view" }],
+  "roles": ["Payout operator"]
+}
+```
+
+PSP rules (X-01):
+
+- Only `user_type = 'STAFF'` accounts with `status = 'ACTIVE'` sign in today; anything else answers
+  like a wrong password (no account existence leak). Merchant users join once the merchant portal
+  ships (see *Merchant portal (draft)*).
+- An active `BLOCKED` row in `user_channel_access` for `BACK_OFFICE` → 403 `CHANNEL_BLOCKED` after
+  the password is checked.
+- 5 wrong passwords lock sign-in for 15 min (423); unknown usernames are counted the same way.
+- `password_change_required` true → the portal sends the user through the password reset flow before
+  any other page (see Open questions).
+- `LOGIN_SUCCESS` and `LOGIN_FAILED` are audit actions written by the BFF.
+- Grants come from active `role_assignment` → `role` → `role_permission` → `permission` rows, on
+  every request.
+
+---
+
+## Staff and roles
+
+Administration of staff accounts (`psp.staff.manage`). Roles are platform-defined: the portal never
+creates, edits or deletes a role.
+
+### Staff — `/staff`
+
+| Call | Body or query | Notes |
+| --- | --- | --- |
+| GET `/staff` | list params; filters `status`, `role_code`, `channel_status` | Staff accounts (`user_type = 'STAFF'`) |
+| GET `/staff/:id` | — | One account with `roles` and `channel_access` |
+| POST `/staff` | `{ first_name, middle_name?, last_name, username, email, phone_number }` | Creates (or reuses) the `person` and a STAFF `user_account` with `status = 'PENDING'`; the BFF sends a set-password code. 201 |
+| PATCH `/staff/:id` | `{ first_name?, middle_name?, last_name?, email?, phone_number?, updated_at }` | Edit details; 409 on a stale `updated_at` |
+| POST `/staff/:id/status` | `{ status: "ACTIVE" \| "SUSPENDED", reason, updated_at }` | Suspending revokes the account's sessions. 403 `SELF_ACCESS` on yourself |
+| POST `/staff/:id/roles` | `{ role_code }` | Assign a staff role. 422 `STAFF_ROLE_ONLY`, 422 `DUPLICATE`, 403 `SELF_ACCESS` |
+| DELETE `/staff/:id/roles/:roleCode` | — | Remove a role. 403 `SELF_ACCESS`; 404 if not assigned |
+| POST `/staff/:id/channel-access` | `{ channel: "BACK_OFFICE", status: "BLOCKED" \| "ACTIVE", reason }` | Block or unblock sign-in on a channel; blocking revokes sessions. 403 `SELF_ACCESS` |
+
+Staff row:
+
+```json
+{
+  "id": 7,
+  "username": "achieng.odera",
+  "first_name": "Achieng",
+  "middle_name": null,
+  "last_name": "Odera",
+  "email": "achieng.odera@onwards.example",
+  "phone_number_masked": "••••••5521",
+  "status": "ACTIVE",
+  "status_description": null,
+  "roles": [{ "code": "PSP_PAYOUT_OPERATOR", "name": "Payout operator" }],
+  "channel_access": [{ "channel": "BACK_OFFICE", "status": "ACTIVE", "status_description": null }],
+  "created_at": "2026-11-02T08:15:00Z",
+  "updated_at": "2026-11-10T12:40:11Z"
+}
+```
+
+Rules:
+
+- `username` matches `^[a-z0-9][a-z0-9._-]{2,59}$`, stored lower-case; `email` lower-case; phone
+  normalised to E.164 digits. `username`, `email` and `phone_number` are unique → 422 `DUPLICATE` on
+  the field. An existing `person` with the same email or phone is reused, never duplicated.
+- Reasons are required (trimmed, 3–255 characters) for suspending, reactivating and channel changes;
+  they are stored in `status_description`.
+- Nobody changes their own status, roles or channel access (`SELF_ACCESS`).
+- Only roles whose `audience` is `STAFF` can be assigned to staff.
+
+### Roles — `/roles`
+
+| Call | Notes |
+| --- | --- |
+| GET `/roles` | Every platform role, read-only: `{ id, code, name, description, audience: "STAFF" \| "MERCHANT", permissions: [code] }`. Needs `psp.staff.manage` or `psp.audit.view` |
+
+---
+
+## Audit log
+
+Read-only (X-05). `psp.audit.view`. Rows are never edited or deleted.
+
+| Call | Query | Notes |
+| --- | --- | --- |
+| GET `/audit-logs` | list params; `user_account_id`, `organisation_id`, `action`, `entity_type`, `entity_id`, `from`, `to` | Newest first |
+| GET `/audit-logs/:id` | — | One row |
+
+Detail pages build their History tab from `GET /audit-logs?entity_type=<type>&entity_id=<id>`; that
+read needs the page's own view permission instead of `psp.audit.view`.
+
+```json
+{
+  "id": 9031,
+  "user_account_id": 7,
+  "user_name": "Achieng Odera",
+  "api_client_id": null,
+  "organisation_id": 12,
+  "organisation_name": "Acme Traders Ltd",
+  "channel": "BACK_OFFICE",
+  "action": "STAFF_ROLE_ASSIGNED",
+  "entity_type": "user_account",
+  "entity_id": 21,
+  "old_values": null,
+  "new_values": { "role_code": "PSP_PAYOUT_OPERATOR" },
+  "ip_address": "10.0.4.17",
+  "user_agent": "Mozilla/5.0 …",
+  "created_at": "2026-11-10T12:40:11Z"
+}
+```
+
+- `old_values` and `new_values` are JSON objects with ID and phone numbers masked; secrets never
+  appear.
+- Every portal write records exactly one row (written by the BFF), with `channel = 'BACK_OFFICE'`.
+
+---
+
+## Search
+
+Global search (X-03). Any signed-in user; results are limited to what the caller may view.
+
+`POST /search` with `{ "query": "SJK3L9XQ2P" }` (a `POST` so phone numbers never appear in a URL or
+access log).
+
+```json
+{
+  "detected": ["RECEIPT", "MERCHANT"],
+  "results": [
+    {
+      "kind": "RECEIVED_PAYMENT",
+      "id": "8812",
+      "title": "SJK3L9XQ2P",
+      "subtitle": "Acme Traders Ltd · Paybill 400200",
+      "status": "ALLOCATED",
+      "amount": "12500",
+      "currency": "KES",
+      "occurred_at": "2026-11-10T09:12:44Z"
+    }
+  ]
+}
+```
+
+| Detected | Input | Searches | `kind` of results |
+| --- | --- | --- | --- |
+| `REFERENCE` | 9–11 digits (spaces, dashes and NBSP removed) passing the Damm check | `payment_reference.reference_code` on every paybill | `REFERENCE` |
+| `INVALID_REFERENCE` | 9–11 digits failing the Damm check and not a phone number | nothing; `results` is empty | — |
+| `PHONE` | A Kenyan mobile number (`07…`, `01…`, `+254…`, `254…`) | `payer_msisdn_hmac`, `msisdn_hmac` after E.164 + HMAC in the BFF | `PAYMENT_REQUEST`, `RECEIVED_PAYMENT`, `PAYOUT` |
+| `RECEIPT` | 8–20 upper-case letters and digits with at least one of each | `provider_transaction_id` on received payments, C2B messages and payout attempts | `RECEIVED_PAYMENT`, `PAYOUT` |
+| `PUBLIC_ID` | A UUID | `payout.public_id`, `payment_request.public_id` | `PAYOUT`, `PAYMENT_REQUEST` |
+| `LEDGER_ENTRY` | `LE-<digits>` | `ledger_entry.ledger_entry_id` | `LEDGER_ENTRY` |
+| `MERCHANT` | Any text of 2+ characters | `legal_name`, `trading_name`, `registration_number`, `merchant_code` | `MERCHANT` |
+| `CLIENT_REFERENCE` | Any text of 3+ characters without spaces | `payout.client_reference`, `payment_request.merchant_transaction_id` | `PAYOUT`, `PAYMENT_REQUEST` |
+
+An input can match several (`0712345678` may be a phone and a reference); `detected` lists every kind
+searched, most specific first. At most 20 results. `id` is the record's `public_id` where it has one,
+as a string.
+
+---
+
+## Merchant portal (draft)
+
+Added 2026-11-11 when the merchant portal came into scope (spec → *Merchant portal features*). A
+draft for review with the BFF team; nothing below is built yet.
+
+### Who signs in
+
+- Sign-in is the same flow (`/auth/login` → `/auth/otp/verify` → `/auth/me`). It accepts `STAFF`
+  accounts on channel `BACK_OFFICE` and `ORGANISATION_USER` accounts with at least one ACTIVE
+  `organisation_user` link to a **live** merchant on channel `MERCHANT_PORTAL`. Links to merchants still
+  in onboarding are ignored; none left → 403 `MERCHANT_NOT_LIVE` after the password check. A block on
+  the account's channel → 403 `CHANNEL_BLOCKED`.
+- `/auth/me` adds:
+
+```json
+{
+  "account_type": "STAFF | ORGANISATION_USER",
+  "organisations": [{ "id": 12, "trading_name": "Acme Traders", "merchant_code": "ACME", "status": "ACTIVE" }],
+  "active_organisation_id": 12
+}
+```
+
+  `organisations` and `active_organisation_id` are empty/null for staff. For a merchant user,
+  `grants` are the `merchant.*` codes of their roles **in the active organisation**.
+
+### Organisation context
+
+| Call | Body | Notes |
+| --- | --- | --- |
+| POST `/auth/organisation` | `{ "organisation_id": 12 }` | Sets the session's active organisation; 404 if the user has no ACTIVE link to it. Grants are re-read from it |
+
+Every `/merchant/*` route is scoped to the session's active organisation by the BFF. No request
+names an organisation; a record of another organisation answers 404. Audit rows carry
+`channel = 'MERCHANT_PORTAL'` and the active `organisation_id`.
+
+### Route families (to be detailed per feature)
+
+| Feature | Routes | Permission |
+| --- | --- | --- |
+| MER-01 | GET `/merchant/dashboard` | `merchant.dashboard.view` |
+| MER-02 | GET `/merchant/payment-requests[/:publicId]`, `/merchant/received-payments[/:id]`, POST `/merchant/references/lookup` | `merchant.collection.view` |
+| MER-03 | GET `/merchant/payouts[/:publicId]`; POST `/merchant/payouts/preview`, `/merchant/payouts` | view · `merchant.payout.create` |
+| MER-04 | POST `/merchant/payout-batches` (file); GET `/merchant/payout-batches[/:id]`; POST `/merchant/payout-batches/:id/cancel` | `merchant.payout.upload` |
+| MER-05 | GET `/merchant/approvals`; POST `/merchant/approvals/:subjectType/:id` `{ decision, comment }` | `merchant.payout.approve` |
+| MER-06 | GET/POST `/merchant/beneficiaries`, POST `/merchant/beneficiaries/:id/name-enquiry`, PATCH `/merchant/beneficiaries/:id` | `merchant.beneficiary.manage` |
+| MER-07 | GET `/merchant/accounts`, `/merchant/accounts/:id/statement?format=json\|csv\|pdf` | `merchant.statement.view` |
+| MER-08 | GET `/merchant/webhooks`; POST `/merchant/webhooks/:id/resend`; PATCH `/merchant/settings/webhooks` | view · `merchant.webhook.manage` |
+| MER-09 | GET/POST `/merchant/api-clients`; POST `/merchant/api-clients/:id/rotate`, `/status` | `merchant.apikey.manage` |
+| MER-10 | GET/POST `/merchant/users`; POST `/merchant/users/:id/roles`, `/status` | `merchant.user.manage` |
+| MER-11 | GET `/merchant/suspense`; POST `/merchant/suspense/:id/flag` `{ note }` | view · `merchant.suspense.flag` |
+
+## Feature routes
+
+Added by the feature briefs as they are built, one section per area:
+
+- Onboarding (`ONB-*`): brief 01
+- Collections (`COL-*`): brief 02
+- Payouts (`PAY-*`): brief 03
+- Finance (`FIN-*`): brief 04
+
+---
+
+## Permission codes
+
+From the spec's role table. Grants are global (no scoping).
+
+| Role | Audience | Permissions |
+| --- | --- | --- |
+| `PSP_ONBOARDING_OFFICER` | STAFF | `psp.merchant.view`, `psp.merchant.edit`, `psp.kyb.review` |
+| `PSP_ONBOARDING_APPROVER` | STAFF | officer + `psp.kyb.approve`, `psp.feature.manage` |
+| `PSP_COLLECTIONS_AGENT` | STAFF | `psp.collection.view`, `psp.suspense.work`, `psp.webhook.resend` |
+| `PSP_COLLECTIONS_SUPERVISOR` | STAFF | agent + `psp.suspense.resolve`, `psp.provider.manage`, `psp.fee.manage` |
+| `PSP_PAYOUT_OPERATOR` | STAFF | `psp.payout.view`, `psp.payout.upload`, `psp.payout.status_query`, `psp.beneficiary.manage`, `psp.route.manage` |
+| `PSP_PAYOUT_APPROVER` | STAFF | operator + `psp.payout.approve`, `psp.screening.review`, `psp.payout.enable`, `psp.payout.fee_manage` |
+| `PSP_FINANCE_ANALYST` | STAFF | `psp.ledger.view`, `psp.report.view` |
+| `PSP_FINANCE_CONTROLLER` | STAFF | analyst + `psp.ledger.adjust`, `psp.float.fund` |
+| `PSP_AUDITOR` | STAFF | `psp.audit.view` + every `*.view` code (read-only everywhere) |
+| `PSP_ADMIN` | STAFF | `psp.staff.manage`, `psp.audit.view` |
+| `MERCHANT_VIEWER` | MERCHANT | `merchant.dashboard.view`, `merchant.collection.view`, `merchant.payout.view`, `merchant.statement.view` |
+| `MERCHANT_MAKER` | MERCHANT | viewer + `merchant.payout.create`, `merchant.payout.upload`, `merchant.beneficiary.manage`, `merchant.suspense.flag` |
+| `MERCHANT_CHECKER` | MERCHANT | viewer + `merchant.payout.approve` |
+| `MERCHANT_ADMIN` | MERCHANT | viewer + `merchant.user.manage`, `merchant.webhook.manage`, `merchant.apikey.manage`, `merchant.suspense.flag` |
+
+An account holds only the codes of roles of its own audience: staff accounts staff codes, merchant
+users `merchant.*` codes (per active organisation once the merchant portal ships).
+
+---
+
+## Open questions
+
+Merchant portal questions are listed in the spec → *Open points for the merchant portal*.
+
+
+1. **Forced password change.** `identity.user_account.password_change_required` exists, but there is
+   no change-password route for a signed-in user. Until the BFF adds one, the portal sends such a
+   user to the password reset flow (`/login?change=required`) before any page or action, and the
+   BFF clears the flag when the reset completes.
+2. **Lockout storage.** `identity.sql` has no `failed_login_attempts` / `locked_until`; the spec
+   lists them. Assumed: the BFF keeps lockout in Redis, as today.
+3. **Role audience.** `identity.role` has no column saying whether a role is for staff or merchants;
+   the BFF derives `audience`. Confirm how.
+4. **Ledger entry search syntax.** `LE-<digits>` is assumed; the spec doesn't define one.
+5. **Auditor's view codes.** The spec gives `PSP_AUDITOR` "read-only access to every screen"; assumed
+   to mean every `*.view` code plus `psp.ledger.view` and `psp.report.view`.
+6. **KYB columns.** The spec's ONB-05 uses `organisation.kyb_status`, `kyb_approved_by`,
+   `kyb_approved_at`, `risk_rating` and `created_by`; `identity.sql` has none of them on
+   `organisation` (or `organisation_product`). Needed before brief 01.
+7. **Read-only access across teams.** Several features are "read-only for other teams" (ONB-01,
+   COL-01, PAY-01, FIN-01), but the role table gives, for example, a collections agent no
+   `psp.merchant.view`. The portal follows the role table; each feature brief lists the extra view
+   codes it accepts once this is decided.

@@ -41,7 +41,9 @@ export function LoginForm({ demo }: { demo?: DemoCredentials }) {
   const searchParams = useSearchParams();
   const redirectTarget = safeRedirectTarget(searchParams.get("redirect"));
 
-  const [view, setView] = useState<View>("login");
+  // Sent here by requireSession when the account must change its password (spec X-01).
+  const changeRequired = searchParams.get("change") === "required";
+  const [view, setView] = useState<View>(changeRequired ? "forgot" : "login");
   // Shared by the sign-in and forgot-password fields, as in the design.
   const [email, setEmail] = useState("");
   const [notice, setNotice] = useState("");
@@ -103,6 +105,7 @@ export function LoginForm({ demo }: { demo?: DemoCredentials }) {
             setView("sent");
           }}
           onBack={() => showSignIn()}
+          required={changeRequired}
         />
       )}
       {view === "sent" && (
@@ -131,12 +134,12 @@ export function LoginForm({ demo }: { demo?: DemoCredentials }) {
       )}
       {view === "done" && <ResetDoneView onContinue={() => showSignIn()} />}
       {demo && (view === "login" || view === "otp") && (
-        <div className="flex items-start gap-2.5 rounded-[10px] border border-dashed border-[#E2C7B6] bg-[#FFFBF7] px-3.5 py-3 text-[13px] leading-normal text-[#6B5A4C]">
-          <FlaskConical size={18} className="shrink-0 text-creaw-orange" aria-hidden />
+        <div className="flex items-start gap-2.5 rounded-[10px] border border-dashed border-psp-brand-line bg-psp-surface px-3.5 py-3 text-[13px] leading-normal text-psp-ink-soft">
+          <FlaskConical size={18} className="shrink-0 text-psp-brand" aria-hidden />
           <span>
-            Demo: sign in as <b className="text-creaw-ink">{demo.username}</b> with password{" "}
-            <b className="text-creaw-ink">{demo.password}</b>. Verification code:{" "}
-            <b className="font-mono text-creaw-ink">{demo.code}</b>
+            Demo: sign in as <b className="text-psp-ink">{demo.username}</b> with password{" "}
+            <b className="text-psp-ink">{demo.password}</b>. Verification code:{" "}
+            <b className="font-mono text-psp-ink">{demo.code}</b>
           </span>
         </div>
       )}

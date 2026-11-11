@@ -48,9 +48,9 @@ function stubLiveResponse(status: number, body: unknown) {
 }
 
 async function signIn(remember = true): Promise<string> {
-  await loginAction("judy.mwangi", "creaw-demo", remember);
+  await loginAction("john.doe", "onwards-demo", remember);
   expect(await verifyOtpAction(OTP)).toMatchObject({ success: true });
-  return jar.get("creaw_session")!;
+  return jar.get("psp_session")!;
 }
 
 const me = (token: string) =>
@@ -61,28 +61,28 @@ const me = (token: string) =>
 
 describe("password step", () => {
   it("holds the challenge in a protected cookie and creates no session", async () => {
-    const result = await loginAction("judy.mwangi", "creaw-demo", true);
+    const result = await loginAction("john.doe", "onwards-demo", true);
     expect(result).toEqual({
       success: true,
-      challenge: { maskedPhone: "07•• ••• 344", maskedEmail: "ju•••••@creaw.org" },
+      challenge: { maskedPhone: "07•• ••• 101", maskedEmail: "jo•••••@onwards.example" },
     });
     expect(cookieStore.set).toHaveBeenCalledExactlyOnceWith(
-      "creaw_login_challenge",
+      "psp_login_challenge",
       expect.any(String),
       expect.objectContaining({ httpOnly: true, sameSite: "lax", path: "/", maxAge: 600 })
     );
-    expect(jar.has("creaw_session")).toBe(false);
-    const { id } = JSON.parse(jar.get("creaw_login_challenge")!);
+    expect(jar.has("psp_session")).toBe(false);
+    const { id } = JSON.parse(jar.get("psp_login_challenge")!);
     expect(JSON.stringify(result)).not.toContain(id);
   });
 
   it("returns the API's failure and flags a locked account", async () => {
-    expect(await loginAction("judy.mwangi", "wrong", false)).toEqual({
+    expect(await loginAction("john.doe", "wrong", false)).toEqual({
       success: false,
       error: "Incorrect email or password. 4 attempts left before the account is locked.",
     });
-    for (let attempt = 0; attempt < 3; attempt++) await loginAction("judy.mwangi", "wrong", false);
-    expect(await loginAction("judy.mwangi", "wrong", false)).toMatchObject({
+    for (let attempt = 0; attempt < 3; attempt++) await loginAction("john.doe", "wrong", false);
+    expect(await loginAction("john.doe", "wrong", false)).toMatchObject({
       success: false,
       locked: true,
     });
@@ -90,8 +90,8 @@ describe("password step", () => {
   });
 
   it("rejects blank credentials without calling the API", async () => {
-    expect(await loginAction("  ", "creaw-demo")).toMatchObject({ success: false });
-    expect(await loginAction("judy.mwangi", "")).toMatchObject({ success: false });
+    expect(await loginAction("  ", "onwards-demo")).toMatchObject({ success: false });
+    expect(await loginAction("john.doe", "")).toMatchObject({ success: false });
     expect(cookieStore.set).not.toHaveBeenCalled();
   });
 
@@ -102,7 +102,7 @@ describe("password step", () => {
       message: "Invalid credentials",
       data: null,
     });
-    expect(await loginAction("judy.mwangi", "wrong", false)).toEqual({
+    expect(await loginAction("john.doe", "wrong", false)).toEqual({
       success: false,
       error: "Invalid credentials",
     });
@@ -116,7 +116,7 @@ describe("password step", () => {
       message: "OK",
       data: { token: "session-without-second-step" },
     });
-    expect(await loginAction("judy.mwangi", "creaw-demo", true)).toEqual({
+    expect(await loginAction("john.doe", "onwards-demo", true)).toEqual({
       success: false,
       error: "Sign in failed. Please try again.",
     });
@@ -127,7 +127,7 @@ describe("password step", () => {
     vi.stubEnv("PORTAL_API_MODE", "live");
     vi.stubEnv("PORTAL_API_BASE_URL", "https://example.test");
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
-    expect(await loginAction("judy.mwangi", "creaw-demo", false)).toEqual({
+    expect(await loginAction("john.doe", "onwards-demo", false)).toEqual({
       success: false,
       error: "Could not reach the authentication service. Please try again.",
     });
@@ -139,42 +139,42 @@ describe("verification step", () => {
   it("stores the token pair in protected cookies and returns no token", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-09-30T08:00:00Z"));
-    await loginAction("judy.mwangi", "creaw-demo", true);
+    await loginAction("john.doe", "onwards-demo", true);
     const result = await verifyOtpAction(OTP);
     expect(result).toEqual({
       success: true,
-      user: { firstName: "Judy", initials: "JM", role: "System Administrator" },
+      user: { firstName: "John", initials: "JD", role: "Auditor" },
     });
     const protectedFor = (maxAge: number) =>
       expect.objectContaining({ httpOnly: true, sameSite: "lax", path: "/", maxAge });
     expect(cookieStore.set).toHaveBeenCalledWith(
-      "creaw_session",
+      "psp_session",
       expect.stringMatching(/^[0-9a-f-]{36}$/i),
       protectedFor(30 * 60)
     );
     expect(cookieStore.set).toHaveBeenCalledWith(
-      "creaw_refresh",
+      "psp_refresh",
       expect.stringMatching(/^[0-9a-f-]{36}$/i),
       protectedFor(7 * 24 * 60 * 60)
     );
-    expect(JSON.parse(jar.get("creaw_session_meta")!)).toEqual({
+    expect(JSON.parse(jar.get("psp_session_meta")!)).toEqual({
       expiresAt: Date.parse("2026-09-30T08:30:00Z"),
       remember: true,
     });
-    expect(JSON.stringify(result)).not.toContain(jar.get("creaw_session"));
-    expect(JSON.stringify(result)).not.toContain(jar.get("creaw_refresh"));
-    expect(jar.has("creaw_login_challenge")).toBe(false);
-    expect((await me(jar.get("creaw_session")!)).resultCode).toBe(200);
+    expect(JSON.stringify(result)).not.toContain(jar.get("psp_session"));
+    expect(JSON.stringify(result)).not.toContain(jar.get("psp_refresh"));
+    expect(jar.has("psp_login_challenge")).toBe(false);
+    expect((await me(jar.get("psp_session")!)).resultCode).toBe(200);
   });
 
   it("makes browser-session cookies when the user does not stay signed in", async () => {
     await signIn(false);
     for (const [name, , options] of cookieStore.set.mock.calls)
-      if (name !== "creaw_login_challenge") expect(options).not.toHaveProperty("maxAge");
+      if (name !== "psp_login_challenge") expect(options).not.toHaveProperty("maxAge");
   });
 
   it("reads a live token pair with the API's zone-less timestamps", async () => {
-    await loginAction("judy.mwangi", "creaw-demo", true);
+    await loginAction("john.doe", "onwards-demo", true);
     vi.stubEnv("PORTAL_API_MODE", "live");
     vi.stubEnv("PORTAL_API_BASE_URL", "https://example.test");
     const envelope = (data: unknown, message = "OK") =>
@@ -203,15 +203,15 @@ describe("verification step", () => {
         )
     );
     expect(await verifyOtpAction(OTP)).toMatchObject({ success: true });
-    expect(jar.get("creaw_session")).toBe("1DZ0bhqd6An9XTlUWj4FouNIxXn2eTQUPZ8ja49m-QQ");
-    expect(jar.get("creaw_refresh")).toBe("d38rpKxC6YUhfX7spl1eTzYZJCmc3QczezpQJwnJ7q8");
-    expect(JSON.parse(jar.get("creaw_session_meta")!).expiresAt).toBe(
+    expect(jar.get("psp_session")).toBe("1DZ0bhqd6An9XTlUWj4FouNIxXn2eTQUPZ8ja49m-QQ");
+    expect(jar.get("psp_refresh")).toBe("d38rpKxC6YUhfX7spl1eTzYZJCmc3QczezpQJwnJ7q8");
+    expect(JSON.parse(jar.get("psp_session_meta")!).expiresAt).toBe(
       Date.parse("2026-09-26T14:37:27Z")
     );
   });
 
   it("starts over when the token pair has no readable expiry", async () => {
-    await loginAction("judy.mwangi", "creaw-demo", true);
+    await loginAction("john.doe", "onwards-demo", true);
     stubLiveResponse(200, {
       resultCode: 200,
       success: true,
@@ -223,8 +223,8 @@ describe("verification step", () => {
       expired: true,
       error: "Sign in failed. Please sign in again.",
     });
-    expect(jar.has("creaw_session")).toBe(false);
-    expect(jar.has("creaw_login_challenge")).toBe(false);
+    expect(jar.has("psp_session")).toBe(false);
+    expect(jar.has("psp_login_challenge")).toBe(false);
   });
 
   it.each([
@@ -234,7 +234,7 @@ describe("verification step", () => {
     ],
     ["cannot be reached", () => Promise.reject(new Error("offline"))],
   ])("revokes the issued tokens and starts over when /auth/me %s", async (_, meResponse) => {
-    await loginAction("judy.mwangi", "creaw-demo", true);
+    await loginAction("john.doe", "onwards-demo", true);
     vi.stubEnv("PORTAL_API_MODE", "live");
     vi.stubEnv("PORTAL_API_BASE_URL", "https://example.test");
     const fetchSpy = vi
@@ -263,32 +263,32 @@ describe("verification step", () => {
       refreshToken: "issued-refresh",
       allDevices: false,
     });
-    expect(jar.has("creaw_session")).toBe(false);
-    expect(jar.has("creaw_refresh")).toBe(false);
-    expect(jar.has("creaw_login_challenge")).toBe(false);
+    expect(jar.has("psp_session")).toBe(false);
+    expect(jar.has("psp_refresh")).toBe(false);
+    expect(jar.has("psp_login_challenge")).toBe(false);
   });
 
   it("keeps the challenge after a wrong code and creates no session", async () => {
-    await loginAction("judy.mwangi", "creaw-demo", true);
+    await loginAction("john.doe", "onwards-demo", true);
     expect(await verifyOtpAction("000000")).toEqual({
       success: false,
       error: "That code isn’t right. Check the latest SMS and try again.",
     });
-    expect(jar.has("creaw_session")).toBe(false);
+    expect(jar.has("psp_session")).toBe(false);
     expect(await verifyOtpAction(OTP)).toMatchObject({ success: true });
   });
 
   it("sends the user back to sign in once the challenge is gone", async () => {
     expect(await verifyOtpAction(OTP)).toMatchObject({ success: false, expired: true });
-    await loginAction("judy.mwangi", "creaw-demo", true);
+    await loginAction("john.doe", "onwards-demo", true);
     for (let attempt = 0; attempt < 4; attempt++) await verifyOtpAction("000000");
     expect(await verifyOtpAction("000000")).toMatchObject({ success: false, expired: true });
-    expect(jar.has("creaw_login_challenge")).toBe(false);
-    expect(jar.has("creaw_session")).toBe(false);
+    expect(jar.has("psp_login_challenge")).toBe(false);
+    expect(jar.has("psp_session")).toBe(false);
   });
 
   it("rejects anything but six digits", async () => {
-    await loginAction("judy.mwangi", "creaw-demo", true);
+    await loginAction("john.doe", "onwards-demo", true);
     expect(await verifyOtpAction("24681")).toEqual({
       success: false,
       error: "Enter the 6-digit code.",
@@ -298,7 +298,7 @@ describe("verification step", () => {
 
   it("resends a code only while a challenge is open", async () => {
     expect(await resendOtpAction()).toMatchObject({ success: false, expired: true });
-    await loginAction("judy.mwangi", "creaw-demo", true);
+    await loginAction("john.doe", "onwards-demo", true);
     expect(await resendOtpAction()).toEqual({ success: true });
     expect(await verifyOtpAction(OTP)).toMatchObject({ success: true });
   });
@@ -307,9 +307,9 @@ describe("verification step", () => {
 describe("logout", () => {
   it("revokes both tokens and removes every session cookie", async () => {
     const token = await signIn();
-    const refreshToken = jar.get("creaw_refresh")!;
+    const refreshToken = jar.get("psp_refresh")!;
     await logoutAction();
-    for (const name of ["creaw_session", "creaw_refresh", "creaw_session_meta"])
+    for (const name of ["psp_session", "psp_refresh", "psp_session_meta"])
       expect(cookieStore.delete).toHaveBeenCalledWith(name);
     expect((await me(token)).resultCode).toBe(401);
     const refreshed = await createPortalApiClient().request(
@@ -353,7 +353,7 @@ describe("logout", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-09-30T08:00:00Z"));
     const currentToken = await signIn();
-    const currentRefreshToken = jar.get("creaw_refresh")!;
+    const currentRefreshToken = jar.get("psp_refresh")!;
     const otherSession = issueMockSession(1);
     vi.setSystemTime(new Date("2026-09-30T08:31:00Z"));
 
@@ -378,20 +378,20 @@ describe("logout", () => {
 
 describe("password reset", () => {
   it("requests and verifies a code, then replaces the password", async () => {
-    const sent = await requestPasswordResetAction("judy.mwangi@creaw.org");
+    const sent = await requestPasswordResetAction("john.doe@onwards.example");
     expect(sent).toMatchObject({
       success: true,
       maskedPhone: "•••• ••••",
       expiresAt: expect.any(String),
     });
-    expect(await verifyPasswordResetAction("judy.mwangi@creaw.org", OTP)).toEqual({
+    expect(await verifyPasswordResetAction("john.doe@onwards.example", OTP)).toEqual({
       success: true,
     });
     expect(
-      await confirmPasswordResetAction("judy.mwangi@creaw.org", OTP, "Str0ng!Passw0rd")
+      await confirmPasswordResetAction("john.doe@onwards.example", OTP, "Str0ng!Passw0rd")
     ).toEqual({ success: true });
-    expect(await loginAction("judy.mwangi", "creaw-demo")).toMatchObject({ success: false });
-    expect(await loginAction("judy.mwangi", "Str0ng!Passw0rd")).toMatchObject({ success: true });
+    expect(await loginAction("john.doe", "onwards-demo")).toMatchObject({ success: false });
+    expect(await loginAction("john.doe", "Str0ng!Passw0rd")).toMatchObject({ success: true });
   });
 
   it("uses the common reset endpoint and does not expose reset secrets", async () => {
@@ -408,27 +408,27 @@ describe("password reset", () => {
       )
     );
     vi.stubGlobal("fetch", fetchSpy);
-    expect(await requestPasswordResetAction("judy.mwangi@creaw.org")).toMatchObject({
+    expect(await requestPasswordResetAction("john.doe@onwards.example")).toMatchObject({
       success: true,
       maskedPhone: "•••• ••••",
     });
     const [url, request] = fetchSpy.mock.calls[0];
     expect(String(url)).toBe("https://example.test/auth/password-reset/request");
-    expect(JSON.parse(request.body)).toEqual({ email: "judy.mwangi@creaw.org" });
+    expect(JSON.parse(request.body)).toEqual({ email: "john.doe@onwards.example" });
   });
 
   it("rejects an invalid email and a weak password before calling the API", async () => {
     const fetchSpy = vi.fn();
     vi.stubGlobal("fetch", fetchSpy);
-    expect(await requestPasswordResetAction("judy.mwangi")).toEqual({
+    expect(await requestPasswordResetAction("john.doe")).toEqual({
       success: false,
-      error: "Enter a valid work email address.",
+      error: "Enter a valid email address.",
     });
-    expect(await verifyPasswordResetAction("judy.mwangi@creaw.org", "bad")).toEqual({
+    expect(await verifyPasswordResetAction("john.doe@onwards.example", "bad")).toEqual({
       success: false,
       error: "Enter the six-digit code sent to your registered phone.",
     });
-    expect(await confirmPasswordResetAction("judy.mwangi@creaw.org", OTP, "short")).toEqual({
+    expect(await confirmPasswordResetAction("john.doe@onwards.example", OTP, "short")).toEqual({
       success: false,
       error: "Choose a password that meets every requirement.",
     });
@@ -436,7 +436,7 @@ describe("password reset", () => {
   });
 
   it("reports an invalid or expired verification code", async () => {
-    expect(await verifyPasswordResetAction("judy.mwangi@creaw.org", OTP)).toEqual({
+    expect(await verifyPasswordResetAction("john.doe@onwards.example", OTP)).toEqual({
       success: false,
       error: "The reset code is not valid.",
     });

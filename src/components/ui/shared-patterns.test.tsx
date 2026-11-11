@@ -1,22 +1,10 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { DocumentPanel } from "./document-panel";
 import { ExportButton } from "./export-button";
 import { ModalForm } from "./modal-form";
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
-});
-it("distinguishes present documents from missing requirements", () => {
-  render(
-    <DocumentPanel
-      documents={[{ id: 1, name: "Business plan", requirement: "Plan" }]}
-      requirements={["Plan", "ID copy"]}
-    />
-  );
-  expect(screen.getByText("Business plan")).toBeInTheDocument();
-  expect(screen.getByText("Missing: ID copy")).toBeInTheDocument();
-  expect(screen.queryByText("Missing: Plan")).not.toBeInTheDocument();
 });
 it("awaits the audited filtered export before starting a download", async () => {
   const events: string[] = [];

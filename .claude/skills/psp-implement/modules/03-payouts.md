@@ -1,0 +1,60 @@
+# Module brief 03: payouts (PAY-01 … PAY-11)
+
+Folder `src/features/payouts/`. Workspace Payouts; read-only for collections and finance. Sources:
+spec → *Payout features*; `docs/sql/payout_schema.sql` (ENUMs are exact: payout, batch, attempt,
+screening, verification, name enquiry, webhook statuses); `psp_ledger.ledger_hold`.
+
+Lifecycle: RECEIVED → VALIDATED → FUNDS_RESERVED → (PENDING_APPROVAL → APPROVED) → SUBMITTED →
+SUCCESS | FAILED | UNKNOWN; also CANCELLED, RETURNED. UNKNOWN settles only by status query.
+
+**Prerequisite:** brief 00 parts 1–6.
+
+## Build order
+
+1. **PAY-01 payouts** — list (merchant, client reference, purpose, origin, recipient, masked
+   destination, rail, amount/fee/total debit, status, failure code, created) and detail: destination
+   *snapshot*, route and funding account, attempts with timeline and provider messages, approvals,
+   screening, ledger hold (`payout:<id>`), batch, webhooks. `origin_reference` links to its source.
+   FAILED/RETURNED always show `failure_code` and `failure_detail`.
+2. **PAY-03 approval queue** — staff-approvable items (made by staff or platform jobs); merchant
+   approvals read-only. Each card: maker, amount + fee, beneficiary with verification status,
+   screening, merchant's payouts today vs `daily_limit`. Approve / reject (comment required; releases
+   the hold). **Maker sees no buttons**; one decision per person (`uq_approval_once`).
+3. **PAY-04 needing attention** — UNKNOWN, or SUBMITTED/ACCEPTED older than the provider's
+   `max_unknown_age_seconds`; oldest first. Status query now; retry only when the last attempt FAILED
+   with `failure_is_final = FALSE`. **Never** a retry control while an attempt is UNKNOWN, SUBMITTED or
+   ACCEPTED. Provider codes verbatim.
+4. **PAY-05 screening** — HIT/REVIEW results; close as FALSE_POSITIVE (continues) or CONFIRMED_HIT
+   (cancels and releases): confirmation restates the effect.
+5. **PAY-02 bulk files** — upload for a merchant; per-row validation results; batch progress through
+   its statuses; cancel before processing; duplicate file hash or batch reference refused with a link
+   to the existing batch; one currency; summary counts and amounts.
+6. **PAY-06 beneficiaries** — list, name enquiry history (`returned_name`, `match_score`, result),
+   run enquiry, disable/enable; destination fields by type.
+7. **PAY-07 float** — funding accounts with latest balance, source and time, threshold, below-
+   threshold and stale flags, history; request balance query; edit threshold (whole number).
+8. **PAY-08 routes, funding accounts, banks** — route editor (rail must fit destination type; bands
+   whole, `min ≥ 1`; priority), **route preview from the service**; enable/disable funding accounts and
+   providers; banks with PesaLink/EFT support.
+9. **PAY-09 fee plans** — as COL-07 plus `rounding_mode` and per-destination-type assignment.
+10. **PAY-10 webhooks** — as COL-05 for payout events.
+11. **PAY-11 dashboard** — the seven figures for a period, each linking to its list.
+
+## Decided design
+
+| Concern | Design |
+|---|---|
+| Approve dialog | "Approve payout of KES 250,000 to ••••• 4821 (Equity Bank)?" with fee and total debit, screening summary and today-vs-limit; button "Approve payout" |
+| Double payment | Retry/status-query buttons disabled while the request is in flight and keyed by idempotency key; the attempt list refreshes after |
+| Batch rows | Validation errors per row in a table with row number and field; download of the error list built from the BFF's result, never re-parsing the file in the browser |
+
+## Done when
+
+Every PAY rule has a test (especially four-eyes, no-retry-while-live, rejection comment), the
+operator/approver/maker/other-team views are checked in the browser, dashboard figures match their
+lists, and the gate is green.
+
+## Raise these; don't decide them alone
+
+File format for bulk uploads and the template download; which payouts show in the staff queue when
+origin is ambiguous; the stale-balance interval; rails and destination types the UI should list now.

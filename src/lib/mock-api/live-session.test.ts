@@ -18,7 +18,7 @@ function liveBackend(users: Record<string, string>) {
 }
 
 const mockUserId = (username: string) =>
-  getMockStore().user.find((row) => row.username === username)!.id;
+  getMockStore().user_account.find((row) => row.username === username)!.id;
 
 beforeEach(() => {
   resetMockStore();
@@ -26,16 +26,16 @@ beforeEach(() => {
 
 describe("createMockSessionBridge", () => {
   it("gives a live session a mock token for the same username", async () => {
-    const bridge = createMockSessionBridge(liveBackend({ "live-a": "Judy.Mwangi" }));
+    const bridge = createMockSessionBridge(liveBackend({ "live-a": "John.Doe" }));
 
     const token = await bridge.mockToken("live-a", "c1");
 
     expect(token).toBeDefined();
-    expect(resolveMockToken(token)).toBe(mockUserId("judy.mwangi"));
+    expect(resolveMockToken(token)).toBe(mockUserId("john.doe"));
   });
 
   it("asks the backend once per live token and reuses the mock token", async () => {
-    const live = liveBackend({ "live-b": "lilian.otieno" });
+    const live = liveBackend({ "live-b": "brian.otieno" });
     const bridge = createMockSessionBridge(live);
 
     const [first, second] = await Promise.all([
@@ -50,7 +50,7 @@ describe("createMockSessionBridge", () => {
   });
 
   it("reissues a mock token that has lapsed", async () => {
-    const live = liveBackend({ "live-c": "samuel.ndegwa" });
+    const live = liveBackend({ "live-c": "mercy.wambui" });
     const bridge = createMockSessionBridge(live);
     const first = (await bridge.mockToken("live-c", "c1"))!;
 
@@ -58,7 +58,7 @@ describe("createMockSessionBridge", () => {
     const second = await bridge.mockToken("live-c", "c2");
 
     expect(second).not.toBe(first);
-    expect(resolveMockToken(second)).toBe(mockUserId("samuel.ndegwa"));
+    expect(resolveMockToken(second)).toBe(mockUserId("mercy.wambui"));
     expect(live.request).toHaveBeenCalledTimes(2);
   });
 
@@ -72,7 +72,7 @@ describe("createMockSessionBridge", () => {
   });
 
   it("ends the mock session when the live one is forgotten", async () => {
-    const bridge = createMockSessionBridge(liveBackend({ "live-f": "judy.mwangi" }));
+    const bridge = createMockSessionBridge(liveBackend({ "live-f": "john.doe" }));
     const token = await bridge.mockToken("live-f", "c1");
 
     bridge.forget("live-f");

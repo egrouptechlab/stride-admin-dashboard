@@ -1,326 +1,176 @@
-import {
-  getEffectiveGrants,
-  hasPermission,
-  type EffectiveGrant,
-  hasModulePermission,
-} from "../auth/permissions";
-import { tableDefinitions } from "./schema";
+import "server-only";
 import { type ApiEnvelope } from "@/types/api";
-import { type MockStore, type TableName } from "@/types/db";
+import type { AuditLog, MockStore } from "@/types/db";
 
-// Shared building blocks for the mock API: row access, the response envelope,
-// route-to-table maps, pillar scoping, permission checks and field masking.
-export type Row = Record<string, unknown> & { id: number };
-export const rowsFor = (store: MockStore, table: TableName) => store[table] as unknown as Row[];
-export const visible = (row: Row) => row.is_deleted !== true;
-export function submissionSummary(store: MockStore, row: Row) {
-  const enrollment = store.enrollment.find(
-    (item) => item.id === row.enrollment_id && !item.is_deleted
-  );
-  const pillar = store.pillar.find((item) => item.id === enrollment?.pillar_id);
-  const stageStatus = String(row.stage_event_status);
-  const status: "Approved" | "Flagged" | "Pending review" =
-    stageStatus === "verified"
-      ? "Approved"
-      : stageStatus === "disputed"
-        ? "Flagged"
-        : "Pending review";
-  return {
-    id: row.id,
-    title: String(row.notes ?? `Submission #${row.id}`).split(" — ")[0],
-    type: enrollment?.entry_category ?? "Field update",
-    pillar: pillar?.name ?? "Pillar unavailable",
-    status,
-    captured: String(row.event_date),
-    source: String(row.source_channel),
-  };
+// Shared building blocks for the mock BFF: the envelope, list paging, versions, idempotent
+// replays and audit rows, each as docs/psp-api-contract.md describes them.
+
+const DEFAULT_MESSAGES: Record<number, string> = {
+  401: "Your session has expired. Sign in again.",
+  403: "You don't have permission to do that",
+  404: "Record or route not found",
+  409: "Changed by someone else. Review the latest version and try again.",
+};
+
+export interface FieldProblem {
+  field: string;
+  message: string;
 }
-export const envelope = (
+
+/** A reply in the contract's envelope; `data` is cloned so callers can't reach the store. */
+export function envelope(
   resultCode: number,
   data: unknown = null,
-  message = resultCode < 400
-    ? "OK"
-    : resultCode === 404
-      ? "Record or route not found"
-      : resultCode === 403
-        ? "Permission denied"
-        : "Invalid request"
-): ApiEnvelope<unknown> => ({
-  resultCode,
-  success: resultCode < 400,
-  message,
-  data: structuredClone(data),
-});
-export const routeTables: Record<string, TableName> = {
-  participants: "participant",
-  referrals: "referral",
-  grants: "grant_application",
-  projects: "project",
-  donors: "donor",
-  assessments: "organisation_assessment",
-  reports: "narrative_report",
-  "field-submissions": "participant_stage_event",
-  "audit-logs": "audit_logs",
-  "admin/users": "user",
-  "admin/roles": "role",
-  "admin/permissions": "permission",
-  "admin/permission-grants": "role_permission",
-  "admin/role-assignments": "user_role",
-  "admin/pipelines": "pipeline_definition",
-  "admin/providers": "external_provider",
-};
-export const lookups: TableName[] = [
-  "pillar",
-  "county",
-  "sub_county",
-  "ward",
-  "donor",
-  "business_sector",
-  "case_type",
-  "partner_institution",
-  "activity_type_definition",
-  "activity_topic",
-];
-// Related resources use a table query on the owning route family, keeping the
-// existing closed route-template catalogue intact and logs free of row IDs.
-export const relatedTables: Record<string, TableName[]> = {
-  participants: ["enrollment", "document"],
-  grants: ["grant_award", "grant_disbursement", "grant_report", "document"],
-  assessments: [
-    "organisation",
-    "organisation_assessment_score",
-    "assessment_document_check",
-    "assessment_criterion",
-    "assessment_instrument",
-    "document",
-  ],
-  reports: ["grant_report", "project", "document"],
-  "field-submissions": ["document"],
-  "admin/pipelines": ["stage_definition"],
-  pillars: [
-    "enrollment",
-    "legal_case",
-    "mediation_case",
-    "mediation_session",
-    "court_session",
-    "counselling_session",
-    "training_enrollment",
-    "activity_session",
-    "activity_attendance",
-    "organisation",
-    "grant_application",
-    "participant_stage_event",
-    "pipeline_definition",
-    "stage_definition",
-    "document",
-  ],
-};
-export const permissionCodes: Partial<Record<TableName, [string, string]>> = {
-  participant: ["PARTICIPANT_READ", "PARTICIPANT_UPDATE"],
-  enrollment: ["PARTICIPANT_READ", "PARTICIPANT_UPDATE"],
-  organisation: ["PARTICIPANT_READ", "PARTICIPANT_UPDATE"],
-  referral: ["PARTICIPANT_READ", "PARTICIPANT_WRITE"],
-  grant_application: ["RECORD_READ", "RECORD_UPDATE"],
-  grant_award: ["RECORD_READ", "RECORD_UPDATE"],
-  grant_disbursement: ["RECORD_READ", "RECORD_WRITE"],
-  grant_report: ["REPORT_READ", "REPORT_WRITE"],
-  organisation_assessment: ["RECORD_READ", "RECORD_UPDATE"],
-  organisation_assessment_score: ["RECORD_READ", "RECORD_UPDATE"],
-  assessment_document_check: ["RECORD_READ", "RECORD_UPDATE"],
-  assessment_criterion: ["RECORD_READ", "RECORD_UPDATE"],
-  assessment_instrument: ["RECORD_READ", "RECORD_UPDATE"],
-  narrative_report: ["REPORT_READ", "REPORT_WRITE"],
-  project: ["REPORT_READ", "REPORT_WRITE"],
-  participant_stage_event: ["PARTICIPANT_READ", "FIELD_SUBMISSION_REVIEW"],
-  user: ["USER_READ", "USER_WRITE"],
-  role: ["USER_READ", "USER_WRITE"],
-  permission: ["USER_READ", "USER_WRITE"],
-  user_role: ["USER_READ", "USER_WRITE"],
-  role_permission: ["USER_READ", "USER_WRITE"],
-  pipeline_definition: ["REPORT_READ", "MASTER_DATA_WRITE"],
-  stage_definition: ["REPORT_READ", "MASTER_DATA_WRITE"],
-  document: ["RECORD_READ", "RECORD_WRITE"],
-  legal_case: ["RECORD_READ", "RECORD_UPDATE"],
-  mediation_case: ["RECORD_READ", "RECORD_UPDATE"],
-  mediation_session: ["RECORD_READ", "RECORD_UPDATE"],
-  court_session: ["RECORD_READ", "RECORD_UPDATE"],
-  counselling_session: ["RECORD_READ", "RECORD_WRITE"],
-  training_enrollment: ["RECORD_READ", "RECORD_UPDATE"],
-  activity_session: ["RECORD_READ", "RECORD_WRITE"],
-  activity_attendance: ["RECORD_READ", "RECORD_WRITE"],
-  external_provider: ["MASTER_DATA_WRITE", "MASTER_DATA_WRITE"],
-  audit_logs: ["AUDIT_READ", ""],
-};
-
-export function scopes(store: MockStore, table: TableName, row: Row, depth = 0): number[] {
-  if (depth > 8) return [];
-  if (table === "pillar") return [row.id];
-  if (table === "participant" || table === "organisation")
-    return store.enrollment
-      .filter(
-        (enrollment) =>
-          !enrollment.is_deleted &&
-          enrollment[table === "participant" ? "participant_id" : "organisation_id"] === row.id
-      )
-      .map((enrollment) => enrollment.pillar_id);
-  if (table === "referral") return [Number(row.from_pillar_id), Number(row.to_pillar_id)];
-  if (typeof row.pillar_id === "number") return [row.pillar_id];
-  if (table === "document") {
-    const owner =
-      typeof row.owner_type === "string" && Object.hasOwn(tableDefinitions, row.owner_type)
-        ? (row.owner_type as TableName)
-        : null;
-    const parent =
-      owner &&
-      rowsFor(store, owner).find(
-        (candidate) => candidate.id === row.owner_id && visible(candidate)
-      );
-    return owner && parent ? scopes(store, owner, parent, depth + 1) : [];
-  }
-  const links: [string, TableName][] = [
-    ["enrollment_id", "enrollment"],
-    ["project_id", "project"],
-    ["pipeline_id", "pipeline_definition"],
-    ["assessment_id", "organisation_assessment"],
-    ["organisation_id", "organisation"],
-    ["application_id", "grant_application"],
-    ["grant_id", "grant_award"],
-    ["grant_award_id", "grant_award"],
-    ["session_id", "activity_session"],
-    ["mediation_case_id", "mediation_case"],
-    ["legal_case_id", "legal_case"],
-  ];
-  for (const [key, parentTable] of links) {
-    const parent = rowsFor(store, parentTable).find(
-      (candidate) => candidate.id === row[key] && visible(candidate)
-    );
-    if (parent) return scopes(store, parentTable, parent, depth + 1);
-  }
-  return [];
+  message = resultCode < 400 ? "OK" : (DEFAULT_MESSAGES[resultCode] ?? "Invalid request"),
+  extra: { errorCode?: string; errors?: FieldProblem[] } = {}
+): ApiEnvelope<unknown> {
+  return {
+    resultCode,
+    success: resultCode < 400,
+    message,
+    data: structuredClone(data),
+    ...(extra.errorCode ? { errorCode: extra.errorCode } : {}),
+    ...(extra.errors?.length ? { errors: extra.errors } : {}),
+  };
 }
-export function allowed(
-  store: MockStore,
-  grants: EffectiveGrant[],
-  code: string,
-  table: TableName,
-  row: Row
-): boolean {
-  if (
-    code === "RECORD_READ" &&
-    (table === "assessment_criterion" || table === "assessment_instrument")
-  ) {
-    const instrumentId = table === "assessment_instrument" ? row.id : row.instrument_id;
-    return store.organisation_assessment.some(
-      (assessment) =>
-        !assessment.is_deleted &&
-        assessment.instrument_id === instrumentId &&
-        allowed(store, grants, code, "organisation_assessment", assessment as unknown as Row)
-    );
-  }
-  // Creating, editing and withdrawing a referral belong to the sending pillar. Accepting and
-  // declining belong to the receiving one; resources/write.ts checks those decisions itself.
-  if (table === "referral" && code === "PARTICIPANT_WRITE")
-    return hasPermission(grants, code, { pillarId: Number(row.from_pillar_id) });
-  if (
-    code === "REPORT_READ" &&
-    lookups.includes(table) &&
-    (hasModulePermission(grants, code) || readableAsReference(grants, table))
-  )
-    return true;
+
+/** A 422 naming the fields at fault. */
+export const invalid = (errors: FieldProblem[], errorCode = "VALIDATION", message?: string) =>
+  envelope(422, null, message ?? "Check the highlighted fields", { errorCode, errors });
+
+/** A refusal with its error code, e.g. 403 `SELF_ACCESS`. */
+export const refused = (resultCode: number, errorCode: string, message: string) =>
+  envelope(resultCode, null, message, { errorCode });
+
+/** `page`/`pageSize` from a list query, or `undefined` when either is out of range (→ 422). */
+export function pageParams(query: URLSearchParams): { page: number; pageSize: number } | undefined {
+  const page = Number(query.get("page") ?? 1);
+  const pageSize = Number(query.get("pageSize") ?? 25);
+  if (!Number.isInteger(page) || page < 1) return undefined;
+  if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100) return undefined;
+  return { page, pageSize };
+}
+
+/** One page of already filtered and sorted rows, in the contract's list shape. */
+export function pageOf<T>(rows: readonly T[], page: number, pageSize: number) {
+  return {
+    items: rows.slice((page - 1) * pageSize, page * pageSize),
+    page,
+    pageSize,
+    totalItems: rows.length,
+    totalPages: Math.ceil(rows.length / pageSize),
+  };
+}
+
+/** Newest first on `created_at`, then by id: the default list order (spec X-06). */
+export const newestFirst = <T extends { created_at: string; id: number }>(a: T, b: T) =>
+  b.created_at.localeCompare(a.created_at) || b.id - a.id;
+
+/** Whether an edit's `updated_at` is the version it is changing (contract → Versions). */
+export const isCurrentVersion = (sent: unknown, stored: string) =>
+  typeof sent === "string" && Date.parse(sent) === Date.parse(stored);
+
+/** The clock the mock writes with, as an ISO string. */
+export const nowIso = () => new Date().toISOString();
+
+/** Object keys sorted at every level, so the same body always compares equal. */
+function stable(value: unknown): string {
   return (
-    hasPermission(grants, code) ||
-    scopes(store, table, row).some((pillarId) => hasPermission(grants, code, { pillarId }))
+    JSON.stringify(value, (_key, entry: unknown) =>
+      entry && typeof entry === "object" && !Array.isArray(entry)
+        ? Object.fromEntries(Object.entries(entry).sort(([a], [b]) => a.localeCompare(b)))
+        : entry
+    ) ?? "null"
   );
-}
-/** A row as the API returns it. Nothing is masked; password hashes alone never leave. */
-export function safeRow(_table: TableName, row: Row): Row {
-  return "password_hash" in row ? ({ ...row, password_hash: "[REDACTED]" } as Row) : row;
-}
-export function addsGrantsBeyondActor(
-  store: MockStore,
-  hypothetical: MockStore,
-  targetUserId: number,
-  actorGrants: EffectiveGrant[]
-): boolean {
-  const current = new Set(
-    getEffectiveGrants(targetUserId, store).map(
-      (grant) => `${grant.permissionCode}:${grant.pillarId}`
-    )
-  );
-  return getEffectiveGrants(targetUserId, hypothetical).some(
-    (grant) =>
-      !current.has(`${grant.permissionCode}:${grant.pillarId}`) &&
-      !hasPermission(actorGrants, grant.permissionCode, { pillarId: grant.pillarId })
-  );
-}
-export function referralRead(store: MockStore, row: Row): Row {
-  const enrollment = store.enrollment.find(
-    (item) => item.id === row.enrollment_id && !item.is_deleted
-  );
-  const participant = store.participant.find(
-    (item) => item.id === enrollment?.participant_id && !item.is_deleted
-  );
-  const safeParticipant = participant
-    ? safeRow("participant", participant as unknown as Row)
-    : null;
-  const partner = store.partner_institution.find(
-    (item) => item.id === row.to_partner_institution_id
-  );
-  return {
-    ...safeRow("referral", row),
-    participant_summary: safeParticipant
-      ? {
-          id: safeParticipant.id,
-          name: [safeParticipant.first_name, safeParticipant.middle_name, safeParticipant.last_name]
-            .filter(Boolean)
-            .join(" "),
-        }
-      : null,
-    destination_name: partner?.name ?? null,
-    referred_by_name: referrerName(store, row.id),
-  };
 }
 
-/** Who created a referral, from its CREATE audit entry; null when none was recorded. */
-function referrerName(store: MockStore, referralId: number): string | null {
-  const created = store.audit_logs.findLast(
-    (entry) =>
-      entry.entity_type === "referral" &&
-      entry.entity_id === referralId &&
-      entry.action === "CREATE"
-  );
-  if (!created) return null;
-  if (created.source === "KAFKA") return "System (background job)";
-  const user = store.user.find((row) => row.id === created.performed_by);
-  return user ? `${user.first_name} ${user.last_name}` : null;
-}
-export function enrollmentRead(store: MockStore, row: Row): Row {
-  const latestEvent = store.participant_stage_event
-    .filter((item) => item.enrollment_id === row.id && !item.is_deleted)
-    .sort((a, b) => a.event_date.localeCompare(b.event_date) || a.id - b.id)
-    .at(-1);
-  const stage = store.stage_definition.find((item) => item.id === latestEvent?.stage_definition_id);
-  return {
-    ...safeRow("enrollment", row),
-    current_stage: stage?.name ?? null,
-    current_stage_date: latestEvent?.event_date ?? null,
-  };
-}
-
-/** A GET whose query uses only the listed keys; anything else is a 422. */
-export const isStrictGet = (
-  request: { method: string },
-  query: URLSearchParams,
-  allowed: readonly string[]
-) => request.method === "GET" && [...query.keys()].every((key) => allowed.includes(key));
+const REPLAY_MS = 24 * 3600_000;
 
 /**
- * Geography backs every register's location filter, so any signed-in user may read it.
- * Pillars back the participant and referral forms, so anyone who can view participants
- * or referrals may read them.
+ * Runs a write once per `Idempotency-Key` (contract → Idempotency): the same key and body
+ * replay the first reply without changing anything; the same key with another body is refused.
+ * Keys are per user, so one caller can never replay another's write.
  */
-export const readableAsReference = (grants: readonly EffectiveGrant[], table: TableName) =>
-  (["county", "sub_county", "ward"].includes(table) && grants.length > 0) ||
-  (table === "pillar" &&
-    (hasModulePermission(grants, "PARTICIPANT_READ") ||
-      hasModulePermission(grants, "PARTICIPANT_READ")));
+export function idempotent(
+  store: MockStore,
+  userId: number,
+  key: string | undefined,
+  body: unknown,
+  write: () => ApiEnvelope<unknown>
+): ApiEnvelope<unknown> {
+  if (!key) return write();
+  const id = `${userId}:${key}`;
+  const now = Date.now();
+  const seen = store.idempotency.get(id);
+  if (seen && now - seen.at <= REPLAY_MS) {
+    if (seen.body !== stable(body))
+      return refused(
+        422,
+        "IDEMPOTENCY_CONFLICT",
+        "This request was already sent with other details"
+      );
+    return structuredClone(seen.response) as ApiEnvelope<unknown>;
+  }
+  const response = write();
+  // Only applied writes are remembered: a refused one can be corrected and sent again.
+  if (response.success)
+    store.idempotency.set(id, {
+      userId,
+      body: stable(body),
+      response: structuredClone(response),
+      at: now,
+    });
+  return response;
+}
+
+/** Keys whose values are masked in audit rows (spec X-05): numbers people can be reached by. */
+const MASKED_KEY = /phone|msisdn|id_number|account_number|destination/i;
+/** Keys never stored at all. */
+const SECRET_KEY = /password|secret|token|hash|_enc$|otp|code_hash/i;
+
+/** Masks a value under a sensitive key: all but its last four characters. */
+const maskValue = (value: unknown) =>
+  typeof value === "string" && value && !value.includes("•")
+    ? `${"•".repeat(Math.max(value.length - 4, 2))}${value.slice(-4)}`
+    : value;
+
+/** An audit row's values, with contact and ID numbers masked and secrets dropped. */
+export function auditValues(
+  values: Record<string, unknown> | null
+): Record<string, unknown> | null {
+  if (!values) return null;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(values)) {
+    if (SECRET_KEY.test(key)) continue;
+    out[key] =
+      value && typeof value === "object" && !Array.isArray(value)
+        ? auditValues(value as Record<string, unknown>)
+        : MASKED_KEY.test(key)
+          ? maskValue(value)
+          : value;
+  }
+  return out;
+}
+
+/** Records one audit row for a back office write (spec X-05). */
+export function writeAudit(
+  store: MockStore,
+  entry: Pick<AuditLog, "user_account_id" | "action" | "entity_type" | "entity_id"> &
+    Partial<Pick<AuditLog, "organisation_id" | "old_values" | "new_values">>
+): void {
+  store.audit_log.push({
+    id: Math.max(0, ...store.audit_log.map((row) => row.id)) + 1,
+    user_account_id: entry.user_account_id,
+    api_client_id: null,
+    organisation_id: entry.organisation_id ?? null,
+    channel: "BACK_OFFICE",
+    action: entry.action,
+    entity_type: entry.entity_type,
+    entity_id: entry.entity_id,
+    old_values: auditValues(entry.old_values ?? null),
+    new_values: auditValues(entry.new_values ?? null),
+    ip_address: "127.0.0.1",
+    user_agent: "mock",
+    created_at: nowIso(),
+  });
+}

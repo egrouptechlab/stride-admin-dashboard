@@ -22,10 +22,18 @@ interface ForgotViewProps {
   onEmailChange: (value: string) => void;
   onSent: (maskedPhone: string, expiresAt: string) => void;
   onBack: () => void;
+  /** The account must change its password before using the portal (spec X-01). */
+  required?: boolean;
 }
 
 /** Requests a password-reset code using the account email. */
-export function ForgotView({ email, onEmailChange, onSent, onBack }: ForgotViewProps) {
+export function ForgotView({
+  email,
+  onEmailChange,
+  onSent,
+  onBack,
+  required = false,
+}: ForgotViewProps) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -49,16 +57,18 @@ export function ForgotView({ email, onEmailChange, onSent, onBack }: ForgotViewP
   return (
     <>
       <BackToSignIn onClick={onBack} />
-      <AuthHeading title="Reset your password" icon={KeyRound}>
-        Enter your work email and we&apos;ll send a verification code to your registered phone.
+      <AuthHeading title={required ? "Set a new password" : "Reset your password"} icon={KeyRound}>
+        {required
+          ? "Your administrator asked you to set a new password before you continue. Enter your email and we'll send a verification code to your registered phone."
+          : "Enter your email and we'll send a verification code to your registered phone."}
       </AuthHeading>
       <form onSubmit={handleSubmit} className="flex flex-col gap-[18px]" noValidate>
         <AuthField
-          label="Work email"
+          label="Email"
           icon={Mail}
           type="email"
           autoComplete="email"
-          placeholder="name@creaw.org"
+          placeholder="name@onwards.example"
           value={email}
           onChange={(event) => {
             onEmailChange(event.target.value);
@@ -132,8 +142,8 @@ export function SentView({
   return (
     <>
       <AuthHeading title="Check your phone" icon={MailCheck} tone="success">
-        If <b className="text-creaw-ink">{email}</b> matches a CREAW account, a verification code
-        was sent to {maskedPhone}. The code expires at{" "}
+        If <b className="text-psp-ink">{email}</b> matches a CREAW account, a verification code was
+        sent to {maskedPhone}. The code expires at{" "}
         {new Date(expiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.
       </AuthHeading>
       <form onSubmit={handleVerify} className="flex flex-col gap-[18px]" noValidate>
@@ -157,14 +167,14 @@ export function SentView({
           Verify code
         </SubmitButton>
       </form>
-      <div className="flex flex-wrap items-center justify-between gap-2.5 text-sm text-creaw-faint">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 text-sm text-psp-faint">
         <span>Didn&apos;t get it?</span>
         <ResendButton label="Resend code" cooldown={cooldown} onClick={handleResend} />
       </div>
       <button
         type="button"
         onClick={onBack}
-        className="h-[46px] rounded-[10px] border border-creaw-line-strong bg-white text-[15px] font-semibold text-creaw-ink-soft hover:bg-[#FBF3EE]"
+        className="h-[46px] rounded-[10px] border border-psp-line-strong bg-white text-[15px] font-semibold text-psp-ink-soft hover:bg-psp-brand-soft"
       >
         Back to sign in
       </button>

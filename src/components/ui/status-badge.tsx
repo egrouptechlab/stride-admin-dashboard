@@ -1,11 +1,11 @@
 import { cn } from "@/lib/utils";
 export type StatusTone = "neutral" | "success" | "warning" | "danger" | "info";
 const tones: Record<StatusTone, string> = {
-  neutral: "bg-[#F4EEE8] text-creaw-body",
-  success: "bg-[#E3F3EA] text-[#1F7A4D]",
-  warning: "bg-[#FDEFD9] text-[#9A5A0E]",
-  danger: "bg-creaw-danger-soft text-creaw-danger",
-  info: "bg-[#E7EEF8] text-[#2F5E9A]",
+  neutral: "bg-psp-neutral-soft text-psp-body",
+  success: "bg-psp-success-soft text-psp-success",
+  warning: "bg-psp-warning-soft text-psp-warning",
+  danger: "bg-psp-danger-soft text-psp-danger",
+  info: "bg-psp-info-soft text-psp-info",
 };
 export function StatusBadge({
   children,

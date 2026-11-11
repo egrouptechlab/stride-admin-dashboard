@@ -55,19 +55,16 @@ function enterCode(code: string) {
 }
 
 describe("sign-in screen", () => {
-  it("uses the design's hero copy, pillars and footer", () => {
+  it("uses the design's hero copy, areas and footer", () => {
     render(<LoginForm />);
     expect(
-      screen.getByRole("heading", {
-        level: 1,
-        name: "Every woman counted. Every outcome measured.",
-      })
+      screen.getByRole("heading", { level: 1, name: "Money in. Money out. Books that balance." })
     ).toBeInTheDocument();
-    expect(screen.getByText("Five pillars, one evidence base")).toBeInTheDocument();
-    for (const pillar of ["VAWG", "WEE", "SRHR", "Skilling", "WROs"])
-      expect(screen.getByText(pillar)).toBeInTheDocument();
+    expect(screen.getByText("Your payments in one place")).toBeInTheDocument();
+    for (const area of ["Collections", "Payouts", "Balances", "Statements"])
+      expect(screen.getByText(area)).toBeInTheDocument();
     expect(
-      screen.getByText("Protected under the Kenya Data Protection Act, 2019")
+      screen.getByText("Authorised users only. Every action is recorded.")
     ).toBeInTheDocument();
   });
 
@@ -196,7 +193,7 @@ describe("password reset", () => {
     });
     render(<LoginForm />);
     fireEvent.click(screen.getByRole("button", { name: "Forgot password?" }));
-    fireEvent.change(screen.getByLabelText("Work email"), {
+    fireEvent.change(screen.getByLabelText("Email"), {
       target: { value: "judy.mwangi@creaw.org" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Send verification code" }));

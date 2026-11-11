@@ -32,6 +32,8 @@ export class LiveApiTransport implements ApiTransport {
     if (request.token) headers.Authorization = `Bearer ${request.token}`;
     headers["x-correlation-id"] = request.correlationId;
     if (request.body !== undefined) headers["Content-Type"] = "application/json";
+    if (request.method !== "GET" && request.idempotencyKey)
+      headers["Idempotency-Key"] = request.idempotencyKey;
 
     const trace = {
       method: request.method,

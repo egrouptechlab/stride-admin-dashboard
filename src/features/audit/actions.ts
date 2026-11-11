@@ -1,62 +1,49 @@
 "use server";
 /**
- * Server Actions for audit trail paging and CSV export.
- *
- * Each action re-checks the session and validates its input with Zod before
- * checking permission (and pillar scope where it applies), then calls the
- * feature API and revalidates affected routes. The API enforces the same
- * rules again and writes the audit entry; these checks only fail fast.
+ * The audit log (`psp.audit.view`) and History tabs (spec X-05). A History tab reads one record's
+ * rows with the record page's own permission; the BFF decides which permission covers which
+ * entity, so the action only needs a session for that read.
  */
-import { requireSession } from "@/lib/auth/session-server";
+import type { ListResult } from "@/lib/api/list";
 import { withSessionApi } from "@/lib/api/session-api";
+import { PERMISSIONS } from "@/lib/auth/catalog";
 import { hasPermission } from "@/lib/auth/permissions";
-import { sortedPage } from "@/lib/api/sorted-page";
+import { requireSession } from "@/lib/auth/session-server";
 import { createAuditApi } from "./api";
-import { auditQuerySchema, type AuditQuery } from "./schemas";
-import { auditSortValues } from "./sort-values";
+import type { AuditEntryView, AuditListQuery } from "./model";
 
-function api() {
-  return withSessionApi(createAuditApi);
-}
-export async function listAuditAction(query: AuditQuery) {
+export async function loadAuditPageAction(
+  query: AuditListQuery
+): Promise<ListResult<AuditEntryView>> {
   const session = await requireSession();
-  if (!hasPermission(session.grants, "AUDIT_READ"))
-    return { resultCode: 403, success: false, message: "Permission denied", data: null };
-  const parsed = auditQuerySchema.safeParse(query);
-  if (!parsed.success)
-    return { resultCode: 422, success: false, message: "Check audit filters", data: null };
+  if (!hasPermission(session.grants, PERMISSIONS.auditView))
+    return { success: false, message: "You can't view the audit log", data: null };
   try {
-    const audit = await api();
-    const { sort, ...filters } = parsed.data;
     return {
-      resultCode: 200,
       success: true,
       message: "OK",
-      // The trail can be very long, so the one sort the API supports is left
-      // to it; other columns are sorted here across every matching entry.
-      data:
-        sort?.by === "when"
-          ? await audit.list(filters, sort.order)
-          : await sortedPage(
-              (query: AuditQuery) => audit.list(query),
-              parsed.data,
-              auditSortValues
-            ),
+      data: await (await withSessionApi(createAuditApi)).list(query),
     };
   } catch {
-    return { resultCode: 500, success: false, message: "Could not load audit entries", data: null };
+    return {
+      success: false,
+      message: "Could not load the audit log. Check the dates and try again.",
+      data: null,
+    };
   }
 }
-export async function exportAuditAction(query: AuditQuery) {
-  const session = await requireSession();
-  if (!hasPermission(session.grants, "AUDIT_READ"))
-    return { success: false as const, error: "Permission denied" };
-  const parsed = auditQuerySchema.safeParse(query);
-  if (!parsed.success) return { success: false as const, error: "Check audit filters" };
+
+export async function loadHistoryAction(
+  entityType: string,
+  entityId: number
+): Promise<{ success: boolean; message: string; data: AuditEntryView[] | null }> {
+  await requireSession();
+  if (!/^[a-z_]{2,40}$/.test(entityType) || !Number.isSafeInteger(entityId) || entityId < 1)
+    return { success: false, message: "Invalid record", data: null };
   try {
-    const data = await (await api()).export(parsed.data);
-    return { success: true as const, filename: data.filename, content: data.content };
+    const rows = await (await withSessionApi(createAuditApi)).history(entityType, entityId);
+    return { success: true, message: "OK", data: rows };
   } catch {
-    return { success: false as const, error: "Could not export audit entries" };
+    return { success: false, message: "Could not load the history", data: null };
   }
 }

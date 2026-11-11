@@ -14,7 +14,7 @@ import {
 } from "@/lib/auth/tokens";
 
 // Routes reachable without a session. Everything else under the matcher
-// below requires a CREAW session cookie.
+// below requires a session cookie.
 const PUBLIC_PATHS = ["/login"];
 
 function isPublicPath(pathname: string): boolean {
@@ -80,6 +80,6 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     // The optimizer fetches the public logo source without a session cookie.
-    "/((?!api|_next/static|_next/image|favicon.ico|creaw-logo\\.png$).*)",
+    "/((?!api|_next/static|_next/image|favicon.ico|onwards-logo\\.png$).*)",
   ],
 };

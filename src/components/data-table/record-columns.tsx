@@ -22,7 +22,7 @@ export function updatedColumn<T>(get: (row: T) => string | null | undefined): Da
     cell: (row) => {
       const value = get(row);
       return (
-        <span className="whitespace-nowrap font-medium text-creaw-ink-soft">
+        <span className="whitespace-nowrap font-medium text-psp-ink-soft">
           {value ? formatUpdated(value) : "—"}
         </span>
       );

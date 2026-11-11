@@ -22,18 +22,18 @@ export function RowActions({ label, actions }: { label: string; actions: readonl
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={`Actions for ${label}`}
-        className="inline-flex size-[34px] items-center justify-center rounded-lg border border-transparent text-creaw-body hover:border-creaw-line hover:bg-[#F4EEE8] aria-expanded:border-creaw-line aria-expanded:bg-[#F4EEE8]"
+        className="inline-flex size-[34px] items-center justify-center rounded-lg border border-transparent text-psp-body hover:border-psp-line hover:bg-psp-neutral-soft aria-expanded:border-psp-line aria-expanded:bg-psp-neutral-soft"
       >
         <EllipsisVertical aria-hidden="true" size={20} />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="w-[214px] rounded-xl p-1.5 shadow-[0_16px_40px_-12px_rgba(34,28,24,.3)] ring-creaw-line"
+        className="w-[214px] rounded-xl p-1.5 shadow-[0_16px_40px_-12px_rgba(34,28,24,.3)] ring-psp-line"
       >
         {actions.map((action, index) => (
           <div key={action.label}>
             {action.destructive && index > 0 && (
-              <DropdownMenuSeparator className="bg-creaw-divider" />
+              <DropdownMenuSeparator className="bg-psp-divider" />
             )}
             <DropdownMenuItem
               disabled={action.disabled}
@@ -44,7 +44,7 @@ export function RowActions({ label, actions }: { label: string; actions: readonl
               {action.icon && (
                 <action.icon
                   aria-hidden="true"
-                  className={action.destructive ? "size-[18px]" : "size-[18px] text-creaw-faint"}
+                  className={action.destructive ? "size-[18px]" : "size-[18px] text-psp-faint"}
                 />
               )}
               {action.label}

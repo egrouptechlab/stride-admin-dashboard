@@ -12,7 +12,7 @@ beforeEach(() => cookieStore.get.mockReset());
 describe("session-bound feature APIs", () => {
   it("reads the session token from the portal cookie", async () => {
     cookieStore.get.mockImplementation((name: string) =>
-      name === "creaw_session" ? { value: "token-1" } : undefined
+      name === "psp_session" ? { value: "token-1" } : undefined
     );
     expect(await readSessionToken()).toBe("token-1");
   });

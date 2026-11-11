@@ -48,6 +48,7 @@ export function DateRangePicker({
   maxDays,
   busy = false,
   compact = false,
+  clearable = false,
 }: {
   value: DateRange;
   onChange: (range: DateRange) => void;
@@ -60,6 +61,8 @@ export function DateRangePicker({
   busy?: boolean;
   /** Toolbar-filter size, matching the filter dropdowns beside it. */
   compact?: boolean;
+  /** Offers "Any date", which clears the range (an empty `from` and `to`). */
+  clearable?: boolean;
 }) {
   const { ref, open, toggle, close } = usePopover();
   const [draft, setDraft] = useState(value);
@@ -76,25 +79,27 @@ export function DateRangePicker({
     toggle();
   };
 
+  const rangeLabel =
+    value.from && value.to
+      ? `${formatRangeDate(value.from)} – ${formatRangeDate(value.to)}`
+      : "Any date";
   return (
     <div ref={ref} className="relative min-w-0">
       <button
         type="button"
-        aria-label={`Date range ${formatRangeDate(value.from)} – ${formatRangeDate(value.to)}`}
+        aria-label={`Date range ${rangeLabel}`}
         aria-expanded={open}
         aria-busy={busy}
         disabled={busy}
         onClick={openPanel}
-        className={`flex max-w-full items-center gap-2 rounded-[10px] border bg-white px-3 font-semibold text-creaw-ink-soft hover:border-[#E2C7B6] disabled:opacity-60 ${compact ? "h-10 border-creaw-line-strong text-[13.5px]" : "h-11 border-creaw-line text-sm"}`}
+        className={`flex max-w-full items-center gap-2 rounded-[10px] border bg-white px-3 font-semibold text-psp-ink-soft hover:border-psp-brand-line disabled:opacity-60 ${compact ? "h-10 border-psp-line-strong text-[13.5px]" : "h-11 border-psp-line text-sm"}`}
       >
         <CalendarRange size={18} aria-hidden="true" className="shrink-0 text-primary" />
-        <span className="truncate">
-          {formatRangeDate(value.from)} – {formatRangeDate(value.to)}
-        </span>
-        <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-creaw-faint" />
+        <span className="truncate">{rangeLabel}</span>
+        <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-psp-faint" />
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-30 mt-2 flex w-[min(340px,calc(100vw-2rem))] flex-col gap-3.5 rounded-[14px] border border-creaw-line bg-white p-4 shadow-[0_16px_40px_-12px_rgba(34,28,24,.25)]">
+        <div className="absolute right-0 top-full z-30 mt-2 flex w-[min(340px,calc(100vw-2rem))] flex-col gap-3.5 rounded-[14px] border border-psp-line bg-white p-4 shadow-[0_16px_40px_-12px_rgba(34,28,24,.25)]">
           <div className="flex flex-wrap gap-1.5">
             {presets(today).map(([label, range]) => {
               const on = draft.from === range.from && draft.to === range.to;
@@ -104,7 +109,7 @@ export function DateRangePicker({
                   type="button"
                   aria-pressed={on}
                   onClick={() => setDraft(range)}
-                  className={`rounded-full border px-3 py-1.5 text-[13px] font-semibold ${on ? "border-[#F0CDBB] bg-creaw-orange-soft text-primary" : "border-creaw-line-strong bg-white text-creaw-ink-soft"}`}
+                  className={`rounded-full border px-3 py-1.5 text-[13px] font-semibold ${on ? "border-psp-brand-line bg-psp-brand-soft text-primary" : "border-psp-line-strong bg-white text-psp-ink-soft"}`}
                 >
                   {label}
                 </button>
@@ -114,22 +119,35 @@ export function DateRangePicker({
           <div className="grid grid-cols-2 gap-2.5">
             {(["from", "to"] as const).map((edge) => (
               <label key={edge} className="flex flex-col gap-1">
-                <span className="text-[12.5px] font-semibold text-creaw-body">
+                <span className="text-[12.5px] font-semibold text-psp-body">
                   {edge === "from" ? "From" : "To"}
                 </span>
                 <input
                   type="date"
                   value={draft[edge]}
                   onChange={(event) => setDraft({ ...draft, [edge]: event.target.value })}
-                  className="h-10 rounded-[9px] border border-creaw-line-strong px-2.5 text-sm"
+                  className="h-10 rounded-[9px] border border-psp-line-strong px-2.5 text-sm"
                 />
               </label>
             ))}
           </div>
-          <p className="text-[12.5px] text-creaw-faint">
+          <p className="text-[12.5px] text-psp-faint">
             {spanLabel} · {hint}
           </p>
           <div className="flex justify-end gap-2">
+            {clearable && value.from && value.to && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="mr-auto"
+                onClick={() => {
+                  onChange({ from: "", to: "" });
+                  close();
+                }}
+              >
+                Any date
+              </Button>
+            )}
             <Button variant="outline" size="sm" onClick={close}>
               Cancel
             </Button>

@@ -63,7 +63,7 @@ export function SignInView({
 
   return (
     <>
-      <AuthHeading title="Sign in">Use your CREAW staff account.</AuthHeading>
+      <AuthHeading title="Sign in">Use your Onwards account.</AuthHeading>
       {error && <AuthAlert tone={error.tone}>{error.message}</AuthAlert>}
       <form onSubmit={handleSubmit} className="flex flex-col gap-[18px]" noValidate>
         <AuthField
@@ -73,7 +73,7 @@ export function SignInView({
           autoComplete="username"
           autoCapitalize="none"
           autoCorrect="off"
-          placeholder="name@creaw.org"
+          placeholder="name@onwards.example"
           value={email}
           onChange={(event) => {
             onEmailChange(event.target.value);
@@ -101,7 +101,7 @@ export function SignInView({
             <button
               type="button"
               onClick={onForgot}
-              className="text-[13.5px] font-semibold text-creaw-orange hover:text-[#8C3F20]"
+              className="text-[13.5px] font-semibold text-psp-brand hover:text-psp-brand-strong"
             >
               Forgot password?
             </button>
@@ -111,25 +111,25 @@ export function SignInView({
               type="button"
               onClick={() => setShowPassword((shown) => !shown)}
               aria-label={showPassword ? "Hide password" : "Show password"}
-              className="grid h-[38px] w-[38px] place-items-center rounded-lg text-creaw-body hover:bg-creaw-canvas"
+              className="grid h-[38px] w-[38px] place-items-center rounded-lg text-psp-body hover:bg-psp-canvas"
             >
               {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
             </button>
           }
         >
           {capsLock && (
-            <span role="status" className="flex items-center gap-1.5 text-[13px] text-[#9A5A0E]">
+            <span role="status" className="flex items-center gap-1.5 text-[13px] text-psp-warning">
               <ArrowBigUp size={16} aria-hidden />
               Caps Lock is on
             </span>
           )}
         </AuthField>
-        <label className="flex cursor-pointer items-center gap-2.5 text-sm text-creaw-ink-soft">
+        <label className="flex cursor-pointer items-center gap-2.5 text-sm text-psp-ink-soft">
           <input
             type="checkbox"
             checked={remember}
             onChange={(event) => setRemember(event.target.checked)}
-            className="h-[18px] w-[18px] accent-creaw-orange"
+            className="h-[18px] w-[18px] accent-psp-brand"
           />
           Keep me signed in on this device for 12 hours
         </label>

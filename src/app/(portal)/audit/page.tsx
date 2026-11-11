@@ -1,38 +1,42 @@
 import { notFound } from "next/navigation";
-import { requireSession } from "@/lib/auth/session-server";
+import { PageHeading } from "@/components/portal/page-heading";
+import { AlertBanner } from "@/components/ui/alert-banner";
+import { PERMISSIONS } from "@/lib/auth/catalog";
 import { hasPermission } from "@/lib/auth/permissions";
+import { requireSession } from "@/lib/auth/session-server";
 import { auditApi } from "@/features/audit/api";
-import { AuditContent } from "@/features/audit/components";
-import { auditQuerySchema } from "@/features/audit/schemas";
+import { AuditRegister } from "@/features/audit/components/audit-register";
+import type { AuditListQuery } from "@/features/audit/model";
 
-export default async function AuditPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ module?: string; targetId?: string; userId?: string }>;
-}) {
+export default async function AuditPage({ searchParams }: PageProps<"/audit">) {
   const session = await requireSession();
-  if (!hasPermission(session.grants, "AUDIT_READ")) notFound();
+  if (!hasPermission(session.grants, PERMISSIONS.auditView)) notFound();
   const params = await searchParams;
-  const parsed = auditQuerySchema.safeParse({
+  const userId = Number(params.user_account_id);
+  const initialQuery: AuditListQuery = {
     page: 1,
     pageSize: 25,
-    module: params.module || undefined,
-    targetId: params.targetId ? Number(params.targetId) : undefined,
-    // Set by the account menu's "My activity" link.
-    userId: params.userId ? Number(params.userId) : undefined,
-  });
-  if (!parsed.success) notFound();
-  const initial = await auditApi.list(parsed.data);
+    ...(Number.isSafeInteger(userId) && userId > 0 ? { userId } : {}),
+  };
+  const page = await auditApi.list(initialQuery).catch(() => null);
   return (
-    <AuditContent
-      heading={{
-        title: "Audit log",
-        section: "Reporting",
-        description: "Every create, edit, upload and export — portal and mobile",
-      }}
-      initial={initial}
-      initialQuery={parsed.data}
-      canExport={hasPermission(session.grants, "AUDIT_READ")}
-    />
+    <>
+      <PageHeading
+        title="Audit log"
+        section="Administration"
+        description="Every change made through the back office"
+      />
+      {page ? (
+        <AuditRegister
+          initial={page}
+          initialQuery={initialQuery}
+          actorName={initialQuery.userId === session.user.id ? session.user.name : null}
+        />
+      ) : (
+        <AlertBanner tone="warning">
+          The audit log could not be loaded. Refresh the page to try again.
+        </AlertBanner>
+      )}
+    </>
   );
 }

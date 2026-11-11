@@ -12,7 +12,7 @@ import { ActionDialog } from "@/components/ui/action-dialog";
 import { usePopover } from "./use-popover";
 
 const itemClass =
-  "flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm text-creaw-ink-soft hover:bg-accent";
+  "flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm text-psp-ink-soft hover:bg-accent";
 
 /** Avatar button with the user's roles, a profile summary, shortcuts and sign-out. */
 export function UserMenu({
@@ -24,7 +24,7 @@ export function UserMenu({
   user: SessionUser;
   canManageUsers: boolean;
   canViewAudit: boolean;
-  /** Where the user's grants apply, e.g. "System-wide" or "VAWG, WEE". */
+  /** The workspaces the user can open, e.g. "Payouts, Finance". */
   scope?: string;
 }) {
   const router = useRouter();
@@ -32,7 +32,7 @@ export function UserMenu({
   const [dialog, setDialog] = useState<"profile" | "sign-out" | null>(null);
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState("");
-  const roleLine = user.roles.length ? user.roles.join(" + ") : "CREAW MERL Portal";
+  const roleLine = user.roles.length ? user.roles.join(" + ") : "Onwards PSP Back Office";
 
   const openDialog = (next: "profile" | "sign-out") => {
     closeMenu();
@@ -60,46 +60,50 @@ export function UserMenu({
         aria-expanded={menuOpen}
         onClick={toggleMenu}
         disabled={signingOut}
-        className="flex items-center gap-3 border-l border-creaw-line pl-3 text-left"
+        className="flex items-center gap-3 border-l border-psp-line pl-3 text-left"
       >
         <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-[15px] font-bold text-white">
           {user.initials}
         </span>
         <span className="hidden min-w-0 max-w-[130px] flex-col leading-tight xl:flex">
           <span className="truncate text-[14.5px] font-semibold">{user.name}</span>
-          <span className="truncate text-[12.5px] text-creaw-faint">{roleLine}</span>
+          <span className="truncate text-[12.5px] text-psp-muted">{roleLine}</span>
         </span>
-        <ChevronDown size={18} aria-hidden="true" className="hidden text-creaw-faint sm:block" />
+        <ChevronDown size={18} aria-hidden="true" className="hidden text-psp-faint sm:block" />
       </button>
       {menuOpen && (
         <div
           role="menu"
           aria-label="Account"
-          className="absolute right-0 top-[54px] z-30 w-[min(310px,calc(100vw-2rem))] rounded-[14px] border border-creaw-line bg-white p-1.5 shadow-[0_16px_40px_-12px_rgba(34,28,24,.25)]"
+          className="absolute right-0 top-[54px] z-30 w-[min(310px,calc(100vw-2rem))] rounded-[14px] border border-psp-line bg-white p-1.5 shadow-[0_16px_40px_-12px_rgba(34,28,24,.25)]"
         >
-          <div className="mb-1 border-b border-creaw-divider px-3 pb-3 pt-2.5">
+          <div className="mb-1 border-b border-psp-divider px-3 pb-3 pt-2.5">
             <p className="font-semibold">{user.name}</p>
-            <p className="text-[12.5px] text-creaw-faint">{user.email}</p>
+            <p className="text-[12.5px] text-psp-faint">{user.email}</p>
           </div>
           <button type="button" className={itemClass} onClick={() => openDialog("profile")}>
-            <User size={18} aria-hidden="true" className="text-creaw-faint" />
+            <User size={18} aria-hidden="true" className="text-psp-faint" />
             My profile
           </button>
           {canManageUsers && (
-            <Link href="/admin/users" className={itemClass} onClick={closeMenu}>
-              <UserCog size={18} aria-hidden="true" className="text-creaw-faint" />
-              Users &amp; roles
+            <Link href="/admin/staff" className={itemClass} onClick={closeMenu}>
+              <UserCog size={18} aria-hidden="true" className="text-psp-faint" />
+              Staff accounts
             </Link>
           )}
           {canViewAudit && (
-            <Link href={`/audit?userId=${user.id}`} className={itemClass} onClick={closeMenu}>
-              <History size={18} aria-hidden="true" className="text-creaw-faint" />
+            <Link
+              href={`/audit?user_account_id=${user.id}`}
+              className={itemClass}
+              onClick={closeMenu}
+            >
+              <History size={18} aria-hidden="true" className="text-psp-faint" />
               My activity
             </Link>
           )}
-          <div className="mx-1 my-1.5 h-px bg-creaw-divider" />
+          <div className="mx-1 my-1.5 h-px bg-psp-divider" />
           <button type="button" className={itemClass} onClick={() => openDialog("sign-out")}>
-            <LogOut size={18} aria-hidden="true" className="text-creaw-faint" />
+            <LogOut size={18} aria-hidden="true" className="text-psp-faint" />
             Sign out
           </button>
         </div>
@@ -117,7 +121,7 @@ export function UserMenu({
           </span>
           <div className="flex min-w-0 flex-col">
             <span className="font-heading text-xl font-bold">{user.name}</span>
-            <span className="text-[13px] text-creaw-faint">{roleLine}</span>
+            <span className="text-[13px] text-psp-faint">{roleLine}</span>
           </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -130,30 +134,30 @@ export function UserMenu({
               ["Work email", user.email || "—"],
               ["Phone number", user.phone || "—"],
               ["Roles", user.roles.join(", ") || "—"],
-              ["Pillar scope", scope],
+              ["Workspaces", scope],
               ["Status", user.status ? titleCase(user.status) : "—"],
             ] as const
           ).map(([label, value]) => (
             <label key={label} className="block text-sm">
               {label}
-              <input readOnly value={value} className={`${fieldClass} bg-creaw-surface`} />
+              <input readOnly value={value} className={`${fieldClass} bg-psp-surface`} />
             </label>
           ))}
         </div>
         <div>
-          <span className="mr-auto flex items-center gap-1.5 text-[12.5px] text-creaw-faint">
+          <span className="mr-auto flex items-center gap-1.5 text-[12.5px] text-psp-faint">
             <History size={16} aria-hidden="true" />
             {canManageUsers
-              ? "Change account details in Users & roles"
-              : "Ask a system administrator to change these details"}
+              ? "Change account details in Staff accounts"
+              : "Ask a PSP administrator to change these details"}
           </span>
           {canManageUsers && (
             <Link
-              href="/admin/users"
+              href="/admin/staff"
               onClick={() => setDialog(null)}
               className={buttonVariants({ variant: "outline" })}
             >
-              Open Users &amp; roles
+              Open Staff accounts
             </Link>
           )}
           <Button onClick={() => setDialog(null)}>Close</Button>

@@ -72,7 +72,7 @@ export function FileDropField({
         }}
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
-        className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[14px] border-2 border-dashed bg-[#FFFBF7] p-[30px] text-center ${dragging ? "border-primary" : "border-[#E2C7B6]"}`}
+        className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[14px] border-2 border-dashed bg-psp-surface p-[30px] text-center ${dragging ? "border-primary" : "border-psp-brand-line"}`}
       >
         <input
           id={inputId}
@@ -81,19 +81,19 @@ export function FileDropField({
           className="sr-only"
           onChange={(event) => pick(event.target.files?.[0])}
         />
-        <span className="flex size-[52px] items-center justify-center rounded-full bg-creaw-orange-soft text-primary">
+        <span className="flex size-[52px] items-center justify-center rounded-full bg-psp-brand-soft text-primary">
           <CloudUpload size={26} aria-hidden="true" />
         </span>
-        <span className="text-[15px] font-semibold text-creaw-ink">
+        <span className="text-[15px] font-semibold text-psp-ink">
           Drop a file here, or <span className="text-primary">browse</span>
         </span>
-        <span className="text-[13px] font-normal text-creaw-faint">
+        <span className="text-[13px] font-normal text-psp-faint">
           PDF, JPG, PNG, DOCX or XLSX · max 10 MB
         </span>
       </label>
       {file && (
-        <div className="flex items-center gap-3 rounded-xl border border-creaw-line p-3">
-          <span className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-creaw-canvas text-primary">
+        <div className="flex items-center gap-3 rounded-xl border border-psp-line p-3">
+          <span className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-psp-canvas text-primary">
             {preview ? (
               // eslint-disable-next-line @next/next/no-img-element -- a local object URL
               <img src={preview} alt="" className="absolute inset-0 size-full object-cover" />
@@ -105,7 +105,7 @@ export function FileDropField({
             <span className="truncate text-sm font-semibold">{file.name}</span>
             <span
               role={tooBig ? "alert" : undefined}
-              className={`text-[12.5px] ${tooBig ? "text-creaw-danger" : "text-[#1F7A4D]"}`}
+              className={`text-[12.5px] ${tooBig ? "text-psp-danger" : "text-psp-success"}`}
             >
               {tooBig
                 ? "File is larger than 10 MB — choose a smaller file"
@@ -116,7 +116,7 @@ export function FileDropField({
             type="button"
             aria-label="Remove file"
             onClick={() => setFile(null)}
-            className="flex size-8 items-center justify-center rounded-lg bg-creaw-canvas text-creaw-body hover:bg-creaw-line"
+            className="flex size-8 items-center justify-center rounded-lg bg-psp-canvas text-psp-body hover:bg-psp-line"
           >
             <X size={18} aria-hidden="true" />
           </button>
@@ -136,7 +136,7 @@ export function FileDropField({
       )}
       <input type="hidden" name={name} value={reference} />
       {target && (
-        <p className="rounded-[10px] bg-creaw-canvas px-3 py-2.5 text-[13px] text-creaw-body">
+        <p className="rounded-[10px] bg-psp-canvas px-3 py-2.5 text-[13px] text-psp-body">
           Attaching to <b>{target}</b>. The file is linked to this record and logged in the audit
           trail.
         </p>

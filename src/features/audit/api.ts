@@ -1,98 +1,80 @@
-/**
- * Typed client for the read-only audit trail.
- *
- * `create*Api(client, token)` maps API DTOs into view models and is what tests
- * exercise directly; the exported singleton binds it to the signed-in session
- * for Server Components. Responses are envelope-validated with Zod; the API
- * applies permission and pillar-scope filtering and masks sensitive fields.
- */
-import type { SortOrder } from "@/components/data-table/sorting";
+import "server-only";
+import { z } from "zod";
 import type { ApiClient } from "@/lib/api/client";
+import { createEnvelopeSchema, createPaginatedSchema } from "@/lib/api/contracts";
 import { withSessionApi } from "@/lib/api/session-api";
-import {
-  auditDetailSchema,
-  auditExportSchema,
-  auditListSchema,
-  auditQuerySchema,
-  type AuditQuery,
-} from "./schemas";
-import type { z } from "zod";
+import { eatDayToUtcRange } from "@/lib/time";
+import type { AuditEntryView, AuditListQuery, AuditPage } from "./model";
 
-export type AuditRow = NonNullable<z.infer<typeof auditDetailSchema>["data"]>;
-export type AuditPage = NonNullable<z.infer<typeof auditListSchema>["data"]>;
-function required<T>(response: { success: boolean; data: T | null; message: string }): T {
-  if (!response.success || response.data === null) throw new Error(response.message);
-  return response.data;
-}
+const values = z.record(z.string(), z.unknown()).nullable();
+const auditRow = z.object({
+  id: z.number(),
+  user_account_id: z.number().nullable(),
+  user_name: z.string().nullable(),
+  organisation_id: z.number().nullable(),
+  organisation_name: z.string().nullable(),
+  channel: z.string().nullable(),
+  action: z.string(),
+  entity_type: z.string().nullable(),
+  entity_id: z.number().nullable(),
+  old_values: values,
+  new_values: values,
+  ip_address: z.string().nullable(),
+  created_at: z.string(),
+});
+const pageSchema = createEnvelopeSchema(z.union([createPaginatedSchema(auditRow), z.null()]));
+
+const toView = (row: z.infer<typeof auditRow>): AuditEntryView => ({
+  id: row.id,
+  userId: row.user_account_id,
+  userName: row.user_name,
+  organisationId: row.organisation_id,
+  organisationName: row.organisation_name,
+  channel: row.channel,
+  action: row.action,
+  entityType: row.entity_type,
+  entityId: row.entity_id,
+  oldValues: row.old_values,
+  newValues: row.new_values,
+  ipAddress: row.ip_address,
+  createdAt: row.created_at,
+});
+
+/** Typed client for `/audit-logs` (contract → Audit log). */
 export function createAuditApi(client: ApiClient, token: string) {
-  const queryParams = (query: AuditQuery = {}, timeOrder?: SortOrder) => {
-    const parsed = auditQuerySchema.parse(query);
-    return {
-      ...(timeOrder ? { sortBy: "performed_at", sortOrder: timeOrder } : {}),
-      page: parsed.page,
-      pageSize: parsed.pageSize,
-      source: parsed.source,
-      module: parsed.module,
-      action: parsed.action,
-      targetId: parsed.targetId,
-      performed_by: parsed.userId,
-      from: parsed.from,
-      to: parsed.to,
-      search: parsed.search,
-    };
+  const read = async (query: Record<string, string | number | undefined>): Promise<AuditPage> => {
+    const reply = await client.request(
+      { method: "GET", path: "/audit-logs", routeTemplate: "/audit-logs", token, query },
+      pageSchema
+    );
+    if (!reply.success || !reply.data) throw new Error(reply.message);
+    return { ...reply.data, items: reply.data.items.map(toView) };
   };
   return {
-    /** `timeOrder` sorts by when the entry was made, which the API does itself. */
-    async list(query: AuditQuery = {}, timeOrder?: SortOrder): Promise<AuditPage> {
-      return required(
-        await client.request(
-          {
-            method: "GET",
-            path: "/audit-logs",
-            routeTemplate: "/audit-logs",
-            token,
-            query: queryParams(query, timeOrder),
-          },
-          auditListSchema
-        )
-      );
+    /** A page of the log. Day filters are EAT days, sent as UTC instants (spec rule 8). */
+    list(query: AuditListQuery): Promise<AuditPage> {
+      const range =
+        query.fromDay || query.toDay
+          ? eatDayToUtcRange(query.fromDay ?? query.toDay!, query.toDay ?? query.fromDay)
+          : undefined;
+      return read({
+        page: query.page ?? 1,
+        pageSize: query.pageSize ?? 25,
+        user_account_id: query.userId,
+        action: query.action || undefined,
+        entity_type: query.entityType || undefined,
+        entity_id: query.entityId,
+        from: range?.from,
+        to: range?.to,
+      });
     },
-    async get(id: number): Promise<AuditRow> {
-      if (!Number.isSafeInteger(id) || id < 1) throw new Error("Invalid audit entry");
-      return required(
-        await client.request(
-          {
-            method: "GET",
-            path: "/audit-logs",
-            routeTemplate: "/audit-logs",
-            token,
-            query: { id },
-          },
-          auditDetailSchema
-        )
-      );
-    },
-    async export(query: AuditQuery = {}) {
-      return required(
-        await client.request(
-          {
-            method: "GET",
-            path: "/audit-logs",
-            routeTemplate: "/audit-logs",
-            token,
-            query: { ...queryParams(query), format: "csv" },
-          },
-          auditExportSchema
-        )
-      );
+    /** One record's History tab: its rows, newest first. */
+    async history(entityType: string, entityId: number): Promise<AuditEntryView[]> {
+      return (await read({ entity_type: entityType, entity_id: entityId, pageSize: 100 })).items;
     },
   };
 }
-function bound() {
-  return withSessionApi(createAuditApi);
-}
+
 export const auditApi = {
-  async list(query?: AuditQuery) {
-    return (await bound()).list(query);
-  },
+  list: async (query: AuditListQuery) => (await withSessionApi(createAuditApi)).list(query),
 };

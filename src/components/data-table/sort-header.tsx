@@ -26,13 +26,13 @@ export function SortHeader({
     <button
       type="button"
       onClick={() => onSortChange(nextSort(sort, id))}
-      className="group -mx-1 inline-flex items-center gap-1 rounded px-1 font-[inherit] hover:text-creaw-ink focus-visible:outline-2 focus-visible:outline-primary"
+      className="group -mx-1 inline-flex items-center gap-1 rounded px-1 font-[inherit] hover:text-psp-ink focus-visible:outline-2 focus-visible:outline-primary"
     >
       {children}
       <Icon
         size={14}
         aria-hidden="true"
-        className={order ? "text-primary" : "text-[#C9C0B7] group-hover:text-creaw-faint"}
+        className={order ? "text-primary" : "text-psp-line-strong group-hover:text-psp-faint"}
       />
     </button>
   );
