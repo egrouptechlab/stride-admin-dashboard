@@ -6,7 +6,7 @@ import {
   ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
-import { PERMISSIONS as P } from "@/lib/auth/catalog";
+import { PERMISSIONS as P, ROLES } from "@/lib/auth/catalog";
 import { hasAnyPermission, type EffectiveGrant } from "@/lib/auth/grants";
 
 export type WorkspaceId = "onboarding" | "collections" | "payouts" | "finance" | "admin";
@@ -24,6 +24,8 @@ export interface Workspace {
   href: string;
   /** Any one of these opens the workspace. */
   opensWith: readonly string[];
+  /** Any one of these lets the user change things here; without them the workspace is view only. */
+  actsWith: readonly string[];
   icon: LucideIcon;
   /** CSS colour of its accent: where you are, never status. */
   accent: string;
@@ -38,6 +40,7 @@ export const WORKSPACES: readonly Workspace[] = [
     description: "Take merchants from first capture through KYB to live on collection and payout.",
     href: "/onboarding",
     opensWith: [P.merchantView],
+    actsWith: [P.merchantEdit, P.kybReview, P.kybApprove, P.featureManage],
     icon: Building2,
     accent: "var(--psp-workspace-onboarding)",
   },
@@ -50,6 +53,7 @@ export const WORKSPACES: readonly Workspace[] = [
       "Follow money coming in: pushes, paybill payments, suspense and merchant webhooks.",
     href: "/collections",
     opensWith: [P.collectionView],
+    actsWith: [P.suspenseWork, P.suspenseResolve, P.webhookResend, P.providerManage, P.feeManage],
     icon: ArrowDownToLine,
     accent: "var(--psp-workspace-collections)",
   },
@@ -62,6 +66,16 @@ export const WORKSPACES: readonly Workspace[] = [
       "Follow money going out on every rail, approve what needs a second person, keep float funded.",
     href: "/payouts",
     opensWith: [P.payoutView],
+    actsWith: [
+      P.payoutUpload,
+      P.payoutStatusQuery,
+      P.beneficiaryManage,
+      P.routeManage,
+      P.payoutApprove,
+      P.screeningReview,
+      P.payoutEnable,
+      P.payoutFeeManage,
+    ],
     icon: ArrowUpFromLine,
     accent: "var(--psp-workspace-payouts)",
   },
@@ -74,6 +88,7 @@ export const WORKSPACES: readonly Workspace[] = [
       "Work from the ledger: balances, statements, controls, reconciliation and adjustments.",
     href: "/finance",
     opensWith: [P.ledgerView, P.reportView],
+    actsWith: [P.ledgerAdjust, P.floatFund],
     icon: BookOpenCheck,
     accent: "var(--psp-workspace-finance)",
   },
@@ -85,6 +100,7 @@ export const WORKSPACES: readonly Workspace[] = [
     description: "Staff accounts, roles and channel access, and the audit log of every change.",
     href: "/admin",
     opensWith: [P.staffManage, P.auditView],
+    actsWith: [P.staffManage],
     icon: ShieldCheck,
     accent: "var(--psp-workspace-admin)",
   },
@@ -372,4 +388,24 @@ export function featuresFor(
   return WORKSPACE_FEATURES[workspace.id].filter((feature) =>
     hasAnyPermission(grants, feature.opensWith)
   );
+}
+
+/**
+ * What a workspace card says about the user's access: which of their roles open it, and whether
+ * those roles only let them look. Role names are the ones `/auth/me` returns.
+ */
+export function workspaceAccess(
+  workspaceId: string,
+  roleNames: readonly string[]
+): { roles: string[]; viewOnly: boolean } {
+  const workspace = workspaceById(workspaceId);
+  if (!workspace) return { roles: [], viewOnly: true };
+  const held = ROLES.filter((role) => roleNames.includes(role.name));
+  const opening = held.filter((role) =>
+    role.permissions.some((code) => workspace.opensWith.includes(code))
+  );
+  const acts = opening.some((role) =>
+    role.permissions.some((code) => workspace.actsWith.includes(code))
+  );
+  return { roles: opening.map((role) => role.name), viewOnly: !acts };
 }

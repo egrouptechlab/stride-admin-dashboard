@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ROLES } from "@/lib/auth/catalog";
 import type { EffectiveGrant } from "@/lib/auth/grants";
 import { navigationContext, navigationFor } from "./navigation";
-import { featuresFor, landingPath, openWorkspaces } from "./workspaces";
+import { featuresFor, landingPath, openWorkspaces, workspaceAccess } from "./workspaces";
 
 /** The grants a set of platform roles gives, as the BFF resolves them. */
 function grantsOf(...codes: string[]): EffectiveGrant[] {
@@ -104,5 +104,26 @@ describe("navigation", () => {
 
   it("has no menu on the picker", () => {
     expect(navigationFor({ kind: "picker" }, grantsOf("PSP_AUDITOR"))).toEqual([]);
+  });
+});
+
+describe("workspaceAccess", () => {
+  it("names the user's roles that open the workspace", () => {
+    expect(workspaceAccess("payouts", ["Payout approver", "Finance analyst"])).toMatchObject({
+      roles: ["Payout approver"],
+    });
+  });
+
+  it("says when the user can only look, not act", () => {
+    expect(workspaceAccess("payouts", ["Auditor"])).toEqual({ roles: ["Auditor"], viewOnly: true });
+    expect(workspaceAccess("payouts", ["Payout operator"]).viewOnly).toBe(false);
+    expect(workspaceAccess("finance", ["Finance analyst"]).viewOnly).toBe(true);
+    expect(workspaceAccess("finance", ["Finance controller"]).viewOnly).toBe(false);
+    expect(workspaceAccess("admin", ["Auditor"]).viewOnly).toBe(true);
+    expect(workspaceAccess("admin", ["PSP administrator"]).viewOnly).toBe(false);
+  });
+
+  it("ignores role names it doesn't know", () => {
+    expect(workspaceAccess("payouts", ["Someone else"])).toEqual({ roles: [], viewOnly: true });
   });
 });

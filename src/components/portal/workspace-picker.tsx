@@ -5,21 +5,16 @@ import { ArrowRight, CalendarDays, Lock, LogOut } from "lucide-react";
 import type { EffectiveGrant } from "@/lib/auth/grants";
 import { cn } from "@/lib/utils";
 import { continueTarget, readLastWorkspace } from "./last-workspace";
-import {
-  WORKSPACE_FEATURES,
-  WORKSPACES,
-  featuresFor,
-  openWorkspaces,
-  type Workspace,
-} from "./workspaces";
+import { WORKSPACES, openWorkspaces, type Workspace, workspaceAccess } from "./workspaces";
 
 /** The saved workspace never changes while the picker is open, so there is nothing to watch. */
 const noSubscription = () => () => {};
 
 /**
  * Where a user with several workspaces lands. Built to fit one laptop screen without scrolling: a
- * slim greeting band, the team workspaces in one row (the last one used is marked, not repeated),
- * Administration as a slim row, and one quiet line for workspaces their roles don't open.
+ * slim greeting band, the team workspaces as wide cards two to a row (each says which of the
+ * user's roles opens it and whether it is view only; the last one used is marked), Administration as
+ * a slim row, and one quiet line for workspaces their roles don't open.
  */
 export function WorkspacePicker({
   firstName,
@@ -45,7 +40,7 @@ export function WorkspacePicker({
   const locked = WORKSPACES.filter((workspace) => !open.includes(workspace));
 
   return (
-    <div className="-mx-4 -mt-4 flex min-h-[calc(100dvh-172px)] flex-col md:-mx-7 md:-mt-[26px]">
+    <div className="-mx-4 -mt-4 -mb-24 flex min-h-[calc(100dvh-72px)] flex-col md:-mx-7 md:-mt-[26px]">
       <h1 className="sr-only">Choose a workspace</h1>
       <Greeting firstName={firstName} roles={roles} greeting={greeting} today={today} />
       <div className="mx-auto flex w-full max-w-[1320px] flex-1 flex-col justify-center gap-5 px-4 py-6 md:px-7">
@@ -61,18 +56,12 @@ export function WorkspacePicker({
                 >
                   Team workspaces
                 </h2>
-                <ul
-                  className={cn(
-                    "grid gap-3.5 sm:grid-cols-2",
-                    teams.length === 3 && "xl:grid-cols-3",
-                    teams.length >= 4 && "xl:grid-cols-4"
-                  )}
-                >
+                <ul className="grid gap-4 md:grid-cols-2">
                   {teams.map((workspace) => (
                     <li key={workspace.id}>
                       <WorkspaceCard
                         workspace={workspace}
-                        grants={grants}
+                        roles={roles}
                         lastUsed={workspace.id === resume?.id}
                       />
                     </li>
@@ -88,7 +77,7 @@ export function WorkspacePicker({
                 >
                   Platform
                 </h2>
-                <AdminRow workspace={admin} grants={grants} lastUsed={admin.id === resume?.id} />
+                <AdminRow workspace={admin} roles={roles} lastUsed={admin.id === resume?.id} />
               </section>
             )}
             {locked.length > 0 && (
@@ -186,18 +175,37 @@ function LastUsed() {
   );
 }
 
-function featureCount(workspace: Workspace, grants: readonly EffectiveGrant[]) {
-  const mine = featuresFor(workspace.id, grants).length;
-  return `${mine} of ${WORKSPACE_FEATURES[workspace.id].length} features for your roles`;
+/** "View only" when the user's roles let them look here but not change anything. */
+function ViewOnly() {
+  return (
+    <span className="rounded-full bg-psp-neutral-soft px-2 py-0.5 text-[11.5px] font-semibold text-psp-body">
+      View only
+    </span>
+  );
+}
+
+/** Which of the user's roles open this workspace, e.g. "As Payout approver". */
+function AccessLine({ workspace, roles }: { workspace: Workspace; roles: readonly string[] }) {
+  const access = workspaceAccess(workspace.id, roles);
+  return (
+    <span className="flex flex-wrap items-center gap-2 text-[12.5px] text-psp-muted">
+      {access.roles.length > 0 && (
+        <span>
+          As <span className="font-semibold text-psp-ink-soft">{access.roles.join(" and ")}</span>
+        </span>
+      )}
+      {access.viewOnly && <ViewOnly />}
+    </span>
+  );
 }
 
 function WorkspaceCard({
   workspace,
-  grants,
+  roles,
   lastUsed,
 }: {
   workspace: Workspace;
-  grants: readonly EffectiveGrant[];
+  roles: readonly string[];
   lastUsed: boolean;
 }) {
   return (
@@ -206,45 +214,38 @@ function WorkspaceCard({
       aria-label={`${workspace.name}${lastUsed ? ", last used" : ""}`}
       className={cn(
         cardFrame,
-        // Below xl the card lies flat (icon beside the text) so two rows stay short; from xl, four
-        // stand side by side with the icon above the text.
-        "grid grid-cols-[auto_1fr_auto] items-start gap-x-4 gap-y-3 p-5 xl:grid-cols-[1fr_auto] xl:p-6",
+        "items-center gap-5 p-6",
         lastUsed ? "border-psp-brand-line ring-1 ring-psp-brand-line" : "border-psp-line"
       )}
-      style={{ borderTop: `3px solid ${workspace.accent}` }}
+      style={{ borderLeft: `4px solid ${workspace.accent}` }}
     >
-      <span className="xl:col-start-1 xl:row-start-1">
-        <IconTile workspace={workspace} size={44} />
-      </span>
-      <span className="flex min-w-0 flex-col gap-1 xl:col-span-2 xl:row-start-2">
-        <span className="font-heading text-[17px] font-bold text-psp-ink xl:text-[18px]">
-          {workspace.name}
+      <IconTile workspace={workspace} size={52} />
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="flex flex-wrap items-center gap-2">
+          <span className="font-heading text-[19px] font-bold text-psp-ink">{workspace.name}</span>
+          {lastUsed && <LastUsed />}
         </span>
-        <span className="text-[13.5px] leading-snug text-psp-body">{workspace.tagline}</span>
-        <span className="mt-1.5 text-[12px] text-psp-muted">{featureCount(workspace, grants)}</span>
+        <span className="text-[14px] leading-snug text-psp-body">{workspace.tagline}</span>
+        <span className="mt-1">
+          <AccessLine workspace={workspace} roles={roles} />
+        </span>
       </span>
-      <span className="justify-self-end xl:col-start-2 xl:row-start-1">
-        {lastUsed ? (
-          <LastUsed />
-        ) : (
-          <ArrowRight
-            size={18}
-            aria-hidden="true"
-            className="text-psp-faint transition-transform group-hover:translate-x-1 group-hover:text-primary motion-reduce:transition-none"
-          />
-        )}
-      </span>
+      <ArrowRight
+        size={20}
+        aria-hidden="true"
+        className="shrink-0 text-psp-faint transition-transform group-hover:translate-x-1 group-hover:text-primary motion-reduce:transition-none"
+      />
     </Link>
   );
 }
 
 function AdminRow({
   workspace,
-  grants,
+  roles,
   lastUsed,
 }: {
   workspace: Workspace;
-  grants: readonly EffectiveGrant[];
+  roles: readonly string[];
   lastUsed: boolean;
 }) {
   return (
@@ -253,19 +254,17 @@ function AdminRow({
       aria-label={`${workspace.name}${lastUsed ? ", last used" : ""}`}
       className={cn(
         cardFrame,
-        "items-center gap-3.5 px-5 py-3.5",
+        "items-center gap-4 px-6 py-4",
         lastUsed ? "border-psp-brand-line ring-1 ring-psp-brand-line" : "border-psp-line"
       )}
+      style={{ borderLeft: `4px solid ${workspace.accent}` }}
     >
-      <IconTile workspace={workspace} size={36} />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <span className="font-heading text-[15.5px] font-bold text-psp-ink">{workspace.name}</span>
-        <span className="truncate text-[13px] text-psp-body">
-          {featuresFor(workspace.id, grants)
-            .map((feature) => feature.name)
-            .join(" · ")}
-        </span>
-      </div>
+      <IconTile workspace={workspace} size={40} />
+      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
+        <span className="font-heading text-[16px] font-bold text-psp-ink">{workspace.name}</span>
+        <span className="text-[13.5px] text-psp-body">{workspace.tagline}</span>
+        <AccessLine workspace={workspace} roles={roles} />
+      </span>
       {lastUsed && <LastUsed />}
       <ArrowRight
         size={18}
