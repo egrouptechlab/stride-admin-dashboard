@@ -1,0 +1,55 @@
+# Module brief 04: finance (FIN-01 … FIN-08)
+
+Folder `src/features/finance/`. Workspace Finance; balances and holds viewable by payouts; the FIN-03
+light is visible to every signed-in team. Sources: spec → *Finance features* and the chart of
+accounts; `docs/sql/ledger_schema.sql` (`ledger_account` with `version`, `ledger_entry`,
+`ledger_entry_line` with `balance_after`, `ledger_hold`); reconciliation compares against collection
+and payout data through the BFF.
+
+**The ledger is the book of record.** Every balance comes from `psp_ledger`; collection and payout
+figures appear only to reconcile against it.
+
+**Prerequisite:** brief 00 parts 1–6.
+
+## Build order
+
+1. **FIN-03 ledger controls** — trial balance per currency, unbalanced entries, accounts whose
+   stored balance ≠ sum of lines; healthy = equal totals and zero rows. Header light for every team.
+2. **FIN-02 statements and entries** — account statement for a date range (opening, lines with
+   `balance_after`, closing; closing = stored balance when the range ends today); entry detail with
+   all lines, type, source, idempotency key, effective date, creator, reversal links both ways.
+   `source_reference` links to COL-01 / PAY-01.
+3. **FIN-01 merchant balances** — available, reserved, total, status, active holds per merchant and
+   currency; freeze/unfreeze with reason (controller), with the effect stated ("payouts stop and
+   incoming money cannot be credited").
+4. **FIN-05 holds** — ACTIVE holds by age, amount, merchant, payout status; past `expires_at`
+   flagged; links to the payout (chase via PAY-04). No close action here.
+5. **FIN-04 reconciliation** — the four checks, each listing breaks with links to both sides; no
+   "fix" button: fixes happen at the source or via FIN-06.
+6. **FIN-06 adjustments and reversals** — reverse (reason; once only; shows the mirror lines before
+   confirming); adjustment editor: account picker (ACTIVE only), debit/credit per line (never both),
+   running totals and difference, one currency, ≥ 2 lines, whole numbers, description and the source
+   reference it corrects; idempotency key per submission. Negative-balance refusals shown with the
+   service code.
+7. **FIN-07 float funding and sweeps** — fund float, start sweep, complete sweep, each as a guided
+   form that shows the two lines it will post; `FLOAT_IN_TRANSIT` balance with age.
+8. **FIN-08 revenue and costs** — fees by merchant/service and merchant/destination type, provider
+   charges by provider/rail, net revenue; difference against ledger movements shown as a break.
+
+## Decided design
+
+| Concern | Design |
+|---|---|
+| Arithmetic | The adjustment editor's running totals use `BigInt` on whole-unit strings; the BFF/ledger is the authority and its refusal wins |
+| Statements | Server-paged lines; opening and closing from the BFF, never summed across pages in the browser |
+| Exports | CSV of the current filter built from the BFF's rows (existing `export-button`), only with `psp.report.view` |
+
+## Done when
+
+Every FIN rule has a test (balanced-entry editor rules especially), analyst/controller/payout-view
+roles are checked in the browser, reconciliation links open both sides, and the gate is green.
+
+## Raise these; don't decide them alone
+
+Who may unfreeze; whether adjustments need maker-checker (the spec doesn't say); report periods and
+fiscal calendar; which accounts allow negative balances; export formats finance needs.

@@ -1,0 +1,57 @@
+# Module brief 02: collections (COL-01 … COL-08)
+
+Folder `src/features/collections/`. Workspace Collections; read-only for onboarding, payout and
+finance. Sources: spec → *Collections features*; `docs/sql/Egroup-*-dump.sql` (`psp_collection`:
+`payment_request`, `push_attempt`, `push_attempt_event`, `payment_reference`, `received_payment`,
+`provider_c2b_message`, `suspense_case`, `merchant_webhook`, `merchant_webhook_attempt`,
+`payment_provider`, `collection_account`, `merchant_collection_account`, `fee_plan`,
+`fee_plan_tier`, `merchant_service_fee_plan`, `outbox_event`). Statuses here are `VARCHAR`: confirm
+values in the contract.
+
+**Prerequisite:** brief 00 parts 1–6 (Timeline, JsonViewer, Money, MaskedValue, ConfirmActionDialog).
+
+## Build order
+
+1. **COL-01 payments** — requests list and detail (reference, push attempts with X-07 timeline,
+   fallback SMS id, received payment, webhooks, ledger entry); received payments list and detail
+   (source: push attempt or raw C2B, allocation, suspense case, ledger entry, webhooks). "Not yet
+   posted" with age when `ledger_entry_id` is null. Same receipt from STK and C2B = one payment with
+   both messages shown.
+2. **COL-02 reference lookup** — code as typed + paybill picker; strip spaces/dashes/NBSP; 9–11
+   digits and the **Damm check** in the portal before any request ("Invalid reference" otherwise);
+   show grouped `482 913 859`, status, service, merchant, rule, expected amount, expiry/consumed,
+   linked request and payments.
+3. **COL-03 paybill messages** — per paybill, stage, decision, reason, time filters; `bill_ref_raw`
+   verbatim; raw payload in JsonViewer. Read-only.
+4. **COL-04 suspense queue** — status tabs, reason filter, SLA countdown/overdue flag; Take case
+   (agent → IN_REVIEW with notes); Allocate / Refund / Write off (supervisor). Allocate only when a
+   received payment exists; service currency must match and merchant `identity_status` ACTIVE (the
+   picker shows only eligible services and explains exclusions). Refund shows REFUND_PENDING and the
+   payout link until it closes. Closed cases are final.
+5. **COL-05 webhooks** — by status, event, merchant; attempts with HTTP status, time, error; resend
+   one FAILED/DEAD; resend all DEAD for a merchant (confirm with the count and the merchant's current
+   URL). Same idempotency key and payload: say so in the dialog.
+6. **COL-06 providers and paybills** — list with linked merchant counts and reference code length;
+   disable/re-enable with reason (`psp.provider.manage`); no credentials or endpoints shown.
+7. **COL-07 fee plans** — plans with bands (whole money, `percent_bps ≤ 10000` shown as %, max ≥
+   min), disable (blocked while a current window uses it: show which), usage list, **fee preview from
+   the service**.
+8. **COL-08 dashboard** — the six figures for a period, each linking to its filtered list.
+
+## Decided design
+
+| Concern | Design |
+|---|---|
+| Damm check | Pure function in `src/features/collections/damm.ts` with exhaustive tests (single-digit and adjacent-swap errors rejected); the BFF checks again |
+| Phone search | POST body only; results show masked numbers |
+| Suspense roles | Agents don't see Allocate / Refund / Write off at all; an IN_REVIEW case shows "Waiting for a supervisor to resolve" instead |
+
+## Done when
+
+Every COL rule has a test, the agent/supervisor/other-team views are checked in the browser, every
+dashboard figure links to a list showing the same count, and the gate is green.
+
+## Raise these; don't decide them alone
+
+The SLA value and its source; suspense `reason_code` list and labels; whether webhook bulk resend
+needs supervisor rights; collection status values not in the spec.
