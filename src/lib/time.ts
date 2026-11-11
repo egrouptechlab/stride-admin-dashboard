@@ -94,3 +94,26 @@ export function slaState(createdAt: string, slaSeconds: number, now: Date = new 
     label: `${span(left)} left`,
   };
 }
+
+const WEEKDAYS = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+] as const;
+
+/** "Good morning" before noon, "Good afternoon" before 5 pm, else "Good evening", in EAT. */
+export function eatGreeting(now: Date = new Date()): string {
+  const { hours } = eatParts(now.getTime());
+  return hours < 12 ? "Good morning" : hours < 17 ? "Good afternoon" : "Good evening";
+}
+
+/** Today in EAT, written out: "Thursday, 12 Nov 2026". */
+export function formatEatLongDate(now: Date = new Date()): string {
+  const { year, month, day } = eatParts(now.getTime());
+  const weekday = new Date(Date.UTC(year, month, day)).getUTCDay();
+  return `${WEEKDAYS[weekday]}, ${pad(day)} ${MONTHS_SHORT[month]} ${year}`;
+}

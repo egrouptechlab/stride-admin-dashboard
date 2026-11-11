@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { eatDayToUtcRange, eatToday, formatDateTime, slaState } from "./time";
+import {
+  eatDayToUtcRange,
+  eatGreeting,
+  eatToday,
+  formatDateTime,
+  formatEatLongDate,
+  slaState,
+} from "./time";
 
 describe("formatDateTime", () => {
   it("shows a UTC instant in East Africa Time with the zone", () => {
@@ -74,5 +81,18 @@ describe("slaState", () => {
 
   it("uses days for long spans", () => {
     expect(slaState(created, 3600, new Date("2026-11-14T09:00:00Z")).label).toBe("Overdue 3 d");
+  });
+});
+
+describe("eatGreeting and formatEatLongDate", () => {
+  it("greets by the hour in East Africa Time, not the server's zone", () => {
+    expect(eatGreeting(new Date("2026-11-11T05:59:00Z"))).toBe("Good morning");
+    expect(eatGreeting(new Date("2026-11-11T09:00:00Z"))).toBe("Good afternoon");
+    expect(eatGreeting(new Date("2026-11-11T14:00:00Z"))).toBe("Good evening");
+    expect(eatGreeting(new Date("2026-11-11T22:30:00Z"))).toBe("Good morning");
+  });
+
+  it("writes today's EAT date in full", () => {
+    expect(formatEatLongDate(new Date("2026-11-11T21:30:00Z"))).toBe("Thursday, 12 Nov 2026");
   });
 });

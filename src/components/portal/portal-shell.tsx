@@ -1,5 +1,5 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import type { Session } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
@@ -8,6 +8,7 @@ import { PortalSidebar } from "./portal-sidebar";
 import { PortalHeader } from "./portal-header";
 import { PageTitleProvider } from "./page-title";
 import { navigationContext } from "./navigation";
+import { saveLastWorkspace } from "./last-workspace";
 import { PortalNavigationProvider } from "./portal-navigation";
 
 export function PortalShell({ session, children }: { session: Session; children: ReactNode }) {
@@ -15,8 +16,14 @@ export function PortalShell({ session, children }: { session: Session; children:
   const [collapsed, setCollapsed] = useState(false),
     [mobileOpen, setMobileOpen] = useState(false);
   const sidebarProps = { grants: session.grants, pathname };
+  const context = navigationContext(pathname);
   // The workspace picker is where a user chooses a sidebar, so it has none of its own.
-  const withSidebar = navigationContext(pathname).kind !== "picker";
+  const withSidebar = context.kind !== "picker";
+  const workspaceId = context.kind === "workspace" ? context.workspace.id : null;
+  // Remembered per browser for the picker's "Continue where you left off".
+  useEffect(() => {
+    if (workspaceId) saveLastWorkspace(workspaceId);
+  }, [workspaceId]);
   return (
     <PageTitleProvider>
       <PortalNavigationProvider>
