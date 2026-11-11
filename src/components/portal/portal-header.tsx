@@ -8,6 +8,7 @@ import { hasPermission, type EffectiveGrant } from "@/lib/auth/grants";
 import { PERMISSIONS } from "@/lib/auth/catalog";
 import { useHeaderTitle } from "./page-title";
 import { Button } from "@/components/ui/button";
+import { HeaderSearch } from "./global-search";
 import { UserMenu } from "./user-menu";
 import { openWorkspaces } from "./workspaces";
 
@@ -77,6 +78,7 @@ export function PortalHeader({
       )}
       <p className="min-w-0 flex-1 truncate font-heading text-xl font-bold lg:text-2xl">{title}</p>
       <div className="flex items-center gap-3">
+        <HeaderSearch />
         <UserMenu
           user={user}
           canManageUsers={hasPermission(grants, PERMISSIONS.staffManage)}

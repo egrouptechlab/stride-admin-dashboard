@@ -48,7 +48,7 @@ export function WorkspacePicker({
       <h1 className="sr-only">Choose a workspace</h1>
       <Hero firstName={firstName} roles={roles} greeting={greeting} today={today} />
 
-      <div className="mx-auto mt-6 flex max-w-[1120px] flex-col gap-6">
+      <div className="mx-auto mt-5 flex max-w-[1120px] flex-col gap-5">
         {open.length === 0 ? (
           <NoWorkspace />
         ) : (
@@ -111,7 +111,7 @@ function Hero({
   return (
     <section
       aria-label="Welcome"
-      className="relative -mx-4 overflow-hidden bg-psp-navy px-4 pt-6 pb-7 md:-mx-7 md:px-7"
+      className="relative -mx-4 overflow-hidden bg-psp-navy px-4 py-4 md:-mx-7 md:px-7"
     >
       {/* The logo's swirl, as on the sign-in screen: a sky ring and an orange arc. */}
       <div
@@ -122,20 +122,18 @@ function Hero({
         aria-hidden="true"
         className="pointer-events-none absolute -top-24 right-16 size-[220px] rounded-full border-2 border-psp-accent/50"
       />
-      <div className="relative mx-auto flex max-w-[1120px] flex-col gap-2">
-        <p className="flex items-center gap-2 text-[13px] font-semibold text-psp-brand-line">
-          <CalendarDays size={15} aria-hidden="true" />
-          {today}
-        </p>
-        <p className="font-heading text-[clamp(22px,3vw,30px)] leading-tight font-bold text-white">
-          {greeting}, {firstName}
-        </p>
-        <p className="max-w-[620px] text-[15px] text-psp-brand-line">
-          Pick up where the work is. Each workspace has its own menu; switch any time from the
-          sidebar.
-        </p>
+      <div className="relative mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <div className="flex flex-col gap-0.5">
+          <p className="flex items-center gap-2 text-[12.5px] font-semibold text-psp-brand-line">
+            <CalendarDays size={14} aria-hidden="true" />
+            {today}
+          </p>
+          <p className="font-heading text-[clamp(20px,2.4vw,26px)] leading-tight font-bold text-white">
+            {greeting}, {firstName}
+          </p>
+        </div>
         {roles.length > 0 && (
-          <ul aria-label="Your roles" className="mt-1 flex flex-wrap gap-2">
+          <ul aria-label="Your roles" className="flex flex-wrap gap-2">
             {roles.map((role) => (
               <li
                 key={role}

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Search, X } from "lucide-react";
 import { searchAction } from "@/features/search/actions";
@@ -9,12 +9,13 @@ import {
   type SearchOutcome,
   type SearchResultView,
 } from "@/features/search/model";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Money } from "@/components/ui/money";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { statusLook } from "@/lib/status";
 import { formatDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
-import { usePopover } from "./use-popover";
 
 type State =
   | { phase: "idle" }
@@ -23,33 +24,63 @@ type State =
   | { phase: "error"; message: string };
 
 /**
- * One search box on every page (spec X-03). It asks through a Server Action, so what was typed
- * (possibly a phone number) never appears in a URL, the history or an access log. The panel says
- * what the input was read as and lists the results the user may view, grouped by kind.
+ * Global search on every page (spec X-03): a search icon in the header (or "/" anywhere) opens a
+ * dialog. It asks through a Server Action, so what was typed (possibly a phone number) never
+ * appears in a URL, the history or an access log. Results say what the input was read as and list
+ * what the user may view, grouped by kind.
  */
-export function GlobalSearch({ className }: { className?: string }) {
-  const [text, setText] = useState("");
-  const [state, setState] = useState<State>({ phase: "idle" });
-  const { ref, open, toggle, close } = usePopover();
-  const input = useRef<HTMLInputElement>(null);
-  const panelId = useId();
+export function HeaderSearch() {
+  const [open, setOpen] = useState(false);
 
-  // "/" focuses the search from anywhere, unless the user is typing in a field.
+  // "/" opens search from anywhere, unless the user is typing in a field.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (event.key !== "/" || target?.closest("input, textarea, select, [contenteditable]"))
         return;
       event.preventDefault();
-      input.current?.focus();
+      setOpen(true);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
+  return (
+    <>
+      <Button
+        variant="outline"
+        size="icon"
+        aria-label="Search (press /)"
+        title="Search (press /)"
+        onClick={() => setOpen(true)}
+        className="border-psp-line-strong bg-white"
+      >
+        <Search aria-hidden="true" />
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="top-[12vh] flex max-h-[76vh] translate-y-0 flex-col gap-3 sm:max-w-[640px]">
+          <div className="pr-8">
+            <DialogTitle>Search</DialogTitle>
+            <DialogDescription>
+              A merchant, reference code, provider receipt, phone number, payout or request id, or
+              ledger entry (LE-…).
+            </DialogDescription>
+          </div>
+          {open && <SearchBox onPick={() => setOpen(false)} />}
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+/** The search engine: mounted per open, so each search starts empty. */
+function SearchBox({ onPick }: { onPick: () => void }) {
+  const [text, setText] = useState("");
+  const [state, setState] = useState<State>({ phase: "idle" });
+  const input = useRef<HTMLInputElement>(null);
+
   async function run() {
     if (!text.trim()) return;
-    if (!open) toggle();
     setState({ phase: "searching" });
     try {
       const reply = await searchAction(text);
@@ -64,17 +95,19 @@ export function GlobalSearch({ className }: { className?: string }) {
   }
 
   return (
-    <div ref={ref} role="search" className={cn("relative w-full", className)}>
+    <div role="search" className="flex min-h-0 flex-col gap-2">
       <form
         onSubmit={(event) => {
           event.preventDefault();
           void run();
         }}
-        className="flex h-11 items-center gap-2 rounded-[10px] border border-psp-line-strong bg-white px-3 focus-within:border-primary"
+        className="flex h-12 items-center gap-2.5 rounded-[12px] border border-psp-line-strong bg-white px-3.5 focus-within:border-primary"
       >
-        <Search size={18} aria-hidden="true" className="shrink-0 text-psp-faint" />
+        <Search size={19} aria-hidden="true" className="shrink-0 text-primary" />
         <input
           ref={input}
+          // The dialog just opened on purpose, so typing should start here.
+          autoFocus
           type="search"
           value={text}
           onChange={(event) => setText(event.target.value)}
@@ -82,9 +115,8 @@ export function GlobalSearch({ className }: { className?: string }) {
           autoComplete="off"
           spellCheck={false}
           aria-label="Search merchants, references, receipts, phone numbers and ids"
-          aria-controls={open ? panelId : undefined}
           placeholder="Search merchant, reference, receipt, phone or id"
-          className="min-w-0 flex-1 bg-transparent text-[14px] text-psp-ink outline-none placeholder:text-psp-faint [&::-webkit-search-cancel-button]:hidden"
+          className="min-w-0 flex-1 bg-transparent text-[15px] text-psp-ink outline-none placeholder:text-psp-faint [&::-webkit-search-cancel-button]:hidden"
         />
         {text && (
           <button
@@ -93,29 +125,31 @@ export function GlobalSearch({ className }: { className?: string }) {
             onClick={() => {
               setText("");
               setState({ phase: "idle" });
-              close();
               input.current?.focus();
             }}
-            className="flex size-7 items-center justify-center rounded-md text-psp-faint hover:bg-psp-canvas hover:text-psp-ink-soft"
+            className="flex size-8 items-center justify-center rounded-md text-psp-faint hover:bg-psp-canvas hover:text-psp-ink-soft"
           >
             <X size={16} aria-hidden="true" />
           </button>
         )}
-        <kbd className="hidden rounded border border-psp-line px-1.5 text-[11px] text-psp-faint xl:inline">
-          /
-        </kbd>
+        <Button type="submit" size="sm" disabled={!text.trim() || state.phase === "searching"}>
+          Search
+        </Button>
       </form>
-      {open && state.phase !== "idle" && (
-        <div
-          id={panelId}
-          role="region"
-          aria-label="Search results"
-          aria-live="polite"
-          className="absolute left-0 right-0 top-[50px] z-30 max-h-[min(70vh,560px)] overflow-y-auto rounded-[14px] border border-psp-line bg-white p-2 shadow-[0_16px_40px_-12px_rgba(20,26,58,.28)]"
-        >
-          <SearchPanel state={state} onPick={close} />
-        </div>
-      )}
+      <div
+        role="region"
+        aria-label="Search results"
+        aria-live="polite"
+        className={cn("min-h-0 overflow-y-auto", state.phase !== "idle" && "-mx-2 px-0.5")}
+      >
+        {state.phase === "idle" ? (
+          <p className="px-1 py-2 text-[13px] text-psp-muted">
+            Press Enter to search. Results show only what your roles let you view.
+          </p>
+        ) : (
+          <SearchPanel state={state} onPick={onPick} />
+        )}
+      </div>
     </div>
   );
 }
