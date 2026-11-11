@@ -343,12 +343,14 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       name: "Staff accounts",
       summary: "Create staff, assign platform roles, block channels",
       opensWith: [P.staffManage],
+      href: "/admin/staff",
     },
     {
       id: "X-05",
       name: "Audit log",
       summary: "Every change made through the back office, read-only",
       opensWith: [P.auditView],
+      href: "/audit",
     },
   ],
 };

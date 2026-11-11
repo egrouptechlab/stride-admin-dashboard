@@ -1,4 +1,5 @@
-import { LayoutGrid, type LucideIcon } from "lucide-react";
+import { History, LayoutGrid, UserCog, type LucideIcon } from "lucide-react";
+import { PERMISSIONS } from "@/lib/auth/catalog";
 import { hasAnyPermission, type EffectiveGrant } from "@/lib/auth/grants";
 import { WORKSPACES, type Workspace, type WorkspaceId } from "./workspaces";
 
@@ -47,7 +48,21 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
   collections: [{ label: "Collections", items: [overview("collections")] }],
   payouts: [{ label: "Payouts", items: [overview("payouts")] }],
   finance: [{ label: "Finance", items: [overview("finance")] }],
-  admin: [{ label: "Administration", items: [overview("admin")] }],
+  admin: [
+    {
+      label: "Administration",
+      items: [
+        overview("admin"),
+        {
+          label: "Staff accounts",
+          href: "/admin/staff",
+          permissions: [PERMISSIONS.staffManage],
+          icon: UserCog,
+        },
+        { label: "Audit log", href: "/audit", permissions: [PERMISSIONS.auditView], icon: History },
+      ],
+    },
+  ],
 };
 
 function overview(id: WorkspaceId): NavigationItem {

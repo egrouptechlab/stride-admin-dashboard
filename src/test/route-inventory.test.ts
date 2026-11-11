@@ -22,7 +22,7 @@ const screenRoutes: Record<string, string[]> = {
   collections: ["(portal)/collections/page.tsx"],
   payouts: ["(portal)/payouts/page.tsx"],
   finance: ["(portal)/finance/page.tsx"],
-  admin: ["(portal)/admin/page.tsx"],
+  admin: ["(portal)/admin/page.tsx", "(portal)/admin/staff/page.tsx", "(portal)/audit/page.tsx"],
 };
 
 function pageFiles(dir: string): string[] {

@@ -60,3 +60,12 @@ export function formatPhoneInput(text: string, country: CountryCode): string {
   digits = digits.slice(0, 10);
   return [digits.slice(0, 4), digits.slice(4, 7), digits.slice(7)].filter(Boolean).join(" ");
 }
+
+/**
+ * A phone number as PSP identity stores it: E.164 digits without "+" ("254712345678"), Kenyan
+ * unless it carries another country code. Undefined for a number that isn't valid.
+ */
+export function toE164Digits(value: string, country: CountryCode = DEFAULT_PHONE_COUNTRY) {
+  const phone = parsePhoneNumberFromString(value.trim(), country);
+  return phone?.isValid() ? `${phone.countryCallingCode}${phone.nationalNumber}` : undefined;
+}

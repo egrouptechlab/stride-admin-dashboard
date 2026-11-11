@@ -48,6 +48,7 @@ export function DateRangePicker({
   maxDays,
   busy = false,
   compact = false,
+  clearable = false,
 }: {
   value: DateRange;
   onChange: (range: DateRange) => void;
@@ -60,6 +61,8 @@ export function DateRangePicker({
   busy?: boolean;
   /** Toolbar-filter size, matching the filter dropdowns beside it. */
   compact?: boolean;
+  /** Offers "Any date", which clears the range (an empty `from` and `to`). */
+  clearable?: boolean;
 }) {
   const { ref, open, toggle, close } = usePopover();
   const [draft, setDraft] = useState(value);
@@ -76,11 +79,15 @@ export function DateRangePicker({
     toggle();
   };
 
+  const rangeLabel =
+    value.from && value.to
+      ? `${formatRangeDate(value.from)} – ${formatRangeDate(value.to)}`
+      : "Any date";
   return (
     <div ref={ref} className="relative min-w-0">
       <button
         type="button"
-        aria-label={`Date range ${formatRangeDate(value.from)} – ${formatRangeDate(value.to)}`}
+        aria-label={`Date range ${rangeLabel}`}
         aria-expanded={open}
         aria-busy={busy}
         disabled={busy}
@@ -88,9 +95,7 @@ export function DateRangePicker({
         className={`flex max-w-full items-center gap-2 rounded-[10px] border bg-white px-3 font-semibold text-psp-ink-soft hover:border-psp-brand-line disabled:opacity-60 ${compact ? "h-10 border-psp-line-strong text-[13.5px]" : "h-11 border-psp-line text-sm"}`}
       >
         <CalendarRange size={18} aria-hidden="true" className="shrink-0 text-primary" />
-        <span className="truncate">
-          {formatRangeDate(value.from)} – {formatRangeDate(value.to)}
-        </span>
+        <span className="truncate">{rangeLabel}</span>
         <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-psp-faint" />
       </button>
       {open && (
@@ -130,6 +135,19 @@ export function DateRangePicker({
             {spanLabel} · {hint}
           </p>
           <div className="flex justify-end gap-2">
+            {clearable && value.from && value.to && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="mr-auto"
+                onClick={() => {
+                  onChange({ from: "", to: "" });
+                  close();
+                }}
+              >
+                Any date
+              </Button>
+            )}
             <Button variant="outline" size="sm" onClick={close}>
               Cancel
             </Button>

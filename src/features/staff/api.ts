@@ -1,0 +1,135 @@
+import "server-only";
+import { z } from "zod";
+import type { ApiClient } from "@/lib/api/client";
+import { createEnvelopeSchema, createPaginatedSchema } from "@/lib/api/contracts";
+import { withSessionApi } from "@/lib/api/session-api";
+import type { RoleOption, StaffListQuery, StaffPage, StaffView } from "./model";
+
+const staffRow = z.object({
+  id: z.number(),
+  username: z.string(),
+  first_name: z.string(),
+  middle_name: z.string().nullable(),
+  last_name: z.string(),
+  email: z.string().nullable(),
+  phone_number_masked: z.string().nullable(),
+  status: z.string(),
+  status_description: z.string().nullable(),
+  roles: z.array(z.object({ code: z.string(), name: z.string() })),
+  channel_access: z.array(
+    z.object({ channel: z.string(), status: z.string(), status_description: z.string().nullable() })
+  ),
+  created_at: z.string(),
+  updated_at: z.string(),
+});
+const roleRow = z.object({
+  code: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
+  audience: z.string(),
+  permissions: z.array(z.string()),
+});
+const writeReply = createEnvelopeSchema(z.union([staffRow, z.null()]));
+
+export type StaffRow = z.infer<typeof staffRow>;
+export type StaffWriteReply = z.infer<typeof writeReply>;
+
+export function toStaffView(row: StaffRow): StaffView {
+  const backOffice = row.channel_access.find((access) => access.channel === "BACK_OFFICE");
+  return {
+    id: row.id,
+    username: row.username,
+    firstName: row.first_name,
+    middleName: row.middle_name,
+    lastName: row.last_name,
+    name: [row.first_name, row.middle_name, row.last_name].filter(Boolean).join(" "),
+    email: row.email,
+    phoneMasked: row.phone_number_masked,
+    status: row.status,
+    statusDescription: row.status_description,
+    roles: row.roles,
+    backOffice: backOffice?.status ?? "ACTIVE",
+    backOfficeNote: backOffice?.status_description ?? null,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+type Body = Record<string, unknown>;
+
+/** Typed client for `/staff` and `/roles` (contract → Staff and roles). */
+export function createStaffApi(client: ApiClient, token: string) {
+  const write = (
+    method: "POST" | "PATCH" | "DELETE",
+    path: string,
+    routeTemplate:
+      | "/staff"
+      | "/staff/:id"
+      | "/staff/:id/status"
+      | "/staff/:id/roles"
+      | "/staff/:id/roles/:roleCode"
+      | "/staff/:id/channel-access",
+    idempotencyKey: string,
+    body?: Body
+  ) => client.request({ method, path, routeTemplate, token, body, idempotencyKey }, writeReply);
+
+  return {
+    async list(query: StaffListQuery): Promise<StaffPage> {
+      const reply = await client.request(
+        {
+          method: "GET",
+          path: "/staff",
+          routeTemplate: "/staff",
+          token,
+          query: {
+            page: query.page ?? 1,
+            pageSize: query.pageSize ?? 25,
+            search: query.search?.trim() || undefined,
+            status: query.status || undefined,
+            role_code: query.roleCode || undefined,
+          },
+        },
+        createEnvelopeSchema(z.union([createPaginatedSchema(staffRow), z.null()]))
+      );
+      if (!reply.success || !reply.data) throw new Error(reply.message);
+      return { ...reply.data, items: reply.data.items.map(toStaffView) };
+    },
+    async detail(id: number): Promise<StaffView | null> {
+      const reply = await client.request(
+        { method: "GET", path: `/staff/${id}`, routeTemplate: "/staff/:id", token },
+        createEnvelopeSchema(z.union([staffRow, z.null()]))
+      );
+      return reply.success && reply.data ? toStaffView(reply.data) : null;
+    },
+    async roles(): Promise<RoleOption[]> {
+      const reply = await client.request(
+        { method: "GET", path: "/roles", routeTemplate: "/roles", token },
+        createEnvelopeSchema(z.union([z.array(roleRow), z.null()]))
+      );
+      if (!reply.success || !reply.data) throw new Error(reply.message);
+      return reply.data;
+    },
+    create: (body: Body, key: string) => write("POST", "/staff", "/staff", key, body),
+    update: (id: number, body: Body, key: string) =>
+      write("PATCH", `/staff/${id}`, "/staff/:id", key, body),
+    setStatus: (id: number, body: Body, key: string) =>
+      write("POST", `/staff/${id}/status`, "/staff/:id/status", key, body),
+    assignRole: (id: number, roleCode: string, key: string) =>
+      write("POST", `/staff/${id}/roles`, "/staff/:id/roles", key, { role_code: roleCode }),
+    removeRole: (id: number, roleCode: string, key: string) =>
+      write(
+        "DELETE",
+        `/staff/${id}/roles/${encodeURIComponent(roleCode)}`,
+        "/staff/:id/roles/:roleCode",
+        key
+      ),
+    setChannel: (id: number, body: Body, key: string) =>
+      write("POST", `/staff/${id}/channel-access`, "/staff/:id/channel-access", key, body),
+  };
+}
+
+/** Bound to the signed-in user, for pages. */
+export const staffApi = {
+  list: async (query: StaffListQuery) => (await withSessionApi(createStaffApi)).list(query),
+  roles: async () => (await withSessionApi(createStaffApi)).roles(),
+};
