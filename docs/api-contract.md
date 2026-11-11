@@ -1,5 +1,8 @@
 # CREAW Admin Dashboard — API Contract
 
+> [!WARNING]
+> **Legacy (CREAW MERL).** This contract describes the MERL portal this repo was built from. The PSP portal codes against [`psp-api-contract.md`](psp-api-contract.md). This file is kept for reference until the MERL code is removed.
+
 > **Status:** current as of 12 Oct 2026 · **Owner:** Gitau Mwangi
 >
 > Every endpoint the CREAW MERL portal calls, with its request and response payloads and the rules the backend must enforce.
