@@ -51,6 +51,31 @@ describe("LiveApiTransport", () => {
     expect(init.signal).toBeInstanceOf(AbortSignal);
   });
 
+  it("sends the submission's idempotency key on writes, and none on reads", async () => {
+    const ok = () =>
+      new Response(JSON.stringify({ resultCode: 200, success: true, message: "OK", data: null }));
+    const fetchSpy = vi.fn().mockImplementation(async () => ok());
+    vi.stubGlobal("fetch", fetchSpy);
+    const client = createApiClient(new LiveApiTransport("https://example.test", 2500));
+    const schema = z.object({ success: z.boolean() });
+
+    await client.request(
+      { method: "POST", path: "/staff", routeTemplate: "/staff", body: {}, idempotencyKey: "k-1" },
+      schema
+    );
+    await client.request(
+      { method: "PATCH", path: "/staff/1", routeTemplate: "/staff/:id", body: {} },
+      schema
+    );
+    await client.request({ method: "GET", path: "/staff", routeTemplate: "/staff" }, schema);
+
+    const headers = fetchSpy.mock.calls.map(([, init]) => (init as RequestInit).headers);
+    expect(headers[0]).toMatchObject({ "Idempotency-Key": "k-1" });
+    // A write without a key from its form still gets one, so a network retry can't apply twice.
+    expect((headers[1] as Record<string, string>)["Idempotency-Key"]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(headers[2]).not.toHaveProperty("Idempotency-Key");
+  });
+
   it("normalizes HTTP errors with their status", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("failure", { status: 503 })));
 

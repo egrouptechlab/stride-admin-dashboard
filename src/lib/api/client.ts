@@ -9,8 +9,13 @@ export class ApiClient {
   constructor(private readonly transport: ApiTransport) {}
 
   request<T>(request: ApiClientRequest<unknown>, schema: z.ZodType<T>): Promise<T> {
+    const write = request.method !== "GET";
     return this.transport.request(
-      { ...request, correlationId: request.correlationId || crypto.randomUUID() },
+      {
+        ...request,
+        correlationId: request.correlationId || crypto.randomUUID(),
+        idempotencyKey: write ? request.idempotencyKey || crypto.randomUUID() : undefined,
+      },
       schema
     );
   }
