@@ -18,6 +18,8 @@ export interface Workspace {
   /** The team it serves, for the picker. */
   team: string;
   description: string;
+  /** A few words for the picker's card; the description is for the workspace's own page. */
+  tagline: string;
   /** Its home page; every page of the workspace sits under it (Administration also owns `/audit`). */
   href: string;
   /** Any one of these opens the workspace. */
@@ -30,6 +32,7 @@ export interface Workspace {
 export const WORKSPACES: readonly Workspace[] = [
   {
     id: "onboarding",
+    tagline: "Merchants from capture to live",
     name: "Onboarding",
     team: "Onboarding team",
     description: "Take merchants from first capture through KYB to live on collection and payout.",
@@ -40,6 +43,7 @@ export const WORKSPACES: readonly Workspace[] = [
   },
   {
     id: "collections",
+    tagline: "Money in, suspense and webhooks",
     name: "Collections",
     team: "Collections team",
     description:
@@ -51,6 +55,7 @@ export const WORKSPACES: readonly Workspace[] = [
   },
   {
     id: "payouts",
+    tagline: "Money out, approvals and float",
     name: "Payouts",
     team: "Payout team",
     description:
@@ -62,6 +67,7 @@ export const WORKSPACES: readonly Workspace[] = [
   },
   {
     id: "finance",
+    tagline: "Ledger, holds and reconciliation",
     name: "Finance",
     team: "Finance team",
     description:
@@ -73,6 +79,7 @@ export const WORKSPACES: readonly Workspace[] = [
   },
   {
     id: "admin",
+    tagline: "Staff, roles and the audit log",
     name: "Administration",
     team: "Platform admins and auditors",
     description: "Staff accounts, roles and channel access, and the audit log of every change.",

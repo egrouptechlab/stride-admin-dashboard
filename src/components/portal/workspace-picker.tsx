@@ -120,7 +120,7 @@ function Greeting({
   return (
     <section
       aria-label="Welcome"
-      className="relative overflow-hidden bg-psp-navy px-4 py-3.5 md:px-7"
+      className="relative overflow-hidden bg-psp-navy px-4 py-6 md:px-7 md:py-7"
     >
       {/* The logo's swirl, as on the sign-in screen: a sky ring and an orange arc. */}
       <div
@@ -132,8 +132,8 @@ function Greeting({
         className="pointer-events-none absolute -top-28 right-20 size-[180px] rounded-full border-2 border-psp-accent/50"
       />
       <div className="relative mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-          <p className="font-heading text-[clamp(19px,2vw,23px)] leading-tight font-bold text-white">
+        <div className="flex flex-col-reverse gap-1">
+          <p className="font-heading text-[clamp(22px,2.6vw,28px)] leading-tight font-bold text-white">
             {greeting}, {firstName}
           </p>
           <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-psp-brand-line">
@@ -225,9 +225,7 @@ function WorkspaceCard({
       </div>
       <div className="flex flex-col gap-1">
         <span className="font-heading text-[17px] font-bold text-psp-ink">{workspace.name}</span>
-        <span className="line-clamp-2 text-[13px] leading-snug text-psp-body">
-          {workspace.description}
-        </span>
+        <span className="text-[13px] leading-snug text-psp-body">{workspace.tagline}</span>
       </div>
       <span className="mt-auto text-[12px] text-psp-muted">{featureCount(workspace, grants)}</span>
     </Link>
