@@ -38,3 +38,17 @@ describe("session resolution", () => {
     await expect(requireSession()).rejects.toThrow("REDIRECT:/login");
   });
 });
+
+describe("forced password change (spec X-01)", () => {
+  it("sends a flagged user to set a new password before any page or action", async () => {
+    const { getMockStore } = await import("../mock-api/store");
+    getMockStore().user_account[0].password_change_required = true;
+    cookieStore.get.mockReturnValue({ value: issueMockToken(1) });
+    await expect(requireSession()).rejects.toThrow("REDIRECT:/login?change=required");
+  });
+
+  it("lets everyone else through", async () => {
+    cookieStore.get.mockReturnValue({ value: issueMockToken(1) });
+    await expect(requireSession()).resolves.toMatchObject({ user: { username: "wanjiku.kamau" } });
+  });
+});

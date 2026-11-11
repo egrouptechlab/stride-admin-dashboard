@@ -41,7 +41,9 @@ export function LoginForm({ demo }: { demo?: DemoCredentials }) {
   const searchParams = useSearchParams();
   const redirectTarget = safeRedirectTarget(searchParams.get("redirect"));
 
-  const [view, setView] = useState<View>("login");
+  // Sent here by requireSession when the account must change its password (spec X-01).
+  const changeRequired = searchParams.get("change") === "required";
+  const [view, setView] = useState<View>(changeRequired ? "forgot" : "login");
   // Shared by the sign-in and forgot-password fields, as in the design.
   const [email, setEmail] = useState("");
   const [notice, setNotice] = useState("");
@@ -103,6 +105,7 @@ export function LoginForm({ demo }: { demo?: DemoCredentials }) {
             setView("sent");
           }}
           onBack={() => showSignIn()}
+          required={changeRequired}
         />
       )}
       {view === "sent" && (

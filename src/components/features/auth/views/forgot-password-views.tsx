@@ -22,10 +22,18 @@ interface ForgotViewProps {
   onEmailChange: (value: string) => void;
   onSent: (maskedPhone: string, expiresAt: string) => void;
   onBack: () => void;
+  /** The account must change its password before using the portal (spec X-01). */
+  required?: boolean;
 }
 
 /** Requests a password-reset code using the account email. */
-export function ForgotView({ email, onEmailChange, onSent, onBack }: ForgotViewProps) {
+export function ForgotView({
+  email,
+  onEmailChange,
+  onSent,
+  onBack,
+  required = false,
+}: ForgotViewProps) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -49,8 +57,10 @@ export function ForgotView({ email, onEmailChange, onSent, onBack }: ForgotViewP
   return (
     <>
       <BackToSignIn onClick={onBack} />
-      <AuthHeading title="Reset your password" icon={KeyRound}>
-        Enter your work email and we&apos;ll send a verification code to your registered phone.
+      <AuthHeading title={required ? "Set a new password" : "Reset your password"} icon={KeyRound}>
+        {required
+          ? "Your administrator asked you to set a new password before you continue. Enter your work email and we'll send a verification code to your registered phone."
+          : "Enter your work email and we'll send a verification code to your registered phone."}
       </AuthHeading>
       <form onSubmit={handleSubmit} className="flex flex-col gap-[18px]" noValidate>
         <AuthField
