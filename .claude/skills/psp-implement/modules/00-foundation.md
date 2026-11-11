@@ -59,6 +59,29 @@ PSP data.
 Order used: 1 → 5 → 4 → (6 + 3 + 9) → 7 → 8. Brand: "Onwards" + "PSP Back Office", colours from
 `docs/loho.png`.
 
+## Status (2026-11-11)
+
+Built on `feature/00-foundation`, in this order:
+
+| Part | Commit | Notes |
+|---|---|---|
+| Spec, schemas, skills | `45a8ca1` | |
+| 1 Contract | `501f7ad` | `docs/psp-api-contract.md`; MERL contract later deleted |
+| 5 Brand and tokens | `4613c9b` | `--psp-*` tokens from `docs/loho.png`, AA-checked; logo `public/onwards-logo.png`; cookies `psp_*` |
+| 4 Display primitives | `f5d7a07` | `lib/money.ts`, `lib/time.ts`, `lib/status.ts`, `lib/idempotency.ts`; `Money`, `MoneyInput`, `MaskedValue`, `Identifier`, `SlaBadge`, `Timeline`, `JsonViewer`, `ConfirmActionDialog`; writes always send `Idempotency-Key` |
+| 3 + 6 + 9 Switch | `5b0eb8b` | PSP mock BFF (`lib/mock-api`), `lib/auth/catalog.ts`, workspaces and picker, MERL removed |
+| 7 Search | `48fb029` | Header search via a Server Action (no query in URLs); `lib/damm.ts`; `features/search` |
+| 8 Staff and audit | `811ab7d` | `/admin/staff`, `/audit`, `features/audit/components/history-tab.tsx` (HistoryTab lives with the audit feature, not `components/ui`) |
+| 2 Forced password change | (next commit) | `requireSession` sends flagged users to `/login?change=required` |
+
+Decided in the run: login keeps password + SMS/email OTP; tests cover business logic only; the
+feature catalogue (`WORKSPACE_FEATURES`) lists each workspace's spec features and a brief sets
+`href` and adds its menu item when it ships a page; search results get links through
+`RESULT_PAGES` in `features/search/model.ts`.
+
+Still open: Docker image and CI names still say `creaw-admin-dashboard`; workspace menus hold
+only built pages; the auditor's read access to queues (contract → Open questions 7).
+
 ## Proposed page routes (confirm in part 3)
 
 | Workspace | Routes |

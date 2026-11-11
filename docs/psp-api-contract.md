@@ -368,7 +368,8 @@ From the spec's role table. Grants are global (no scoping).
 
 1. **Forced password change.** `identity.user_account.password_change_required` exists, but there is
    no change-password route for a signed-in user. Until the BFF adds one, the portal sends such a
-   user to the password reset flow with their email.
+   user to the password reset flow (`/login?change=required`) before any page or action, and the
+   BFF clears the flag when the reset completes.
 2. **Lockout storage.** `identity.sql` has no `failed_login_attempts` / `locked_until`; the spec
    lists them. Assumed: the BFF keeps lockout in Redis, as today.
 3. **Role audience.** `identity.role` has no column saying whether a role is for staff or merchants;
