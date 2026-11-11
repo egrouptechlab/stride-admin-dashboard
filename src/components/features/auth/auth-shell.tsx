@@ -4,12 +4,12 @@ import { ShieldCheck } from "lucide-react";
 // Imported, so the URL carries a hash of the file and a new logo is never served from cache.
 import logo from "../../../../public/onwards-logo.png";
 
-/** The teams who work in the back office, each with its workspace accent. */
-const TEAMS = [
-  { name: "Onboarding", focus: "Merchants, KYB and go-live", bar: "bg-psp-workspace-onboarding" },
-  { name: "Collections", focus: "Money in, suspense, webhooks", bar: "bg-psp-sky" },
-  { name: "Payouts", focus: "Money out, approvals, float", bar: "bg-psp-brand" },
-  { name: "Finance", focus: "Ledger, holds, reconciliation", bar: "bg-psp-brand-line" },
+/** What the portal covers, in terms that hold for PSP staff and merchant users alike. */
+const AREAS = [
+  { name: "Collections", focus: "Payments in, references, receipts", bar: "bg-psp-sky" },
+  { name: "Payouts", focus: "Money out, approvals, beneficiaries", bar: "bg-psp-brand" },
+  { name: "Balances", focus: "Available, reserved, on hold", bar: "bg-psp-workspace-onboarding" },
+  { name: "Statements", focus: "Every entry, reconciled", bar: "bg-psp-brand-line" },
 ];
 
 /**
@@ -44,23 +44,23 @@ export function AuthShell({ children }: { children: ReactNode }) {
             <span className="block text-psp-sky">Books that balance.</span>
           </h1>
           <p className="max-w-[470px] text-[17px] leading-[1.55] text-pretty text-psp-brand-line">
-            Onboard merchants, run collections and payouts, and keep the ledger reconciled, with
+            Collect payments, send payouts and follow every shilling from request to statement, with
             every action checked and recorded.
           </p>
         </div>
         <div className="relative z-10 flex max-w-[520px] flex-col gap-4">
           <p className="text-xs font-bold tracking-[0.14em] text-psp-brand-line uppercase">
-            Four teams, one back office
+            Your payments in one place
           </p>
           <ul className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4 sm:gap-2">
-            {TEAMS.map((team) => (
-              <li key={team.name} className="flex flex-col gap-2">
-                <span className={`h-1 rounded-sm ${team.bar}`} />
+            {AREAS.map((area) => (
+              <li key={area.name} className="flex flex-col gap-2">
+                <span className={`h-1 rounded-sm ${area.bar}`} />
                 <span className="font-heading text-[17px] leading-none font-bold text-white">
-                  {team.name}
+                  {area.name}
                 </span>
                 <span className="text-[11.5px] leading-[1.3] text-psp-brand-line">
-                  {team.focus}
+                  {area.focus}
                 </span>
               </li>
             ))}

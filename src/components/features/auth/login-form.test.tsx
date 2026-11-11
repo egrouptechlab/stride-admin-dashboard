@@ -55,14 +55,14 @@ function enterCode(code: string) {
 }
 
 describe("sign-in screen", () => {
-  it("uses the design's hero copy, teams and footer", () => {
+  it("uses the design's hero copy, areas and footer", () => {
     render(<LoginForm />);
     expect(
       screen.getByRole("heading", { level: 1, name: "Money in. Money out. Books that balance." })
     ).toBeInTheDocument();
-    expect(screen.getByText("Four teams, one back office")).toBeInTheDocument();
-    for (const team of ["Onboarding", "Collections", "Payouts", "Finance"])
-      expect(screen.getByText(team)).toBeInTheDocument();
+    expect(screen.getByText("Your payments in one place")).toBeInTheDocument();
+    for (const area of ["Collections", "Payouts", "Balances", "Statements"])
+      expect(screen.getByText(area)).toBeInTheDocument();
     expect(
       screen.getByText("Authorised users only. Every action is recorded.")
     ).toBeInTheDocument();
