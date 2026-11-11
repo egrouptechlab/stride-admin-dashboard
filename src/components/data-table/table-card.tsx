@@ -27,10 +27,10 @@ export function TableCard({
   title: string;
   subtitle?: ReactNode;
   chips?: TableChip[];
-  /** Accessible name for the chip group, e.g. "Pillar filter". */
+  /** Accessible name for the chip group, e.g. "Status filter". */
   chipsLabel?: string;
   search?: { value: string; onChange: (value: string) => void; label: string };
-  /** Extra filter controls, such as a county select. */
+  /** Extra filter controls, such as a currency select. */
   filters?: ReactNode;
   actions?: ReactNode;
   /** Usually a Pagination. */

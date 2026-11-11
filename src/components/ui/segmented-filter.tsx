@@ -15,7 +15,7 @@ export interface SegmentOption {
   label: string;
   /** How many rows the option would show, shown after the label. */
   count?: number;
-  /** A colour dot before the label, e.g. a pillar's colour. */
+  /** A colour dot before the label, e.g. a status tone's colour. */
   dot?: string;
 }
 

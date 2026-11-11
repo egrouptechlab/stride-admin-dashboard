@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 /**
  * A headline number with its icon tile and a trailing pill. Stacked (the
  * dashboard's KPI cards) by default; `inline` lays it out in a row, as on a
- * pillar page. With `href` the whole card opens the records behind the number.
+ * workspace dashboard. With `href` the whole card opens the records behind the number.
  */
 export function MetricCard({
   label,
@@ -22,7 +22,7 @@ export function MetricCard({
   icon?: ReactNode;
   /** Usually a StatusBadge with the trend or context. */
   detail?: ReactNode;
-  /** Icon tile background and icon colour, e.g. a pillar's tint and ink. */
+  /** Icon tile background and icon colour, e.g. a workspace accent's tint and ink. */
   tint?: string;
   ink?: string;
   href?: string;

@@ -5,18 +5,19 @@ import logo from "../../../public/onwards-logo.png";
 import { Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import type { SessionUser } from "@/lib/auth/session";
 import { hasPermission, type EffectiveGrant } from "@/lib/auth/grants";
+import { PERMISSIONS } from "@/lib/auth/catalog";
 import { useHeaderTitle } from "./page-title";
 import { Button } from "@/components/ui/button";
-import type { NavigationStatus } from "./navigation";
-import { NotificationsMenu } from "./notifications-menu";
 import { UserMenu } from "./user-menu";
-import { pillarLook } from "./pillars";
+import { openWorkspaces } from "./workspaces";
 
-/** "System-wide" for any unscoped grant, otherwise the pillars the grants cover. */
+/** The workspaces the user can open, for the profile: "Payouts, Finance", or "—". */
 function scopeOf(grants: readonly EffectiveGrant[]) {
-  if (grants.some((grant) => grant.pillarId === null)) return "System-wide";
-  const pillars = [...new Set(grants.map((grant) => grant.pillarId))];
-  return pillars.map((id) => pillarLook(id)?.name ?? `Pillar #${id}`).join(", ") || "—";
+  return (
+    openWorkspaces(grants)
+      .map((workspace) => workspace.name)
+      .join(", ") || "—"
+  );
 }
 
 export function PortalHeader({
@@ -25,12 +26,10 @@ export function PortalHeader({
   onToggleSidebar,
   onOpenMobile,
   grants,
-  status,
   withSidebar = true,
 }: {
   user: SessionUser;
   grants: readonly EffectiveGrant[];
-  status?: NavigationStatus;
   collapsed: boolean;
   onToggleSidebar: () => void;
   onOpenMobile: () => void;
@@ -78,12 +77,10 @@ export function PortalHeader({
       )}
       <p className="min-w-0 flex-1 truncate font-heading text-xl font-bold lg:text-2xl">{title}</p>
       <div className="flex items-center gap-3">
-        <NotificationsMenu status={status} />
         <UserMenu
           user={user}
-          // /admin/users and /audit require platform-wide grants.
-          canManageUsers={hasPermission(grants, "USER_WRITE")}
-          canViewAudit={hasPermission(grants, "AUDIT_READ")}
+          canManageUsers={hasPermission(grants, PERMISSIONS.staffManage)}
+          canViewAudit={hasPermission(grants, PERMISSIONS.auditView)}
           scope={scopeOf(grants)}
         />
       </div>

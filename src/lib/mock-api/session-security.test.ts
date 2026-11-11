@@ -29,8 +29,8 @@ interface Pair {
 
 async function loginPair(): Promise<Pair> {
   const password = await call("POST", "/auth/login", undefined, {
-    username: "judy.mwangi",
-    password: "creaw-demo",
+    username: "wanjiku.kamau",
+    password: "onwards-demo",
   });
   expect(password.resultCode).toBe(200);
   const { challengeId } = password.data as { challengeId: string };

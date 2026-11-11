@@ -17,8 +17,9 @@ export function requestPasswordReset({ request, store }: MockContext): ApiEnvelo
   const body = stringFields(request.body, "email");
   if (!body) return envelope(422);
   const email = body.email.trim().toLowerCase();
-  const user = findAccount(store, email);
-  const resetUser = user?.email?.toLowerCase() === email ? user : undefined;
+  // An invited (PENDING) staff member sets their first password through this flow too.
+  const found = findAccount(store, email, ["ACTIVE", "PENDING"]);
+  const resetUser = found?.person.email === email ? found.account : undefined;
   const expiresAt = Date.now() + RESET_TTL_MS;
   store.resetChallenges.set(email, {
     userId: resetUser?.id ?? null,
@@ -79,6 +80,12 @@ export function confirmPasswordReset({ request, store }: MockContext): ApiEnvelo
   history.push(body.newPassword);
   store.passwordHistory.set(userId, history);
   store.passwords.set(userId, body.newPassword);
+  const account = store.user_account.find((row) => row.id === userId);
+  if (account?.status === "PENDING") {
+    account.status = "ACTIVE";
+    account.updated_at = new Date().toISOString();
+  }
+  if (account) account.password_change_required = false;
   store.resetChallenges.delete(email);
   store.failedLogins.delete(`user:${userId}`);
   for (const [id, loginChallenge] of store.loginChallenges)

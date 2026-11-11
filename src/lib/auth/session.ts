@@ -1,3 +1,5 @@
+import type { EffectiveGrant } from "./grants";
+
 /** The short-lived API access token. */
 export const SESSION_COOKIE_NAME = "psp_session";
 /** The refresh token that renews the access token. */
@@ -14,18 +16,20 @@ export interface SessionUser {
   name: string;
   email: string;
   initials: string;
-  /** Names of the user's active roles, e.g. ["Pillar Lead", "Data Entry"]. */
+  /** Names of the user's roles, e.g. ["Payout operator", "Finance analyst"]. */
   roles: string[];
   middleName?: string | null;
   username?: string;
   /** Masked, e.g. "••••••3344". */
   phone?: string | null;
   status?: string;
+  /** Set when identity requires a new password before anything else. */
+  passwordChangeRequired?: boolean;
 }
 
 export interface Session {
   user: SessionUser;
-  grants: Array<{ permissionCode: string; pillarId: number | null }>;
+  grants: EffectiveGrant[];
 }
 
 export function toPortalSessionUser(
@@ -38,6 +42,7 @@ export function toPortalSessionUser(
     username?: string;
     phone_number?: string | null;
     status?: string;
+    password_change_required?: boolean;
   },
   roles: string[] = []
 ): SessionUser {
@@ -55,5 +60,6 @@ export function toPortalSessionUser(
     username: user.username,
     phone: user.phone_number ?? null,
     status: user.status,
+    passwordChangeRequired: user.password_change_required ?? false,
   };
 }

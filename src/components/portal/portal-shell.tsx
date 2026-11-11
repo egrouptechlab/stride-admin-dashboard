@@ -7,25 +7,14 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/compone
 import { PortalSidebar } from "./portal-sidebar";
 import { PortalHeader } from "./portal-header";
 import { PageTitleProvider } from "./page-title";
-import { navigationContext, type NavigationStatus } from "./navigation";
+import { navigationContext } from "./navigation";
 import { PortalNavigationProvider } from "./portal-navigation";
 
-export function PortalShell({
-  session,
-  children,
-  availableRoutes,
-  status,
-}: {
-  session: Session;
-  children: ReactNode;
-  availableRoutes?: readonly string[];
-  /** Waiting-work counts for sidebar badges and notifications. */
-  status?: NavigationStatus;
-}) {
+export function PortalShell({ session, children }: { session: Session; children: ReactNode }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false),
     [mobileOpen, setMobileOpen] = useState(false);
-  const sidebarProps = { grants: session.grants, pathname, availableRoutes, status };
+  const sidebarProps = { grants: session.grants, pathname };
   // The workspace picker is where a user chooses a sidebar, so it has none of its own.
   const withSidebar = navigationContext(pathname).kind !== "picker";
   return (
@@ -56,7 +45,6 @@ export function PortalShell({
                 onToggleSidebar={() => setCollapsed((value) => !value)}
                 onOpenMobile={() => setMobileOpen(true)}
                 grants={session.grants}
-                status={status}
                 withSidebar={withSidebar}
               />
               {pending && (

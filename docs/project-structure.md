@@ -1,42 +1,44 @@
 # Project structure
 
-The CREAW MERL admin portal is built with Next.js 16 (App Router), React, Tailwind 4 and Vitest. Tests (`*.test.ts(x)`) sit next to the code they cover.
+The Onwards PSP back office is built with Next.js 16 (App Router), React, Tailwind 4 and Vitest. Tests (`*.test.ts(x)`) sit next to the code they cover and test business rules only.
 
 ```
 ├── src/
 │   ├── app/                  Routes only: pages and layouts, kept thin
-│   │   ├── (auth)/login/     Sign-in, OTP and password reset
+│   │   ├── (auth)/login/     Sign-in, one-time code and password reset
 │   │   ├── (portal)/         Signed-in screens, wrapped in the portal shell
-│   │   │   ├── pillars/      Pillar picker, plus a workspace per pillar (pillars/[pillar]/…)
-│   │   │   ├── admin/        Users, roles & permissions, pipelines, lookup tables
-│   │   │   ├── audit/        Audit log
-│   │   │   └── dashboard/, grants/, participants/, referrals/, reporting/, …
+│   │   │   ├── workspaces/   The workspace picker
+│   │   │   ├── onboarding/, collections/, payouts/, finance/
+│   │   │   │                 Each team's workspace; feature pages sit under them
+│   │   │   └── admin/        Administration (staff accounts; the audit log is /audit)
 │   │   ├── layout.tsx        Root HTML, fonts and theme
-│   │   └── globals.css       Design tokens (CREAW colours, pillar colours)
-│   ├── features/<module>/    Code for each business module
-│   │   ├── api.ts            Typed calls to the backend for this module
+│   │   └── globals.css       Design tokens (the Onwards palette, status tones, workspace accents)
+│   ├── features/<module>/    Code for each business module (merchants, collections, payouts, …)
+│   │   ├── api.ts            Typed calls to the BFF for this module
 │   │   ├── schemas.ts        Zod schemas for requests and responses
+│   │   ├── model.ts          View models and status label/tone maps
 │   │   ├── actions.ts        Server Actions: check session and permission, validate, call api
-│   │   └── components.tsx    The module's screens (larger modules use subfolders)
+│   │   └── components/       The module's screens
 │   ├── components/
-│   │   ├── ui/               Generic UI: buttons, dialogs, banners, form fields
+│   │   ├── ui/               Generic UI: money, masked values, identifiers, timelines, dialogs
 │   │   ├── data-table/       Tables: sorting, paging, filters, row actions
-│   │   ├── portal/           Shell: header, sidebar, navigation, notifications, user menu
+│   │   ├── portal/           Shell: header, sidebar, workspaces, navigation, user menu
 │   │   └── features/auth/    Login form
 │   ├── lib/
 │   │   ├── api/              HTTP layer: client, live, mock and hybrid transports
-│   │   ├── auth/             Session, tokens, grants and permission checks
-│   │   ├── mock-api/         In-process fake backend: seed data, store, route handlers
-│   │   └── format.ts, utils.ts
-│   ├── types/                Shared types: API envelope (api.ts), database rows (db.ts)
+│   │   ├── auth/             Session, tokens, the permission catalogue and grant checks
+│   │   ├── mock-api/         The mock BFF: seed data, store, route handlers
+│   │   └── money.ts, time.ts, status.ts, idempotency.ts, format.ts
+│   ├── types/                Shared types: API envelope (api.ts), mock tables (db.ts)
 │   ├── proxy.ts              Runs before every request: refreshes the session and guards routes
 │   └── test/                 Test setup and tests that span the whole project
 ├── docs/
-│   ├── api-contract.md       Backend API contract the frontend codes against
-│   └── sql/                  Database schema and migration and seed scripts
+│   ├── PSP Back-Office Portal — Feature Specification.md
+│   ├── psp-api-contract.md   The BFF contract the portal codes against
+│   └── sql/                  identity, psp_collection, psp_payout and psp_ledger schemas
 ├── docker/                   Dockerfile, docker-compose and an example environment file
-├── public/                   Static assets (logo, login image)
-└── .github/workflows/ci.yml  CI: lint, typecheck, format check, tests, build
+├── public/                   Static assets (the Onwards logo)
+└── .github/workflows/ci.yml  CI: lint, typecheck, tests, build
 ```
 
 ## Where data comes from
@@ -86,10 +88,10 @@ Pages (`app/**/page.tsx`) read data on the server through the feature's `api.ts`
 | --------------------------- | ------------------------------------------------------------------ |
 | Add a page                  | `src/app/(portal)/<route>/page.tsx`, then render a feature screen  |
 | Change a module's screen    | `src/features/<module>/components.tsx` (or its subfolders)         |
-| Connect a new backend route | `lib/api/transport.ts` (route list), then the feature's `api.ts`   |
-| Add sample data             | `src/lib/mock-api/seed.ts`, then `routes/`                         |
+| Connect a new BFF route     | `docs/psp-api-contract.md`, `lib/api/transport.ts`, the feature's `api.ts` |
+| Add sample data             | `src/lib/mock-api/seed.ts`, then its route in `routes/`            |
 | Change colours              | `src/app/globals.css`                                              |
-| Change the sidebar menu     | `src/components/portal/navigation.ts`                              |
+| Change a workspace menu     | `src/components/portal/navigation.ts` (and `workspaces.ts` for its features) |
 
 ## Scripts
 

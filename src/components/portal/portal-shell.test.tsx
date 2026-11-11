@@ -1,17 +1,17 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-const navigation = vi.hoisted(() => ({ pathname: "/dashboard", push: vi.fn() }));
+const navigation = vi.hoisted(() => ({ pathname: "/payouts", push: vi.fn() }));
 vi.mock("next/navigation", () => ({
   usePathname: () => navigation.pathname,
   useRouter: () => ({ push: navigation.push, refresh: vi.fn() }),
-  useSearchParams: () => new URLSearchParams("countyId=4"),
+  useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("@/lib/auth/actions", () => ({ logoutAction: vi.fn() }));
 import { PortalShell } from "./portal-shell";
 import { PageHeading } from "./page-heading";
 afterEach(() => {
   cleanup();
-  navigation.pathname = "/dashboard";
+  navigation.pathname = "/payouts";
   navigation.push.mockClear();
 });
 const session = {
@@ -24,7 +24,7 @@ const session = {
     initials: "JM",
     roles: ["System Administrator"],
   },
-  grants: [{ permissionCode: "REPORT_READ", pillarId: null }],
+  grants: [{ permissionCode: "psp.payout.view" }],
 };
 it("shows the signed-in identity and collapses the sidebar", () => {
   render(
@@ -36,9 +36,9 @@ it("shows the signed-in identity and collapses the sidebar", () => {
   // The dashboard's period picker sits with its other filters, not in the header.
   expect(screen.queryByRole("button", { name: /Date range/ })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
-  expect(screen.getByText("Dashboard")).toHaveClass("sr-only");
+  expect(screen.getByText("Overview")).toHaveClass("sr-only");
 });
-it("opens a labelled mobile drawer and the notifications panel", async () => {
+it("opens a labelled mobile drawer", async () => {
   render(
     <PortalShell session={session}>
       <p>Content</p>
@@ -46,11 +46,6 @@ it("opens a labelled mobile drawer and the notifications panel", async () => {
   );
   fireEvent.click(screen.getByRole("button", { name: "Open navigation" }));
   expect(await screen.findByRole("dialog", { name: "Navigation" })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Close" }));
-  fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
-  expect(screen.getByRole("region", { name: "Notifications" })).toHaveTextContent(
-    "You're all caught up."
-  );
 });
 
 it("shows the current page's title in the header, with no search box, and clears it on leaving", () => {
@@ -98,10 +93,10 @@ it("keeps a page's own buttons as a slim row under the breadcrumb, without a big
 });
 
 it("shows the picker without a sidebar or its toggles", () => {
-  navigation.pathname = "/pillars";
+  navigation.pathname = "/workspaces";
   render(
     <PortalShell session={session}>
-      <p>Choose a pillar</p>
+      <p>Choose a workspace</p>
     </PortalShell>
   );
   expect(screen.queryByRole("navigation", { name: "Main navigation" })).not.toBeInTheDocument();

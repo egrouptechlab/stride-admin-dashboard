@@ -10,7 +10,7 @@ export interface DrawerTab {
 }
 
 /**
- * Right-hand record panel from the design: avatar, "kind · pillar", title and
+ * Right-hand record panel from the design: avatar, "kind · context", title and
  * subtitle, a status badge, record actions, then tabbed sections.
  */
 export function RecordDrawer({
@@ -30,14 +30,14 @@ export function RecordDrawer({
   open: boolean;
   onClose: () => void;
   initials: string;
-  /** Small caption above the title, e.g. "Participant · VAWG". */
+  /** Small caption above the title, e.g. "Payout · Acme Traders". */
   kind: string;
   title: string;
   subtitle?: string;
   status?: ReactNode;
   actions?: ReactNode;
   tabs: DrawerTab[];
-  /** Pillar colours for the avatar. */
+  /** Avatar colours. */
   accent?: string;
   tint?: string;
   /** "wide" gives a record with more to show room for two columns (860px instead of 600px). */

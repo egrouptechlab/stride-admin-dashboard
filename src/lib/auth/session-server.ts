@@ -29,8 +29,9 @@ const meSchema = z.object({
         // Masked by the API; the profile shows it as it arrives.
         phone_number: z.string().nullable().optional(),
         status: z.string().optional(),
+        password_change_required: z.boolean().optional(),
       }),
-      grants: z.array(z.object({ permissionCode: z.string(), pillarId: z.number().nullable() })),
+      grants: z.array(z.object({ permissionCode: z.string() })),
       roles: z.array(z.string()).default([]),
     }),
     z.null(),

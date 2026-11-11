@@ -1,52 +1,366 @@
-import type { EffectiveGrant } from "@/lib/auth/grants";
-import { navigationFor } from "./navigation";
-import { isPillarShown, pillarLook, type PillarLook } from "./pillars";
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  BookOpenCheck,
+  Building2,
+  ShieldCheck,
+  type LucideIcon,
+} from "lucide-react";
+import { PERMISSIONS as P } from "@/lib/auth/catalog";
+import { hasAnyPermission, type EffectiveGrant } from "@/lib/auth/grants";
 
-/** The pillars in the order the picker and the sidebar show them. */
-const PILLAR_ORDER: readonly number[] = [1, 2, 3, 6, 5, 4];
+export type WorkspaceId = "onboarding" | "collections" | "payouts" | "finance" | "admin";
 
-export interface PillarWorkspace {
-  look: PillarLook;
-  /** Whether the user's grants open this pillar; the picker shows the rest disabled. */
-  enabled: boolean;
+/** A team's workspace: its home page, its menu, and who may open it (spec X-02). */
+export interface Workspace {
+  id: WorkspaceId;
+  name: string;
+  /** The team it serves, for the picker. */
+  team: string;
+  description: string;
+  /** Its home page; every page of the workspace sits under it (Administration also owns `/audit`). */
   href: string;
+  /** Any one of these opens the workspace. */
+  opensWith: readonly string[];
+  icon: LucideIcon;
+  /** CSS colour of its accent: where you are, never status. */
+  accent: string;
 }
+
+export const WORKSPACES: readonly Workspace[] = [
+  {
+    id: "onboarding",
+    name: "Onboarding",
+    team: "Onboarding team",
+    description: "Take merchants from first capture through KYB to live on collection and payout.",
+    href: "/onboarding",
+    opensWith: [P.merchantView],
+    icon: Building2,
+    accent: "var(--psp-workspace-onboarding)",
+  },
+  {
+    id: "collections",
+    name: "Collections",
+    team: "Collections team",
+    description:
+      "Follow money coming in: pushes, paybill payments, suspense and merchant webhooks.",
+    href: "/collections",
+    opensWith: [P.collectionView],
+    icon: ArrowDownToLine,
+    accent: "var(--psp-workspace-collections)",
+  },
+  {
+    id: "payouts",
+    name: "Payouts",
+    team: "Payout team",
+    description:
+      "Follow money going out on every rail, approve what needs a second person, keep float funded.",
+    href: "/payouts",
+    opensWith: [P.payoutView],
+    icon: ArrowUpFromLine,
+    accent: "var(--psp-workspace-payouts)",
+  },
+  {
+    id: "finance",
+    name: "Finance",
+    team: "Finance team",
+    description:
+      "Work from the ledger: balances, statements, controls, reconciliation and adjustments.",
+    href: "/finance",
+    opensWith: [P.ledgerView, P.reportView],
+    icon: BookOpenCheck,
+    accent: "var(--psp-workspace-finance)",
+  },
+  {
+    id: "admin",
+    name: "Administration",
+    team: "Platform admins and auditors",
+    description: "Staff accounts, roles and channel access, and the audit log of every change.",
+    href: "/admin",
+    opensWith: [P.staffManage, P.auditView],
+    icon: ShieldCheck,
+    accent: "var(--psp-workspace-admin)",
+  },
+];
+
+/** The workspaces these grants open, in the picker's order. */
+export function openWorkspaces(grants: readonly EffectiveGrant[]): Workspace[] {
+  return WORKSPACES.filter((workspace) => hasAnyPermission(grants, workspace.opensWith));
+}
+
+export const workspaceById = (id: string) => WORKSPACES.find((workspace) => workspace.id === id);
 
 /**
- * Every pillar the portal shows, each marked open or locked for these grants. A pillar opens
- * when its menu has a page the user may use, and its card leads to the first of them: the
- * dashboard for most roles, the session register for a volunteer who only logs sessions.
- */
-export function pillarWorkspaces(grants: readonly EffectiveGrant[]): PillarWorkspace[] {
-  return PILLAR_ORDER.filter(isPillarShown)
-    .map((id) => pillarLook(id)!)
-    .map((look) => {
-      const first = navigationFor({ kind: "pillar", pillar: look }, grants)[0]?.items[0];
-      return { look, enabled: Boolean(first), href: first?.href ?? `/pillars/${look.slug}` };
-    });
-}
-
-/**
- * The cross-pillar overview is worth a card once it shows more than one pillar: a
- * platform-wide grant, or grants in two pillars or more.
- */
-export function canOpenOverview(grants: readonly EffectiveGrant[]): boolean {
-  return pillarWorkspaces(grants).filter((pillar) => pillar.enabled).length > 1;
-}
-
-/** Whether the user can open any page of the Administration workspace. */
-export function canOpenAdministration(grants: readonly EffectiveGrant[]): boolean {
-  return navigationFor({ kind: "admin" }, grants).length > 0;
-}
-
-/**
- * Where a signed-in user starts: straight into their only workspace, otherwise the
- * picker, which also explains why a user with no workspace sees nothing to open.
+ * Where a signed-in user starts: straight into their only workspace; otherwise the picker, which
+ * also explains why a user with no workspace has nothing to open.
  */
 export function landingPath(grants: readonly EffectiveGrant[]): string {
-  const open = pillarWorkspaces(grants).filter((pillar) => pillar.enabled);
-  const admin = canOpenAdministration(grants);
-  if (open.length === 1 && !admin) return open[0].href;
-  if (open.length === 0 && admin) return "/admin";
-  return "/pillars";
+  const open = openWorkspaces(grants);
+  return open.length === 1 ? open[0].href : "/workspaces";
+}
+
+/** One feature of the spec, as a workspace home lists it. */
+export interface WorkspaceFeature {
+  /** The spec's id, e.g. "PAY-03". */
+  id: string;
+  name: string;
+  summary: string;
+  /** Any one of these lets the user use it (the spec's "Users" line). */
+  opensWith: readonly string[];
+  /** Its page once it is built; until then the home shows it as coming. */
+  href?: string;
+}
+
+/** The spec's features per workspace. A feature brief sets `href` when it ships the page. */
+export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly WorkspaceFeature[]>> = {
+  onboarding: [
+    {
+      id: "ONB-01",
+      name: "Merchants",
+      summary: "Every merchant as a table or a board by onboarding stage",
+      opensWith: [P.merchantView],
+    },
+    {
+      id: "ONB-03",
+      name: "Capture a merchant",
+      summary: "Organisation, addresses and people, without duplicates",
+      opensWith: [P.merchantEdit],
+    },
+    {
+      id: "ONB-04",
+      name: "Documents and checks",
+      summary: "Upload, review and run registry, sanctions and ID checks",
+      opensWith: [P.kybReview],
+    },
+    {
+      id: "ONB-05",
+      name: "KYB decisions",
+      summary: "Approve or reject KYB, never on a merchant you captured",
+      opensWith: [P.kybApprove],
+    },
+    {
+      id: "ONB-06",
+      name: "PSP features",
+      summary: "Switch collection and payout on, suspend or reactivate them",
+      opensWith: [P.featureManage],
+    },
+    {
+      id: "ONB-07",
+      name: "Collection setup",
+      summary: "Merchant code, services, paybill links and fee plans",
+      opensWith: [P.merchantEdit],
+    },
+    {
+      id: "ONB-08",
+      name: "Payout setup",
+      summary: "Approvals, limits, fee plans and the settlement account",
+      opensWith: [P.merchantEdit],
+    },
+    {
+      id: "ONB-09",
+      name: "Merchant users",
+      summary: "Invite users, assign merchant roles, unlock accounts",
+      opensWith: [P.merchantEdit],
+    },
+    {
+      id: "ONB-10",
+      name: "API keys",
+      summary: "Sandbox and live clients, IP ranges, rotation and revocation",
+      opensWith: [P.merchantEdit],
+    },
+  ],
+  collections: [
+    {
+      id: "COL-08",
+      name: "Collections dashboard",
+      summary: "Push success, money received, suspense and webhook health",
+      opensWith: [P.collectionView],
+    },
+    {
+      id: "COL-01",
+      name: "Payments",
+      summary: "Payment requests and received payments with their timelines",
+      opensWith: [P.collectionView],
+    },
+    {
+      id: "COL-02",
+      name: "Reference lookup",
+      summary: "Find a reference as the customer typed it, Damm-checked",
+      opensWith: [P.collectionView],
+    },
+    {
+      id: "COL-03",
+      name: "Paybill messages",
+      summary: "C2B validation and confirmation messages, read-only",
+      opensWith: [P.collectionView],
+    },
+    {
+      id: "COL-04",
+      name: "Suspense queue",
+      summary: "Unmatched money: take cases, allocate, refund or write off",
+      opensWith: [P.suspenseWork, P.suspenseResolve],
+    },
+    {
+      id: "COL-05",
+      name: "Merchant webhooks",
+      summary: "Deliveries and their attempts; resend failed or dead ones",
+      opensWith: [P.collectionView],
+    },
+    {
+      id: "COL-06",
+      name: "Providers and paybills",
+      summary: "Shared paybills, linked merchants, disable or re-enable",
+      opensWith: [P.collectionView],
+    },
+    {
+      id: "COL-07",
+      name: "Collection fee plans",
+      summary: "Fee bands, previews from the service, plan usage",
+      opensWith: [P.feeManage],
+    },
+  ],
+  payouts: [
+    {
+      id: "PAY-11",
+      name: "Payouts dashboard",
+      summary: "Status, success rates, approvals waiting and float health",
+      opensWith: [P.payoutView],
+    },
+    {
+      id: "PAY-01",
+      name: "Payouts",
+      summary: "Every payout with its attempts, approvals, screening and hold",
+      opensWith: [P.payoutView],
+    },
+    {
+      id: "PAY-02",
+      name: "Bulk payout files",
+      summary: "Upload a file, see each row's validation, follow the batch",
+      opensWith: [P.payoutUpload],
+    },
+    {
+      id: "PAY-03",
+      name: "Approval queue",
+      summary: "Approve or reject payouts and batches made by someone else",
+      opensWith: [P.payoutApprove],
+    },
+    {
+      id: "PAY-04",
+      name: "Needing attention",
+      summary: "Unknown and stuck payouts: status queries and safe retries",
+      opensWith: [P.payoutStatusQuery],
+    },
+    {
+      id: "PAY-05",
+      name: "Screening review",
+      summary: "Close sanctions, PEP and fraud hits",
+      opensWith: [P.screeningReview],
+    },
+    {
+      id: "PAY-06",
+      name: "Beneficiaries",
+      summary: "Destinations, name enquiries and verification",
+      opensWith: [P.beneficiaryManage],
+    },
+    {
+      id: "PAY-07",
+      name: "Float",
+      summary: "Funding account balances against their thresholds",
+      opensWith: [P.payoutView],
+    },
+    {
+      id: "PAY-08",
+      name: "Routes and funding",
+      summary: "Routes, funding accounts and banks, with a route preview",
+      opensWith: [P.routeManage],
+    },
+    {
+      id: "PAY-09",
+      name: "Payout fee plans",
+      summary: "Fee bands per merchant and destination type",
+      opensWith: [P.payoutFeeManage],
+    },
+    {
+      id: "PAY-10",
+      name: "Payout webhooks",
+      summary: "Payout event deliveries; resend failed or dead ones",
+      opensWith: [P.payoutView],
+    },
+  ],
+  finance: [
+    {
+      id: "FIN-03",
+      name: "Ledger controls",
+      summary: "Trial balance and integrity checks, as a status light",
+      opensWith: [P.ledgerView],
+    },
+    {
+      id: "FIN-01",
+      name: "Merchant balances",
+      summary: "Available, reserved and holds; freeze or unfreeze",
+      opensWith: [P.ledgerView],
+    },
+    {
+      id: "FIN-02",
+      name: "Statements and entries",
+      summary: "Account statements and every entry's lines",
+      opensWith: [P.ledgerView],
+    },
+    {
+      id: "FIN-04",
+      name: "Reconciliation",
+      summary: "Collections, suspense, holds and float against the ledger",
+      opensWith: [P.ledgerView],
+    },
+    {
+      id: "FIN-05",
+      name: "Holds",
+      summary: "Active holds by age, chased through their payouts",
+      opensWith: [P.ledgerView],
+    },
+    {
+      id: "FIN-06",
+      name: "Adjustments and reversals",
+      summary: "Balanced adjustment entries and one-time reversals",
+      opensWith: [P.ledgerAdjust],
+    },
+    {
+      id: "FIN-07",
+      name: "Float funding and sweeps",
+      summary: "Fund the float, start and complete sweeps",
+      opensWith: [P.floatFund],
+    },
+    {
+      id: "FIN-08",
+      name: "Revenue and costs",
+      summary: "Fees earned and provider charges for a period",
+      opensWith: [P.reportView],
+    },
+  ],
+  admin: [
+    {
+      id: "STAFF",
+      name: "Staff accounts",
+      summary: "Create staff, assign platform roles, block channels",
+      opensWith: [P.staffManage],
+    },
+    {
+      id: "X-05",
+      name: "Audit log",
+      summary: "Every change made through the back office, read-only",
+      opensWith: [P.auditView],
+    },
+  ],
+};
+
+/** The features of a workspace these grants let the user use; none for a workspace they can't open. */
+export function featuresFor(
+  workspaceId: string,
+  grants: readonly EffectiveGrant[]
+): WorkspaceFeature[] {
+  const workspace = workspaceById(workspaceId);
+  if (!workspace || !hasAnyPermission(grants, workspace.opensWith)) return [];
+  return WORKSPACE_FEATURES[workspace.id].filter((feature) =>
+    hasAnyPermission(grants, feature.opensWith)
+  );
 }

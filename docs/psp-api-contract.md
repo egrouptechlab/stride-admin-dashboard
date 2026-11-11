@@ -376,3 +376,10 @@ From the spec's role table. Grants are global (no scoping).
 4. **Ledger entry search syntax.** `LE-<digits>` is assumed; the spec doesn't define one.
 5. **Auditor's view codes.** The spec gives `PSP_AUDITOR` "read-only access to every screen"; assumed
    to mean every `*.view` code plus `psp.ledger.view` and `psp.report.view`.
+6. **KYB columns.** The spec's ONB-05 uses `organisation.kyb_status`, `kyb_approved_by`,
+   `kyb_approved_at`, `risk_rating` and `created_by`; `identity.sql` has none of them on
+   `organisation` (or `organisation_product`). Needed before brief 01.
+7. **Read-only access across teams.** Several features are "read-only for other teams" (ONB-01,
+   COL-01, PAY-01, FIN-01), but the role table gives, for example, a collections agent no
+   `psp.merchant.view`. The portal follows the role table; each feature brief lists the extra view
+   codes it accepts once this is decided.

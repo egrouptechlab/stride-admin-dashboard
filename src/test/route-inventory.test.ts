@@ -14,46 +14,15 @@ vi.mock("next/navigation", () => ({
 const root = join(process.cwd(), "src");
 const app = join(root, "app");
 
-// The designer's 13 authenticated screen types plus the provider directory, projects, donors
-// and the workspace picker; dynamic variants count once. A pillar workspace is one screen
-// type: its dashboard and the pages of its menu.
+// The authenticated screens: the workspace picker and each team workspace's pages. A feature
+// brief adds its pages to its workspace's list here.
 const screenRoutes: Record<string, string[]> = {
-  dashboard: ["(portal)/dashboard/page.tsx"],
-  fieldSubmissions: ["(portal)/field-submissions/page.tsx"],
-  picker: ["(portal)/pillars/page.tsx"],
-  pillar: [
-    "(portal)/pillars/[pillar]/page.tsx",
-    ...[
-      "cases",
-      "counselling",
-      "mediation",
-      "sessions",
-      "trainees",
-      "organisations",
-      "assessments",
-      "grants",
-      "grants/[id]",
-      "beneficiaries",
-      "beneficiaries/enrolments",
-      "projects",
-      "projects/donors",
-      "referrals",
-      "submissions",
-    ].map((section) => `(portal)/pillars/[pillar]/${section}/page.tsx`),
-  ],
-  participants: ["(portal)/participants/page.tsx"],
-  referrals: ["(portal)/referrals/page.tsx"],
-  grants: ["(portal)/grants/page.tsx", "(portal)/grants/[id]/page.tsx"],
-  assessments: ["(portal)/assessments/page.tsx"],
-  reporting: ["(portal)/reporting/page.tsx"],
-  audit: ["(portal)/audit/page.tsx"],
-  users: ["(portal)/admin/users/page.tsx"],
-  projects: ["(portal)/projects/page.tsx"],
-  donors: ["(portal)/donors/page.tsx"],
-  providers: ["(portal)/admin/providers/page.tsx"],
-  permissions: ["(portal)/admin/permissions/page.tsx"],
-  pipelines: ["(portal)/admin/pipelines/page.tsx"],
-  lookups: ["(portal)/admin/lookups/[table]/page.tsx"],
+  picker: ["(portal)/workspaces/page.tsx"],
+  onboarding: ["(portal)/onboarding/page.tsx"],
+  collections: ["(portal)/collections/page.tsx"],
+  payouts: ["(portal)/payouts/page.tsx"],
+  finance: ["(portal)/finance/page.tsx"],
+  admin: ["(portal)/admin/page.tsx"],
 };
 
 function pageFiles(dir: string): string[] {
@@ -69,14 +38,12 @@ beforeEach(() => {
 });
 
 describe("route inventory", () => {
-  it("implements exactly the 17 authenticated screen types plus login and two redirects", () => {
-    expect(Object.keys(screenRoutes)).toHaveLength(17);
+  it("implements exactly the picker and the workspaces' pages, plus login and the root redirect", () => {
     const expected = [
       ...Object.values(screenRoutes).flat(),
       "(auth)/login/page.tsx",
-      // Redirects: the root to the user's workspace, /admin to its first page.
+      // Redirect: the root to the user's workspace.
       "page.tsx",
-      "(portal)/admin/page.tsx",
     ].sort();
     expect(pageFiles(app).sort()).toEqual(expected);
   });
@@ -96,22 +63,22 @@ describe("route inventory", () => {
 });
 
 describe("root route", () => {
-  it("sends a signed-in user to the workspace picker", async () => {
+  it("sends a user with several workspaces to the picker", async () => {
     getSession.mockResolvedValue({
-      user: { id: 1 },
-      grants: [{ permissionCode: "REPORT_READ", pillarId: null }],
+      user: { id: 14 },
+      grants: [{ permissionCode: "psp.payout.view" }, { permissionCode: "psp.ledger.view" }],
     });
     const { default: Home } = await import("@/app/page");
-    await expect(Home()).rejects.toThrow("REDIRECT:/pillars");
+    await expect(Home()).rejects.toThrow("REDIRECT:/workspaces");
   });
 
-  it("sends a user with a single pillar straight into it", async () => {
+  it("sends a user with a single workspace straight into it", async () => {
     getSession.mockResolvedValue({
-      user: { id: 5 },
-      grants: [{ permissionCode: "REPORT_READ", pillarId: 1 }],
+      user: { id: 6 },
+      grants: [{ permissionCode: "psp.collection.view" }],
     });
     const { default: Home } = await import("@/app/page");
-    await expect(Home()).rejects.toThrow("REDIRECT:/pillars/vawg");
+    await expect(Home()).rejects.toThrow("REDIRECT:/collections");
   });
 
   it("sends a visitor without a valid session to login", async () => {

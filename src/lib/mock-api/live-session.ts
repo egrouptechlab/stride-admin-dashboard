@@ -32,7 +32,7 @@ export function createMockSessionBridge(live: ApiTransport): MockSessionBridge {
         liveProfile
       );
       const username = me.success ? me.data?.user.username.toLowerCase() : undefined;
-      const user = getMockStore().user.find((row) => row.username.toLowerCase() === username);
+      const user = getMockStore().user_account.find((row) => row.username === username);
       return user ? issueMockToken(user.id) : undefined;
     } catch {
       return undefined;

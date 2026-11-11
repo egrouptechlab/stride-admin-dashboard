@@ -1,481 +1,185 @@
-// Mirrors CREATE TABLE declarations in merl-database-schema-mysql.sql. Dates use ISO strings.
-export type JsonValue =
-  string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
+// The mock BFF's in-memory tables. Identity rows mirror docs/sql/identity.sql; the service rows
+// (collection, payout, ledger) carry only the columns the portal's mock routes need so far.
+// Dates are ISO-8601 UTC strings. Raw phone numbers live here only so the mock can match a
+// search, standing in for the services' HMAC columns: no route ever returns them.
 
-export interface StandardColumns {
+/** Columns every identity row has. */
+export interface Tracked {
   id: number;
+  is_deleted: boolean;
   created_at: string;
   updated_at: string;
-  status: string;
-  status_description: string | null;
-  is_deleted: boolean;
 }
 
-export interface User extends StandardColumns {
+export interface Person extends Tracked {
   first_name: string;
   middle_name: string | null;
   last_name: string;
-  username: string;
-  password_hash: string;
+  /** E.164 digits without "+", e.g. "254712345521". */
   phone_number: string | null;
+  /** Lower case. */
   email: string | null;
 }
 
-export interface Pillar extends StandardColumns {
-  code: string;
-  name: string;
-  focus_description: string | null;
-  lead_user_id: number | null;
+export interface UserAccount extends Tracked {
+  /** `STAFF` for portal users; merchants' users are `ORGANISATION_USER`. */
+  user_type: string;
+  person_id: number;
+  /** Lower case. */
+  username: string;
+  password_change_required: boolean;
+  /** `PENDING`, `ACTIVE` or `SUSPENDED`. */
+  status: string;
+  status_description: string | null;
 }
 
-export interface County extends StandardColumns {
-  name: string;
-}
-
-export interface SubCounty extends StandardColumns {
-  county_id: number;
-  name: string;
-}
-
-export interface Ward extends StandardColumns {
-  sub_county_id: number;
-  name: string;
-}
-
-export interface Donor extends StandardColumns {
-  name: string;
-  notes: string | null;
-}
-
-export interface BusinessSector extends StandardColumns {
-  name: string;
-}
-
-export interface CaseType extends StandardColumns {
-  pillar_id: number | null;
-  name: string;
-  requires_p3_prc_forms: boolean;
-  default_route: string;
-}
-
-export interface PartnerInstitution extends StandardColumns {
-  name: string;
-  institution_type: string;
-  county_id: number | null;
-  contact_details: string | null;
-}
-
-export interface ActivityTypeDefinition extends StandardColumns {
-  pillar_id: number;
-  name: string;
-  description: string | null;
-}
-
-export interface ActivityTopic extends StandardColumns {
-  activity_type_id: number;
-  name: string;
-  description: string | null;
-  sequence_no: number;
-}
-
-export interface Role extends StandardColumns {
+export interface Role extends Tracked {
   code: string;
   name: string;
   description: string | null;
-  is_system_role: boolean;
+  /** Derived by the BFF (contract → Open questions): `STAFF` or `MERCHANT`. */
+  audience: "STAFF" | "MERCHANT";
 }
 
-export interface UserRole extends StandardColumns {
-  user_id: number;
-  role_id: number;
-  pillar_id: number | null;
-}
-
-export interface Permission extends StandardColumns {
+export interface Permission extends Tracked {
   code: string;
-  module: string;
   name: string;
   description: string | null;
 }
 
-export interface RolePermission extends StandardColumns {
+export interface RolePermission extends Tracked {
   role_id: number;
   permission_id: number;
 }
 
-export interface Participant extends StandardColumns {
-  sync_ref: string | null;
-  first_name: string;
-  middle_name: string | null;
-  last_name: string;
-  id_number: string | null;
-  id_number_type: string | null;
-  date_of_birth: string | null;
-  gender: string | null;
-  phone_number: string | null;
-  ward_id: number | null;
-  is_person_with_disability: boolean;
-  is_refugee: boolean;
-  is_consent_given: boolean;
-  remarks: string | null;
+export interface RoleAssignment extends Tracked {
+  role_id: number;
+  user_account_id: number;
 }
 
-export interface Organisation extends StandardColumns {
-  name: string;
-  legal_form: string;
+export interface UserChannelAccess extends Tracked {
+  user_account_id: number;
+  /** `BACK_OFFICE`, `MERCHANT_PORTAL`, … */
+  channel: string;
+  /** `ACTIVE` or `BLOCKED`. */
+  status: string;
+  status_description: string | null;
+}
+
+/** A merchant, as identity holds it. */
+export interface Organisation extends Tracked {
+  legal_name: string;
+  trading_name: string;
+  organisation_type: string;
   registration_number: string | null;
-  ward_id: number | null;
-  address: string | null;
-  board_size: number | null;
-  board_women_count: number | null;
-  board_youth_count: number | null;
-  has_bank_account: boolean | null;
-  financial_mgmt_notes: string | null;
-  safeguarding_policies: JsonValue | null;
-  due_diligence_status: string;
-  due_diligence_date: string | null;
+  country_code: string;
+  status: string;
+  /** From `psp_collection.merchant.merchant_code`, once collection is set up. */
+  merchant_code: string | null;
 }
 
-export interface ExternalProvider extends StandardColumns {
-  first_name: string;
-  middle_name: string | null;
-  last_name: string;
-  provider_type: string;
-  service_description: string | null;
-  affiliated_institution_id: number | null;
-  phone_number: string | null;
-  email: string | null;
-  notes: string | null;
-}
-
-export interface Enrollment extends StandardColumns {
-  participant_id: number | null;
-  organisation_id: number | null;
-  pillar_id: number;
-  entry_category: string;
-}
-
-export interface Document extends StandardColumns {
-  owner_type: string;
-  owner_id: number;
-  document_type: string;
-  file_url: string;
-}
-
-export interface AssessmentInstrument extends StandardColumns {
-  code: string;
-  name: string;
-  notes: string;
-  scoring_scale: string | null;
-}
-
-export interface AssessmentCriterion extends StandardColumns {
-  instrument_id: number;
-  section: string;
-  label: string;
-  max_score: number | null;
-  sort_order: number;
-}
-
-export interface OrganisationAssessment extends StandardColumns {
-  organisation_id: number;
-  instrument_id: number;
-  donor_id: number | null;
-  respondent_names: JsonValue | null;
-  section_comments: JsonValue | null;
-  proposed_recommendation: string | null;
-  overall_recommendation: string | null;
-  recorded_by: number | null;
-}
-
-export interface OrganisationAssessmentScore extends StandardColumns {
-  assessment_id: number;
-  criterion_id: number;
-  score: number | null;
-  notes: string | null;
-}
-
-export interface AssessmentDocumentCheck extends StandardColumns {
-  assessment_id: number;
-  document_name: string;
-  document_check_status: string;
-  document_id: number | null;
-  notes: string | null;
-}
-
-export interface PipelineDefinition extends StandardColumns {
-  pillar_id: number;
-  name: string;
-  version: number;
-}
-
-export interface StageDefinition extends StandardColumns {
-  pipeline_id: number;
-  step_no: number;
-  name: string;
-  description: string | null;
-  trigger_description: string | null;
-  key_activities: string | null;
-  documents_needed: string | null;
-  system_tool: string | null;
-  typical_duration: string | null;
-  completion_criteria: string | null;
-  leads_to_pillar_id: number | null;
-}
-
-export interface ParticipantStageEvent extends StandardColumns {
-  enrollment_id: number;
-  stage_definition_id: number;
-  local_ref: string | null;
-  event_date: string;
-  stage_event_status: string;
-  source_channel: string;
-  notes: string | null;
-}
-
-export interface Project extends StandardColumns {
-  pillar_id: number;
-  name: string;
-  notes: string | null;
-  donor_id: number | null;
-  start_date: string | null;
-  end_date: string | null;
-}
-
-export interface Referral extends StandardColumns {
-  enrollment_id: number;
-  from_pillar_id: number;
-  to_pillar_id: number;
-  from_stage_id: number | null;
-  to_project_id: number | null;
-  to_partner_institution_id: number | null;
-  trigger_reason: string | null;
-  notes: string | null;
-  /** Proposed addition: the trainee record whose grant recommendation created this referral. */
-  source_training_enrollment_id: number | null;
-}
-
-export interface LegalCase extends StandardColumns {
-  enrollment_id: number;
-  case_type_id: number;
-  court_name: string | null;
-  assigned_officer: string | null;
-  next_court_date: string | null;
-  court_file_number: string | null;
-  ob_number: string | null;
-  counsellor: string | null;
-  mediation_attempted: boolean;
-  mediation_outcome: string | null;
-  court_status: string | null;
-  ruling_date: string | null;
-  outcome_notes: string | null;
-  advocate_provider_id: number | null;
-  opened_date: string;
-  closed_date: string | null;
-}
-
-/** A dispute taken into mediation for a VAWG survivor; it may later escalate to a legal case. */
-export interface MediationCase extends StandardColumns {
-  enrollment_id: number;
-  case_type_id: number;
-  opened_date: string;
-  mediator: string | null;
-  respondent_name: string | null;
-  /** resolved · unresolved · escalated · withdrawn; null while open. */
-  outcome: string | null;
-  agreement_terms: string | null;
-  escalated_to_legal_case_id: number | null;
-  closed_date: string | null;
-}
-
-/** One mediation sitting; numbered per mediation case by the server. */
-export interface MediationSession extends StandardColumns {
-  mediation_case_id: number;
-  session_no: number;
-  session_date: string;
-  /** held · adjourned */
-  outcome: string;
-  adjournment_reason: string | null;
-  next_session_date: string | null;
-  venue: string | null;
-  mediator: string | null;
-  attended_by: string | null;
-  respondent_present: boolean | null;
-  notes: string | null;
-}
-
-/** One court sitting of a legal case; numbered per case by the server. */
-export interface CourtSession extends StandardColumns {
-  legal_case_id: number;
-  session_no: number;
-  /** plea · mention · hearing · judgment */
-  session_type: string;
-  session_date: string;
-  /** held · adjourned · judgment_delivered */
-  outcome: string;
-  adjournment_reason: string | null;
-  next_session_date: string | null;
-  court_name: string | null;
-  presiding_officer: string | null;
-  attended_by: string | null;
-  accused_present: boolean | null;
-  notes: string | null;
-}
-
-export interface CounsellingSession extends StandardColumns {
-  enrollment_id: number;
-  session_no: number;
-  session_date: string;
-  session_type: string;
-  counsellor_provider_id: number | null;
-  /** Proposed addition: a CREAW staff counsellor; at most one counsellor id is set. */
-  counsellor_user_id: number | null;
-  notes: string | null;
-}
-
-export interface TrainingEnrollment extends StandardColumns {
-  enrollment_id: number;
-  pathway: string;
-  partner_institution_id: number | null;
-  trainer_provider_id: number | null;
-  course_name: string | null;
-  start_date: string | null;
-  completion_date: string | null;
-  training_status: string;
-  current_work_status: string | null;
-  workstation: string | null;
-  monthly_salary: number | null;
-  recommended_for_grant: boolean;
-}
-
-export interface ActivitySession extends StandardColumns {
-  pillar_id: number;
-  enrollment_id: number | null;
-  activity_type_id: number;
-  activity_topic_id: number | null;
-  session_date: string;
-  venue: string | null;
-  topic: string | null;
-  facilitator_user_id: number | null;
-  facilitator_provider_id: number | null;
-  notes: string | null;
-}
-
-export interface ActivityAttendance extends StandardColumns {
-  session_id: number;
-  participant_id: number;
-}
-
-export interface GrantApplication extends StandardColumns {
-  project_id: number;
-  participant_id: number | null;
-  organisation_id: number | null;
-  requested_amount: number;
-  grant_type: string;
-  application_document_id: number | null;
-  notes: string | null;
-}
-
-export interface GrantAward extends StandardColumns {
-  application_id: number;
-  amount_awarded: number;
-  currency: string;
-  sector_id: number | null;
-  contract_start: string | null;
-  contract_end: string | null;
-  grant_lifecycle_status: string;
-  contract_document_id: number | null;
-}
-
-export interface GrantDisbursement extends StandardColumns {
-  grant_id: number;
-  amount: number;
-  percentage_of_total: number | null;
-  disbursement_date: string | null;
-  notes: string | null;
-}
-
-export interface NarrativeReport extends StandardColumns {
-  project_id: number;
-  reporting_period_start: string;
-  reporting_period_end: string;
-  submitted_date: string | null;
-  report_status: string;
-  notes: string | null;
-}
-
-export interface GrantReport extends StandardColumns {
-  grant_award_id: number;
-  reporting_period_start: string;
-  reporting_period_end: string;
-  due_date: string;
-  submitted_date: string | null;
-  document_id: number | null;
-  notes: string | null;
-}
-
-export interface AuditLogs {
+export interface AuditLog {
   id: number;
+  user_account_id: number | null;
+  api_client_id: number | null;
+  organisation_id: number | null;
+  channel: string | null;
+  action: string;
   entity_type: string | null;
   entity_id: number | null;
-  action: string;
-  source: "HTTP" | "KAFKA" | null;
-  performed_by: number | null;
-  performed_at: string;
-  endpoint: string | null;
-  event_name: string | null;
-  input_payload: string | null;
-  previous_state: string | null;
-  new_state: string | null;
+  /** Masked before storing: no raw phone or ID number, no secret. */
+  old_values: Record<string, unknown> | null;
+  new_values: Record<string, unknown> | null;
+  ip_address: string | null;
+  user_agent: string | null;
+  created_at: string;
 }
 
-export interface DbTables {
-  user: User;
-  pillar: Pillar;
-  county: County;
-  sub_county: SubCounty;
-  ward: Ward;
-  donor: Donor;
-  business_sector: BusinessSector;
-  case_type: CaseType;
-  partner_institution: PartnerInstitution;
-  activity_type_definition: ActivityTypeDefinition;
-  activity_topic: ActivityTopic;
-  role: Role;
-  user_role: UserRole;
-  permission: Permission;
-  role_permission: RolePermission;
-  participant: Participant;
-  organisation: Organisation;
-  external_provider: ExternalProvider;
-  enrollment: Enrollment;
-  document: Document;
-  assessment_instrument: AssessmentInstrument;
-  assessment_criterion: AssessmentCriterion;
-  organisation_assessment: OrganisationAssessment;
-  organisation_assessment_score: OrganisationAssessmentScore;
-  assessment_document_check: AssessmentDocumentCheck;
-  pipeline_definition: PipelineDefinition;
-  stage_definition: StageDefinition;
-  participant_stage_event: ParticipantStageEvent;
-  project: Project;
-  referral: Referral;
-  legal_case: LegalCase;
-  mediation_case: MediationCase;
-  mediation_session: MediationSession;
-  court_session: CourtSession;
-  counselling_session: CounsellingSession;
-  training_enrollment: TrainingEnrollment;
-  activity_session: ActivitySession;
-  activity_attendance: ActivityAttendance;
-  grant_application: GrantApplication;
-  grant_award: GrantAward;
-  grant_disbursement: GrantDisbursement;
-  narrative_report: NarrativeReport;
-  grant_report: GrantReport;
-  audit_logs: AuditLogs;
+/** `psp_collection.payment_reference`, joined to its paybill and merchant. */
+export interface PaymentReferenceRow {
+  id: number;
+  reference_code: string;
+  paybill: string;
+  organisation_id: number;
+  service_name: string;
+  status: string;
+  created_at: string;
 }
-export type TableName = keyof DbTables;
+
+/** `psp_collection.payment_request`. */
+export interface PaymentRequestRow {
+  id: number;
+  public_id: string;
+  organisation_id: number;
+  merchant_transaction_id: string;
+  /** Search stand-in for `payer_msisdn_hmac`; never returned. */
+  payer_msisdn: string;
+  payer_msisdn_masked: string;
+  amount: string;
+  currency: string;
+  status: string;
+  created_at: string;
+}
+
+/** `psp_collection.received_payment`. */
+export interface ReceivedPaymentRow {
+  id: number;
+  provider_transaction_id: string;
+  paybill: string;
+  /** Null while the payment sits in suspense. */
+  organisation_id: number | null;
+  payer_msisdn: string;
+  payer_msisdn_masked: string;
+  amount: string;
+  currency: string;
+  status: string;
+  received_at: string;
+}
+
+/** `psp_payout.payout` with its successful attempt's receipt. */
+export interface PayoutRow {
+  id: number;
+  public_id: string;
+  organisation_id: number;
+  client_reference: string;
+  recipient_name: string;
+  /** Search stand-in for `beneficiary.msisdn_hmac`; never returned. */
+  msisdn: string | null;
+  destination_masked: string;
+  provider_transaction_id: string | null;
+  amount: string;
+  currency: string;
+  status: string;
+  created_at: string;
+}
+
+/** `psp_ledger.ledger_entry`, summarised. */
+export interface LedgerEntryRow {
+  ledger_entry_id: number;
+  entry_type: string;
+  description: string;
+  amount: string;
+  currency: string;
+  created_at: string;
+}
+
+export interface MockTables {
+  person: Person[];
+  user_account: UserAccount[];
+  role: Role[];
+  permission: Permission[];
+  role_permission: RolePermission[];
+  role_assignment: RoleAssignment[];
+  user_channel_access: UserChannelAccess[];
+  organisation: Organisation[];
+  audit_log: AuditLog[];
+  payment_reference: PaymentReferenceRow[];
+  payment_request: PaymentRequestRow[];
+  received_payment: ReceivedPaymentRow[];
+  payout: PayoutRow[];
+  ledger_entry: LedgerEntryRow[];
+}
+
 /** A password that passed and is waiting for its one-time code. */
 export interface MockLoginChallenge {
   userId: number;
@@ -501,7 +205,15 @@ export interface MockTokenPair {
   refreshToken: string;
   refreshExpireAt: string;
 }
-export type MockStore = { [K in TableName]: DbTables[K][] } & {
+/** A write already applied under an idempotency key, and the reply it got. */
+export interface MockIdempotentWrite {
+  userId: number;
+  body: string;
+  response: unknown;
+  at: number;
+}
+
+export type MockStore = MockTables & {
   sessions: Map<string, MockAccessToken>;
   refreshTokens: Map<string, MockRefreshToken>;
   loginChallenges: Map<string, MockLoginChallenge>;
@@ -520,4 +232,6 @@ export type MockStore = { [K in TableName]: DbTables[K][] } & {
   /** Passwords changed through a reset; everyone else keeps the shared mock password. */
   passwords: Map<number, string>;
   passwordHistory: Map<number, string[]>;
+  /** Writes by `Idempotency-Key`, for replays (contract → Idempotency). */
+  idempotency: Map<string, MockIdempotentWrite>;
 };

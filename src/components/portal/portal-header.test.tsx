@@ -10,96 +10,11 @@ vi.mock("@/lib/auth/actions", () => ({
   logoutAction: (allDevices?: boolean) => logoutAction(allDevices),
 }));
 
-import { NotificationsMenu } from "./notifications-menu";
 import { UserMenu } from "./user-menu";
 
 afterEach(() => {
   cleanup();
   logoutAction.mockClear();
-});
-
-const status = { pendingSubmissions: 5, newReferrals: 0, grantsAwaiting: 2, overdueReports: 1 };
-
-describe("NotificationsMenu", () => {
-  it("lists waiting work as links and counts the waiting items on the bell", () => {
-    render(<NotificationsMenu status={status} />);
-    // 1 overdue report + 5 submissions + 2 grants.
-    const bell = screen.getByRole("button", { name: "Notifications, 8 items waiting" });
-    expect(bell).toHaveTextContent("8");
-    fireEvent.click(bell);
-    const menu = screen.getByRole("region", { name: "Notifications" });
-    expect(within(menu).getByRole("link", { name: /1 donor report overdue/ })).toHaveAttribute(
-      "href",
-      "/reporting"
-    );
-    expect(
-      within(menu).getByRole("link", { name: /5 field submissions awaiting review/ })
-    ).toHaveAttribute("href", "/field-submissions");
-    expect(
-      within(menu).getByRole("link", { name: /2 grant applications awaiting sign-off/ })
-    ).toHaveAttribute("href", "/grants");
-    expect(within(menu).queryByText(/referral/)).not.toBeInTheDocument();
-  });
-
-  it("colours the count red only while a report is overdue, and caps it at 99+", () => {
-    const { rerender } = render(<NotificationsMenu status={status} />);
-    const badge = () =>
-      screen.getByRole("button", { name: /^Notifications, / }).querySelector("span")!;
-    expect(badge()).toHaveClass("bg-psp-danger");
-    rerender(<NotificationsMenu status={{ ...status, overdueReports: 0 }} />);
-    expect(badge()).toHaveTextContent("7");
-    expect(badge()).not.toHaveClass("bg-psp-danger");
-    rerender(<NotificationsMenu status={{ ...status, pendingSubmissions: 150 }} />);
-    expect(badge()).toHaveTextContent("99+");
-  });
-
-  it("clears the count after confirming Mark all read", async () => {
-    render(<NotificationsMenu status={status} />);
-    fireEvent.click(screen.getByRole("button", { name: "Notifications, 8 items waiting" }));
-    fireEvent.click(screen.getByRole("button", { name: "Mark all read" }));
-    const dialog = await screen.findByRole("dialog", { name: "Mark all as read?" });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Mark all read" }));
-    const bell = screen.getByRole("button", { name: "Notifications" });
-    expect(bell).not.toHaveTextContent(/\d/);
-  });
-
-  it("takes an opened notice off the count until more work arrives behind it", () => {
-    const { rerender } = render(<NotificationsMenu status={status} />);
-    fireEvent.click(screen.getByRole("button", { name: "Notifications, 8 items waiting" }));
-    fireEvent.click(screen.getByRole("link", { name: /5 field submissions awaiting review/ }));
-    const bell = screen.getByRole("button", { name: "Notifications, 3 items waiting" });
-    expect(bell).toHaveTextContent("3");
-    // Opening the overdue report leaves nothing urgent unread.
-    fireEvent.click(bell);
-    fireEvent.click(screen.getByRole("link", { name: /1 donor report overdue/ }));
-    expect(
-      screen.getByRole("button", { name: "Notifications, 2 items waiting" })
-    ).toHaveTextContent("2");
-    expect(
-      screen.getByRole("button", { name: /^Notifications, / }).querySelector("span")
-    ).not.toHaveClass("bg-psp-danger");
-    // Fewer waiting stays read; more waiting is new again.
-    rerender(<NotificationsMenu status={{ ...status, pendingSubmissions: 4 }} />);
-    screen.getByRole("button", { name: "Notifications, 2 items waiting" });
-    rerender(<NotificationsMenu status={{ ...status, pendingSubmissions: 6 }} />);
-    screen.getByRole("button", { name: "Notifications, 8 items waiting" });
-  });
-
-  it("brings notices back after Mark all read when more work arrives", async () => {
-    const { rerender } = render(<NotificationsMenu status={status} />);
-    fireEvent.click(screen.getByRole("button", { name: "Notifications, 8 items waiting" }));
-    fireEvent.click(screen.getByRole("button", { name: "Mark all read" }));
-    const dialog = await screen.findByRole("dialog", { name: "Mark all as read?" });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Mark all read" }));
-    rerender(<NotificationsMenu status={{ ...status, grantsAwaiting: 3 }} />);
-    screen.getByRole("button", { name: "Notifications, 3 items waiting" });
-  });
-
-  it("says when there is nothing waiting", () => {
-    render(<NotificationsMenu />);
-    fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
-    expect(screen.getByText("You're all caught up.")).toBeInTheDocument();
-  });
 });
 
 const user = {
@@ -119,18 +34,18 @@ describe("UserMenu", () => {
     fireEvent.click(screen.getByRole("button", { name: "Account for Judy Mwangi" }));
     expect(screen.getByRole("link", { name: "My activity" })).toHaveAttribute(
       "href",
-      "/audit?userId=7"
+      "/audit?user_account_id=7"
     );
-    expect(screen.getByRole("link", { name: "Users & roles" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Staff accounts" })).toHaveAttribute(
       "href",
-      "/admin/users"
+      "/admin/staff"
     );
   });
 
   it("hides admin links the user cannot open", () => {
     render(<UserMenu user={user} canManageUsers={false} canViewAudit={false} />);
     fireEvent.click(screen.getByRole("button", { name: "Account for Judy Mwangi" }));
-    expect(screen.queryByRole("link", { name: "Users & roles" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Staff accounts" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "My activity" })).not.toBeInTheDocument();
   });
 

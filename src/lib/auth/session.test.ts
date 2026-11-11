@@ -26,10 +26,10 @@ describe("session resolution", () => {
   it("resolves the signed-in user and grants through /auth/me", async () => {
     cookieStore.get.mockReturnValue({ value: issueMockToken(1) });
     const session = await getSession();
-    expect(session?.user).toMatchObject({ name: "Judy Mwangi" });
-    expect(session?.user.email).toContain(".org");
+    expect(session?.user).toMatchObject({ name: "Wanjiku Kamau" });
+    expect(session?.user.email).toContain("@onwards.example");
     expect(session?.grants.length).toBeGreaterThan(0);
-    expect(session?.user.roles).toEqual(["System Administrator"]);
+    expect(session?.user.roles).toEqual(["Auditor", "PSP administrator"]);
     expect(JSON.stringify(session)).not.toContain("password_hash");
   });
 

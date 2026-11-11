@@ -1,5 +1,5 @@
 import { type MockContext } from "../context";
-import { envelope, safeRow, type Row } from "../core";
+import { envelope, refused, writeAudit } from "../core";
 import { MOCK_OTP_CODE, MOCK_PASSWORD } from "../seed";
 import {
   issueMockSession,
@@ -9,7 +9,8 @@ import {
   revokeMockToken,
   resolveMockToken,
 } from "../store";
-import { findAccount, stringFields } from "./accounts";
+import { isBackOfficeBlocked } from "../../auth/permissions";
+import { findAccount, personOf, stringFields } from "./accounts";
 import { confirmPasswordReset, requestPasswordReset, verifyPasswordReset } from "./password-reset";
 import { type ApiEnvelope } from "@/types/api";
 import { type MockStore } from "@/types/db";
@@ -41,12 +42,12 @@ export function handleSessionRoutes(ctx: MockContext): ApiEnvelope<unknown> | un
   return ctx.request.method === "POST" ? route(ctx) : envelope(422);
 }
 
-/** `0711203344` -> `07•• ••• 344`. */
+/** `254711203344` -> `07•• ••• 344`, the way the code screen shows where the SMS went. */
 function maskPhone(phone: string | null): string | null {
-  return phone ? `${phone.slice(0, 2)}•• ••• ${phone.slice(-3)}` : null;
+  return phone ? `0${phone.slice(3, 4)}•• ••• ${phone.slice(-3)}` : null;
 }
 
-/** `judy.mwangi@creaw.org` -> `ju•••••@creaw.org`. */
+/** `wanjiku.kamau@onwards.example` -> `wa•••••@onwards.example`. */
 function maskEmail(email: string | null): string | null {
   if (!email) return null;
   const [name, domain] = email.split("@");
@@ -60,24 +61,40 @@ function maskEmail(email: string | null): string | null {
 function login({ request, store }: MockContext): ApiEnvelope<unknown> {
   const body = stringFields(request.body, "username", "password");
   if (!body) return envelope(422);
-  const user = findAccount(store, body.username);
+  const found = findAccount(store, body.username);
   // Unknown names are counted too, so the reply never reveals which accounts exist.
-  const key = user ? `user:${user.id}` : `name:${body.username.trim().toLowerCase()}`;
+  const key = found ? `user:${found.account.id}` : `name:${body.username.trim().toLowerCase()}`;
   const now = Date.now();
   if ((store.failedLogins.get(key)?.lockedUntil ?? 0) > now) return envelope(423, null, LOCKED);
-  if (!user || body.password !== (store.passwords.get(user.id) ?? MOCK_PASSWORD))
+  if (!found || body.password !== (store.passwords.get(found.account.id) ?? MOCK_PASSWORD)) {
+    if (found)
+      writeAudit(store, {
+        user_account_id: found.account.id,
+        action: "LOGIN_FAILED",
+        entity_type: "user_account",
+        entity_id: found.account.id,
+      });
     return failedLogin(store, key, now);
+  }
   store.failedLogins.delete(key);
+  const { account, person } = found;
+  // Checked after the password, so a block never tells a stranger the account exists.
+  if (isBackOfficeBlocked(account.id, store))
+    return refused(
+      403,
+      "CHANNEL_BLOCKED",
+      "Back office access is blocked for this account. Ask a PSP administrator."
+    );
   const challengeId = crypto.randomUUID();
   store.loginChallenges.set(challengeId, {
-    userId: user.id,
+    userId: account.id,
     expiresAt: now + CHALLENGE_TTL_MS,
     wrongCodes: 0,
   });
   return envelope(200, {
     challengeId,
-    maskedPhone: maskPhone(user.phone_number),
-    maskedEmail: maskEmail(user.email),
+    maskedPhone: maskPhone(person.phone_number),
+    maskedEmail: maskEmail(person.email),
   });
 }
 
@@ -118,6 +135,12 @@ function verifyOtp({ request, store }: MockContext): ApiEnvelope<unknown> {
     return envelope(410, null, "Too many incorrect codes. Sign in again to get a new one.");
   }
   store.loginChallenges.delete(body.challengeId);
+  writeAudit(store, {
+    user_account_id: challenge.userId,
+    action: "LOGIN_SUCCESS",
+    entity_type: "user_account",
+    entity_id: challenge.userId,
+  });
   // Only the token pair: the user, grants and roles come from `/auth/me`.
   return envelope(200, issueMockSession(challenge.userId), "Login successful");
 }
@@ -162,33 +185,39 @@ function logout({ request }: MockContext): ApiEnvelope<unknown> {
   return envelope(200);
 }
 
-/** `GET /auth/me`: the signed-in user and their effective grants. */
+/** `GET /auth/me`: the signed-in user, their grants and their role names (contract → Authentication). */
 export function handleCurrentUser(ctx: MockContext): ApiEnvelope<unknown> | undefined {
   const { request, store, url, userId, grants } = ctx;
-  if (url.pathname === "/auth/me") {
-    const user = store.user.find((row) => row.id === userId)!;
-    return request.method === "GET"
-      ? envelope(200, {
-          // The caller's own email is shown in the account menu, so it is not masked.
-          user: { ...safeRow("user", user as unknown as Row), email: user.email },
-          grants,
-          roles: activeRoleNames(store, userId),
-        })
-      : envelope(422);
-  }
-  return undefined;
+  if (url.pathname !== "/auth/me") return undefined;
+  if (request.method !== "GET") return envelope(422);
+  const account = store.user_account.find((row) => row.id === userId)!;
+  const person = personOf(store, account);
+  return envelope(200, {
+    user: {
+      id: account.id,
+      first_name: person.first_name,
+      middle_name: person.middle_name,
+      last_name: person.last_name,
+      username: account.username,
+      // The caller's own email is shown in the account menu, so it is not masked.
+      email: person.email,
+      phone_number: person.phone_number ? `••••••${person.phone_number.slice(-4)}` : null,
+      status: account.status,
+      password_change_required: account.password_change_required,
+    },
+    grants,
+    roles: activeRoleNames(store, userId),
+  });
 }
 
-/** Distinct names of the user's active, non-deleted role assignments. */
-function activeRoleNames(store: MockContext["store"], userId: number): string[] {
-  const live = (row: { is_deleted: boolean; status: string }) =>
-    !row.is_deleted && row.status === "ACTIVE";
-  const roleIds = store.user_role
-    .filter((row) => row.user_id === userId && live(row))
-    .map((row) => row.role_id);
-  return [
-    ...new Set(
-      store.role.filter((role) => roleIds.includes(role.id) && live(role)).map((role) => role.name)
-    ),
-  ];
+/** Names of the roles the user holds, in the catalogue's order. */
+function activeRoleNames(store: MockStore, userId: number): string[] {
+  const roleIds = new Set(
+    store.role_assignment
+      .filter((row) => row.user_account_id === userId && !row.is_deleted)
+      .map((row) => row.role_id)
+  );
+  return store.role
+    .filter((role) => roleIds.has(role.id) && !role.is_deleted)
+    .map((role) => role.name);
 }

@@ -24,7 +24,7 @@ export function UserMenu({
   user: SessionUser;
   canManageUsers: boolean;
   canViewAudit: boolean;
-  /** Where the user's grants apply, e.g. "System-wide" or "VAWG, WEE". */
+  /** The workspaces the user can open, e.g. "Payouts, Finance". */
   scope?: string;
 }) {
   const router = useRouter();
@@ -86,13 +86,17 @@ export function UserMenu({
             My profile
           </button>
           {canManageUsers && (
-            <Link href="/admin/users" className={itemClass} onClick={closeMenu}>
+            <Link href="/admin/staff" className={itemClass} onClick={closeMenu}>
               <UserCog size={18} aria-hidden="true" className="text-psp-faint" />
-              Users &amp; roles
+              Staff accounts
             </Link>
           )}
           {canViewAudit && (
-            <Link href={`/audit?userId=${user.id}`} className={itemClass} onClick={closeMenu}>
+            <Link
+              href={`/audit?user_account_id=${user.id}`}
+              className={itemClass}
+              onClick={closeMenu}
+            >
               <History size={18} aria-hidden="true" className="text-psp-faint" />
               My activity
             </Link>
@@ -130,7 +134,7 @@ export function UserMenu({
               ["Work email", user.email || "—"],
               ["Phone number", user.phone || "—"],
               ["Roles", user.roles.join(", ") || "—"],
-              ["Pillar scope", scope],
+              ["Workspaces", scope],
               ["Status", user.status ? titleCase(user.status) : "—"],
             ] as const
           ).map(([label, value]) => (
@@ -144,16 +148,16 @@ export function UserMenu({
           <span className="mr-auto flex items-center gap-1.5 text-[12.5px] text-psp-faint">
             <History size={16} aria-hidden="true" />
             {canManageUsers
-              ? "Change account details in Users & roles"
-              : "Ask a system administrator to change these details"}
+              ? "Change account details in Staff accounts"
+              : "Ask a PSP administrator to change these details"}
           </span>
           {canManageUsers && (
             <Link
-              href="/admin/users"
+              href="/admin/staff"
               onClick={() => setDialog(null)}
               className={buttonVariants({ variant: "outline" })}
             >
-              Open Users &amp; roles
+              Open Staff accounts
             </Link>
           )}
           <Button onClick={() => setDialog(null)}>Close</Button>
