@@ -256,6 +256,13 @@ export const RAIL_LABELS = {
   B2B: "B2B",
 } as const;
 
+export const SCREENING_TYPE_LABELS: Record<string, string> = {
+  SANCTIONS: "Sanctions",
+  PEP: "PEP",
+  FRAUD_RULES: "Fraud rules",
+  VELOCITY: "Velocity",
+};
+
 export const PRINCIPAL_LABELS: Record<string, string> = {
   ORGANISATION_USER: "Merchant user",
   ORGANISATION_APP: "Merchant app",
@@ -276,3 +283,65 @@ export function originHref(reference: string | null): string | null {
 
 /** The payout's own page. */
 export const payoutHref = (publicId: string) => `/payouts/list/${publicId}`;
+
+// Approval queue (spec PAY-03; contract → Payout approval queue).
+
+export interface ApprovalItem {
+  subjectType: "PAYOUT" | "BATCH";
+  publicId: string;
+  /** The payout's client reference, or the batch's. */
+  reference: string;
+  /** STAFF: payout approvers decide. MERCHANT: the merchant's checkers do; read-only here. */
+  queue: "STAFF" | "MERCHANT";
+  merchantId: number;
+  merchantName: string;
+  originSystem: string;
+  /** Null for a platform job. */
+  maker: Principal | null;
+  amount: string;
+  feeAmount: string;
+  totalDebit: string;
+  currency: string;
+  itemCount: number;
+  /** Null for a batch. */
+  beneficiary: {
+    recipientName: string;
+    destinationMasked: string;
+    destinationInstitution: string | null;
+    /** The saved beneficiary's; null for a one-off destination. */
+    verificationStatus: string | null;
+  } | null;
+  screening: { screeningType: string; result: string; reviewOutcome: string | null }[];
+  /** The merchant's debits today (EAT), this item included, against its daily limit. */
+  merchantToday: { debited: string; dailyLimit: string; currency: string };
+  waitingSince: string;
+  updatedAt: string;
+  /** Approval waits until screening is closed (decided 2026-11-12); rejection doesn't. */
+  screeningOpen: boolean;
+  canDecide: boolean;
+  cannotDecideReason: string | null;
+}
+
+export interface ApprovalQuery {
+  page?: number;
+  pageSize?: number;
+  queue: "STAFF" | "MERCHANT";
+  merchantId?: number;
+  subjectType?: "" | "PAYOUT" | "BATCH";
+}
+
+export interface ApprovalPage {
+  items: ApprovalItem[];
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  totalPages: number;
+  totals: { STAFF: number; MERCHANT: number };
+}
+
+export const VERIFICATION_LOOKS: StatusLooks = {
+  VERIFIED: { label: "Verified", tone: "success" },
+  UNVERIFIED: { label: "Not verified", tone: "warning" },
+  NAME_MISMATCH: { label: "Name mismatch", tone: "danger" },
+  FAILED: { label: "Check failed", tone: "danger" },
+};

@@ -7,6 +7,9 @@ import { withSessionApi } from "@/lib/api/session-api";
 import type { ApiRouteTemplate } from "@/lib/api/transport";
 import { eatDayToUtcRange } from "@/lib/time";
 import {
+  type ApprovalItem,
+  type ApprovalPage,
+  type ApprovalQuery,
   PAYOUT_SORT_FIELDS,
   type PayoutDetail,
   type PayoutListQuery,
@@ -164,6 +167,85 @@ const options = z.object({
   currencies: z.array(z.string()),
 });
 
+const approvalItem = z.object({
+  subject_type: z.enum(["PAYOUT", "BATCH"]),
+  public_id: z.string(),
+  reference: z.string(),
+  queue: z.enum(["STAFF", "MERCHANT"]),
+  merchant_id: z.number(),
+  merchant_name: z.string(),
+  origin_system: z.string(),
+  maker: principal,
+  amount: money,
+  fee_amount: money,
+  total_debit: money,
+  currency: z.string(),
+  item_count: z.number(),
+  beneficiary: z
+    .object({
+      recipient_name: z.string(),
+      destination_masked: masked,
+      destination_institution: z.string().nullable(),
+      verification_status: z.string().nullable(),
+    })
+    .nullable(),
+  screening: z.array(
+    z.object({
+      screening_type: z.string(),
+      result: z.string(),
+      review_outcome: z.string().nullable(),
+    })
+  ),
+  merchant_today: z.object({ debited: money, daily_limit: money, currency: z.string() }),
+  waiting_since: z.string(),
+  updated_at: z.string(),
+  screening_open: z.boolean(),
+  can_decide: z.boolean(),
+  cannot_decide_reason: z.string().nullable(),
+});
+
+function toApproval(item: z.infer<typeof approvalItem>): ApprovalItem {
+  return {
+    subjectType: item.subject_type,
+    publicId: item.public_id,
+    reference: item.reference,
+    queue: item.queue,
+    merchantId: item.merchant_id,
+    merchantName: item.merchant_name,
+    originSystem: item.origin_system,
+    maker: item.maker,
+    amount: item.amount,
+    feeAmount: item.fee_amount,
+    totalDebit: item.total_debit,
+    currency: item.currency,
+    itemCount: item.item_count,
+    beneficiary: item.beneficiary && {
+      recipientName: item.beneficiary.recipient_name,
+      destinationMasked: item.beneficiary.destination_masked,
+      destinationInstitution: item.beneficiary.destination_institution,
+      verificationStatus: item.beneficiary.verification_status,
+    },
+    screening: item.screening.map((row) => ({
+      screeningType: row.screening_type,
+      result: row.result,
+      reviewOutcome: row.review_outcome,
+    })),
+    merchantToday: {
+      debited: item.merchant_today.debited,
+      dailyLimit: item.merchant_today.daily_limit,
+      currency: item.merchant_today.currency,
+    },
+    waitingSince: item.waiting_since,
+    updatedAt: item.updated_at,
+    screeningOpen: item.screening_open,
+    canDecide: item.can_decide,
+    cannotDecideReason: item.cannot_decide_reason,
+  };
+}
+
+/** A write's reply: the envelope as sent, refusals and field errors included. */
+const writeReply = createEnvelopeSchema(z.unknown());
+
 function toSummary(item: z.infer<typeof row>): PayoutSummary {
   return {
     publicId: item.public_id,
@@ -255,6 +337,44 @@ export function createPayoutsApi(client: ApiClient, token: string) {
       );
       if (!data) throw new Error("Not found");
       return { ...data, items: data.items.map(toSummary) };
+    },
+    async approvals(query: ApprovalQuery): Promise<ApprovalPage> {
+      const params: Record<string, string | number> = {
+        page: query.page ?? 1,
+        pageSize: query.pageSize ?? 25,
+        queue: query.queue,
+      };
+      if (query.merchantId) params.merchant_id = query.merchantId;
+      if (query.subjectType) params.subject_type = query.subjectType;
+      const data = await get(
+        "/payouts/approvals",
+        "/payouts/approvals",
+        createPaginatedSchema(approvalItem).extend({
+          totals: z.object({ STAFF: z.number(), MERCHANT: z.number() }),
+        }),
+        params
+      );
+      if (!data) throw new Error("Not found");
+      return { ...data, items: data.items.map(toApproval) };
+    },
+    /** Approve or reject (contract → Payout approval queue): the reply as the BFF sent it. */
+    decide(
+      subjectType: "payout" | "batch",
+      publicId: string,
+      body: { decision: "APPROVED" | "REJECTED"; comment?: string; updated_at: string },
+      idempotencyKey: string
+    ) {
+      return client.request(
+        {
+          method: "POST",
+          path: `/payouts/approvals/${subjectType}/${encodeURIComponent(publicId)}`,
+          routeTemplate: "/payouts/approvals/:subjectType/:publicId",
+          token,
+          body,
+          idempotencyKey,
+        },
+        writeReply
+      );
     },
     async payout(publicId: string): Promise<PayoutDetail | null> {
       const item = await get(
@@ -362,4 +482,5 @@ export const payoutsApi = {
   options: async () => (await api()).options(),
   payouts: async (query: PayoutListQuery) => (await api()).payouts(query),
   payout: async (publicId: string) => (await api()).payout(publicId),
+  approvals: async (query: ApprovalQuery) => (await api()).approvals(query),
 };

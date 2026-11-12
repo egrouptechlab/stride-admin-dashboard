@@ -288,7 +288,9 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       id: "PAY-03",
       name: "Approval queue",
       summary: "Approve or reject payouts and batches made by someone else",
-      opensWith: [P.payoutApprove],
+      // Read-only for every payout viewer; approvers decide (decided 2026-11-12).
+      opensWith: [P.payoutView],
+      href: "/payouts/approvals",
     },
     {
       id: "PAY-04",

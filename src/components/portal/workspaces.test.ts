@@ -82,7 +82,9 @@ describe("featuresFor", () => {
   });
 
   it("keeps approval and posting screens from users who can't act on them", () => {
-    expect(featureIds("payouts", grantsOf("PSP_PAYOUT_OPERATOR"))).not.toContain("PAY-03");
+    // The approval queue is readable by every payout viewer; only approvers decide (PAY-03,
+    // decided 2026-11-12).
+    expect(featureIds("payouts", grantsOf("PSP_PAYOUT_OPERATOR"))).toContain("PAY-03");
     expect(featureIds("payouts", grantsOf("PSP_PAYOUT_APPROVER"))).toContain("PAY-03");
     expect(featureIds("finance", grantsOf("PSP_FINANCE_ANALYST"))).not.toContain("FIN-06");
     expect(featureIds("onboarding", grantsOf("PSP_ONBOARDING_OFFICER"))).not.toContain("ONB-05");

@@ -18,7 +18,12 @@ money and ledger hold, route and funding account, attempts timeline, provider me
 numbers masked by the BFF, approvals, screening, webhooks). Decided with it: collections and
 finance hold `psp.payout.view` read-only, and a workspace other teams only read doesn't decide
 where they land after sign-in; filters list every rail and destination type in the schema.
-Next: PAY-03 approval queue.
+PAY-03 built against contract → *Payout approval queue* (approved 2026-11-12): `/payouts/approvals`,
+cards oldest first in two queues (staff; merchants' own, read-only), approve and reject dialogs.
+Decided with it: approval waits for open screening (409 `SCREENING_OPEN`; rejection still
+allowed); a rejected payout ends CANCELLED with its hold released, a rejected batch REJECTED with
+its payouts cancelled; every payout viewer sees the queue, only approvers decide. Next: PAY-04
+needing attention.
 
 ## Build order
 

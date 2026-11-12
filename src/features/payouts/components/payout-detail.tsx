@@ -19,6 +19,7 @@ import {
   PURPOSE_LABELS,
   RAIL_LABELS,
   SCREENING_LOOKS,
+  SCREENING_TYPE_LABELS,
   labelOf,
   originHref,
   type PayoutDetail,
@@ -390,7 +391,9 @@ export function PayoutDetailView({
             {payout.screening.map((screening) => (
               <li key={screening.screeningType} className={itemClass}>
                 <span className="flex flex-col gap-0.5">
-                  <span className="font-semibold">{titleCase(screening.screeningType)}</span>
+                  <span className="font-semibold">
+                    {labelOf(SCREENING_TYPE_LABELS, screening.screeningType)}
+                  </span>
                   <span className="text-[12.5px] text-psp-body">
                     {screening.vendor}
                     {screening.vendorReference && ` · ${screening.vendorReference}`} · checked{" "}

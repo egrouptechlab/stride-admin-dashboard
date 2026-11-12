@@ -1312,6 +1312,88 @@ Payout detail: the row plus:
 - `origin_reference` is a link the portal resolves: `suspense_case:<id>` opens that suspense case
   (COL-04); other origins show as text until their screens exist.
 
+### Payout approval queue — `/payouts/approvals` (PAY-03)
+
+**Status: approved 2026-11-12.** Decided with it: approval waits for open screening (below); a
+rejected payout ends `CANCELLED` with its hold released; anyone with `psp.payout.view` sees the
+queue read-only. Built on `payout`, `payout_batch`,
+`payout_approval` (`ck_appr_four_eyes`, `uq_approval_once`, `ck_appr_reject_reason`) and the
+merchant's `daily_limit`. Reading needs `psp.payout.view`; deciding needs `psp.payout.approve`.
+
+**Whose queue.** An item in `PENDING_APPROVAL` is decided by staff (`queue: "STAFF"`) when it was
+made by staff (`requested_by` / `created_by_principal_type = 'PLATFORM_STAFF'`, including
+`MERCHANT_PORTAL` used by a staff user) or by a platform job (`SETTLEMENT_JOB`,
+`COLLECTION_REFUND`, `REMITTANCE`). Anything a merchant user or app made (`MERCHANT_API`,
+`MERCHANT_PORTAL` by `ORGANISATION_USER`, a merchant's batch) is decided by the merchant's own
+checkers (`queue: "MERCHANT"`) and shows here read-only. A payout inside a batch is decided with
+its batch, never on its own.
+
+| Call | Body or query | Permission | Notes |
+| --- | --- | --- | --- |
+| GET `/payouts/approvals` | list params; `queue` (`STAFF` default, `MERCHANT`), `merchant_id`, `subject_type` (`PAYOUT` \| `BATCH`) | `psp.payout.view` | Oldest waiting first (no other `sort`). `totals: { STAFF, MERCHANT }` beside `items` |
+| POST `/payouts/approvals/:subjectType/:publicId` | `{ decision: "APPROVED" \| "REJECTED", comment?, updated_at }` | `psp.payout.approve` | `:subjectType` is `payout` or `batch`. Idempotency-Key required |
+
+Item:
+
+```json
+{
+  "subject_type": "PAYOUT",
+  "public_id": "0193a2c4-…",
+  "reference": "SUPPLIER-2231",
+  "queue": "STAFF",
+  "merchant_id": 4,
+  "merchant_name": "Mama Mboga Fresh",
+  "origin_system": "MERCHANT_PORTAL",
+  "maker": { "type": "PLATFORM_STAFF", "name": "Mercy Wambui" },
+  "amount": "250000",
+  "fee_amount": "150",
+  "total_debit": "250150",
+  "currency": "KES",
+  "item_count": 1,
+  "beneficiary": {
+    "recipient_name": "Kilimo Fresh Supplies",
+    "destination_masked": "••••7731",
+    "destination_institution": "Equity Bank",
+    "verification_status": "VERIFIED"
+  },
+  "screening": [{ "screening_type": "SANCTIONS", "result": "CLEAR", "review_outcome": null }],
+  "merchant_today": { "debited": "120000", "daily_limit": "500000", "currency": "KES" },
+  "waiting_since": "2026-11-11T08:20:02Z",
+  "updated_at": "2026-11-11T08:20:02Z",
+  "screening_open": false,
+  "can_decide": true,
+  "cannot_decide_reason": null
+}
+```
+
+- A batch has `subject_type: "BATCH"`, its `client_batch_reference` as `reference`, the sums of its
+  items in `amount`, `fee_amount` and `total_debit`, `item_count`, `beneficiary: null`, and
+  `screening` holding only its items' HIT or REVIEW results.
+- `maker` is null for a platform job. `verification_status` is the saved beneficiary's
+  (`VERIFIED`, `UNVERIFIED`, `NAME_MISMATCH`, `FAILED`), or null when the payout used a one-off
+  destination.
+- `merchant_today.debited` is the merchant's `total_debit` today (EAT) over payouts not FAILED,
+  CANCELLED or RETURNED, this item included, so it compares directly with `daily_limit`.
+- `can_decide` is for the caller: false, with `cannot_decide_reason`, when the caller made it
+  ("You made this payout"), already decided it, lacks `psp.payout.approve`, or it is in the
+  merchant's queue. The BFF refuses those cases anyway.
+- `screening_open` is true while any screening result is HIT or REVIEW with no `review_outcome`
+  (for a batch, any of its items'). Approval is refused until PAY-05 closes it (decided
+  2026-11-12); rejection is still allowed.
+
+Decision effects, each with an audit row and a `payout_approval` row
+(`approver_principal_type = 'PLATFORM_STAFF'`):
+
+- **Approve** a payout: `APPROVED`; the payout service submits it. A batch: `APPROVED`, and its
+  payouts with it.
+- **Reject** (comment 3–255 required): a payout becomes `CANCELLED` and its hold `payout:<id>` is
+  `RELEASED`; a batch becomes `REJECTED`, its payouts `CANCELLED` and their holds released.
+
+Refusals: 403 `FOUR_EYES` (the caller made it), 403 `MERCHANT_APPROVAL` (merchant's queue), 409
+`ALREADY_DECIDED` (this person already decided it), 409 `NOT_PENDING` (no longer awaiting
+approval), 409 `SCREENING_OPEN` (approving with open screening), 409 `STALE_VERSION`, 422
+`COMMENT_REQUIRED` on `comment`.
+
 ## Permission codes
 
 From the spec's role table. Staff grants are global. Merchant roles are assigned per merchant

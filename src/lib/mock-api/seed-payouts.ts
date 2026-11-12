@@ -3,6 +3,8 @@ import type { MockTables, PrincipalType } from "@/types/db";
 // Payouts for the seeded merchants (contract → Payouts, PAY-01). Every name, number and reference
 // is invented. Merchants: 1 Acme Traders, 2 Baraka Hardware, 4 Mama Mboga Fresh (payout enabled).
 // Staff: 8 mercy.wambui (payout operator), 9 joseph.mwangi and 10 lucy.chebet (payout approvers).
+// Awaiting approval: 502 and 512 (made by the operator; 512 has a PEP screen in review), 515 (a
+// settlement job), batch 2 (made by joseph.mwangi: four eyes) and 514 (Acme's ERP: Acme decides).
 // Merchant principals: 18 jane.wairimu (Acme user), api_clients 1 "Acme ERP" and 3 "Baraka payroll".
 // Raw provider payloads hold full numbers, as providers send them; the BFF masks them on the way out.
 
@@ -127,6 +129,7 @@ interface PayoutSpec {
   purpose: string;
   origin: string;
   originRef?: string;
+  beneficiary?: number;
   dest: string;
   recipient: string;
   msisdn?: string;
@@ -701,6 +704,90 @@ const SPECS: PayoutSpec[] = [
     requester: ["ORGANISATION_APP", ACME_ERP],
     created: hoursAgo(0.25),
   },
+  {
+    id: 514,
+    publicId: "0193a2f6-2b3c-7d4e-9f5a-6b7c8d9e0f12",
+    org: 1,
+    ref: "ACME-API-99133",
+    purpose: "SUPPLIER",
+    origin: "MERCHANT_API",
+    dest: "MOBILE_MONEY",
+    recipient: "Kariuki Hardware Supplies",
+    msisdn: "254712889900",
+    masked: "••••••9900",
+    destProvider: 1,
+    amount: "60000",
+    fee: "60",
+    narration: "Stock order 9133",
+    status: "PENDING_APPROVAL",
+    requester: ["ORGANISATION_APP", ACME_ERP],
+    created: hoursAgo(1.5),
+    hold: "ACTIVE",
+    screening: [["SANCTIONS", "CLEAR"]],
+  },
+  {
+    id: 515,
+    publicId: "0193a2f8-3c4d-7e5f-8a6b-7c8d9e0f1a23",
+    org: 1,
+    ref: "SETTLE-ACME-1111",
+    purpose: "SETTLEMENT",
+    origin: "SETTLEMENT_JOB",
+    originRef: "settlement:1111",
+    beneficiary: 1,
+    dest: "BANK_ACCOUNT",
+    recipient: "Acme Traders Ltd",
+    masked: "••••••7812",
+    bank: 1,
+    amount: "95000",
+    fee: "0",
+    narration: "Daily settlement 11 Nov",
+    status: "PENDING_APPROVAL",
+    created: hoursAgo(9),
+    hold: "ACTIVE",
+    screening: [["SANCTIONS", "CLEAR"]],
+  },
+  {
+    id: 516,
+    publicId: "0193a2fb-5e6f-7a7b-8c8d-9e0f1a2b3c45",
+    org: 2,
+    ref: "BARAKA-NOV-CASUALS-001",
+    batch: 2,
+    purpose: "SALARY",
+    origin: "BATCH",
+    dest: "MOBILE_MONEY",
+    recipient: "Kevin Omondi",
+    msisdn: "254723667788",
+    masked: "••••••7788",
+    destProvider: 1,
+    amount: "4500",
+    fee: "15",
+    status: "PENDING_APPROVAL",
+    requester: ["PLATFORM_STAFF", APPROVER],
+    created: hoursAgo(5),
+    hold: "ACTIVE",
+    screening: [["SANCTIONS", "CLEAR"]],
+  },
+  {
+    id: 517,
+    publicId: "0193a2fb-6f7a-7b8c-9d0e-1f2a3b4c5d56",
+    org: 2,
+    ref: "BARAKA-NOV-CASUALS-002",
+    batch: 2,
+    purpose: "SALARY",
+    origin: "BATCH",
+    dest: "MOBILE_MONEY",
+    recipient: "Mary Wanjiru",
+    msisdn: "254745001122",
+    masked: "••••••1122",
+    destProvider: 2,
+    amount: "3800",
+    fee: "15",
+    status: "PENDING_APPROVAL",
+    requester: ["PLATFORM_STAFF", APPROVER],
+    created: hoursAgo(5),
+    hold: "ACTIVE",
+    screening: [["SANCTIONS", "CLEAR"]],
+  },
 ];
 
 /** The payout tables, built from the specs above. */
@@ -726,6 +813,24 @@ export function payoutSeed(): PayoutTables {
         created_by_principal_type: "PLATFORM_STAFF",
         created_by_principal_id: OPERATOR,
         created_at: "2026-11-11T08:58:00.000Z",
+        updated_at: "2026-11-11T09:00:02.000Z",
+        completed_at: null,
+      },
+      {
+        id: 2,
+        public_id: "0193a2fa-4d5e-7f6a-9b7c-8d9e0f1a2b34",
+        organisation_id: 2,
+        client_batch_reference: "BARAKA-NOV-CASUALS",
+        source: "FILE_UPLOAD",
+        file_name: "baraka-casuals-week46.csv",
+        currency: "KES",
+        item_count: 2,
+        total_amount: "8300",
+        status: "PENDING_APPROVAL",
+        created_by_principal_type: "PLATFORM_STAFF",
+        created_by_principal_id: APPROVER,
+        created_at: hoursAgo(5),
+        updated_at: hoursAgo(5),
         completed_at: null,
       },
     ],
@@ -754,6 +859,7 @@ export function payoutSeed(): PayoutTables {
       purpose: spec.purpose,
       origin_system: spec.origin,
       origin_reference: spec.originRef ?? null,
+      beneficiary_id: spec.beneficiary ?? null,
       destination_type: spec.dest,
       country_code: "KE",
       recipient_name: spec.recipient,

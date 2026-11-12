@@ -65,6 +65,9 @@ export const API_ROUTE_TEMPLATES = [
   "/payouts/options",
   "/payouts",
   "/payouts/:publicId",
+  // Payout approval queue (contract → Payout approval queue, PAY-03).
+  "/payouts/approvals",
+  "/payouts/approvals/:subjectType/:publicId",
   // Collections (contract → Collections — /collections, COL-01 and COL-02).
   "/collections/options",
   "/collections/requests",

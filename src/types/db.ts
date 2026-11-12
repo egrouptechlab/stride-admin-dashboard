@@ -627,6 +627,7 @@ export interface PayoutBatchRow {
   created_by_principal_type: PrincipalType;
   created_by_principal_id: number;
   created_at: string;
+  updated_at: string;
   completed_at: string | null;
 }
 
@@ -640,6 +641,8 @@ export interface PayoutRow {
   purpose: string;
   origin_system: string;
   origin_reference: string | null;
+  /** The saved beneficiary paid, or null for a one-off destination. */
+  beneficiary_id: number | null;
   destination_type: string;
   country_code: string;
   recipient_name: string;
