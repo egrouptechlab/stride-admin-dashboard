@@ -17,7 +17,7 @@ risk rating, check types, the sanctions rule, document hash/expiry and ownership
 document types. Pages: `/onboarding` (table and board), `/onboarding/merchants/new`,
 `/onboarding/merchants/[id]`.
 
-ONB-07 to ONB-10 built on `feature/01-onboarding-setup` against contract → *Onboarding setup and
+ONB-07 to ONB-10 built on `feature/01-onboarding-setup` (draft PR #2, stacked on #1) against contract → *Onboarding setup and
 access*: Collection, Payout, Users and API keys tabs on the profile. Decided: the collections
 supervisor and payout approver hold `psp.merchant.view` for their parts; merchant roles are per
 merchant (`role_assignment.organisation_id`); API clients gain `previous_secret_hash`,
