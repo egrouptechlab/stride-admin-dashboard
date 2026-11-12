@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Eye, FileUp, ShieldCheck } from "lucide-react";
 import { ActionDialog } from "@/components/ui/action-dialog";
 import { Button } from "@/components/ui/button";
@@ -51,6 +52,7 @@ export function DocumentsTab({
   canReview: boolean;
   onDone: Done;
 }) {
+  const router = useRouter();
   const [uploading, setUploading] = useState(false);
   const [checking, setChecking] = useState(false);
   const [preview, setPreview] = useState<DocumentView | null>(null);
@@ -243,6 +245,7 @@ export function DocumentsTab({
         )}
       </ActionDialog>
       <ConfirmActionDialog
+        onStale={router.refresh}
         open={reviewing !== null}
         onClose={() => setReviewing(null)}
         title={

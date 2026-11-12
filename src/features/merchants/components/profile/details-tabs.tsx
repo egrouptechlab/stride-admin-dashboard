@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { ActionDialog } from "@/components/ui/action-dialog";
 import { Button } from "@/components/ui/button";
@@ -126,8 +127,9 @@ function EditMerchantForm({
   onClose: () => void;
   onDone: Done;
 }) {
+  const router = useRouter();
   const submission = useSubmissionKey();
-  const submit = useActionSubmit(onDone);
+  const submit = useActionSubmit(onDone, { onStale: router.refresh });
   const errors = submit.fieldErrors;
   return (
     <form

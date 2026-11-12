@@ -21,3 +21,23 @@ it("turns a rejected action into an error and clears busy", async () => {
   expect(result.current.busy).toBe(false);
   expect(result.current.error).toBe("Could not save this change. Please try again.");
 });
+
+it("asks for fresh data when the edit was based on an old version (spec rule 13)", async () => {
+  const onStale = vi.fn();
+  const { result } = renderHook(() => useActionSubmit(vi.fn(), { onStale }));
+  await act(() =>
+    result.current.run(
+      Promise.resolve({ success: false, resultCode: 409, message: "Changed by someone else." }),
+      "Saved."
+    )
+  );
+  expect(onStale).toHaveBeenCalledOnce();
+  expect(result.current.error).toBe("Changed by someone else.");
+  await act(() =>
+    result.current.run(
+      Promise.resolve({ success: false, resultCode: 422, message: "Bad" }),
+      "Saved."
+    )
+  );
+  expect(onStale).toHaveBeenCalledOnce();
+});
