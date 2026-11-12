@@ -65,7 +65,7 @@ export function UserMenu({
         <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-[15px] font-bold text-white">
           {user.initials}
         </span>
-        <span className="hidden min-w-0 max-w-[130px] flex-col leading-tight xl:flex">
+        <span className="hidden min-w-0 max-w-[130px] flex-col leading-tight lg:flex">
           <span className="truncate text-[14.5px] font-semibold">{user.name}</span>
         </span>
         <ChevronDown size={18} aria-hidden="true" className="hidden text-psp-faint sm:block" />
