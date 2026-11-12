@@ -14,7 +14,7 @@ import { usePopover } from "./use-popover";
 const itemClass =
   "flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm text-psp-ink-soft hover:bg-accent";
 
-/** Avatar button with the user's roles, a profile summary, shortcuts and sign-out. */
+/** Account menu with a profile summary, shortcuts and sign-out. */
 export function UserMenu({
   user,
   canManageUsers,
@@ -60,14 +60,13 @@ export function UserMenu({
         aria-expanded={menuOpen}
         onClick={toggleMenu}
         disabled={signingOut}
-        className="flex items-center gap-3 border-l border-psp-line pl-3 text-left"
+        className="flex items-center gap-3 border-l-2 border-psp-line-strong pl-4 text-left"
       >
         <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-[15px] font-bold text-white">
           {user.initials}
         </span>
         <span className="hidden min-w-0 max-w-[130px] flex-col leading-tight xl:flex">
           <span className="truncate text-[14.5px] font-semibold">{user.name}</span>
-          <span className="truncate text-[12.5px] text-psp-ink-soft">{roleLine}</span>
         </span>
         <ChevronDown size={18} aria-hidden="true" className="hidden text-psp-faint sm:block" />
       </button>

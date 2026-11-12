@@ -25,7 +25,6 @@ export function PortalSidebar({
 }: PortalSidebarProps) {
   const context = navigationContext(pathname);
   const groups = navigationFor(context, grants);
-  const workspace = context.kind === "workspace" ? context.workspace : undefined;
   const canSwitch = openWorkspaces(grants).length > 1;
   // The deepest link the current page sits under is the active one, so a workspace's home
   // (`/payouts`) is not also lit on its sub-pages (`/payouts/approvals`).
@@ -56,7 +55,7 @@ export function PortalSidebar({
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group/nav relative flex items-center gap-3 rounded-[10px] px-3 font-semibold text-psp-ink-soft hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary",
+        "group/nav relative flex items-center gap-3 rounded-[10px] px-3 font-semibold text-psp-ink-soft hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-primary",
         nested ? "min-h-8 py-1.5 text-[13.5px]" : "min-h-11 py-1.5 pl-2 text-[14.5px]",
         active &&
           "bg-psp-brand-soft text-primary before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-psp-accent",
@@ -81,10 +80,10 @@ export function PortalSidebar({
   );
 
   return (
-    <div className="flex h-full flex-col bg-white">
+    <div className="flex h-full flex-col bg-sidebar">
       <div
         className={cn(
-          "relative mb-1.5 flex items-center justify-center bg-psp-accent-soft",
+          "relative mb-1.5 flex items-center justify-center bg-linear-to-r from-psp-accent-soft to-psp-brand-soft",
           "h-[72px] shrink-0 pb-[3px]",
           collapsed ? "px-0" : "px-5"
         )}
@@ -92,7 +91,7 @@ export function PortalSidebar({
         {/* Continues the header's wash and stripe from their orange end; both are 72px tall. */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-psp-accent"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-linear-to-r from-psp-accent to-psp-brand"
         />
         {collapsed ? (
           <span
@@ -113,32 +112,6 @@ export function PortalSidebar({
           />
         )}
       </div>
-      {workspace && (
-        <div
-          className={cn(
-            "mx-3.5 mb-2 flex items-center gap-3 rounded-xl border border-psp-line bg-psp-surface p-2.5",
-            collapsed && "mx-2 justify-center p-2"
-          )}
-          style={{
-            borderLeft: `4px solid ${workspace.accent}`,
-            backgroundImage: `linear-gradient(135deg, color-mix(in srgb, ${workspace.accent} 14%, white), white 70%)`,
-          }}
-        >
-          <span
-            aria-hidden="true"
-            className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white"
-            style={{ color: workspace.accent }}
-          >
-            <workspace.icon size={19} />
-          </span>
-          <div className={collapsed ? "sr-only" : "min-w-0 flex-1"}>
-            <p className="font-heading text-[16px] font-bold leading-tight text-psp-ink">
-              {workspace.name}
-            </p>
-            <p className="truncate text-xs text-psp-muted">{workspace.team}</p>
-          </div>
-        </div>
-      )}
       <nav
         aria-label="Main navigation"
         className={cn("flex-1 space-y-5 overflow-y-auto px-3.5 pb-5 pt-2.5", collapsed && "px-2")}
@@ -206,7 +179,7 @@ export function PortalSidebar({
             onFocus={showTip("Switch workspace")}
             onBlur={hideTip}
             className={cn(
-              "flex min-h-10 items-center gap-3 rounded-[10px] px-3 py-2 text-[14px] font-semibold text-psp-ink-soft hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary",
+              "flex min-h-10 items-center gap-3 rounded-[10px] px-3 py-2 text-[14px] font-semibold text-psp-ink-soft hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-primary",
               collapsed && "justify-center px-2"
             )}
           >

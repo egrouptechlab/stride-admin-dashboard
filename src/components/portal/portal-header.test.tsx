@@ -29,10 +29,12 @@ const user = {
 };
 
 describe("UserMenu", () => {
-  it("shows the role line and links the user's own activity", () => {
+  it("keeps the header account summary to the user's name and links their own activity", () => {
     render(<UserMenu user={user} canManageUsers canViewAudit />);
-    expect(screen.getByText("System Administrator + Head of MERL")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Account for Judy Mwangi" }));
+    const accountButton = screen.getByRole("button", { name: "Account for Judy Mwangi" });
+    expect(accountButton).toHaveTextContent("Judy Mwangi");
+    expect(accountButton).not.toHaveTextContent("System Administrator");
+    fireEvent.click(accountButton);
     expect(screen.getByRole("link", { name: "My activity" })).toHaveAttribute(
       "href",
       "/audit?user_account_id=7"

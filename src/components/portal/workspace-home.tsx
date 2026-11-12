@@ -55,7 +55,7 @@ export function WorkspaceHome({
               </>
             );
             const frame =
-              "flex h-full flex-col gap-2 rounded-[14px] border border-psp-line bg-white p-4";
+              "card-shade flex h-full flex-col gap-2 rounded-[14px] border border-psp-line bg-white p-4";
             return (
               <li key={feature.id}>
                 {feature.href ? (
