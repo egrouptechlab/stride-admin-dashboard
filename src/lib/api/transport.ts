@@ -18,6 +18,9 @@ export const API_ROUTE_TEMPLATES = [
   "/staff/:id/roles/:roleCode",
   "/staff/:id/channel-access",
   "/roles",
+  "/roles/:id",
+  "/roles/permissions",
+  "/permissions",
   "/audit-logs/:id",
   "/search",
   // Onboarding (contract → Onboarding — /merchants).

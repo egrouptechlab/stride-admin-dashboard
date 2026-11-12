@@ -250,9 +250,25 @@ Rules:
 
 ### Roles — `/roles`
 
-| Call | Notes |
-| --- | --- |
-| GET `/roles` | Every platform role, read-only: `{ id, code, name, description, audience: "STAFF" \| "MERCHANT", permissions: [code] }`. Needs `psp.staff.manage` or `psp.audit.view` |
+**Status: editing approved 2026-11-12.** Decided with it: `psp.role.manage` (PSP administrators)
+creates and edits roles; any role may be edited, built-in ones included, but never one the caller
+holds, and built-in roles can't be deleted; no second approver. Reading roles is unchanged. Decided 2026-11-12: the
+portal adopts CREAW's Roles & permissions page (Roles, Permissions catalogue, role × permission
+matrix with review before save) and may create roles and change the permissions a role holds.
+Permission codes stay platform-defined: the portal checks fixed codes, so it never creates one.
+
+| Call | Body or query | Permission | Notes |
+| --- | --- | --- | --- |
+| GET `/roles` | — | `psp.staff.manage` or `psp.audit.view` | Every role: `{ id, code, name, description, audience: "STAFF" \| "MERCHANT", is_system, permissions: [code], member_count, updated_at }` |
+| GET `/permissions` | — | as above | The catalogue: `[{ code, name, description, audience, area }]`, `area` grouping the matrix (Onboarding, Collections, Payouts, Finance, Administration, Merchant portal) |
+| POST `/roles` | `{ code, name, description, audience, permissions: [code] }` | `psp.role.manage` | `code` `^[A-Z][A-Z0-9_]{2,39}$`, unique (422 `DUPLICATE`). Permissions must match the audience (422 `AUDIENCE_MISMATCH`) |
+| PATCH `/roles/:id` | `{ name, description, updated_at }` | `psp.role.manage` | Code and audience never change |
+| POST `/roles/permissions` | `{ changes: [{ role_id, updated_at, grant: [code], revoke: [code] }] }` | `psp.role.manage` | The matrix save: every change applies or none (one audit row per role). Refusals below |
+| DELETE `/roles/:id` | `{ updated_at }` | `psp.role.manage` | Only a role with no members and `is_system = false` (422 `ROLE_IN_USE`, `SYSTEM_ROLE`) |
+
+Refusals: 403 `SELF_ROLE` (changing a role you hold), 422 `AUDIENCE_MISMATCH` (a `merchant.*` code
+on a staff role or the reverse), 422 `UNKNOWN_PERMISSION`, 409 `STALE_VERSION`. Every change writes
+the audit log with the permissions before and after.
 
 ---
 
@@ -1005,7 +1021,7 @@ enabling payouts (`psp.payout.enable`).
 | `PSP_FINANCE_ANALYST` | STAFF | `psp.ledger.view`, `psp.report.view` |
 | `PSP_FINANCE_CONTROLLER` | STAFF | analyst + `psp.ledger.adjust`, `psp.float.fund` |
 | `PSP_AUDITOR` | STAFF | `psp.audit.view` + every `*.view` code (read-only everywhere) |
-| `PSP_ADMIN` | STAFF | `psp.staff.manage`, `psp.audit.view` |
+| `PSP_ADMIN` | STAFF | `psp.staff.manage`, `psp.audit.view`, `psp.role.manage` |
 | `MERCHANT_VIEWER` | MERCHANT | `merchant.dashboard.view`, `merchant.collection.view`, `merchant.payout.view`, `merchant.statement.view` |
 | `MERCHANT_MAKER` | MERCHANT | viewer + `merchant.payout.create`, `merchant.payout.upload`, `merchant.beneficiary.manage`, `merchant.suspense.flag` |
 | `MERCHANT_CHECKER` | MERCHANT | viewer + `merchant.payout.approve` |

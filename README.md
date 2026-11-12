@@ -50,13 +50,13 @@ Sign-in has two steps: a password, then a 6-digit code. In mock mode every accou
 | Password          | `onwards-demo`                     |
 | Verification code | `123456` (no SMS or email is sent) |
 
-The sign-in form is prefilled with `super.admin`, which holds every staff role so every back-office feature can be seen while it is built (it still can't approve its own work). There is also one account per PSP role, plus a second approver for maker-checker and accounts that can't sign in:
+The sign-in form is prefilled with `super.admin`, which can see but not edit roles, because nobody changes a role they hold; use `ian.mugo` to try role editing. The prefilled account holds every staff role so every back-office feature can be seen while it is built (it still can't approve its own work). There is also one account per PSP role, plus a second approver for maker-checker and accounts that can't sign in:
 
 | Username         | Roles                                 | Shows                                                                         |
 | ---------------- | ------------------------------------- | ----------------------------------------------------------------------------- |
 | `super.admin`    | Every staff role (mock only)          | Every workspace, with every action                                            |
 | `john.doe`       | PSP administrator, Auditor            | Every workspace (read-only) plus staff administration                         |
-| `ian.mugo`       | PSP administrator                     | Administration only                                                           |
+| `ian.mugo`       | PSP administrator                     | Administration only; edits roles in Roles & permissions (not his own)         |
 | `brian.otieno`   | Onboarding officer                    | Onboarding                                                                    |
 | `achieng.odera`  | Onboarding approver                   | Onboarding, with KYB decisions                                                |
 | `kevin.mutua`    | Onboarding approver                   | A second approver, for maker-checker                                          |

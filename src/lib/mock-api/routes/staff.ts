@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { PERMISSIONS as P } from "../../auth/catalog";
-import { hasAnyPermission, hasPermission } from "../../auth/grants";
+import { hasPermission } from "../../auth/grants";
 import { toE164Digits } from "../../phone";
 import { type MockContext } from "../context";
 import {
@@ -143,26 +143,6 @@ function bump(account: UserAccount) {
 
 export function handleStaff(ctx: MockContext): ApiEnvelope<unknown> | undefined {
   const { parts, request, store, grants } = ctx;
-  if (parts[0] === "roles" && parts.length === 1) {
-    if (request.method !== "GET") return envelope(422);
-    if (!hasAnyPermission(grants, [P.staffManage, P.auditView])) return envelope(403);
-    return envelope(
-      200,
-      store.role
-        .filter((role) => !role.is_deleted)
-        .map((role) => ({
-          id: role.id,
-          code: role.code,
-          name: role.name,
-          description: role.description,
-          audience: role.audience,
-          permissions: store.role_permission
-            .filter((link) => link.role_id === role.id && !link.is_deleted)
-            .map((link) => store.permission.find((row) => row.id === link.permission_id)?.code)
-            .filter(Boolean),
-        }))
-    );
-  }
   if (parts[0] !== "staff") return undefined;
   if (!hasPermission(grants, P.staffManage)) return envelope(403);
   if (parts.length === 1)

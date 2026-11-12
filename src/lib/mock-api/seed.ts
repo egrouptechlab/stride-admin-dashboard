@@ -197,6 +197,7 @@ function identity(): Pick<
     name: definition.name,
     description: definition.description,
     audience: definition.audience,
+    is_system: true,
   }));
   const role_permission = ROLES.flatMap((definition, index) =>
     definition.permissions.map((code) => ({

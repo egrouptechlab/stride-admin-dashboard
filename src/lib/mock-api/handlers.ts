@@ -9,6 +9,7 @@ import { handleCollections } from "./routes/collections";
 import { handleSuspense } from "./routes/suspense";
 import { handleWebhooks } from "./routes/webhooks";
 import { handleMerchants } from "./routes/merchants";
+import { handleRoles } from "./routes/roles";
 import { handleSearch } from "./routes/search";
 import { handleStaff } from "./routes/staff";
 import { getMockStore, resolveMockToken } from "./store";
@@ -21,6 +22,7 @@ export type MockRoute = (ctx: MockContext) => ApiEnvelope<unknown> | undefined;
 const routes: MockRoute[] = [
   handleCurrentUser,
   handleSearch,
+  handleRoles,
   handleStaff,
   handleAuditLogs,
   handleMerchants,

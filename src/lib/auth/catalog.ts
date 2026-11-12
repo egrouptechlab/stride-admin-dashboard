@@ -33,6 +33,8 @@ export const PERMISSIONS = {
   floatFund: "psp.float.fund",
   auditView: "psp.audit.view",
   staffManage: "psp.staff.manage",
+  // Decided 2026-11-12: redefining what roles can do is separate from assigning them.
+  roleManage: "psp.role.manage",
   // Merchant portal (spec MER-*): held only by merchant users, per organisation.
   merchantDashboardView: "merchant.dashboard.view",
   merchantCollectionView: "merchant.collection.view",
@@ -171,7 +173,7 @@ export const ROLES: readonly RoleDefinition[] = [
     name: "PSP administrator",
     audience: "STAFF",
     description: "Creates staff accounts, assigns roles, blocks channels, reads the audit log",
-    permissions: [P.staffManage, P.auditView],
+    permissions: [P.staffManage, P.auditView, P.roleManage],
   },
   {
     code: "MERCHANT_VIEWER",
@@ -244,6 +246,7 @@ export const PERMISSION_NAMES: Readonly<Record<PermissionCode, string>> = {
   "psp.float.fund": "Record float funding and sweeps",
   "psp.audit.view": "View the audit log",
   "psp.staff.manage": "Manage staff accounts",
+  "psp.role.manage": "Create roles and change their permissions",
   "merchant.dashboard.view": "View the merchant dashboard",
   "merchant.collection.view": "View the merchant's collections",
   "merchant.payout.view": "View the merchant's payouts",

@@ -43,6 +43,8 @@ export interface Role extends Tracked {
   description: string | null;
   /** Derived by the BFF (contract → Open questions): `STAFF` or `MERCHANT`. */
   audience: "STAFF" | "MERCHANT";
+  /** A platform role from the spec (true) or one an administrator created (false). */
+  is_system: boolean;
 }
 
 export interface Permission extends Tracked {

@@ -1,6 +1,7 @@
 import {
   ArrowDownToLine,
   Inbox,
+  KeyRound,
   Webhook,
   Building2,
   Hash,
@@ -125,6 +126,12 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           href: "/admin/staff",
           permissions: [PERMISSIONS.staffManage],
           icon: UserCog,
+        },
+        {
+          label: "Roles & permissions",
+          href: "/admin/roles",
+          permissions: [PERMISSIONS.roleManage, PERMISSIONS.staffManage, PERMISSIONS.auditView],
+          icon: KeyRound,
         },
         { label: "Audit log", href: "/audit", permissions: [PERMISSIONS.auditView], icon: History },
       ],
