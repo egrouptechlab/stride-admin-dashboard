@@ -156,12 +156,17 @@ function paybillOf(store: MockStore, accountId: number, full = false) {
     ? {
         ...base,
         account_type: row.account_type,
-        provider_code: row.provider.toUpperCase().replace(/[^A-Z]/g, "_"),
+        provider_code: row.provider_code,
         provider_name: row.provider,
         currency: row.currency,
         status: row.status,
       }
     : base;
+}
+
+function providerOf(store: MockStore, accountId: number) {
+  const row = store.collection_account.find((account) => account.id === accountId)!;
+  return { code: row.provider_code, name: row.provider };
 }
 
 function merchantOf(store: MockStore, organisationId: number | null, serviceId: number | null) {
@@ -189,15 +194,20 @@ function requestRow(store: MockStore, row: PaymentRequestRow) {
     ...merchantOf(store, row.organisation_id, row.merchant_service_id),
     merchant_transaction_id: row.merchant_transaction_id,
     reference_code: referenceOf(store, row.payment_reference_id)?.reference_code ?? null,
+    // Full number on payment requests only (decided 2026-11-12); everything else stays masked.
+    payer_msisdn: row.payer_msisdn,
     payer_msisdn_masked: row.payer_msisdn_masked,
     amount: row.amount,
     fee_amount: row.fee_amount,
+    provider_charge: row.provider_charge,
+    psp_commission: row.psp_commission,
     fee_paid_by_customer: row.fee_paid_by_customer,
     // The generated column: what the customer is asked for.
     customer_amount: String(BigInt(row.amount) + (row.fee_paid_by_customer ? fee : BigInt(0))),
     currency: row.currency,
     payment_mode: row.payment_mode,
     paybill: paybillOf(store, row.collection_account_id),
+    provider: providerOf(store, row.collection_account_id),
     status: row.status,
     status_description: row.status_description,
     expires_at: row.expires_at,

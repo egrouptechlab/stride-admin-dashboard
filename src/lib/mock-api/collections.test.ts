@@ -60,7 +60,7 @@ describe("collections routes are read-only and need psp.collection.view", () => 
       expect.objectContaining({
         id: 1,
         shortcode: "400200",
-        provider_name: "M-Pesa",
+        provider_name: "Safaricom M-Pesa",
         currency: "KES",
       })
     );
@@ -68,15 +68,43 @@ describe("collections routes are read-only and need psp.collection.view", () => 
 });
 
 describe("GET /collections/requests (COL-01)", () => {
-  it("lists newest first with masked payers and money as whole-unit strings", async () => {
+  it("lists newest first with money as whole-unit strings", async () => {
     const rows = items(await get("/collections/requests", "/collections/requests"));
     const times = rows.map((row) => Date.parse(row.created_at as string));
     expect(times).toEqual([...times].sort((a, b) => b - a));
+    for (const row of rows) expect(row.amount).toMatch(/^\d+$/);
+    expect(JSON.stringify(rows)).not.toMatch(/_hmac|_enc/);
+  });
+
+  it("shows the payer's full number on payment requests (decided 2026-11-12)", async () => {
+    const rows = items(await get("/collections/requests", "/collections/requests"));
+    const invoice = rows.find((row) => row.merchant_transaction_id === "INV-2026-1187")!;
+    expect(invoice).toMatchObject({
+      payer_msisdn: "254722334455",
+      payer_msisdn_masked: "••••••4455",
+    });
+    for (const row of rows) expect(row.payer_msisdn).toMatch(/^254\d{9}$/);
+  });
+
+  it("keeps received payments masked: the decision covers payment requests only", async () => {
+    const payments = items(await get("/collections/payments", "/collections/payments"));
+    expect(JSON.stringify(payments)).not.toMatch(/254722334455|payer_msisdn"/);
+  });
+
+  it("names each request's provider and splits its fee into provider charge and PSP commission", async () => {
+    const rows = items(await get("/collections/requests", "/collections/requests"));
+    const providers = new Set(rows.map((row) => (row.provider as { name: string }).name));
+    expect(providers).toEqual(new Set(["Safaricom M-Pesa", "Airtel Money"]));
     for (const row of rows) {
-      expect(row.amount).toMatch(/^\d+$/);
-      expect(row.payer_msisdn_masked).toMatch(/^••••••\d{4}$/);
+      expect(row.provider).toEqual({
+        code: expect.stringMatching(/^(SAFKE|AIRTELKE)$/),
+        name: expect.any(String),
+      });
+      // The collection service sends the split; it always adds up to the fee.
+      expect(BigInt(row.provider_charge as string) + BigInt(row.psp_commission as string)).toBe(
+        BigInt(row.fee_amount as string)
+      );
     }
-    expect(JSON.stringify(rows)).not.toMatch(/payer_msisdn"|_hmac|_enc|254722334455/);
   });
 
   it("filters by status and searches by transaction id or reference code", async () => {

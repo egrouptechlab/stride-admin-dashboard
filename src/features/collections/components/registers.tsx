@@ -10,6 +10,7 @@ import { Identifier } from "@/components/ui/identifier";
 import { Money } from "@/components/ui/money";
 import { SegmentedNav } from "@/components/ui/segmented-filter";
 import { titleCase } from "@/lib/format";
+import { DEFAULT_PHONE_COUNTRY, formatPhoneInput } from "@/lib/phone";
 import { formatDateTime } from "@/lib/time";
 import type { PaginatedData } from "@/types/api";
 import { loadPaymentsPageAction, loadRequestsPageAction } from "../actions";
@@ -61,38 +62,59 @@ const who = (row: { merchantName: string | null; serviceCode: string | null }) =
 const requestColumns: DataColumn<RequestSummary>[] = [
   {
     id: "txn",
-    header: "Merchant transaction",
-    cell: (row) => <span className="font-mono text-[13px]">{row.merchantTransactionId}</span>,
+    header: "Transaction · reference",
+    cell: (row) => (
+      <span className="flex flex-col">
+        <span className="font-mono text-[13px]">{row.merchantTransactionId}</span>
+        <span className="font-mono text-[12.5px] whitespace-nowrap text-psp-body">
+          {row.referenceCode ? groupReference(row.referenceCode) : "No reference"}
+        </span>
+      </span>
+    ),
   },
   { id: "merchant", header: "Merchant · service", cell: who },
   {
-    id: "reference",
-    header: "Reference",
-    cell: (row) =>
-      row.referenceCode ? (
-        <span className="font-mono text-[13px] whitespace-nowrap">
-          {groupReference(row.referenceCode)}
-        </span>
-      ) : (
-        "—"
-      ),
-  },
-  {
     id: "payer",
     header: "Payer",
-    cell: (row) => <span className="font-mono text-[13px]">{row.payerMasked}</span>,
+    cell: (row) => (
+      <span className="font-mono text-[13px] whitespace-nowrap">
+        {formatPhoneInput(row.payerNumber, DEFAULT_PHONE_COUNTRY)}
+      </span>
+    ),
   },
-  { id: "mode", header: "Mode", cell: (row) => paymentModeLabel(row.paymentMode) },
+  {
+    id: "provider",
+    header: "Provider · mode",
+    cell: (row) => (
+      <span className="flex flex-col">
+        <span className="font-semibold whitespace-nowrap">{row.provider.name}</span>
+        <span className="text-[12.5px] text-psp-body">{paymentModeLabel(row.paymentMode)}</span>
+      </span>
+    ),
+  },
   {
     id: "amount",
     header: "Amount",
     className: "text-right",
+    cell: (row) => <Money amount={row.amount} currency={row.currency} className="font-semibold" />,
+  },
+  {
+    id: "charges",
+    header: "Charges",
+    className: "text-right",
     cell: (row) => (
-      <span className="flex flex-col items-end">
-        <Money amount={row.amount} currency={row.currency} className="font-semibold" />
-        <span className="text-[12px] text-psp-body">
-          Fee <Money amount={row.feeAmount} currency={row.currency} />
-          {row.feePaidByCustomer && " · customer pays"}
+      <span className="flex flex-col items-end text-[12.5px] whitespace-nowrap text-psp-body">
+        <span className="text-[14px] font-semibold text-psp-ink">
+          <Money amount={row.feeAmount} currency={row.currency} />
+          <span className="text-[12px] font-normal text-psp-body">
+            {row.feePaidByCustomer ? " · customer" : " · merchant"}
+          </span>
+        </span>
+        <span>
+          Provider <Money amount={row.providerCharge} currency={row.currency} />
+        </span>
+        <span>
+          Commission <Money amount={row.pspCommission} currency={row.currency} />
         </span>
       </span>
     ),

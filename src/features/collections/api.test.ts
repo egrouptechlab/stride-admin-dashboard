@@ -73,6 +73,45 @@ describe("collections API (contract → Collections)", () => {
     });
   });
 
+  it("maps the payer's number, the provider and the fee split as sent", async () => {
+    const row = {
+      public_id: "r-1",
+      merchant_id: 1,
+      merchant_name: "Acme",
+      merchant_service_id: 1,
+      service_code: "ACME_SHOP",
+      merchant_transaction_id: "INV-1",
+      reference_code: null,
+      payer_msisdn: "254722334455",
+      payer_msisdn_masked: "••••••4455",
+      amount: "12500",
+      fee_amount: "150",
+      provider_charge: "90",
+      psp_commission: "60",
+      fee_paid_by_customer: false,
+      customer_amount: "12500",
+      currency: "KES",
+      payment_mode: "STK_PUSH",
+      paybill: { id: 1, shortcode: "400200", name: "Onwards" },
+      provider: { code: "SAFKE", name: "Safaricom M-Pesa" },
+      status: "SUCCESS",
+      status_description: null,
+      expires_at: null,
+      created_at: "2026-11-10T07:12:00Z",
+    };
+    const { client } = clientReplying({ ...emptyPage, items: [row], totalItems: 1 });
+    const page = await createCollectionsApi(client, "t").requests({});
+    expect(page.items[0]).toMatchObject({
+      payerNumber: "254722334455",
+      provider: { code: "SAFKE", name: "Safaricom M-Pesa" },
+      providerCharge: "90",
+      pspCommission: "60",
+    });
+    const bad = { ...row, payer_msisdn: "0722 334 455" };
+    const reply = clientReplying({ ...emptyPage, items: [bad], totalItems: 1 });
+    await expect(createCollectionsApi(reply.client, "t").requests({})).rejects.toThrow();
+  });
+
   it("refuses a payer field that isn't masked, so a raw number never reaches a screen", async () => {
     const leaked = {
       public_id: "r-1",

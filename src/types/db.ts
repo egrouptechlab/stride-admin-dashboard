@@ -169,6 +169,8 @@ export interface CollectionMerchant {
 /** `psp_collection.collection_account`: a shared paybill, with its provider's name. */
 export interface CollectionAccount {
   id: number;
+  /** `payment_provider.code`, e.g. SAFKE or AIRTELKE. */
+  provider_code: string;
   provider: string;
   account_type: string;
   shortcode: string;
@@ -374,6 +376,9 @@ export interface PaymentRequestRow {
   payer_msisdn_masked: string;
   amount: string;
   fee_amount: string;
+  /** The fee's split, from the collection service: the provider's charge and the PSP's commission. */
+  provider_charge: string;
+  psp_commission: string;
   fee_paid_by_customer: boolean;
   currency: string;
   payment_mode: string;

@@ -29,16 +29,21 @@ export interface RequestSummary extends MerchantLink {
   publicId: string;
   merchantTransactionId: string;
   referenceCode: string | null;
-  /** Masked by the BFF (contract → Protected data); never the number itself. */
+  /** The full number, E.164 digits: shown on payment requests (decided 2026-11-12). */
+  payerNumber: string;
   payerMasked: string;
   /** Whole-unit decimal strings, exactly as sent (spec rule 5). */
   amount: string;
   feeAmount: string;
+  /** The fee's split, as the collection service sends it; never worked out here. */
+  providerCharge: string;
+  pspCommission: string;
   feePaidByCustomer: boolean;
   customerAmount: string;
   currency: string;
   paymentMode: string;
   paybill: PaybillRef;
+  provider: { code: string; name: string };
   status: string;
   statusDescription: string | null;
   expiresAt: string | null;

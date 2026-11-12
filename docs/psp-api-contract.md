@@ -737,20 +737,36 @@ Request row:
   "service_code": "POS",
   "merchant_transaction_id": "ACME-POS-88201",
   "reference_code": "482913859",
-  "payer_msisdn_masked": "2547 ***** 201",
+  "payer_msisdn": "254722334455",
+  "payer_msisdn_masked": "••••••4455",
   "amount": "2500",
   "fee_amount": "38",
+  "provider_charge": "23",
+  "psp_commission": "15",
   "fee_paid_by_customer": false,
   "customer_amount": "2500",
   "currency": "KES",
   "payment_mode": "STK_PUSH",
   "paybill": { "id": 1, "shortcode": "400200", "name": "Onwards Collections 1" },
+  "provider": { "code": "SAFKE", "name": "Safaricom M-Pesa" },
   "status": "SUCCESS",
   "status_description": null,
   "expires_at": "2026-11-04T09:10:00Z",
   "created_at": "2026-11-04T04:10:00Z"
 }
 ```
+
+Decided 2026-11-12 for payment requests (list and detail):
+
+- **Full payer number.** `payer_msisdn` (E.164 digits) is returned beside `payer_msisdn_masked`, to
+  anyone with `psp.collection.view`. This overrides *Protected data* for payment requests only, at
+  the product owner's decision; received payments, provider messages and suspense cases stay
+  masked. The BFF decrypts `payer_msisdn_enc` to serve it.
+- **Provider and fee split.** `provider` is the paybill's `payment_provider` (`code`, `name`).
+  `provider_charge` (what the provider takes) and `psp_commission` (the PSP's margin) come from the
+  collection service and add up to `fee_amount`; the portal shows them and never works them out.
+  Neither is a `payment_request` column today: the collection team adds them or the BFF joins them
+  from the fee calculation.
 
 Request detail: the row plus `description`, `fallback_message_ref`, `requested_by`
 (`{ type: "USER" | "API_CLIENT", name }`), `reference` (the reference object below, or null),
@@ -993,3 +1009,7 @@ Merchant portal questions are listed in the spec → *Open points for the mercha
     FRACTIONAL_AMOUNT "…"; the dump adds UNKNOWN_MERCHANT. Resolved 2026-11-12: backend enums like
     the statuses; the portal labels these four ("Unknown reference", "Reference fails check digit",
     "Amount has cents", "No merchant matched") and shows any other code in title case.
+11. **Fee split and full payer numbers (COL-01).** `provider_charge` and `psp_commission` aren't in
+    `psp_collection` yet, and serving `payer_msisdn` means the BFF decrypting `payer_msisdn_enc` for
+    lists. Both decided by the product owner 2026-11-12; confirm the source of the split with the
+    collection team, and the data-protection sign-off for full numbers.

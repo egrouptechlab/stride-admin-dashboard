@@ -3,6 +3,7 @@ import { Identifier } from "@/components/ui/identifier";
 import { Money } from "@/components/ui/money";
 import { Timeline, type TimelineAttempt } from "@/components/ui/timeline";
 import { titleCase } from "@/lib/format";
+import { DEFAULT_PHONE_COUNTRY, formatPhoneInput } from "@/lib/phone";
 import { formatDateTime } from "@/lib/time";
 import {
   ATTEMPT_LOOKS,
@@ -63,7 +64,9 @@ export function RequestDetailView({
           </p>
           <p className="text-[13.5px] text-psp-body">
             {request.merchantName} · {request.serviceCode} · payer{" "}
-            <span className="font-mono">{request.payerMasked}</span>
+            <span className="font-mono">
+              {formatPhoneInput(request.payerNumber, DEFAULT_PHONE_COUNTRY)}
+            </span>
           </p>
         </div>
         <Status
@@ -107,11 +110,26 @@ export function RequestDetailView({
             ],
             ["Amount", <Money key="a" amount={request.amount} currency={request.currency} />],
             [
-              "Fee",
+              "Payer",
+              <span key="p" className="font-mono">
+                {formatPhoneInput(request.payerNumber, DEFAULT_PHONE_COUNTRY)}
+              </span>,
+            ],
+            ["Provider", request.provider.name],
+            [
+              "Charges",
               <span key="f">
                 <Money amount={request.feeAmount} currency={request.currency} />
                 {request.feePaidByCustomer ? " · paid by the customer" : " · paid by the merchant"}
               </span>,
+            ],
+            [
+              "Provider charge",
+              <Money key="pc" amount={request.providerCharge} currency={request.currency} />,
+            ],
+            [
+              "PSP commission",
+              <Money key="cm" amount={request.pspCommission} currency={request.currency} />,
             ],
             [
               "Customer pays",

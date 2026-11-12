@@ -23,7 +23,8 @@ const tracked = (id: number, created: string) => ({
 export const COLLECTION_ACCOUNTS: MockTables["collection_account"] = [
   {
     id: 1,
-    provider: "M-Pesa",
+    provider_code: "SAFKE",
+    provider: "Safaricom M-Pesa",
     account_type: "PAYBILL",
     shortcode: "400200",
     name: "Onwards Collections",
@@ -32,7 +33,8 @@ export const COLLECTION_ACCOUNTS: MockTables["collection_account"] = [
   },
   {
     id: 2,
-    provider: "M-Pesa",
+    provider_code: "SAFKE",
+    provider: "Safaricom M-Pesa",
     account_type: "PAYBILL",
     shortcode: "400300",
     name: "Onwards Utilities",
@@ -41,7 +43,8 @@ export const COLLECTION_ACCOUNTS: MockTables["collection_account"] = [
   },
   {
     id: 3,
-    provider: "M-Pesa",
+    provider_code: "SAFKE",
+    provider: "Safaricom M-Pesa",
     account_type: "PAYBILL",
     shortcode: "400900",
     name: "Onwards Legacy",
@@ -50,6 +53,7 @@ export const COLLECTION_ACCOUNTS: MockTables["collection_account"] = [
   },
   {
     id: 4,
+    provider_code: "AIRTELKE",
     provider: "Airtel Money",
     account_type: "PAYBILL",
     shortcode: "500100",
