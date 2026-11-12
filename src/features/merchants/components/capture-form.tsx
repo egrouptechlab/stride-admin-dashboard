@@ -9,6 +9,7 @@ import { useSubmissionKey } from "@/components/ui/use-submission-key";
 import { cn } from "@/lib/utils";
 import { captureMerchantAction } from "../actions";
 import type { MerchantOptions, Option } from "../model";
+import { capturedProfileHref } from "../landing";
 
 type Values = Record<string, string>;
 const emptyAddress = (type: string): Values => ({
@@ -73,7 +74,7 @@ export function CaptureForm({ options }: { options: MerchantOptions }) {
         idempotencyKey: submission.keyFor(body),
       });
       if (result.success && result.data) {
-        router.push(`/onboarding/merchants/${result.data.id}`);
+        router.push(capturedProfileHref(result.data.id));
         return;
       }
       setMessage(result.message);
@@ -380,7 +381,11 @@ export function CaptureForm({ options }: { options: MerchantOptions }) {
         ))}
       </Section>
 
-      <div className="flex flex-wrap justify-end gap-2">
+      <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-3">
+        <p className="mr-auto text-[13.5px] text-psp-body">
+          Documents come next: once the merchant is captured, you upload their KYB documents on
+          their profile.
+        </p>
         <Link href="/onboarding" className={buttonVariants({ variant: "outline" })}>
           Cancel
         </Link>

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useId, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { BadgeCheck, CircleAlert, ShieldOff, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
@@ -70,15 +70,24 @@ export function MerchantProfileView({
   options,
   setup,
   can,
+  landing = { tab: "overview", notice: "" },
 }: {
   profile: MerchantProfile;
   options: MerchantOptions;
   setup: ProfileSetup;
   can: ProfileAccess;
+  /** The opening tab and notice; just after capture, Documents and checks (see landing.ts). */
+  landing?: { tab: string; notice: string };
 }) {
   const router = useRouter();
-  const [notice, setNotice] = useState("");
-  const [tab, setTab] = useState("overview");
+  const pathname = usePathname();
+  const [notice, setNotice] = useState(landing.notice);
+  const [tab, setTab] = useState(landing.tab);
+  // Drop ?captured=1 once shown, so a refresh or a shared link opens the profile plainly.
+  const justCaptured = Boolean(landing.notice);
+  useEffect(() => {
+    if (justCaptured) router.replace(pathname, { scroll: false });
+  }, [justCaptured, router, pathname]);
   const baseId = useId();
   const done = (message: string) => {
     setNotice(message);

@@ -7,9 +7,11 @@ import { requireSession } from "@/lib/auth/session-server";
 import { merchantsApi } from "@/features/merchants/api";
 import { merchantSetupApi } from "@/features/merchants/setup-api";
 import { MerchantProfileView } from "@/features/merchants/components/profile/merchant-profile";
+import { profileLanding } from "@/features/merchants/landing";
 
 export default async function MerchantProfilePage({
   params,
+  searchParams,
 }: PageProps<"/onboarding/merchants/[id]">) {
   const session = await requireSession();
   if (!hasPermission(session.grants, PERMISSIONS.merchantView)) notFound();
@@ -26,6 +28,7 @@ export default async function MerchantProfilePage({
   ]);
   if (profile === null) notFound();
   const can = (code: string) => hasPermission(session.grants, code);
+  const landing = profileLanding((await searchParams).captured);
   return (
     <>
       <PageHeading
@@ -38,6 +41,7 @@ export default async function MerchantProfilePage({
           profile={profile}
           options={options}
           setup={{ collection, payout, users, apiClients }}
+          landing={landing}
           can={{
             edit: can(PERMISSIONS.merchantEdit),
             review: can(PERMISSIONS.kybReview),
