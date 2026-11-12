@@ -5,16 +5,14 @@ import { ArrowRight, CalendarDays, Lock, LogOut } from "lucide-react";
 import type { EffectiveGrant } from "@/lib/auth/grants";
 import { cn } from "@/lib/utils";
 import { continueTarget, readLastWorkspace } from "./last-workspace";
-import { WORKSPACES, openWorkspaces, type Workspace, workspaceAccess } from "./workspaces";
+import { WORKSPACES, openWorkspaces, type Workspace } from "./workspaces";
 
 /** The saved workspace never changes while the picker is open, so there is nothing to watch. */
 const noSubscription = () => () => {};
 
 /**
- * Where a user with several workspaces lands. Built to fit one laptop screen without scrolling: a
- * slim greeting band, the team workspaces as wide cards two to a row (each says which of the
- * user's roles opens it and whether it is view only; the last one used is marked), Administration as
- * a slim row, and one quiet line for workspaces their roles don't open.
+ * Workspace picker with a welcome card, team workspaces, Administration, and a quiet line for
+ * workspaces the user's roles don't open.
  */
 export function WorkspacePicker({
   firstName,
@@ -40,10 +38,19 @@ export function WorkspacePicker({
   const locked = WORKSPACES.filter((workspace) => !open.includes(workspace));
 
   return (
-    <div className="-mx-4 -mt-4 -mb-24 flex min-h-[calc(100dvh-72px)] flex-col md:-mx-7 md:-mt-[26px]">
-      <h1 className="sr-only">Choose a workspace</h1>
-      <Greeting firstName={firstName} roles={roles} greeting={greeting} today={today} />
-      <div className="mx-auto flex w-full max-w-[1320px] flex-1 flex-col justify-center gap-5 px-4 py-6 md:px-7">
+    <div className="relative isolate -mx-4 -mt-4 -mb-24 flex min-h-[calc(100dvh-72px)] flex-col md:-mx-7 md:-mt-[26px]">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0 opacity-30"
+        style={{
+          backgroundImage:
+            "linear-gradient(to right, var(--psp-line) 1px, transparent 1px), linear-gradient(to bottom, var(--psp-line) 1px, transparent 1px)",
+          backgroundSize: "40px 40px",
+        }}
+      />
+      <div className="relative z-10 mx-auto flex w-full max-w-[1320px] flex-1 flex-col justify-center gap-5 px-4 py-6 md:px-7">
+        <h1 className="sr-only">Choose a workspace</h1>
+        <Greeting firstName={firstName} roles={roles} greeting={greeting} today={today} />
         {open.length === 0 ? (
           <NoWorkspace />
         ) : (
@@ -59,11 +66,7 @@ export function WorkspacePicker({
                 <ul className="grid gap-4 md:grid-cols-2">
                   {teams.map((workspace) => (
                     <li key={workspace.id}>
-                      <WorkspaceCard
-                        workspace={workspace}
-                        roles={roles}
-                        lastUsed={workspace.id === resume?.id}
-                      />
+                      <WorkspaceCard workspace={workspace} lastUsed={workspace.id === resume?.id} />
                     </li>
                   ))}
                 </ul>
@@ -77,7 +80,7 @@ export function WorkspacePicker({
                 >
                   Platform
                 </h2>
-                <AdminRow workspace={admin} roles={roles} lastUsed={admin.id === resume?.id} />
+                <AdminRow workspace={admin} lastUsed={admin.id === resume?.id} />
               </section>
             )}
             {locked.length > 0 && (
@@ -109,40 +112,37 @@ function Greeting({
   return (
     <section
       aria-label="Welcome"
-      className="relative overflow-hidden bg-psp-navy px-4 py-8 md:px-7 md:py-10"
+      className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5 rounded-2xl border border-psp-line bg-psp-shade p-5 md:p-7"
     >
-      {/* The logo's swirl, as on the sign-in screen: a sky ring and an orange arc. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-40 -right-24 size-[300px] rounded-full border-[36px] border-psp-sky opacity-20"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-28 right-20 size-[180px] rounded-full border-2 border-psp-accent/50"
-      />
-      <div className="relative mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <div className="flex flex-col-reverse gap-1">
-          <p className="font-heading text-[clamp(22px,2.6vw,28px)] leading-tight font-bold text-white">
-            {greeting}, {firstName}
+      <div className="min-w-0 flex-1">
+        <p className="mb-1.5 text-[11px] font-semibold tracking-[.14em] text-primary uppercase">
+          Welcome back
+        </p>
+        <p className="font-heading text-[clamp(23px,2.6vw,30px)] leading-tight font-bold text-psp-ink">
+          {greeting}, {firstName}
+        </p>
+        <p className="mt-2 flex items-center gap-2 text-[13px] font-medium text-psp-muted">
+          <CalendarDays size={15} aria-hidden="true" />
+          {today}
+        </p>
+      </div>
+      {roles.length > 0 && (
+        <div className="w-full border-t border-psp-divider pt-4 md:w-auto md:max-w-[42%] md:border-t-0 md:border-l md:pt-0 md:pl-7">
+          <p className="mb-2 text-[11px] font-semibold tracking-[.12em] text-psp-faint uppercase">
+            Your roles
           </p>
-          <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-psp-brand-line">
-            <CalendarDays size={14} aria-hidden="true" />
-            {today}
-          </p>
-        </div>
-        {roles.length > 0 && (
-          <ul aria-label="Your roles" className="flex flex-wrap gap-1.5">
+          <ul aria-label="Your roles" className="flex flex-wrap gap-2">
             {roles.map((role) => (
               <li
                 key={role}
-                className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[12px] font-semibold text-white"
+                className="rounded-full border border-psp-brand-line bg-psp-brand-soft px-3 py-1 text-[12px] font-semibold text-psp-ink-soft"
               >
                 {role}
               </li>
             ))}
           </ul>
-        )}
-      </div>
+        </div>
+      )}
     </section>
   );
 }
@@ -175,97 +175,79 @@ function LastUsed() {
   );
 }
 
-/** "View only" when the user's roles let them look here but not change anything. */
-function ViewOnly() {
-  return (
-    <span className="rounded-full bg-psp-neutral-soft px-2 py-0.5 text-[11.5px] font-semibold text-psp-body">
-      View only
-    </span>
-  );
-}
-
-/** Which of the user's roles open this workspace, e.g. "As Payout approver". */
-function AccessLine({ workspace, roles }: { workspace: Workspace; roles: readonly string[] }) {
-  const access = workspaceAccess(workspace.id, roles);
-  return (
-    <span className="flex flex-wrap items-center gap-2 text-[12.5px] text-psp-muted">
-      {access.roles.length > 0 && (
-        <span>
-          As <span className="font-semibold text-psp-ink-soft">{access.roles.join(" and ")}</span>
-        </span>
-      )}
-      {access.viewOnly && <ViewOnly />}
-    </span>
-  );
-}
-
-function WorkspaceCard({
-  workspace,
-  roles,
-  lastUsed,
-}: {
-  workspace: Workspace;
-  roles: readonly string[];
-  lastUsed: boolean;
-}) {
+function WorkspaceCard({ workspace, lastUsed }: { workspace: Workspace; lastUsed: boolean }) {
   return (
     <Link
       href={workspace.href}
-      aria-label={`${workspace.name}${lastUsed ? ", last used" : ""}`}
+      aria-labelledby={`${workspace.id}-title`}
+      aria-describedby={`${workspace.id}-description`}
       className={cn(
         cardFrame,
-        "items-center gap-5 p-6",
+        "min-h-[208px] flex-col gap-3 p-5 md:p-6",
         lastUsed ? "border-psp-brand-line ring-1 ring-psp-brand-line" : "border-psp-line"
       )}
       style={{ borderLeft: `4px solid ${workspace.accent}` }}
     >
-      <IconTile workspace={workspace} size={52} />
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="flex flex-wrap items-center gap-2">
-          <span className="font-heading text-[19px] font-bold text-psp-ink">{workspace.name}</span>
-          {lastUsed && <LastUsed />}
+      <span className="flex w-full items-start justify-between gap-4">
+        <span className="flex min-w-0 items-center gap-4">
+          <IconTile workspace={workspace} size={48} />
+          <span className="flex min-w-0 flex-wrap items-center gap-2">
+            <span
+              id={`${workspace.id}-title`}
+              className="font-heading text-[19px] font-bold text-psp-ink"
+            >
+              {workspace.name}
+            </span>
+            {lastUsed && <LastUsed />}
+          </span>
         </span>
-        <span className="text-[14px] leading-snug text-psp-body">{workspace.tagline}</span>
-        <span className="mt-1">
-          <AccessLine workspace={workspace} roles={roles} />
-        </span>
+        <ArrowRight
+          size={20}
+          aria-hidden="true"
+          className="mt-1 shrink-0 text-psp-faint transition-transform group-hover:translate-x-1 group-hover:text-primary motion-reduce:transition-none"
+        />
       </span>
-      <ArrowRight
-        size={20}
-        aria-hidden="true"
-        className="shrink-0 text-psp-faint transition-transform group-hover:translate-x-1 group-hover:text-primary motion-reduce:transition-none"
-      />
+      <span id={`${workspace.id}-description`} className="flex w-full flex-col gap-1.5">
+        <span className="text-[14px] font-semibold leading-snug text-psp-ink-soft">
+          {workspace.tagline}
+        </span>
+        <span className="text-[14px] leading-relaxed text-psp-body">{workspace.description}</span>
+      </span>
     </Link>
   );
 }
 
-function AdminRow({
-  workspace,
-  roles,
-  lastUsed,
-}: {
-  workspace: Workspace;
-  roles: readonly string[];
-  lastUsed: boolean;
-}) {
+function AdminRow({ workspace, lastUsed }: { workspace: Workspace; lastUsed: boolean }) {
   return (
     <Link
       href={workspace.href}
-      aria-label={`${workspace.name}${lastUsed ? ", last used" : ""}`}
+      aria-labelledby={`${workspace.id}-title`}
+      aria-describedby={`${workspace.id}-description`}
       className={cn(
         cardFrame,
-        "items-center gap-4 px-6 py-4",
+        "items-start gap-4 p-4 md:p-5",
         lastUsed ? "border-psp-brand-line ring-1 ring-psp-brand-line" : "border-psp-line"
       )}
       style={{ borderLeft: `4px solid ${workspace.accent}` }}
     >
-      <IconTile workspace={workspace} size={40} />
-      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
-        <span className="font-heading text-[16px] font-bold text-psp-ink">{workspace.name}</span>
-        <span className="text-[13.5px] text-psp-body">{workspace.tagline}</span>
-        <AccessLine workspace={workspace} roles={roles} />
+      <IconTile workspace={workspace} size={48} />
+      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <span className="flex flex-wrap items-center gap-2">
+          <span
+            id={`${workspace.id}-title`}
+            className="font-heading text-[17px] font-bold text-psp-ink"
+          >
+            {workspace.name}
+          </span>
+          {lastUsed && <LastUsed />}
+        </span>
+        <span id={`${workspace.id}-description`} className="flex flex-col gap-1.5">
+          <span className="text-[14px] font-semibold leading-snug text-psp-ink-soft">
+            {workspace.tagline}
+          </span>
+          <span className="text-[14px] leading-relaxed text-psp-body">{workspace.description}</span>
+        </span>
       </span>
-      {lastUsed && <LastUsed />}
       <ArrowRight
         size={18}
         aria-hidden="true"
