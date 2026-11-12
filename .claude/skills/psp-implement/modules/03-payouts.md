@@ -22,8 +22,12 @@ PAY-03 built against contract → *Payout approval queue* (approved 2026-11-12):
 cards oldest first in two queues (staff; merchants' own, read-only), approve and reject dialogs.
 Decided with it: approval waits for open screening (409 `SCREENING_OPEN`; rejection still
 allowed); a rejected payout ends CANCELLED with its hold released, a rejected batch REJECTED with
-its payouts cancelled; every payout viewer sees the queue, only approvers decide. Next: PAY-04
-needing attention.
+its payouts cancelled; every payout viewer sees the queue, only approvers decide.
+PAY-04 built against contract → *Payouts needing attention* (approved 2026-11-12):
+`/payouts/attention` with tabs Unknown, Stuck and Can retry (retryable payouts shown here, decided),
+status query run at once and disabled while in flight, retry behind a confirmation with no reason
+(decided). The BFF decides the reason and the stuck threshold; the portal never offers a retry while
+an attempt is live (409 `LIVE_ATTEMPT`). Next: PAY-05 screening review.
 
 ## Build order
 

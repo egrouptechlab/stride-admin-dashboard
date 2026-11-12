@@ -7,6 +7,7 @@ import { handleCurrentUser, handleSessionRoutes, SESSION_EXPIRED } from "./route
 import { handleAuditLogs } from "./routes/audit-logs";
 import { handleCollections } from "./routes/collections";
 import { handlePayoutApprovals } from "./routes/payout-approvals";
+import { handlePayoutAttention } from "./routes/payout-attention";
 import { handlePayouts } from "./routes/payouts";
 import { handleDashboard } from "./routes/dashboard";
 import { handleFeePlans } from "./routes/fee-plans";
@@ -41,6 +42,8 @@ const routes: MockRoute[] = [
   handleDashboard,
   handleCollections,
   handlePayoutApprovals,
+  // Before the read-only payout routes: status queries and retries are writes.
+  handlePayoutAttention,
   handlePayouts,
 ];
 

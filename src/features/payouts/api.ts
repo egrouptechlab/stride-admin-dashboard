@@ -7,6 +7,9 @@ import { withSessionApi } from "@/lib/api/session-api";
 import type { ApiRouteTemplate } from "@/lib/api/transport";
 import { eatDayToUtcRange } from "@/lib/time";
 import {
+  type AttentionItem,
+  type AttentionPage,
+  type AttentionQuery,
   type ApprovalItem,
   type ApprovalPage,
   type ApprovalQuery,
@@ -243,6 +246,47 @@ function toApproval(item: z.infer<typeof approvalItem>): ApprovalItem {
   };
 }
 
+const attentionItem = row.extend({
+  reason: z.enum(["UNKNOWN", "STUCK", "RETRYABLE"]),
+  attempt: z.object({
+    attempt_no: z.number(),
+    status: z.string(),
+    provider,
+    request_id: z.string(),
+    provider_result_code: z.string().nullable(),
+    provider_result_desc: z.string().nullable(),
+    failure_is_final: z.boolean().nullable(),
+    submitted_at: z.string().nullable(),
+    status_check_count: z.number(),
+    last_status_check_at: z.string().nullable(),
+  }),
+  max_unknown_age_seconds: z.number().nullable(),
+  can_status_query: z.boolean(),
+  can_retry: z.boolean(),
+});
+
+function toAttention(item: z.infer<typeof attentionItem>): AttentionItem {
+  return {
+    ...toSummary(item),
+    reason: item.reason,
+    attempt: {
+      attemptNo: item.attempt.attempt_no,
+      status: item.attempt.status,
+      provider: item.attempt.provider,
+      requestId: item.attempt.request_id,
+      resultCode: item.attempt.provider_result_code,
+      resultDesc: item.attempt.provider_result_desc,
+      failureIsFinal: item.attempt.failure_is_final,
+      submittedAt: item.attempt.submitted_at,
+      statusCheckCount: item.attempt.status_check_count,
+      lastStatusCheckAt: item.attempt.last_status_check_at,
+    },
+    maxUnknownAgeSeconds: item.max_unknown_age_seconds,
+    canStatusQuery: item.can_status_query,
+    canRetry: item.can_retry,
+  };
+}
+
 /** A write's reply: the envelope as sent, refusals and field errors included. */
 const writeReply = createEnvelopeSchema(z.unknown());
 
@@ -337,6 +381,42 @@ export function createPayoutsApi(client: ApiClient, token: string) {
       );
       if (!data) throw new Error("Not found");
       return { ...data, items: data.items.map(toSummary) };
+    },
+    async attention(query: AttentionQuery): Promise<AttentionPage> {
+      const params: Record<string, string | number> = {
+        page: query.page ?? 1,
+        pageSize: query.pageSize ?? 25,
+      };
+      if (query.reason) params.reason = query.reason;
+      if (query.providerId) params.provider_id = query.providerId;
+      const data = await get(
+        "/payouts/attention",
+        "/payouts/attention",
+        createPaginatedSchema(attentionItem).extend({ totals: z.record(z.string(), z.number()) }),
+        params
+      );
+      if (!data) throw new Error("Not found");
+      return { ...data, items: data.items.map(toAttention) };
+    },
+    /** Ask the provider now, or send again (PAY-04): the reply as the BFF sent it. */
+    act(
+      action: "status-query" | "retry",
+      publicId: string,
+      body: { updated_at: string },
+      idempotencyKey: string
+    ) {
+      return client.request(
+        {
+          method: "POST",
+          path: `/payouts/${encodeURIComponent(publicId)}/${action}`,
+          routeTemplate:
+            action === "retry" ? "/payouts/:publicId/retry" : "/payouts/:publicId/status-query",
+          token,
+          body,
+          idempotencyKey,
+        },
+        writeReply
+      );
     },
     async approvals(query: ApprovalQuery): Promise<ApprovalPage> {
       const params: Record<string, string | number> = {
@@ -483,4 +563,5 @@ export const payoutsApi = {
   payouts: async (query: PayoutListQuery) => (await api()).payouts(query),
   payout: async (publicId: string) => (await api()).payout(publicId),
   approvals: async (query: ApprovalQuery) => (await api()).approvals(query),
+  attention: async (query: AttentionQuery) => (await api()).attention(query),
 };

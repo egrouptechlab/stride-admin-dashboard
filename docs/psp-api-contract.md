@@ -1394,6 +1394,62 @@ Refusals: 403 `FOUR_EYES` (the caller made it), 403 `MERCHANT_APPROVAL` (merchan
 approval), 409 `SCREENING_OPEN` (approving with open screening), 409 `STALE_VERSION`, 422
 `COMMENT_REQUIRED` on `comment`.
 
+### Payouts needing attention — `/payouts/attention` (PAY-04)
+
+**Status: approved 2026-11-12.** Decided with it: retryable payouts show on this screen in their
+own tab; a retry asks for no reason (the confirmation restates it, the audit row records who and
+when). Built on `payout`, `payout_attempt`
+(`uq_pa_one_live`: one live attempt per payout), `payment_provider.max_unknown_age_seconds` and
+`provider_payout_message`. Reading needs `psp.payout.view`; acting needs `psp.payout.status_query`.
+
+A payout needs attention when its live attempt is `UNKNOWN` (reason `UNKNOWN`), or `SUBMITTED` /
+`ACCEPTED` for longer than its provider's `max_unknown_age_seconds` (reason `STUCK`), or its last
+attempt `FAILED` with `failure_is_final = FALSE` and the payout hasn't ended (reason `RETRYABLE`).
+The BFF decides the reason; the portal never works out the threshold.
+
+| Call | Body or query | Permission | Notes |
+| --- | --- | --- | --- |
+| GET `/payouts/attention` | list params; `reason`, `provider_id` | `psp.payout.view` | Oldest attempt first (no other `sort`). `totals` per reason beside `items` |
+| POST `/payouts/:publicId/status-query` | `{ updated_at }` | `psp.payout.status_query` | Asks the provider about the live attempt now. Idempotency-Key required |
+| POST `/payouts/:publicId/retry` | `{ updated_at }` | `psp.payout.status_query` | A new attempt, only for `RETRYABLE`. Idempotency-Key required |
+
+Item: the payout row (contract → Payouts) plus
+
+```json
+{
+  "reason": "UNKNOWN",
+  "attempt": {
+    "attempt_no": 1,
+    "status": "UNKNOWN",
+    "provider": { "id": 1, "code": "SAFKE", "name": "Safaricom M-Pesa" },
+    "request_id": "PO-505-1",
+    "provider_result_code": "1037",
+    "provider_result_desc": "DS timeout user cannot be reached",
+    "failure_is_final": null,
+    "submitted_at": "2026-11-11T09:00:05Z",
+    "status_check_count": 3,
+    "last_status_check_at": "2026-11-11T09:31:35Z"
+  },
+  "max_unknown_age_seconds": 3600,
+  "can_status_query": true,
+  "can_retry": false
+}
+```
+
+- `can_status_query` is true while there is a live attempt (`UNKNOWN`, `SUBMITTED`, `ACCEPTED`);
+  `can_retry` only for `RETRYABLE`. **Never both**: while any attempt is live, a retry could pay
+  twice. Provider codes and descriptions are exactly as received.
+- A status query answers `{ outcome: "SETTLED" | "STILL_PENDING", status, attempt }`: SETTLED when
+  the provider gave a final result (the payout becomes SUCCESS with its hold CAPTURED, or FAILED
+  with the hold RELEASED), STILL_PENDING otherwise (`status_check_count` goes up). Each query adds a
+  `STATUS_QUERY` event and the provider's `STATUS_RESPONSE` message.
+- A retry creates attempt `n + 1` in `SUBMITTED` on the same route; the payout stays in progress.
+
+Refusals: 409 `LIVE_ATTEMPT` on a retry while an attempt is live ("A second send could pay
+twice"), 409 `FINAL_FAILURE` on a retry after a final failure, 409 `NOT_RETRYABLE` on a retry of a
+payout that has ended or was never sent, 409 `NOTHING_TO_QUERY` on a status query with no live
+attempt, 409 `STALE_VERSION`.
+
 ## Permission codes
 
 From the spec's role table. Staff grants are global. Merchant roles are assigned per merchant

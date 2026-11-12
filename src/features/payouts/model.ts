@@ -345,3 +345,49 @@ export const VERIFICATION_LOOKS: StatusLooks = {
   NAME_MISMATCH: { label: "Name mismatch", tone: "danger" },
   FAILED: { label: "Check failed", tone: "danger" },
 };
+
+// Payouts needing attention (spec PAY-04; contract → Payouts needing attention).
+
+export interface AttentionItem extends PayoutSummary {
+  /** Decided by the BFF: UNKNOWN, STUCK (past the provider's limit) or RETRYABLE. */
+  reason: "UNKNOWN" | "STUCK" | "RETRYABLE";
+  attempt: {
+    attemptNo: number;
+    status: string;
+    provider: ProviderRef;
+    requestId: string;
+    /** Exactly as the provider sent them. */
+    resultCode: string | null;
+    resultDesc: string | null;
+    failureIsFinal: boolean | null;
+    submittedAt: string | null;
+    statusCheckCount: number;
+    lastStatusCheckAt: string | null;
+  };
+  maxUnknownAgeSeconds: number | null;
+  /** Never both: while an attempt is live, a retry could pay twice. */
+  canStatusQuery: boolean;
+  canRetry: boolean;
+}
+
+export interface AttentionQuery {
+  page?: number;
+  pageSize?: number;
+  reason?: "" | AttentionItem["reason"];
+  providerId?: number;
+}
+
+export interface AttentionPage {
+  items: AttentionItem[];
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  totalPages: number;
+  totals: Record<string, number>;
+}
+
+export const ATTENTION_LOOKS: StatusLooks = {
+  UNKNOWN: { label: "Unknown", tone: "warning" },
+  STUCK: { label: "Stuck", tone: "danger" },
+  RETRYABLE: { label: "Can retry", tone: "info" },
+};

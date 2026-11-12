@@ -296,7 +296,9 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       id: "PAY-04",
       name: "Needing attention",
       summary: "Unknown and stuck payouts: status queries and safe retries",
-      opensWith: [P.payoutStatusQuery],
+      // Readable by every payout viewer; the payout team acts (as the approval queue).
+      opensWith: [P.payoutView],
+      href: "/payouts/attention",
     },
     {
       id: "PAY-05",

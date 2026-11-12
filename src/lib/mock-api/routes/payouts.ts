@@ -153,7 +153,8 @@ function maskPayload(value: unknown): unknown {
   return value;
 }
 
-function payoutRow(store: MockStore, row: PayoutRow) {
+/** The contract's payout row; the attention list (PAY-04) adds its own fields to it. */
+export function payoutRow(store: MockStore, row: PayoutRow) {
   const attempt = lastAttempt(store, row.id);
   const batch = store.payout_batch.find((candidate) => candidate.id === row.payout_batch_id);
   const institution =
