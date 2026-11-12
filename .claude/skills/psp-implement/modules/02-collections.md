@@ -35,7 +35,9 @@ ones after confirming the count and URL). Decided: new code `psp.webhook.bulk_re
 only. Every list moved to CREAW's layout (stat tiles from BFF totals, toolbar, server sorting, row
 menus, phone cards). COL-03 built on `feature/02-collections-messages`: `/collections/messages` and
 its detail (raw payload, payment and suspense links); payers shown in full (product owner,
-2026-11-12). Next: COL-06 providers, COL-07 fee plans, COL-08 dashboard.
+2026-11-12). COL-06 built: `/collections/providers` (providers with their paybills, linked
+merchants, reference length; supervisors disable or re-enable with a reason). Next: COL-07 fee
+plans, COL-08 dashboard.
 
 ## Build order
 

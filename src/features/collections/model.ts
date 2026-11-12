@@ -475,3 +475,35 @@ export interface MessageListQuery {
 }
 
 export const MESSAGE_SORT_FIELDS = { amount: "raw_amount", received: "created_at" } as const;
+
+// Providers and paybills (COL-06).
+
+export interface PaybillView {
+  id: number;
+  accountType: string;
+  shortcode: string;
+  name: string;
+  currency: string;
+  status: string;
+  statusDescription: string | null;
+  linkedMerchants: number;
+  referenceCodeLength: number | null;
+  updatedAt: string;
+}
+
+export interface ProviderView {
+  id: number;
+  code: string;
+  name: string;
+  providerType: string;
+  countryCode: string;
+  status: string;
+  statusDescription: string | null;
+  updatedAt: string;
+  paybills: PaybillView[];
+}
+
+export const ENABLED_LOOKS: StatusLooks = {
+  ACTIVE: { label: "Active", tone: "success" },
+  DISABLED: { label: "Disabled", tone: "neutral" },
+};

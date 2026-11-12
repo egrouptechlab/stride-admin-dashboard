@@ -20,6 +20,29 @@ const tracked = (id: number, created: string) => ({
   updated_at: created,
 });
 
+export const PAYMENT_PROVIDERS: MockTables["payment_provider"] = [
+  {
+    id: 1,
+    code: "SAFKE",
+    name: "Safaricom M-Pesa",
+    provider_type: "MOBILE_MONEY",
+    country_code: "KE",
+    status: "ACTIVE",
+    status_description: null,
+    updated_at: "2026-03-01T09:00:00.000Z",
+  },
+  {
+    id: 2,
+    code: "AIRTELKE",
+    name: "Airtel Money",
+    provider_type: "MOBILE_MONEY",
+    country_code: "KE",
+    status: "ACTIVE",
+    status_description: null,
+    updated_at: "2026-03-01T09:00:00.000Z",
+  },
+];
+
 export const COLLECTION_ACCOUNTS: MockTables["collection_account"] = [
   {
     id: 1,
@@ -30,6 +53,9 @@ export const COLLECTION_ACCOUNTS: MockTables["collection_account"] = [
     name: "Onwards Collections",
     currency: "KES",
     status: "ACTIVE",
+    status_description: null,
+    reference_code_length: 9,
+    updated_at: "2026-03-01T09:00:00.000Z",
   },
   {
     id: 2,
@@ -40,6 +66,9 @@ export const COLLECTION_ACCOUNTS: MockTables["collection_account"] = [
     name: "Onwards Utilities",
     currency: "KES",
     status: "ACTIVE",
+    status_description: null,
+    reference_code_length: 10,
+    updated_at: "2026-03-01T09:00:00.000Z",
   },
   {
     id: 3,
@@ -50,6 +79,9 @@ export const COLLECTION_ACCOUNTS: MockTables["collection_account"] = [
     name: "Onwards Legacy",
     currency: "KES",
     status: "DISABLED",
+    status_description: "Retired paybill",
+    reference_code_length: null,
+    updated_at: "2026-03-01T09:00:00.000Z",
   },
   {
     id: 4,
@@ -60,6 +92,9 @@ export const COLLECTION_ACCOUNTS: MockTables["collection_account"] = [
     name: "Onwards Airtel",
     currency: "KES",
     status: "ACTIVE",
+    status_description: null,
+    reference_code_length: null,
+    updated_at: "2026-03-01T09:00:00.000Z",
   },
 ];
 
@@ -160,7 +195,8 @@ const PAYOUT: [number, string, string | null, boolean, string | null][] = [
 
 /** Adds the setup, users and API clients to a store built from the identity and merchant seeds. */
 export function addSetupSeed(tables: MockTables): void {
-  tables.collection_account.push(...COLLECTION_ACCOUNTS);
+  tables.collection_account.push(...structuredClone(COLLECTION_ACCOUNTS));
+  tables.payment_provider.push(...structuredClone(PAYMENT_PROVIDERS));
   tables.fee_plan.push(...FEE_PLANS);
   tables.webhook_retry_policy.push(...RETRY_POLICIES);
 

@@ -180,6 +180,23 @@ export interface CollectionAccount {
   currency: string;
   /** `ACTIVE` or `DISABLED`. */
   status: string;
+  status_description: string | null;
+  /** `sequence_counter.code_length` for this paybill's references; null if none issued yet. */
+  reference_code_length: number | null;
+  updated_at: string;
+}
+
+/** `psp_collection.payment_provider`. Credentials and endpoints live in configuration, not here. */
+export interface PaymentProviderRow {
+  id: number;
+  code: string;
+  name: string;
+  provider_type: string;
+  country_code: string;
+  /** `ACTIVE` or `DISABLED`. */
+  status: string;
+  status_description: string | null;
+  updated_at: string;
 }
 
 /** `psp_collection.merchant_service`. Amounts are whole-unit strings. */
@@ -562,6 +579,7 @@ export interface MockTables {
   api_client: ApiClientRow[];
   collection_merchant: CollectionMerchant[];
   collection_account: CollectionAccount[];
+  payment_provider: PaymentProviderRow[];
   merchant_service: MerchantService[];
   merchant_collection_account: MerchantCollectionAccount[];
   fee_plan: FeePlanRow[];

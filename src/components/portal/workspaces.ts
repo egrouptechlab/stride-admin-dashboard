@@ -241,6 +241,7 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       name: "Providers and paybills",
       summary: "Shared paybills, linked merchants, disable or re-enable",
       opensWith: [P.collectionView],
+      href: "/collections/providers",
     },
     {
       id: "COL-07",

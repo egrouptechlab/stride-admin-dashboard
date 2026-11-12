@@ -20,6 +20,7 @@ import {
   type MessagePage,
   type PaybillMessage,
   type PaybillMessageDetail,
+  type ProviderView,
   REQUEST_SORT_FIELDS,
   RequestPage,
   SUSPENSE_SORT_FIELDS,
@@ -783,6 +784,76 @@ export function createCollectionsApi(client: ApiClient, token: string) {
         }
       );
     },
+    async providers(): Promise<ProviderView[]> {
+      const paybill = z.object({
+        id: z.number(),
+        account_type: z.string(),
+        shortcode: z.string(),
+        name: z.string(),
+        currency: z.string(),
+        status: z.string(),
+        status_description: z.string().nullable(),
+        linked_merchants: z.number(),
+        reference_code_length: z.number().nullable(),
+        updated_at: z.string(),
+      });
+      const provider = z.object({
+        id: z.number(),
+        code: z.string(),
+        name: z.string(),
+        provider_type: z.string(),
+        country_code: z.string(),
+        status: z.string(),
+        status_description: z.string().nullable(),
+        updated_at: z.string(),
+        paybills: z.array(paybill),
+      });
+      const rows = await get("/collections/providers", "/collections/providers", z.array(provider));
+      return (rows ?? []).map((row) => ({
+        id: row.id,
+        code: row.code,
+        name: row.name,
+        providerType: row.provider_type,
+        countryCode: row.country_code,
+        status: row.status,
+        statusDescription: row.status_description,
+        updatedAt: row.updated_at,
+        paybills: row.paybills.map((item) => ({
+          id: item.id,
+          accountType: item.account_type,
+          shortcode: item.shortcode,
+          name: item.name,
+          currency: item.currency,
+          status: item.status,
+          statusDescription: item.status_description,
+          linkedMerchants: item.linked_merchants,
+          referenceCodeLength: item.reference_code_length,
+          updatedAt: item.updated_at,
+        })),
+      }));
+    },
+    /** Disable or re-enable a provider or a paybill, with a reason (COL-06). */
+    setStatus(
+      kind: "provider" | "paybill",
+      id: number,
+      body: { status: "ACTIVE" | "DISABLED"; reason: string; updated_at: string },
+      idempotencyKey: string
+    ): Promise<SuspenseWriteReply> {
+      return client.request(
+        {
+          method: "POST",
+          path: `/collections/${kind === "provider" ? "providers" : "paybills"}/${id}/status`,
+          routeTemplate:
+            kind === "provider"
+              ? "/collections/providers/:id/status"
+              : "/collections/paybills/:id/status",
+          token,
+          body,
+          idempotencyKey,
+        },
+        writeReply
+      );
+    },
     /** A suspense write (contract → Suspense queue): one submission, one key. */
     actOnCase(
       id: number,
@@ -841,4 +912,5 @@ export const collectionsApi = {
   webhook: async (id: number) => (await api()).webhook(id),
   messages: async (query: MessageListQuery) => (await api()).messages(query),
   message: async (id: number) => (await api()).message(id),
+  providers: async () => (await api()).providers(),
 };

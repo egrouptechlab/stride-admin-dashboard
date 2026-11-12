@@ -382,6 +382,7 @@ export function createSeed(): MockStore {
     api_client: [],
     collection_merchant: [],
     collection_account: [],
+    payment_provider: [],
     merchant_service: [],
     merchant_collection_account: [],
     fee_plan: [],

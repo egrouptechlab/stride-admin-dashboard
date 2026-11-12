@@ -7,6 +7,7 @@ import { handleCurrentUser, handleSessionRoutes, SESSION_EXPIRED } from "./route
 import { handleAuditLogs } from "./routes/audit-logs";
 import { handleCollections } from "./routes/collections";
 import { handleMessages } from "./routes/messages";
+import { handleProviders } from "./routes/providers";
 import { handleSuspense } from "./routes/suspense";
 import { handleWebhooks } from "./routes/webhooks";
 import { handleMerchants } from "./routes/merchants";
@@ -31,6 +32,7 @@ const routes: MockRoute[] = [
   handleSuspense,
   handleWebhooks,
   handleMessages,
+  handleProviders,
   handleCollections,
 ];
 

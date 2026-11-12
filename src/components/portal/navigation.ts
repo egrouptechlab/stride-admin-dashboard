@@ -2,6 +2,7 @@ import {
   ArrowDownToLine,
   Inbox,
   KeyRound,
+  Landmark,
   MessagesSquare,
   Webhook,
   Building2,
@@ -111,6 +112,12 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           href: "/collections/suspense",
           permissions: [PERMISSIONS.collectionView],
           icon: Inbox,
+        },
+        {
+          label: "Providers and paybills",
+          href: "/collections/providers",
+          permissions: [PERMISSIONS.collectionView],
+          icon: Landmark,
         },
         {
           label: "Merchant webhooks",

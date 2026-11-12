@@ -422,7 +422,7 @@ names an organisation; a record of another organisation answers 404. Audit rows 
 Added by the feature briefs as they are built, one section per area:
 
 - Onboarding (`ONB-*`): below (ONB-01 to ONB-10)
-- Collections (`COL-*`): below (COL-01 to COL-05)
+- Collections (`COL-*`): below (COL-01 to COL-06)
 - Payouts (`PAY-*`): brief 03
 - Finance (`FIN-*`): brief 04
 
@@ -946,6 +946,55 @@ Message row:
 messages go to suspense). `bill_ref_raw` is what the customer typed, verbatim. `matched_service` is
 `{ merchant_id, merchant_name, service_code }` or null. `payer_msisdn` is null when the provider
 sent no number.
+
+### Providers and paybills — `/collections/providers` (COL-06)
+
+**Status: approved 2026-11-12**, a reason required both to disable and to re-enable. Built on `payment_provider`, `collection_account`,
+`merchant_collection_account` and `sequence_counter`. Credentials, endpoints and limits are
+configuration: never returned or edited here.
+
+| Call | Body | Permission | Notes |
+| --- | --- | --- | --- |
+| GET `/collections/providers` | — | `psp.collection.view` | Every provider with its paybills (the whole list, not paged) |
+| POST `/collections/providers/:id/status` | `{ status: "ACTIVE" \| "DISABLED", reason, updated_at }` | `psp.provider.manage` | Reason (3–255) goes to `status_description` |
+| POST `/collections/paybills/:id/status` | as above | `psp.provider.manage` | As above |
+
+Disabling stops new pushes through the provider or paybill; payments already sent are still
+received and matched. A paybill of a disabled provider takes no new pushes whatever its own status.
+Refusals: 422 `NO_CHANGE` (already in that status), 409 `STALE_VERSION`. Each change writes the
+audit log.
+
+```json
+[
+  {
+    "id": 1,
+    "code": "SAFKE",
+    "name": "Safaricom M-Pesa",
+    "provider_type": "MOBILE_MONEY",
+    "country_code": "KE",
+    "status": "ACTIVE",
+    "status_description": null,
+    "updated_at": "2026-03-01T09:00:00Z",
+    "paybills": [
+      {
+        "id": 1,
+        "account_type": "PAYBILL",
+        "shortcode": "400200",
+        "name": "Onwards Collections",
+        "currency": "KES",
+        "status": "ACTIVE",
+        "status_description": null,
+        "linked_merchants": 2,
+        "reference_code_length": 9,
+        "updated_at": "2026-03-01T09:00:00Z"
+      }
+    ]
+  }
+]
+```
+
+`linked_merchants` counts ACTIVE `merchant_collection_account` rows; `reference_code_length` is
+`sequence_counter.code_length` for `payment_reference:<provider>:<shortcode>` (null if none issued).
 
 ### Suspense queue — `/collections/suspense-cases` (COL-04)
 
