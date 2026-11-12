@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import type { ApiClient } from "@/lib/api/client";
 import { createEnvelopeSchema } from "@/lib/api/contracts";
-import { RESULT_PAGES, type ResultKind, type SearchResultView } from "./model";
+import type { SearchResultView } from "./model";
 
 const resultSchema = z.object({
   kind: z.string(),
@@ -38,7 +38,6 @@ export function createSearchApi(client: ApiClient, token: string) {
           amount: row.amount,
           currency: row.currency,
           occurredAt: row.occurred_at,
-          href: RESULT_PAGES[row.kind as ResultKind]?.(row.id),
         })),
       };
     },

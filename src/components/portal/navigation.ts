@@ -1,4 +1,4 @@
-import { History, LayoutGrid, UserCog, type LucideIcon } from "lucide-react";
+import { Building2, History, LayoutGrid, Plus, UserCog, type LucideIcon } from "lucide-react";
 import { PERMISSIONS } from "@/lib/auth/catalog";
 import { hasAnyPermission, type EffectiveGrant } from "@/lib/auth/grants";
 import { WORKSPACES, type Workspace, type WorkspaceId } from "./workspaces";
@@ -44,7 +44,25 @@ export function navigationContext(pathname: string): NavigationContext {
  * (and its `href` in `WORKSPACE_FEATURES`) when it ships.
  */
 export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGroup[]>> = {
-  onboarding: [{ label: "Onboarding", items: [overview("onboarding")] }],
+  onboarding: [
+    {
+      label: "Onboarding",
+      items: [
+        {
+          label: "Merchants",
+          href: "/onboarding",
+          permissions: [PERMISSIONS.merchantView],
+          icon: Building2,
+        },
+        {
+          label: "Capture a merchant",
+          href: "/onboarding/merchants/new",
+          permissions: [PERMISSIONS.merchantEdit],
+          icon: Plus,
+        },
+      ],
+    },
+  ],
   collections: [{ label: "Collections", items: [overview("collections")] }],
   payouts: [{ label: "Payouts", items: [overview("payouts")] }],
   finance: [{ label: "Finance", items: [overview("finance")] }],

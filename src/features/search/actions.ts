@@ -6,17 +6,18 @@
  */
 import { z } from "zod";
 import { withSessionApi } from "@/lib/api/session-api";
+import { hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
 import { createSearchApi } from "./api";
 import { detectSearch } from "./detect";
-import type { SearchOutcome } from "./model";
+import { RESULT_PAGES, type ResultKind, type SearchOutcome } from "./model";
 
 type SearchResult = { success: boolean; message: string; data: SearchOutcome | null };
 
 const queryInput = z.string().max(100);
 
 export async function searchAction(input: unknown): Promise<SearchResult> {
-  await requireSession();
+  const session = await requireSession();
   const parsed = queryInput.safeParse(input);
   if (!parsed.success) return { success: false, message: "Enter up to 100 characters", data: null };
   const detected = detectSearch(parsed.data);
@@ -38,7 +39,17 @@ export async function searchAction(input: unknown): Promise<SearchResult> {
     return {
       success: true,
       message: "OK",
-      data: { detected: detected.kinds, invalidReference: false, results: reply.results },
+      data: {
+        detected: detected.kinds,
+        invalidReference: false,
+        // A result links to its page only when the user may open that page.
+        results: reply.results.map((result) => {
+          const page = RESULT_PAGES[result.kind as ResultKind];
+          return page && hasPermission(session.grants, page.permission)
+            ? { ...result, href: page.href(result.id) }
+            : result;
+        }),
+      },
     };
   } catch {
     return { success: false, message: "Search is unavailable. Please try again.", data: null };

@@ -1,5 +1,40 @@
-import { WorkspacePage } from "@/components/portal/workspace-page";
+import { notFound } from "next/navigation";
+import { PageHeading } from "@/components/portal/page-heading";
+import { AlertBanner } from "@/components/ui/alert-banner";
+import { PERMISSIONS } from "@/lib/auth/catalog";
+import { hasPermission } from "@/lib/auth/permissions";
+import { requireSession } from "@/lib/auth/session-server";
+import { merchantsApi } from "@/features/merchants/api";
+import { MerchantRegister } from "@/features/merchants/components/merchant-register";
+import type { MerchantListQuery } from "@/features/merchants/model";
 
-export default function OnboardingPage() {
-  return <WorkspacePage id="onboarding" />;
+export default async function OnboardingPage() {
+  const session = await requireSession();
+  if (!hasPermission(session.grants, PERMISSIONS.merchantView)) notFound();
+  const initialQuery: MerchantListQuery = { page: 1, pageSize: 25 };
+  const [page, options] = await Promise.all([
+    merchantsApi.list(initialQuery).catch(() => null),
+    merchantsApi.options().catch(() => null),
+  ]);
+  return (
+    <>
+      <PageHeading
+        title="Merchants"
+        section="Onboarding"
+        description="From first capture to live on collection and payout"
+      />
+      {page && options ? (
+        <MerchantRegister
+          initial={page}
+          initialQuery={initialQuery}
+          options={options}
+          canCapture={hasPermission(session.grants, PERMISSIONS.merchantEdit)}
+        />
+      ) : (
+        <AlertBanner tone="warning">
+          Merchants could not be loaded. Refresh the page to try again.
+        </AlertBanner>
+      )}
+    </>
+  );
 }
