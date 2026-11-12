@@ -6,17 +6,21 @@ import { hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
 import { collectionsApi } from "@/features/collections/api";
 import { WebhookRegister } from "@/features/collections/components/webhooks";
-import type { WebhookListQuery } from "@/features/collections/model";
+import { enumParam, idParam, textParam } from "@/lib/url-params";
+import { WEBHOOK_LOOKS, type WebhookListQuery } from "@/features/collections/model";
 
 export default async function WebhooksPage({ searchParams }: PageProps<"/collections/webhooks">) {
   const session = await requireSession();
   if (!hasPermission(session.grants, PERMISSIONS.collectionView)) notFound();
   // "Find its webhooks" from Received payments opens filtered by the receipt.
-  const { search } = await searchParams;
+  const params = await searchParams;
   const initialQuery: WebhookListQuery = {
     page: 1,
     pageSize: 25,
-    search: typeof search === "string" ? search.slice(0, 120) : undefined,
+    search: textParam(params.search, 120),
+    // A dashboard figure opens the list on a status, and maybe one merchant (COL-08).
+    status: enumParam(params.status, Object.keys(WEBHOOK_LOOKS)),
+    merchantId: idParam(params.merchant),
   };
   const page = await collectionsApi.webhooks(initialQuery).catch(() => null);
   return (
@@ -26,6 +30,7 @@ export default async function WebhooksPage({ searchParams }: PageProps<"/collect
         <WebhookRegister
           initial={page}
           initialQuery={initialQuery}
+          merchantName={textParam(params.merchant_name, 80)}
           canResend={hasPermission(session.grants, PERMISSIONS.webhookResend)}
         />
       ) : (

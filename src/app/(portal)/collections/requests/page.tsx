@@ -6,12 +6,24 @@ import { hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
 import { collectionsApi } from "@/features/collections/api";
 import { RequestRegister } from "@/features/collections/components/registers";
-import type { RequestListQuery } from "@/features/collections/model";
+import { dayParam, enumParam, idParam } from "@/lib/url-params";
+import { REQUEST_LOOKS, type RequestListQuery } from "@/features/collections/model";
 
-export default async function PaymentRequestsPage() {
+export default async function PaymentRequestsPage({
+  searchParams,
+}: PageProps<"/collections/requests">) {
   const session = await requireSession();
   if (!hasPermission(session.grants, PERMISSIONS.collectionView)) notFound();
-  const initialQuery: RequestListQuery = { page: 1, pageSize: 25 };
+  // A dashboard figure opens this list with its own filters (COL-08).
+  const params = await searchParams;
+  const initialQuery: RequestListQuery = {
+    page: 1,
+    pageSize: 25,
+    status: enumParam(params.status, Object.keys(REQUEST_LOOKS)),
+    paybillId: idParam(params.paybill),
+    fromDay: dayParam(params.from),
+    toDay: dayParam(params.to),
+  };
   const [page, options] = await Promise.all([
     collectionsApi.requests(initialQuery).catch(() => null),
     collectionsApi.options().catch(() => null),

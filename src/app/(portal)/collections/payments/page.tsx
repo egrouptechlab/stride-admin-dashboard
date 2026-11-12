@@ -6,12 +6,25 @@ import { hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
 import { collectionsApi } from "@/features/collections/api";
 import { PaymentRegister } from "@/features/collections/components/registers";
-import type { PaymentListQuery } from "@/features/collections/model";
+import { dayParam, enumParam, idParam } from "@/lib/url-params";
+import { PAYMENT_LOOKS, type PaymentListQuery } from "@/features/collections/model";
 
-export default async function ReceivedPaymentsPage() {
+export default async function ReceivedPaymentsPage({
+  searchParams,
+}: PageProps<"/collections/payments">) {
   const session = await requireSession();
   if (!hasPermission(session.grants, PERMISSIONS.collectionView)) notFound();
-  const initialQuery: PaymentListQuery = { page: 1, pageSize: 25 };
+  // A dashboard figure opens this list with its own filters (COL-08).
+  const params = await searchParams;
+  const initialQuery: PaymentListQuery = {
+    page: 1,
+    pageSize: 25,
+    status: enumParam(params.status, Object.keys(PAYMENT_LOOKS)),
+    paybillId: idParam(params.paybill),
+    posted: enumParam(params.posted, ["yes", "no"] as const),
+    fromDay: dayParam(params.from),
+    toDay: dayParam(params.to),
+  };
   const [page, options] = await Promise.all([
     collectionsApi.payments(initialQuery).catch(() => null),
     collectionsApi.options().catch(() => null),

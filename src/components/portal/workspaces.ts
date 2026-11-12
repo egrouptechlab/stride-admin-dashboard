@@ -200,6 +200,7 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       name: "Collections dashboard",
       summary: "Push success, money received, suspense and webhook health",
       opensWith: [P.collectionView],
+      href: "/collections",
     },
     {
       id: "COL-01",

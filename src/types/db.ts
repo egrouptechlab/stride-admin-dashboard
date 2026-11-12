@@ -529,6 +529,18 @@ export interface MerchantWebhookAttemptRow {
   created_at: string;
 }
 
+/** `psp_collection.outbox_event`: events the collection service still has to publish. */
+export interface OutboxEventRow {
+  id: number;
+  event_type: string;
+  aggregate_type: string;
+  aggregate_id: number;
+  /** `PENDING`, `PUBLISHED` or `FAILED`. */
+  status: string;
+  status_description: string | null;
+  created_at: string;
+}
+
 /** `psp_collection.suspense_case` (COL-04). Exactly one of the payment and the message is set. */
 export interface SuspenseCaseRow {
   id: number;
@@ -614,6 +626,7 @@ export interface MockTables {
   merchant_webhook: MerchantWebhookRow[];
   merchant_webhook_attempt: MerchantWebhookAttemptRow[];
   suspense_case: SuspenseCaseRow[];
+  outbox_event: OutboxEventRow[];
   payout: PayoutRow[];
   ledger_entry: LedgerEntryRow[];
 }

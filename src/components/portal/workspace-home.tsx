@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { EffectiveGrant } from "@/lib/auth/grants";
@@ -13,9 +14,12 @@ import { featuresFor, type Workspace } from "./workspaces";
 export function WorkspaceHome({
   workspace,
   grants,
+  lead,
 }: {
   workspace: Workspace;
   grants: readonly EffectiveGrant[];
+  /** Shown between the workspace's intro and its features, e.g. the collections dashboard. */
+  lead?: ReactNode;
 }) {
   const features = featuresFor(workspace.id, grants);
   return (
@@ -44,6 +48,7 @@ export function WorkspaceHome({
           <p className="max-w-[720px] text-[14.5px] text-psp-body">{workspace.description}</p>
         </div>
       </section>
+      {lead}
       <h2 className="mb-3 text-[12px] font-semibold uppercase tracking-[.12em] text-psp-faint">
         What you can do here
       </h2>

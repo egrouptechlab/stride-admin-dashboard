@@ -570,3 +570,42 @@ export interface FeePreview {
   currency: string;
   band: { minAmount: string; maxAmount: string | null };
 }
+
+// Collections dashboard (COL-08). Every figure comes from the BFF; the portal adds nothing up.
+
+export interface CollectionsDashboard {
+  requests: { total: number; byStatus: Record<string, number> };
+  pushSuccess: {
+    providerName: string;
+    paybill: { id: number; shortcode: string };
+    success: number;
+    failed: number;
+    timedOut: number;
+    cancelledByUser: number;
+    /** Null when nothing was tried in the period. */
+    successRateBps: number | null;
+  }[];
+  received: {
+    paybill: { id: number; shortcode: string };
+    currency: string;
+    count: number;
+    amount: string;
+  }[];
+  suspense: { open: number; inReview: number; pastSla: number };
+  unposted: {
+    count: number;
+    oldest: {
+      publicId: string;
+      receipt: string;
+      amount: string;
+      currency: string;
+      receivedAt: string;
+    }[];
+  };
+  webhooks: {
+    failed: number;
+    dead: number;
+    byMerchant: { merchantId: number; merchantName: string; failed: number; dead: number }[];
+  };
+  outbox: Record<string, number>;
+}

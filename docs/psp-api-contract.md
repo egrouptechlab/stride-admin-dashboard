@@ -422,7 +422,7 @@ names an organisation; a record of another organisation answers 404. Audit rows 
 Added by the feature briefs as they are built, one section per area:
 
 - Onboarding (`ONB-*`): below (ONB-01 to ONB-10)
-- Collections (`COL-*`): below (COL-01 to COL-07)
+- Collections (`COL-*`): below (COL-01 to COL-08)
 - Payouts (`PAY-*`): brief 03
 - Finance (`FIN-*`): brief 04
 
@@ -1021,6 +1021,48 @@ Band: `{ min_amount, max_amount | null, fixed_fee, percent_bps, min_fee, max_fee
 whole-unit strings. Rules, refused as 422 `VALIDATION` on the band's fields: whole money only;
 `percent_bps` 0–10000 (150 = 1.50%); `max_amount ≥ min_amount`; `max_fee ≥ min_fee`; one band per
 starting amount (`uq_fee_plan_tier_start`); ranges don't overlap (`max_amount` null = no upper end).
+
+### Collections dashboard — `/collections/dashboard` (COL-08)
+
+**Status: approved 2026-11-12.** Shown at the top of the Collections home, opening on today (EAT).
+Read-only, `psp.collection.view`. Every figure is counted or
+summed by the BFF for the period (`from`, `to`: ISO instants, `to` exclusive; the portal sends EAT
+days); the portal never adds figures up. Each figure links to the list that shows the same count.
+
+GET `/collections/dashboard?from=…&to=…`:
+
+```json
+{
+  "requests": { "total": 15, "by_status": { "SUCCESS": 12, "PENDING": 1, "FAILED": 2 } },
+  "push_success": [
+    { "provider_name": "Safaricom M-Pesa", "paybill": { "id": 1, "shortcode": "400200" },
+      "success": 12, "failed": 1, "timed_out": 2, "cancelled_by_user": 1, "success_rate_bps": 7500 }
+  ],
+  "received": [
+    { "paybill": { "id": 1, "shortcode": "400200" }, "currency": "KES", "count": 14, "amount": "182500" }
+  ],
+  "suspense": { "open": 2, "in_review": 1, "past_sla": 1 },
+  "unposted": { "count": 1, "oldest": [{ "public_id": "0193…", "provider_transaction_id": "SJK6P2XY4T", "amount": "2600", "currency": "KES", "received_at": "…" }] },
+  "webhooks": {
+    "failed": 1,
+    "dead": 2,
+    "by_merchant": [{ "merchant_id": 5, "merchant_name": "Pwani Water", "failed": 1, "dead": 1 }]
+  },
+  "outbox": { "PENDING": 2, "FAILED": 1 }
+}
+```
+
+- `requests` and `push_success` count requests and their push attempts created in the period;
+  `success_rate_bps` is SUCCESS against SUCCESS + FAILED + TIMED_OUT + CANCELLED_BY_USER, in basis
+  points (null with no attempts).
+- `received` sums received payments with `received_at` in the period, per paybill and currency.
+- `suspense`, `unposted` (up to 5 oldest), `webhooks` (FAILED or DEAD now) and `outbox` (collection
+  `outbox_event` rows PENDING or FAILED) are the state now, whatever the period.
+- Each figure equals what its list shows with the same filters: requests by status → requests list
+  (`status`, period); received per paybill → payments list (`collection_account_id`, period);
+  `suspense.open` / `in_review` → the queue by status, `past_sla` → `overdue`; `unposted` → payments
+  `posted=false`; webhooks → the webhook list by status (and `merchant_id`). The outbox has no list in
+  the portal, so its figures don't link.
 
 ### Suspense queue — `/collections/suspense-cases` (COL-04)
 

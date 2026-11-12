@@ -31,6 +31,7 @@ type CollectionTables = Pick<
   | "merchant_webhook"
   | "merchant_webhook_attempt"
   | "suspense_case"
+  | "outbox_event"
 >;
 
 /** The collection records; codes pass the Damm check, and 482913859 is the spec's own example. */
@@ -780,6 +781,37 @@ export function collectionSeed(): CollectionTables {
         )
       ),
     ],
+    outbox_event: [
+      outbox(
+        1,
+        "push.requested",
+        "payment_request",
+        1,
+        "PUBLISHED",
+        null,
+        "2026-11-10T07:12:00.000Z"
+      ),
+      outbox(
+        2,
+        "payment.received",
+        "received_payment",
+        8812,
+        "PUBLISHED",
+        null,
+        "2026-11-10T07:13:04.000Z"
+      ),
+      outbox(3, "payment.received", "received_payment", 8815, "PENDING", null, hoursAgo(5)),
+      outbox(4, "push.requested", "payment_request", 3, "PENDING", null, hoursAgo(3)),
+      outbox(
+        5,
+        "suspense.allocated",
+        "suspense_case",
+        5,
+        "FAILED",
+        "Ledger timed out; retrying",
+        "2026-11-09T13:02:01.000Z"
+      ),
+    ],
     suspense_case: [
       suspenseCase(1, {
         received_payment_id: 8813,
@@ -986,6 +1018,26 @@ function webhookAttempt(
     http_status: httpStatus,
     response_ms: responseMs,
     error_message: error,
+    created_at: at,
+  };
+}
+
+function outbox(
+  id: number,
+  eventType: string,
+  aggregateType: string,
+  aggregateId: number,
+  status: string,
+  description: string | null,
+  at: string
+): MockTables["outbox_event"][number] {
+  return {
+    id,
+    event_type: eventType,
+    aggregate_type: aggregateType,
+    aggregate_id: aggregateId,
+    status,
+    status_description: description,
     created_at: at,
   };
 }

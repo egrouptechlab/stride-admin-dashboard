@@ -39,7 +39,9 @@ its detail (raw payload, payment and suspense links); payers shown in full (prod
 merchants, reference length; supervisors disable or re-enable with a reason). COL-07 built:
 `/collections/fee-plans` and its detail (bands, service-calculated preview, usage; create with
 bands, disable refused while in use). Decided: plans are fixed once created; bands may not overlap.
-Next: COL-08 dashboard.
+COL-08 built: the dashboard tops the Collections home (opens on today, EAT;
+7 days, 30 days or custom), every figure from the BFF and linking to its list, which now opens
+filtered from the URL. Module 02 complete; browser verification per role pending (`/psp-verify`).
 
 ## Build order
 

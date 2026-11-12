@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { CircleCheck, CircleX, ExternalLink, Hourglass, RotateCw, Skull } from "lucide-react";
+import { CircleCheck, CircleX, ExternalLink, Hourglass, RotateCw, Skull, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
@@ -122,11 +122,14 @@ export function WebhookRegister({
   initial,
   initialQuery,
   canResend,
+  merchantName,
 }: {
   initial: WebhookPage;
   initialQuery: WebhookListQuery;
   /** psp.webhook.resend: a FAILED or DEAD row can be resent from its menu. */
   canResend: boolean;
+  /** The merchant `initialQuery.merchantId` filters by, for its chip. */
+  merchantName?: string;
 }) {
   const router = useRouter();
   const list = usePagedList(initial, initialQuery, loadWebhooksPageAction);
@@ -167,6 +170,16 @@ export function WebhookRegister({
           },
           filters: (
             <>
+              {query.merchantId && (
+                <button
+                  type="button"
+                  onClick={() => list.filter({ merchantId: undefined })}
+                  className="inline-flex h-11 items-center gap-1.5 rounded-[10px] border border-psp-brand-line bg-psp-brand-soft px-3 text-[13px] font-semibold text-primary"
+                >
+                  {merchantName ?? `Merchant #${query.merchantId}`}
+                  <X size={14} aria-label="Clear merchant filter" />
+                </button>
+              )}
               <label>
                 <span className="sr-only">Event</span>
                 <select
@@ -207,7 +220,7 @@ export function WebhookRegister({
             getRowId={(row) => row.id}
             loading={list.loading}
             error={list.error || undefined}
-            filtered={Boolean(query.eventType || query.search || query.fromDay)}
+            filtered={Boolean(query.eventType || query.search || query.fromDay || query.merchantId)}
             onRetry={list.refresh}
             onRowOpen={(row) => router.push(webhookHref(row.id))}
             openButton={false}

@@ -27,6 +27,7 @@ import {
   type FeePlanPage,
   type FeePlanView,
   type FeePreview,
+  type CollectionsDashboard,
   REQUEST_SORT_FIELDS,
   RequestPage,
   SUSPENSE_SORT_FIELDS,
@@ -1025,6 +1026,99 @@ export function createCollectionsApi(client: ApiClient, token: string) {
         },
       };
     },
+    /** COL-08: the BFF's figures for a period of EAT days (`to` inclusive), and the state now. */
+    async dashboard(fromDay: string, toDay: string): Promise<CollectionsDashboard> {
+      const range = eatDayToUtcRange(fromDay, toDay);
+      const paybill = z.object({ id: z.number(), shortcode: z.string() });
+      const data = await get(
+        "/collections/dashboard",
+        "/collections/dashboard",
+        z.object({
+          requests: z.object({ total: z.number(), by_status: z.record(z.string(), z.number()) }),
+          push_success: z.array(
+            z.object({
+              provider_name: z.string(),
+              paybill,
+              success: z.number(),
+              failed: z.number(),
+              timed_out: z.number(),
+              cancelled_by_user: z.number(),
+              success_rate_bps: z.number().int().min(0).max(10000).nullable(),
+            })
+          ),
+          received: z.array(
+            z.object({ paybill, currency: z.string(), count: z.number(), amount: money })
+          ),
+          suspense: z.object({ open: z.number(), in_review: z.number(), past_sla: z.number() }),
+          unposted: z.object({
+            count: z.number(),
+            oldest: z.array(
+              z.object({
+                public_id: z.string(),
+                provider_transaction_id: z.string(),
+                amount: money,
+                currency: z.string(),
+                received_at: z.string(),
+              })
+            ),
+          }),
+          webhooks: z.object({
+            failed: z.number(),
+            dead: z.number(),
+            by_merchant: z.array(
+              z.object({
+                merchant_id: z.number(),
+                merchant_name: z.string(),
+                failed: z.number(),
+                dead: z.number(),
+              })
+            ),
+          }),
+          outbox: z.record(z.string(), z.number()),
+        }),
+        { from: range.from, to: range.to }
+      );
+      if (!data) throw new Error("Not found");
+      return {
+        requests: { total: data.requests.total, byStatus: data.requests.by_status },
+        pushSuccess: data.push_success.map((row) => ({
+          providerName: row.provider_name,
+          paybill: row.paybill,
+          success: row.success,
+          failed: row.failed,
+          timedOut: row.timed_out,
+          cancelledByUser: row.cancelled_by_user,
+          successRateBps: row.success_rate_bps,
+        })),
+        received: data.received,
+        suspense: {
+          open: data.suspense.open,
+          inReview: data.suspense.in_review,
+          pastSla: data.suspense.past_sla,
+        },
+        unposted: {
+          count: data.unposted.count,
+          oldest: data.unposted.oldest.map((row) => ({
+            publicId: row.public_id,
+            receipt: row.provider_transaction_id,
+            amount: row.amount,
+            currency: row.currency,
+            receivedAt: row.received_at,
+          })),
+        },
+        webhooks: {
+          failed: data.webhooks.failed,
+          dead: data.webhooks.dead,
+          byMerchant: data.webhooks.by_merchant.map((row) => ({
+            merchantId: row.merchant_id,
+            merchantName: row.merchant_name,
+            failed: row.failed,
+            dead: row.dead,
+          })),
+        },
+        outbox: data.outbox,
+      };
+    },
     /** A suspense write (contract → Suspense queue): one submission, one key. */
     actOnCase(
       id: number,
@@ -1086,4 +1180,5 @@ export const collectionsApi = {
   providers: async () => (await api()).providers(),
   feePlans: async (query: FeePlanListQuery) => (await api()).feePlans(query),
   feePlan: async (id: number) => (await api()).feePlan(id),
+  dashboard: async (fromDay: string, toDay: string) => (await api()).dashboard(fromDay, toDay),
 };
