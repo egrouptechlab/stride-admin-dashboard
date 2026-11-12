@@ -391,10 +391,104 @@ names an organisation; a record of another organisation answers 404. Audit rows 
 
 Added by the feature briefs as they are built, one section per area:
 
-- Onboarding (`ONB-*`): brief 01
+- Onboarding (`ONB-*`): below (ONB-01 to ONB-06; ONB-07 to ONB-10 follow)
 - Collections (`COL-*`): brief 02
 - Payouts (`PAY-*`): brief 03
 - Finance (`FIN-*`): brief 04
+
+### Onboarding — `/merchants`
+
+Decided 2026-11-12, building on `identity.sql` as it stands (no new columns):
+
+- **KYB status** is the status of the merchant's `psp` row in `organisation_product`
+  (`product_role = 'MERCHANT'`): `PENDING` (in review), `ACTIVE` (approved) or `REJECTED`, the
+  reason in `status_description`.
+- **Who captured and who approved, and when,** come from the audit log (`MERCHANT_CREATED`,
+  `KYB_APPROVED`); the BFF joins them in as `created_by` and `kyb_decided_by`.
+- **PSP features** are `organisation_product` rows for products `PSP_COLLECTION` and `PSP_PAYOUT`,
+  status `ACTIVE` or `SUSPENDED`, the reason in `status_description`.
+- **Dropped from the spec for now:** risk rating, check types and the sanctions rule, document hash,
+  issue and expiry dates, ownership percentage.
+
+Every route needs `psp.merchant.view` unless the table says otherwise.
+
+| Call | Body or query | Permission | Notes |
+| --- | --- | --- | --- |
+| GET `/merchants/options` | — | view | Reference lists: `countries` `[{ code, name }]`, `organisation_types`, `address_types`, `relationships`, `document_types` `{ organisation: [...], person: [...] }`, each `[{ code, name }]` |
+| GET `/merchants` | list params; `stage`, `kyb_status`, `country_code`, `from`, `to`, `search` | view | Newest first |
+| GET `/merchants/board` | `search`, `country_code` | view | `{ stages: [{ stage, total, items }] }`, up to 20 items per stage, newest first |
+| GET `/merchants/:id` | — | view | The profile (below) |
+| POST `/merchants` | organisation fields + `addresses[]` + `people[]` | `psp.merchant.edit` | Capture (ONB-03). 201 with the profile. A known `(country_code, registration_number)` → 422 `DUPLICATE` with `data: { id }` of the existing merchant |
+| PATCH `/merchants/:id` | organisation fields + `updated_at` | `psp.merchant.edit` | 409 `STALE_VERSION` on an old version |
+| POST `/merchants/:id/addresses` | one address | `psp.merchant.edit` | Replaces the address of that `address_type` (one per type) |
+| POST `/merchants/:id/people` | one person + `relationship`, `position_title` | `psp.merchant.edit` | A person known by ID document, phone or email is reused |
+| DELETE `/merchants/:id/people/:linkId` | — | `psp.merchant.edit` | Removes the link, not the person |
+| POST `/merchants/:id/documents` | `{ owner_type, person_id?, document_type, document_number?, file: { name, mime_type, size_bytes, content_base64 } }` | `psp.merchant.edit` | Stored in object storage by the BFF; status `UPLOADED`. PDF, JPEG or PNG, at most 10 MB |
+| GET `/merchants/:id/documents/:docId/file` | — | view | `{ url, expires_at }`: a short-lived link to preview the file |
+| POST `/merchants/:id/documents/:docId/review` | `{ decision: "ACCEPTED" \| "REJECTED", reason?, updated_at }` | `psp.kyb.review` | A rejection needs a reason (3–255) |
+| POST `/merchants/:id/checks` | `{ subject_type: "ORGANISATION" \| "PERSON" \| "DOCUMENT", subject_id, mode: "RUN" \| "MANUAL", result?, note? }` | `psp.kyb.review` | `RUN` asks the provider for the subject; `MANUAL` records `provider = 'MANUAL'` with `result` and a note (3–255). Exactly one subject |
+| POST `/merchants/:id/kyb` | `{ decision: "APPROVE" \| "REJECT", reason?, updated_at }` | `psp.kyb.approve` | ONB-05, rules below |
+| POST `/merchants/:id/features` | `{ feature: "COLLECTION" \| "PAYOUT", action: "ENABLE" \| "SUSPEND" \| "REACTIVATE", reason? }` | `psp.feature.manage` | ONB-06, rules below |
+
+History: `GET /audit-logs?entity_type=organisation&entity_id=:id` with `psp.merchant.view`.
+
+Profile (`GET /merchants/:id`):
+
+```json
+{
+  "id": 1,
+  "legal_name": "Acme Traders Limited",
+  "trading_name": "Acme Traders",
+  "organisation_type": "PRIVATE_COMPANY",
+  "registration_number": "PVT-2019-001234",
+  "tax_number": "P051234567X",
+  "email": "accounts@acme.example",
+  "phone_number": "254720000001",
+  "website": "https://acme.example",
+  "country_code": "KE",
+  "status": "ACTIVE",
+  "status_description": null,
+  "kyb_status": "ACTIVE",
+  "kyb_status_description": null,
+  "kyb_decided_by": { "id": 4, "name": "Achieng Odera", "at": "2026-03-12T09:00:00Z" },
+  "created_by": { "id": 3, "name": "Brian Otieno", "at": "2026-03-10T09:00:00Z" },
+  "stage": "LIVE",
+  "effective_status": "ACTIVE",
+  "merchant_code": "ACME",
+  "addresses": [{ "address_type": "REGISTERED", "address_line1": "…", "address_line2": null, "city": "Nairobi", "region": null, "postal_code": "00100", "country_code": "KE" }],
+  "people": [{ "link_id": 7, "person_id": 21, "relationship": "DIRECTOR", "position_title": "Managing director", "first_name": "…", "middle_name": null, "last_name": "…", "id_type": "NATIONAL_ID", "id_number": "12345678", "phone_number": "2547…", "email": "…" }],
+  "features": [{ "feature": "COLLECTION", "status": "ACTIVE", "status_description": null, "synced": true }],
+  "documents": [{ "id": 3, "owner_type": "ORGANISATION", "person_id": null, "owner_name": "Acme Traders", "document_type": "CR12", "document_number": "CR12-2026-001", "mime_type": "application/pdf", "file_size_bytes": 182334, "status": "ACCEPTED", "status_description": null, "uploaded_by": "Brian Otieno", "reviewed_by": "Achieng Odera", "reviewed_at": "…", "created_at": "…", "updated_at": "…" }],
+  "checks": [{ "id": 9, "subject_type": "ORGANISATION", "subject_id": 1, "subject_name": "Acme Traders", "provider": "BUSINESS_REGISTRY", "result": "PASS", "checked_by": null, "created_at": "…" }],
+  "created_at": "2026-03-10T09:00:00Z",
+  "updated_at": "2026-03-12T09:00:00Z"
+}
+```
+
+Person details (names, ID numbers, phones) show in full to `psp.merchant.view` (spec X-04).
+
+Rules:
+
+- **Stage** (ONB-01), derived, never stored: `CAPTURED` (KYB `PENDING`, no documents), `KYB_IN_REVIEW`
+  (`PENDING`, at least one document), `KYB_REJECTED`, `APPROVED` (`ACTIVE`, no feature yet),
+  `CONFIGURING` (a feature exists, none live yet), `LIVE` (a feature is ACTIVE, synced and set up in
+  its service; the setup itself comes with ONB-07/08).
+- **Effective status** (ONB-02): `CLOSED` if deleted; else the organisation status if not `ACTIVE`;
+  else `KYB_PENDING` if KYB is not `ACTIVE`; else `ACTIVE`, or `SUSPENDED` when every feature is.
+- **Capture** (ONB-03): `country_code` from `options`; `(country_code, registration_number)` unique;
+  emails lower-case, phones E.164 digits, ID numbers upper-case without spaces; at most one address
+  per type; at least one person. Writes `MERCHANT_CREATED` with the capturing user.
+- **Documents** (ONB-04): owned by the organisation or one of its people; reviewing needs
+  `UPLOADED`; a check has exactly one subject; results `PASS`, `FAIL`, `REVIEW`, `ERROR`.
+- **KYB decision** (ONB-05): only while `PENDING`; 403 `KYB_MAKER_CHECKER` when the approver captured
+  the merchant (the `MERCHANT_CREATED` audit row); approval refused with 422 `KYB_BLOCKED` while any
+  document is `UPLOADED` or the latest check of any subject is `FAIL`, `REVIEW` or `ERROR` (`errors`
+  list each blocker); a rejection needs a reason. Approval sets the KYB row and the organisation
+  `ACTIVE` and writes `KYB_APPROVED`; rejection writes `KYB_REJECTED`.
+- **Features** (ONB-06): 422 `FEATURE_NOT_ALLOWED` unless KYB is `ACTIVE` and the organisation is
+  `ACTIVE`; suspending and reactivating need a reason; suspending stops new transactions, never ones
+  in flight. A new feature is `synced: false` until its service has the merchant (`identity_synced_at`);
+  the portal shows "Waiting for sync" until then.
 
 ---
 
@@ -440,7 +534,7 @@ Merchant portal questions are listed in the spec → *Open points for the mercha
 4. **Ledger entry search syntax.** `LE-<digits>` is assumed; the spec doesn't define one.
 5. **Auditor's view codes.** The spec gives `PSP_AUDITOR` "read-only access to every screen"; assumed
    to mean every `*.view` code plus `psp.ledger.view` and `psp.report.view`.
-6. **KYB columns.** The spec's ONB-05 uses `organisation.kyb_status`, `kyb_approved_by`,
+6. **KYB columns.** Resolved 2026-11-12: no new columns; see *Onboarding — `/merchants`*. The spec's ONB-05 uses `organisation.kyb_status`, `kyb_approved_by`,
    `kyb_approved_at`, `risk_rating` and `created_by`; `identity.sql` has none of them on
    `organisation` (or `organisation_product`). Needed before brief 01.
 7. **Read-only access across teams.** Several features are "read-only for other teams" (ONB-01,
