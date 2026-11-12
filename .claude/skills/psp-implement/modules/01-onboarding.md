@@ -15,7 +15,15 @@ Decided: no new identity columns (KYB = the `psp` row of `organisation_product`;
 who decided come from the audit log; features are `PSP_COLLECTION`/`PSP_PAYOUT` product rows);
 risk rating, check types, the sanctions rule, document hash/expiry and ownership % dropped; Kenyan
 document types. Pages: `/onboarding` (table and board), `/onboarding/merchants/new`,
-`/onboarding/merchants/[id]`. Next: ONB-07 to ONB-10.
+`/onboarding/merchants/[id]`.
+
+ONB-07 to ONB-10 built on `feature/01-onboarding-setup` against contract → *Onboarding setup and
+access*: Collection, Payout, Users and API keys tabs on the profile. Decided: the collections
+supervisor and payout approver hold `psp.merchant.view` for their parts; merchant roles are per
+merchant (`role_assignment.organisation_id`); API clients gain `previous_secret_hash`,
+`previous_secret_expires_at` and `last_used_at`; invited-by from the audit log, owner = linked as
+`BENEFICIAL_OWNER`; API clients hold viewer or maker only. Browser verification of ONB-01 to 10 is
+pending (`/psp-verify 01-onboarding`).
 
 ## Build order
 
