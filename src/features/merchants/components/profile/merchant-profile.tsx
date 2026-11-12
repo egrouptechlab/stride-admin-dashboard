@@ -20,7 +20,18 @@ import {
 } from "../../model";
 import { AddressesTab, OverviewTab, PeopleTab } from "./details-tabs";
 import { DocumentsTab } from "./documents-tab";
+import type {
+  ApiClientView,
+  CollectionSetup,
+  MerchantUserView,
+  PayoutSetup,
+  RoleOption,
+} from "../../setup-model";
+import { ApiKeysTab } from "./api-keys-tab";
+import { CollectionTab } from "./collection-tab";
 import { FeaturesTab } from "./features-tab";
+import { PayoutTab } from "./payout-tab";
+import { UsersTab } from "./users-tab";
 
 /** Refresh every 3 s while a feature waits for its service, for two minutes at most. */
 const SYNC_POLL_MS = 3000;
@@ -31,8 +42,22 @@ export interface ProfileAccess {
   review: boolean;
   approve: boolean;
   features: boolean;
+  /** psp.fee.manage: collection fee plans (the collections supervisor). */
+  collectionFees: boolean;
+  /** psp.payout.fee_manage: payout fee plans (the payout approver). */
+  payoutFees: boolean;
+  /** psp.payout.enable: switching payouts on or off (the payout approver). */
+  enablePayouts: boolean;
   /** The signed-in staff member, for the KYB maker-checker hint. */
   selfId: number;
+}
+
+/** What the setup and access tabs show (spec ONB-07 to ONB-10); null when it couldn't load. */
+export interface ProfileSetup {
+  collection: CollectionSetup | null;
+  payout: PayoutSetup | null;
+  users: { items: MerchantUserView[]; roles: RoleOption[] } | null;
+  apiClients: { items: ApiClientView[]; roles: RoleOption[] } | null;
 }
 
 /**
@@ -43,10 +68,12 @@ export interface ProfileAccess {
 export function MerchantProfileView({
   profile,
   options,
+  setup,
   can,
 }: {
   profile: MerchantProfile;
   options: MerchantOptions;
+  setup: ProfileSetup;
   can: ProfileAccess;
 }) {
   const router = useRouter();
@@ -112,6 +139,47 @@ export function MerchantProfileView({
       label: "Products and features",
       content: (
         <FeaturesTab profile={profile} canManage={can.features} syncSlow={syncSlow} onDone={done} />
+      ),
+    },
+    {
+      id: "collection",
+      label: "Collection",
+      content: (
+        <CollectionTab
+          profile={profile}
+          setup={setup.collection}
+          canEdit={can.edit}
+          canManageFees={can.collectionFees}
+          syncSlow={syncSlow}
+          onDone={done}
+        />
+      ),
+    },
+    {
+      id: "payout",
+      label: "Payout",
+      content: (
+        <PayoutTab
+          profile={profile}
+          setup={setup.payout}
+          canEdit={can.edit}
+          canManageFees={can.payoutFees}
+          canEnable={can.enablePayouts}
+          syncSlow={syncSlow}
+          onDone={done}
+        />
+      ),
+    },
+    {
+      id: "users",
+      label: setup.users ? `Users (${setup.users.items.length})` : "Users",
+      content: <UsersTab profile={profile} users={setup.users} canEdit={can.edit} onDone={done} />,
+    },
+    {
+      id: "api-keys",
+      label: setup.apiClients ? `API keys (${setup.apiClients.items.length})` : "API keys",
+      content: (
+        <ApiKeysTab profile={profile} clients={setup.apiClients} canEdit={can.edit} onDone={done} />
       ),
     },
     {
