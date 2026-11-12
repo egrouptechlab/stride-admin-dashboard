@@ -73,6 +73,12 @@ export const API_ROUTE_TEMPLATES = [
   "/collections/suspense-cases/:id/allocate",
   "/collections/suspense-cases/:id/refund",
   "/collections/suspense-cases/:id/write-off",
+  // Merchant webhooks (contract → Merchant webhooks, COL-05).
+  "/collections/webhooks",
+  "/collections/webhooks/:id",
+  "/collections/webhooks/:id/resend",
+  "/collections/merchants/:merchantId/webhooks/dead",
+  "/collections/merchants/:merchantId/webhooks/resend-dead",
   "/dashboard",
   "/field-submissions",
   "/field-submissions/:id",

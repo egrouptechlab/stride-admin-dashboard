@@ -21,6 +21,10 @@ import type {
   SuspenseCase,
   SuspenseListQuery,
   SuspensePage,
+  WebhookDetail,
+  WebhookListQuery,
+  WebhookPage,
+  WebhookRow,
   WebhookSummary,
 } from "./model";
 
@@ -398,6 +402,65 @@ const toCase = (row: z.infer<typeof suspenseRow>): SuspenseCase => ({
 
 export type SuspenseAction = "take" | "allocate" | "refund" | "write-off";
 
+const webhookAttempt = z.object({
+  attempt_no: z.number().optional(),
+  http_status: z.number().nullable(),
+  response_ms: z.number().nullable(),
+  error_message: z.string().nullable(),
+  created_at: z.string(),
+});
+const webhookRow = z.object({
+  id: z.number(),
+  merchant_id: z.number(),
+  merchant_name: z.string(),
+  webhook_url: z.string().nullable(),
+  event_type: z.string(),
+  idempotency_key: z.string(),
+  subject: z.object({ type: z.string(), public_id: z.string(), label: z.string() }).nullable(),
+  status: z.string(),
+  status_description: z.string().nullable(),
+  next_attempt_at: z.string().nullable(),
+  attempt_count: z.number(),
+  last_attempt: webhookAttempt.nullable(),
+  created_at: z.string(),
+  updated_at: z.string(),
+});
+const webhookDetail = webhookRow.extend({
+  payload: z.record(z.string(), z.unknown()),
+  attempts: z.array(webhookAttempt),
+});
+const webhookPage = createPaginatedSchema(webhookRow).extend({
+  totals: z.record(z.string(), z.number()),
+});
+
+const toAttempt = (row: z.infer<typeof webhookAttempt>) => ({
+  attemptNo: row.attempt_no,
+  httpStatus: row.http_status,
+  responseMs: row.response_ms,
+  errorMessage: row.error_message,
+  createdAt: row.created_at,
+});
+const toWebhookRow = (row: z.infer<typeof webhookRow>): WebhookRow => ({
+  id: row.id,
+  merchantId: row.merchant_id,
+  merchantName: row.merchant_name,
+  webhookUrl: row.webhook_url,
+  eventType: row.event_type,
+  idempotencyKey: row.idempotency_key,
+  subject: row.subject && {
+    type: row.subject.type,
+    publicId: row.subject.public_id,
+    label: row.subject.label,
+  },
+  status: row.status,
+  statusDescription: row.status_description,
+  nextAttemptAt: row.next_attempt_at,
+  attemptCount: row.attempt_count,
+  lastAttempt: row.last_attempt && toAttempt(row.last_attempt),
+  createdAt: row.created_at,
+  updatedAt: row.updated_at,
+});
+
 export function createCollectionsApi(client: ApiClient, token: string) {
   async function get<T extends z.ZodType>(
     path: string,
@@ -557,6 +620,66 @@ export function createCollectionsApi(client: ApiClient, token: string) {
         reason: row.reason,
       }));
     },
+    async webhooks(query: WebhookListQuery): Promise<WebhookPage> {
+      const params = common(query);
+      if (query.eventType) params.event_type = query.eventType;
+      if (query.merchantId) params.merchant_id = query.merchantId;
+      const data = await get("/collections/webhooks", "/collections/webhooks", webhookPage, params);
+      if (!data) throw new Error("Not found");
+      return { ...data, items: data.items.map(toWebhookRow) };
+    },
+    async webhook(id: number): Promise<WebhookDetail | null> {
+      const row = await get(
+        `/collections/webhooks/${id}`,
+        "/collections/webhooks/:id",
+        webhookDetail
+      );
+      return (
+        row && { ...toWebhookRow(row), payload: row.payload, attempts: row.attempts.map(toAttempt) }
+      );
+    },
+    async deadWebhooks(merchantId: number) {
+      const data = await get(
+        `/collections/merchants/${merchantId}/webhooks/dead`,
+        "/collections/merchants/:merchantId/webhooks/dead",
+        z.object({ count: z.number(), webhook_url: z.string().nullable() })
+      );
+      return data && { count: data.count, webhookUrl: data.webhook_url };
+    },
+    resendWebhook(
+      id: number,
+      updatedAt: string,
+      idempotencyKey: string
+    ): Promise<SuspenseWriteReply> {
+      return client.request(
+        {
+          method: "POST",
+          path: `/collections/webhooks/${id}/resend`,
+          routeTemplate: "/collections/webhooks/:id/resend",
+          token,
+          body: { updated_at: updatedAt },
+          idempotencyKey,
+        },
+        writeReply
+      );
+    },
+    resendDeadWebhooks(
+      merchantId: number,
+      expectedCount: number,
+      idempotencyKey: string
+    ): Promise<SuspenseWriteReply> {
+      return client.request(
+        {
+          method: "POST",
+          path: `/collections/merchants/${merchantId}/webhooks/resend-dead`,
+          routeTemplate: "/collections/merchants/:merchantId/webhooks/resend-dead",
+          token,
+          body: { expected_count: expectedCount },
+          idempotencyKey,
+        },
+        writeReply
+      );
+    },
     /** A suspense write (contract → Suspense queue): one submission, one key. */
     actOnCase(
       id: number,
@@ -611,4 +734,6 @@ export const collectionsApi = {
   payment: async (publicId: string) => (await api()).payment(publicId),
   suspenseCases: async (query: SuspenseListQuery) => (await api()).suspenseCases(query),
   suspenseCase: async (id: number) => (await api()).suspenseCase(id),
+  webhooks: async (query: WebhookListQuery) => (await api()).webhooks(query),
+  webhook: async (id: number) => (await api()).webhook(id),
 };

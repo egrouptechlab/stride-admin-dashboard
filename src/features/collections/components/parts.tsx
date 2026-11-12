@@ -87,7 +87,12 @@ export function WebhookList({ webhooks }: { webhooks: WebhookSummary[] }) {
           className="flex flex-wrap items-center justify-between gap-3 px-[18px] py-3"
         >
           <div className="flex min-w-0 flex-col gap-0.5">
-            <span className="text-[14.5px] font-semibold">{titleCase(hook.eventType)}</span>
+            <Link
+              href={`/collections/webhooks/${hook.id}`}
+              className="text-[14.5px] font-semibold text-primary underline-offset-2 hover:underline"
+            >
+              {titleCase(hook.eventType)}
+            </Link>
             <span className="text-[12.5px] text-psp-body">
               Created {formatDateTime(hook.createdAt)} · {hook.attemptCount}{" "}
               {hook.attemptCount === 1 ? "attempt" : "attempts"}

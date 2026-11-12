@@ -25,7 +25,14 @@ COL-04 built on `feature/02-collections-suspense` against contract → *Suspense
 (status tabs with totals, overdue flag) and `/collections/suspense/[id]` (take, allocate with an
 eligibility-explaining picker, refund, write off). Decided: a supervisor resolves OPEN or IN_REVIEW
 cases directly; allocate and refund need a note like write-off's reason; reason labels in
-`suspense.ts`. A raw C2B case carries its decimal `raw_amount`. Next: COL-05 webhooks.
+`suspense.ts`. A raw C2B case carries its decimal `raw_amount`.
+
+Payment requests show the full payer number, the provider and the fee split (provider charge +
+PSP commission from the collection service): product owner's decision 2026-11-12, contract open
+question 11. COL-05 built on `feature/02-collections-webhooks`: `/collections/webhooks` and
+`/collections/webhooks/[id]` (attempts, payload, resend one; supervisors resend a merchant's DEAD
+ones after confirming the count and URL). Decided: new code `psp.webhook.bulk_resend`, supervisor
+only. Next: COL-03 paybill messages, COL-06 providers, COL-07 fee plans, COL-08 dashboard.
 
 ## Build order
 

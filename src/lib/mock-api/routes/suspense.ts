@@ -180,6 +180,7 @@ export function handleSuspense(ctx: MockContext): ApiEnvelope<unknown> | undefin
           status_description: null,
           attempt_count: 0,
           created_at: now,
+          updated_at: now,
         });
       audit(store, userId, row, "SUSPENSE_ALLOCATED", before, service.organisation_id);
       return envelope(200, caseView(store, row), "Allocated to the merchant");

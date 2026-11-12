@@ -392,7 +392,7 @@ names an organisation; a record of another organisation answers 404. Audit rows 
 Added by the feature briefs as they are built, one section per area:
 
 - Onboarding (`ONB-*`): below (ONB-01 to ONB-10)
-- Collections (`COL-*`): below (COL-01, COL-02, COL-04)
+- Collections (`COL-*`): below (COL-01, COL-02, COL-04, COL-05)
 - Payouts (`PAY-*`): brief 03
 - Finance (`FIN-*`): brief 04
 
@@ -938,6 +938,46 @@ C2B message, which then carries `c2b_message_id` and that message's `raw_amount`
 one place an amount may have cents (`"1500.50"`), because whole-unit money couldn't represent it. `sla_deadline_at` comes from collection
 configuration (decided 2026-11-12); the portal never computes it.
 
+### Merchant webhooks — `/collections/webhooks` (COL-05)
+
+**Status: approved 2026-11-12.** Bulk resend needs the new `psp.webhook.bulk_resend`, held by the
+collections supervisor only (decided with it). Built on `merchant_webhook` and `merchant_webhook_attempt`.
+
+| Call | Body or query | Permission | Notes |
+| --- | --- | --- | --- |
+| GET `/collections/webhooks` | list params; `status`, `event_type`, `merchant_id`, `from`, `to`, `search` (receipt, merchant transaction id or idempotency key) | `psp.collection.view` | Newest first. Beside `items`, `totals` per status |
+| GET `/collections/webhooks/:id` | — | `psp.collection.view` | The row plus `payload` (as sent, read-only) and `attempts` `[{ attempt_no, http_status, response_ms, error_message, created_at }]`, oldest first |
+| POST `/collections/webhooks/:id/resend` | `{ updated_at }` | `psp.webhook.resend` | FAILED or DEAD only → PENDING, `next_attempt_at` now. Same `idempotency_key` and `payload` |
+| GET `/collections/merchants/:merchantId/webhooks/dead` | — | `psp.webhook.bulk_resend` | `{ count, webhook_url }`: what a bulk resend would send, for its confirmation |
+| POST `/collections/merchants/:merchantId/webhooks/resend-dead` | `{ expected_count }` | `psp.webhook.bulk_resend` | Every DEAD webhook of the merchant → PENDING. 409 `COUNT_CHANGED` with the new count when it differs from `expected_count`, so staff confirm what they saw |
+
+Refusals: 422 `NOT_RESENDABLE` (status isn't FAILED or DEAD), 422 `NO_WEBHOOK_URL` (the merchant has
+no `collection_webhook_url`). Each resend writes the audit log.
+
+Webhook row:
+
+```json
+{
+  "id": 2,
+  "merchant_id": 5,
+  "merchant_name": "Pwani Water",
+  "webhook_url": "https://pwani.example/hooks",
+  "event_type": "PAYMENT_FAILED",
+  "idempotency_key": "whk_pwani_acc5521_f",
+  "subject": { "type": "PAYMENT_REQUEST", "public_id": "0193a2c6-…", "label": "PWANI-ACC-5521" },
+  "status": "FAILED",
+  "status_description": "HTTP 503 from merchant",
+  "next_attempt_at": "2026-11-12T08:00:00Z",
+  "attempt_count": 3,
+  "last_attempt": { "http_status": 503, "response_ms": 1240, "error_message": "Service Unavailable", "created_at": "2026-11-12T07:30:00Z" },
+  "created_at": "2026-11-11T11:00:20Z",
+  "updated_at": "2026-11-12T07:30:00Z"
+}
+```
+
+`subject.type` is `PAYMENT_REQUEST` or `RECEIVED_PAYMENT` (`label` is the merchant transaction id or
+the receipt); `subject` is null for an event about neither, such as an expired reference. `webhook_url` is the merchant's current URL, so staff can spot a wrong one.
+
 ---
 
 ## Permission codes
@@ -945,6 +985,9 @@ configuration (decided 2026-11-12); the portal never computes it.
 From the spec's role table. Staff grants are global. Merchant roles are assigned per merchant
 (`role_assignment.organisation_id`, decided 2026-11-12): a merchant user holds the codes of the roles
 assigned at the merchant in use.
+
+`psp.webhook.bulk_resend` was added to the collections supervisor (decided 2026-11-12) so that only
+supervisors resend every DEAD webhook of a merchant at once (COL-05).
 
 `psp.merchant.view` was added to the collections supervisor and the payout approver (decided
 2026-11-12) so they can open the merchant profile for the parts of ONB-07 and ONB-08 the spec gives
@@ -956,7 +999,7 @@ enabling payouts (`psp.payout.enable`).
 | `PSP_ONBOARDING_OFFICER` | STAFF | `psp.merchant.view`, `psp.merchant.edit`, `psp.kyb.review` |
 | `PSP_ONBOARDING_APPROVER` | STAFF | officer + `psp.kyb.approve`, `psp.feature.manage` |
 | `PSP_COLLECTIONS_AGENT` | STAFF | `psp.collection.view`, `psp.suspense.work`, `psp.webhook.resend` |
-| `PSP_COLLECTIONS_SUPERVISOR` | STAFF | agent + `psp.suspense.resolve`, `psp.provider.manage`, `psp.fee.manage`, `psp.merchant.view` |
+| `PSP_COLLECTIONS_SUPERVISOR` | STAFF | agent + `psp.suspense.resolve`, `psp.provider.manage`, `psp.fee.manage`, `psp.merchant.view`, `psp.webhook.bulk_resend` |
 | `PSP_PAYOUT_OPERATOR` | STAFF | `psp.payout.view`, `psp.payout.upload`, `psp.payout.status_query`, `psp.beneficiary.manage`, `psp.route.manage` |
 | `PSP_PAYOUT_APPROVER` | STAFF | operator + `psp.payout.approve`, `psp.screening.review`, `psp.payout.enable`, `psp.payout.fee_manage`, `psp.merchant.view` |
 | `PSP_FINANCE_ANALYST` | STAFF | `psp.ledger.view`, `psp.report.view` |

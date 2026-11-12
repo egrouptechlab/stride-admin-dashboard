@@ -13,6 +13,8 @@ export const PERMISSIONS = {
   collectionView: "psp.collection.view",
   suspenseWork: "psp.suspense.work",
   webhookResend: "psp.webhook.resend",
+  // Decided 2026-11-12: resending every DEAD webhook of a merchant is the supervisor's (COL-05).
+  webhookBulkResend: "psp.webhook.bulk_resend",
   suspenseResolve: "psp.suspense.resolve",
   providerManage: "psp.provider.manage",
   feeManage: "psp.fee.manage",
@@ -111,6 +113,7 @@ export const ROLES: readonly RoleDefinition[] = [
       P.providerManage,
       P.feeManage,
       P.merchantView,
+      P.webhookBulkResend,
     ],
   },
   {
@@ -222,6 +225,7 @@ export const PERMISSION_NAMES: Readonly<Record<PermissionCode, string>> = {
   "psp.collection.view": "View collections",
   "psp.suspense.work": "Work suspense cases",
   "psp.webhook.resend": "Resend webhooks",
+  "psp.webhook.bulk_resend": "Resend all of a merchant's dead webhooks",
   "psp.suspense.resolve": "Resolve suspense cases",
   "psp.provider.manage": "Manage providers and paybills",
   "psp.fee.manage": "Manage collection fee plans",

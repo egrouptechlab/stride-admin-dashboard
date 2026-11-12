@@ -233,6 +233,7 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       name: "Merchant webhooks",
       summary: "Deliveries and their attempts; resend failed or dead ones",
       opensWith: [P.collectionView],
+      href: "/collections/webhooks",
     },
     {
       id: "COL-06",

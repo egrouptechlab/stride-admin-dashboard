@@ -29,6 +29,7 @@ type CollectionTables = Pick<
   | "provider_c2b_message"
   | "received_payment"
   | "merchant_webhook"
+  | "merchant_webhook_attempt"
   | "suspense_case"
 >;
 
@@ -684,6 +685,7 @@ export function collectionSeed(): CollectionTables {
         status_description: null,
         attempt_count: 1,
         created_at: "2026-11-10T07:13:05.000Z",
+        updated_at: "2026-11-10T07:13:05.000Z",
       },
       {
         id: 2,
@@ -698,6 +700,7 @@ export function collectionSeed(): CollectionTables {
         status_description: "HTTP 503 from merchant",
         attempt_count: 3,
         created_at: "2026-11-11T11:00:20.000Z",
+        updated_at: "2026-11-12T07:30:00.000Z",
       },
       {
         id: 3,
@@ -712,7 +715,70 @@ export function collectionSeed(): CollectionTables {
         status_description: null,
         attempt_count: 0,
         created_at: "2026-11-12T06:30:01.000Z",
+        updated_at: "2026-11-12T06:30:01.000Z",
       },
+      {
+        id: 4,
+        organisation_id: 5,
+        event_type: "REFERENCE_EXPIRED",
+        idempotency_key: "whk_pwani_ref309582173",
+        received_payment_id: null,
+        payment_request_id: null,
+        payload: {
+          reference: "309582173",
+          merchant_bill_ref: "ACC-4410",
+          expired_at: "2026-11-02T06:00:00Z",
+        },
+        next_attempt_at: null,
+        status: "DEAD",
+        status_description: "Gave up after 8 attempts: connection timed out",
+        attempt_count: 8,
+        created_at: "2026-11-02T06:00:05.000Z",
+        updated_at: "2026-11-03T06:00:05.000Z",
+      },
+      {
+        id: 5,
+        organisation_id: 1,
+        event_type: "SUSPENSE_ALLOCATED",
+        idempotency_key: "whk_suspense_5",
+        received_payment_id: 8818,
+        payment_request_id: null,
+        payload: { amount: "2000", receipt: "SJK9S6ZC7D", suspense_case: 5 },
+        next_attempt_at: null,
+        status: "DEAD",
+        status_description: "Gave up after 8 attempts: HTTP 404 from merchant",
+        attempt_count: 8,
+        created_at: "2026-11-09T13:02:01.000Z",
+        updated_at: "2026-11-10T13:02:01.000Z",
+      },
+    ],
+    merchant_webhook_attempt: [
+      webhookAttempt(1, 1, 1, 200, 140, null, "2026-11-10T07:13:06.000Z"),
+      webhookAttempt(2, 2, 1, 503, 1240, "Service Unavailable", "2026-11-11T11:00:21.000Z"),
+      webhookAttempt(3, 2, 2, 503, 1180, "Service Unavailable", "2026-11-11T11:05:21.000Z"),
+      webhookAttempt(4, 2, 3, 503, 1310, "Service Unavailable", "2026-11-12T07:30:00.000Z"),
+      ...Array.from({ length: 8 }, (_, n) =>
+        webhookAttempt(
+          5 + n,
+          4,
+          n + 1,
+          null,
+          10_000,
+          "Connection timed out",
+          new Date(Date.parse("2026-11-02T06:00:06.000Z") + n * 3 * 3_600_000).toISOString()
+        )
+      ),
+      ...Array.from({ length: 8 }, (_, n) =>
+        webhookAttempt(
+          13 + n,
+          5,
+          n + 1,
+          404,
+          95,
+          "Not Found",
+          new Date(Date.parse("2026-11-09T13:02:02.000Z") + n * 3 * 3_600_000).toISOString()
+        )
+      ),
     ],
     suspense_case: [
       suspenseCase(1, {
@@ -900,5 +966,25 @@ function suspenseCase(
     sla_deadline_at: deadline(fields.created_at),
     updated_at: fields.resolved_at ?? fields.created_at,
     ...fields,
+  };
+}
+
+function webhookAttempt(
+  id: number,
+  webhookId: number,
+  attemptNo: number,
+  httpStatus: number | null,
+  responseMs: number | null,
+  error: string | null,
+  at: string
+): MockTables["merchant_webhook_attempt"][number] {
+  return {
+    id,
+    merchant_webhook_id: webhookId,
+    attempt_no: attemptNo,
+    http_status: httpStatus,
+    response_ms: responseMs,
+    error_message: error,
+    created_at: at,
   };
 }

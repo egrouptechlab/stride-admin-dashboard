@@ -23,6 +23,12 @@ describe("effective grants", () => {
     expect(codes("mercy.wambui")).not.toContain("psp.payout.approve");
   });
 
+  it("give bulk webhook resends to the collections supervisor only (decided 2026-11-12)", () => {
+    expect(codes("daniel.kiprop")).toContain("psp.webhook.bulk_resend");
+    expect(codes("faith.njeri")).toContain("psp.webhook.resend");
+    expect(codes("faith.njeri")).not.toContain("psp.webhook.bulk_resend");
+  });
+
   it("join several roles without duplicates", () => {
     const nancy = codes("nancy.atieno");
     expect(nancy).toEqual([...new Set(nancy)]);

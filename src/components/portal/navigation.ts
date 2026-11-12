@@ -1,6 +1,7 @@
 import {
   ArrowDownToLine,
   Inbox,
+  Webhook,
   Building2,
   Hash,
   History,
@@ -102,6 +103,12 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           href: "/collections/suspense",
           permissions: [PERMISSIONS.collectionView],
           icon: Inbox,
+        },
+        {
+          label: "Merchant webhooks",
+          href: "/collections/webhooks",
+          permissions: [PERMISSIONS.collectionView],
+          icon: Webhook,
         },
       ],
     },

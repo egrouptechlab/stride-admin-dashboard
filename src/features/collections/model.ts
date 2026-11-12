@@ -332,3 +332,63 @@ export const RESOLUTION_LABELS: Record<string, string> = {
   REFUNDED_TO_CUSTOMER: "Refunded to the customer",
   WRITTEN_OFF: "Written off",
 };
+
+// Merchant webhooks (COL-05).
+
+export interface WebhookRow {
+  id: number;
+  merchantId: number;
+  merchantName: string;
+  /** The merchant's current URL, so staff can spot a wrong one. */
+  webhookUrl: string | null;
+  eventType: string;
+  idempotencyKey: string;
+  subject: {
+    type: "PAYMENT_REQUEST" | "RECEIVED_PAYMENT" | string;
+    publicId: string;
+    label: string;
+  } | null;
+  status: string;
+  statusDescription: string | null;
+  nextAttemptAt: string | null;
+  attemptCount: number;
+  lastAttempt: WebhookAttempt | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WebhookAttempt {
+  attemptNo?: number;
+  httpStatus: number | null;
+  responseMs: number | null;
+  errorMessage: string | null;
+  createdAt: string;
+}
+
+export interface WebhookDetail extends WebhookRow {
+  payload: Record<string, unknown>;
+  attempts: WebhookAttempt[];
+}
+
+export interface WebhookPage extends CollectionPage<WebhookRow> {
+  totals: Record<string, number>;
+}
+
+export interface WebhookListQuery {
+  page?: number;
+  pageSize?: number;
+  status?: string;
+  eventType?: string;
+  merchantId?: number;
+  search?: string;
+  fromDay?: string;
+  toDay?: string;
+}
+
+export const WEBHOOK_EVENTS = [
+  "PAYMENT_SUCCESS",
+  "PAYMENT_FAILED",
+  "PAYMENT_EXPIRED",
+  "SUSPENSE_ALLOCATED",
+  "REFERENCE_EXPIRED",
+] as const;

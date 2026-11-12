@@ -479,6 +479,18 @@ export interface MerchantWebhookRow {
   status_description: string | null;
   attempt_count: number;
   created_at: string;
+  updated_at: string;
+}
+
+/** `psp_collection.merchant_webhook_attempt`: one delivery try and the merchant's answer. */
+export interface MerchantWebhookAttemptRow {
+  id: number;
+  merchant_webhook_id: number;
+  attempt_no: number;
+  http_status: number | null;
+  response_ms: number | null;
+  error_message: string | null;
+  created_at: string;
 }
 
 /** `psp_collection.suspense_case` (COL-04). Exactly one of the payment and the message is set. */
@@ -562,6 +574,7 @@ export interface MockTables {
   push_attempt_event: PushAttemptEventRow[];
   provider_c2b_message: ProviderC2bMessageRow[];
   merchant_webhook: MerchantWebhookRow[];
+  merchant_webhook_attempt: MerchantWebhookAttemptRow[];
   suspense_case: SuspenseCaseRow[];
   payout: PayoutRow[];
   ledger_entry: LedgerEntryRow[];
