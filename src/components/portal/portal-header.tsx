@@ -1,4 +1,5 @@
 "use client";
+import { useSyncExternalStore } from "react";
 import Image from "next/image";
 // Imported, so the URL carries a hash of the file and a new logo is never served from cache.
 import logo from "../../../public/onwards-logo.png";
@@ -10,6 +11,7 @@ import { useHeaderTitle } from "./page-title";
 import { Button } from "@/components/ui/button";
 import { UserMenu } from "./user-menu";
 import { openWorkspaces } from "./workspaces";
+import { SIDEBAR_SHORTCUT_LABEL } from "./sidebar-shortcut";
 
 /** The workspaces the user can open, for the profile: "Payouts, Finance", or "—". */
 function scopeOf(grants: readonly EffectiveGrant[]) {
@@ -19,6 +21,9 @@ function scopeOf(grants: readonly EffectiveGrant[]) {
       .join(", ") || "—"
   );
 }
+
+/** The platform never changes while the page is open, so there is nothing to subscribe to. */
+const noSubscription = () => () => {};
 
 export function PortalHeader({
   user,
@@ -37,6 +42,12 @@ export function PortalHeader({
   withSidebar?: boolean;
 }) {
   const title = useHeaderTitle();
+  // Ctrl+B on the server; the browser's own name for it once hydrated (⌘B on a Mac).
+  const shortcut = useSyncExternalStore(
+    noSubscription,
+    () => SIDEBAR_SHORTCUT_LABEL(navigator.platform),
+    () => "Ctrl+B"
+  );
   return (
     <header className="sticky top-0 z-20 flex flex-wrap items-center gap-3.5 bg-linear-to-r from-psp-accent-soft to-psp-brand-soft px-4 pt-3 pb-[15px] lg:h-[72px] lg:flex-nowrap lg:px-7 lg:py-0 lg:pb-[3px]">
       {/* The logo's swoosh, orange into brand blue: a soft wash behind, a stripe along the edge. */}
@@ -65,19 +76,32 @@ export function PortalHeader({
           >
             <Menu aria-hidden="true" />
           </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            onClick={onToggleSidebar}
-            className="hidden border-psp-line lg:inline-flex"
-          >
-            {collapsed ? (
-              <PanelLeftOpen aria-hidden="true" />
-            ) : (
-              <PanelLeftClose aria-hidden="true" />
-            )}
-          </Button>
+          {/* A quiet control beside the title; its tooltip names it and its shortcut. */}
+          <span className="group/toggle relative hidden lg:inline-flex">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-describedby="sidebar-toggle-tip"
+              aria-keyshortcuts="Control+B Meta+B"
+              onClick={onToggleSidebar}
+              className="text-psp-body hover:bg-white/70 hover:text-psp-ink"
+            >
+              {collapsed ? (
+                <PanelLeftOpen aria-hidden="true" />
+              ) : (
+                <PanelLeftClose aria-hidden="true" />
+              )}
+            </Button>
+            <span
+              id="sidebar-toggle-tip"
+              role="tooltip"
+              className="pointer-events-none absolute left-0 top-full z-50 mt-2 whitespace-nowrap rounded-md bg-psp-ink px-2.5 py-1.5 text-[12.5px] font-semibold text-white opacity-0 shadow-lg transition-opacity group-hover/toggle:opacity-100 group-has-[:focus-visible]/toggle:opacity-100"
+            >
+              {collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              <span className="ml-2 font-normal text-white/75">{shortcut}</span>
+            </span>
+          </span>
         </>
       )}
       <p className="min-w-0 flex-1 truncate font-heading text-xl font-bold lg:text-2xl">{title}</p>

@@ -10,6 +10,7 @@ import { PageTitleProvider } from "./page-title";
 import { navigationContext } from "./navigation";
 import { saveLastWorkspace } from "./last-workspace";
 import { PortalNavigationProvider } from "./portal-navigation";
+import { isSidebarShortcut } from "./sidebar-shortcut";
 
 export function PortalShell({ session, children }: { session: Session; children: ReactNode }) {
   const pathname = usePathname();
@@ -24,6 +25,17 @@ export function PortalShell({ session, children }: { session: Session; children:
   useEffect(() => {
     if (workspaceId) saveLastWorkspace(workspaceId);
   }, [workspaceId]);
+  // Ctrl+B / ⌘B collapses or expands the sidebar, wherever the user is (not while typing).
+  useEffect(() => {
+    if (!withSidebar) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (!isSidebarShortcut(event)) return;
+      event.preventDefault();
+      setCollapsed((value) => !value);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [withSidebar]);
   return (
     <PageTitleProvider>
       <PortalNavigationProvider>

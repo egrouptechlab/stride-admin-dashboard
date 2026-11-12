@@ -39,6 +39,20 @@ it("shows the signed-in identity and collapses the sidebar", () => {
   fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
   expect(screen.getByText("Overview")).toHaveClass("sr-only");
 });
+it("toggles the sidebar with Ctrl+B, but not while typing in a field", () => {
+  render(
+    <PortalShell session={session}>
+      <input aria-label="Notes" />
+    </PortalShell>
+  );
+  fireEvent.keyDown(document.body, { key: "b", ctrlKey: true });
+  expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeInTheDocument();
+  fireEvent.keyDown(screen.getByLabelText("Notes"), { key: "b", ctrlKey: true });
+  expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeInTheDocument();
+  fireEvent.keyDown(document.body, { key: "b", metaKey: true });
+  expect(screen.getByRole("button", { name: "Collapse sidebar" })).toBeInTheDocument();
+});
+
 it("opens a labelled mobile drawer", async () => {
   render(
     <PortalShell session={session}>
