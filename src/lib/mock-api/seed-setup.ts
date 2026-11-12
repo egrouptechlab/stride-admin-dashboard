@@ -1,4 +1,5 @@
 import type { MockTables } from "@/types/db";
+import { eatDayToUtcRange } from "../time";
 
 // Collection and payout setup, merchant users and API clients for the seeded merchants (spec
 // ONB-07 to ONB-10). Every name, number and URL is invented. Merchants (seed-merchants.ts):
@@ -193,7 +194,7 @@ export function addSetupSeed(tables: MockTables): void {
       destination_type: null,
       fee_plan_id: 1,
       fee_paid_by_customer: false,
-      effective_from: `${day}T00:00:00.000Z`,
+      effective_from: eatDayToUtcRange(day).from,
       effective_to: null,
     });
     if (link)
@@ -230,7 +231,7 @@ export function addSetupSeed(tables: MockTables): void {
       destination_type: null,
       fee_plan_id: 4,
       fee_paid_by_customer: false,
-      effective_from: `${day}T00:00:00.000Z`,
+      effective_from: eatDayToUtcRange(day).from,
       effective_to: null,
     });
   }

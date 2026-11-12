@@ -13,8 +13,9 @@ import { SectionTitle } from "@/components/ui/record-parts";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { useActionSubmit } from "@/components/ui/use-action-submit";
 import { useSubmissionKey } from "@/components/ui/use-submission-key";
-import { formatDate } from "@/lib/format";
+
 import { statusLook } from "@/lib/status";
+import { formatEatDate } from "@/lib/time";
 import type { MerchantProfile } from "../../model";
 import { inviteUserAction, merchantUserAction, updateUserAction } from "../../setup-actions";
 import { ROLE_NAMES, USER_LOOKS, type MerchantUserView, type RoleOption } from "../../setup-model";
@@ -110,8 +111,8 @@ export function UsersTab({
                   )}
                   <p className="text-[12.5px] text-psp-faint">
                     {user.invitedBy
-                      ? `Invited by ${user.invitedBy.name} on ${formatDate(user.invitedBy.at)}`
-                      : `Added ${formatDate(user.createdAt)}`}
+                      ? `Invited by ${user.invitedBy.name} on ${formatEatDate(user.invitedBy.at)}`
+                      : `Added ${formatEatDate(user.createdAt)}`}
                   </p>
                 </div>
                 {canEdit && (

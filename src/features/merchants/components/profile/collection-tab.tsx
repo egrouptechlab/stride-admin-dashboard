@@ -114,10 +114,10 @@ function CollectionSetupView({
       <ReadinessList
         live={setup.live}
         steps={[
-          ["Merchant code set", Boolean(setup.merchantCode)],
+          ["Collection feature active", featureActive(profile, "COLLECTION")],
+          ["Merchant active in identity", setup.identityStatus === "ACTIVE"],
           ["An active service", activeService],
           ["An active paybill link", activeLink],
-          ["Merchant active in identity", setup.identityStatus === "ACTIVE"],
         ]}
       />
 
@@ -335,7 +335,14 @@ function CollectionSetupView({
   );
 }
 
-/** What still keeps the feature from being live (spec ONB-01, Live). */
+/** Whether the feature is switched on and not suspended (ONB-06). */
+export const featureActive = (profile: MerchantProfile, feature: "COLLECTION" | "PAYOUT") =>
+  profile.features.some((row) => row.feature === feature && row.status === "ACTIVE");
+
+/**
+ * The conditions that make the feature live, as the spec defines Live (ONB-01) and the BFF computes
+ * it: each ticked or not. `live` is the BFF's answer, so the list explains it and never overrides it.
+ */
 export function ReadinessList({
   live,
   steps,

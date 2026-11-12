@@ -23,9 +23,9 @@ import { Identifier } from "@/components/ui/identifier";
 import { SectionTitle } from "@/components/ui/record-parts";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { useSubmissionKey } from "@/components/ui/use-submission-key";
-import { formatDate } from "@/lib/format";
+
 import { statusLook } from "@/lib/status";
-import { formatDateTime } from "@/lib/time";
+import { formatDateTime, formatEatDate } from "@/lib/time";
 import type { MerchantProfile } from "../../model";
 import { UNUSED_KEY_DAYS, unusedDays } from "../../rules";
 import {
@@ -250,7 +250,7 @@ function ClientCard({
         {client.statusDescription && (
           <p className="text-[13px] text-psp-muted">Reason: {client.statusDescription}</p>
         )}
-        <p className="text-[12.5px] text-psp-faint">Created {formatDate(client.createdAt)}</p>
+        <p className="text-[12.5px] text-psp-faint">Created {formatEatDate(client.createdAt)}</p>
       </div>
       {canEdit && !revoked && (
         <RowActions

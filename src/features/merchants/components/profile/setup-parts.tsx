@@ -9,9 +9,9 @@ import { FormField } from "@/components/ui/form-field";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { useActionSubmit } from "@/components/ui/use-action-submit";
 import { useSubmissionKey } from "@/components/ui/use-submission-key";
-import { formatDate } from "@/lib/format";
+
 import { statusLook } from "@/lib/status";
-import { eatToday } from "@/lib/time";
+import { eatToday, formatEatDate } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { EFFECTIVE_LOOKS, FEATURE_NAMES, type MerchantProfile } from "../../model";
 import { assignFeePlanAction, endFeePlanAction } from "../../setup-actions";
@@ -122,9 +122,9 @@ export function IdentityStrip({ copy }: { copy: IdentityCopy }) {
 
 /** "From 13 Mar 2026, no end" / "13 Mar 2026 to 31 Dec 2026". */
 export function windowText(window: FeeWindowView): string {
-  const from = formatDate(window.effectiveFrom);
+  const from = formatEatDate(window.effectiveFrom);
   return window.effectiveTo
-    ? `${from} to ${formatDate(lastInstantOf(window.effectiveTo))}`
+    ? `${from} to ${formatEatDate(lastInstantOf(window.effectiveTo))}`
     : `From ${from}, no end`;
 }
 
