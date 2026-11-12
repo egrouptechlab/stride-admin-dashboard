@@ -549,8 +549,9 @@ export async function designateSettlementAction(input: unknown): Promise<ActionR
 // ---------- Users (ONB-09) ----------
 
 const merchantRoles = z
-  .array(z.string())
+  .array(z.string().max(40))
   .min(1, "Choose at least one role")
+  .max(MERCHANT_ROLE_CODES.length, "Merchant roles only")
   .refine(
     (codes) => codes.every((code) => (MERCHANT_ROLE_CODES as readonly string[]).includes(code)),
     {
@@ -707,8 +708,9 @@ function ranges(textValue: string | undefined): { list: string[] } | { error: st
 }
 
 const apiRoles = z
-  .array(z.string())
+  .array(z.string().max(40))
   .min(1, "Choose at least one role")
+  .max(API_CLIENT_ROLE_CODES.length, "Viewer or maker only")
   .refine(
     (codes) => codes.every((code) => (API_CLIENT_ROLE_CODES as readonly string[]).includes(code)),
     { message: "Viewer or maker only: integration apps never approve or manage users" }
@@ -722,7 +724,7 @@ const clientInput = z.object({
   merchantId: id,
   name: required(100),
   environment: z.enum(["SANDBOX", "LIVE"]),
-  allowedIps: z.string().optional(),
+  allowedIps: z.string().max(2000, "At most 20 ranges").optional(),
   tokenTtlSeconds: ttl,
   roles: apiRoles,
   idempotencyKey: key,
@@ -797,7 +799,7 @@ const clientUpdateInput = z.object({
   merchantId: id,
   clientId: id,
   name: required(100),
-  allowedIps: z.string().optional(),
+  allowedIps: z.string().max(2000, "At most 20 ranges").optional(),
   tokenTtlSeconds: ttl,
   roles: apiRoles,
   updatedAt: version,

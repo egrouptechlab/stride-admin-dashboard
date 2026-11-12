@@ -445,7 +445,8 @@ function newSecret() {
 const withoutSecret = (reply: ApiEnvelope<unknown>): ApiEnvelope<unknown> => ({
   ...reply,
   data: { ...(reply.data as object), client_secret: null },
-  message: "Already done; the secret was shown once and isn't shown again",
+  message:
+    "Already done. The secret is never shown twice: if it wasn't copied, rotate the key for a new one.",
 });
 
 const clientFields = {

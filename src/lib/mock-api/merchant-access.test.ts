@@ -100,6 +100,21 @@ describe("merchant users (ONB-09)", () => {
     expect(barakaMwangi.user_account_id).toBe(acmeMwangi.user_account_id);
   });
 
+  it("reuses a person known by phone alone, whatever email is typed", async () => {
+    const people = getMockStore().person.length;
+    // Baraka's director, by phone, with an email identity hasn't seen.
+    const reply = await invite(ACME, {
+      first_name: "Halima",
+      last_name: "Abdi",
+      email: "halima.new@mail.example",
+      phone_number: "0720 100 002",
+    });
+    expect(reply.resultCode).toBe(201);
+    expect(getMockStore().person.length).toBe(people);
+    const halima = (await users(ACME)).find((user) => user.person_id === 102);
+    expect(halima).toBeDefined();
+  });
+
   it("refuses to invite someone who is already a user of this merchant", async () => {
     expect((await invite(ACME, { email: "mwangi.karanja@mail.example" })).errorCode).toBe(
       "DUPLICATE"
