@@ -30,6 +30,8 @@ const paymentRow = {
   public_id: "p-1",
   provider_transaction_id: "SJK3L9XQ2P",
   paybill: { id: 1, shortcode: "400200", name: "Onwards Collections" },
+  request: null,
+  reference_code: null,
   source: "PUSH",
   merchant_id: 1,
   merchant_name: "Acme",
@@ -194,6 +196,21 @@ describe("server sorting and totals (CREAW lists)", () => {
     expect(await createCollectionsApi(client, "t").payments({})).toMatchObject({
       totals: { ALLOCATED: 4, SUSPENSE: 2 },
       unposted: 1,
+    });
+  });
+});
+
+describe("received payment rows", () => {
+  it("map the payment request and reference code", async () => {
+    const withRequest = {
+      ...paymentRow,
+      request: { public_id: "r-1", merchant_transaction_id: "INV-1" },
+      reference_code: "482913859",
+    };
+    const { client } = clientReplying({ ...emptyPage, items: [withRequest], totalItems: 1 });
+    expect((await createCollectionsApi(client, "t").payments({})).items[0]).toMatchObject({
+      request: { publicId: "r-1", merchantTransactionId: "INV-1" },
+      referenceCode: "482913859",
     });
   });
 });

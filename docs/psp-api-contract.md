@@ -838,6 +838,8 @@ Payment row:
   "public_id": "0190f1c3-…",
   "provider_transaction_id": "TK47A1B2C3",
   "paybill": { "id": 1, "shortcode": "400200", "name": "Onwards Collections 1" },
+  "request": { "public_id": "0190f1c2-…", "merchant_transaction_id": "ACME-POS-88201" },
+  "reference_code": "482913859",
   "source": "PUSH",
   "merchant_id": 1,
   "merchant_name": "Acme Traders",
@@ -858,7 +860,10 @@ Payment row:
 }
 ```
 
-`merchant_*` and `service_code` are null while the payment is unallocated. `ledger_entry_id: null`
+`request` is the payment request the payment answers (decided 2026-11-12): through its push
+attempt, or through the reference a paybill message matched (a request's fallback reference);
+`reference_code` is that request's or matched reference. Both null for a payment matched another
+way. `merchant_*` and `service_code` are null while the payment is unallocated. `ledger_entry_id: null`
 means not yet posted; the portal shows the age from `received_at`.
 
 Received payment detail: the row plus:

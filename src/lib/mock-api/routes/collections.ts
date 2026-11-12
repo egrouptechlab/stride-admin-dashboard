@@ -343,12 +343,32 @@ function referenceMatches(store: MockStore, payment: ReceivedPaymentRow, referen
   );
 }
 
+/**
+ * The payment request a received payment answers, and its reference: through the push attempt, or
+ * through the reference a paybill message matched (a request's fallback reference).
+ */
+function requestOfPayment(store: MockStore, row: ReceivedPaymentRow) {
+  const attempt = store.push_attempt.find((candidate) => candidate.id === row.push_attempt_id);
+  const message = store.provider_c2b_message.find((candidate) => candidate.id === row.provider_c2b_message_id);
+  const request = attempt
+    ? store.payment_request.find((candidate) => candidate.id === attempt.payment_request_id)
+    : message?.matched_reference_id
+      ? store.payment_request.find((candidate) => candidate.payment_reference_id === message.matched_reference_id)
+      : undefined;
+  const reference = referenceOf(store, request?.payment_reference_id ?? message?.matched_reference_id ?? null);
+  return {
+    request: request ? { public_id: request.public_id, merchant_transaction_id: request.merchant_transaction_id } : null,
+    reference_code: reference?.reference_code ?? null,
+  };
+}
+
 function paymentRow(store: MockStore, row: ReceivedPaymentRow) {
   return {
     public_id: row.public_id,
     provider_transaction_id: row.provider_transaction_id,
     paybill: paybillOf(store, row.collection_account_id),
     source: sourceOf(row),
+    ...requestOfPayment(store, row),
     ...merchantOf(store, row.organisation_id, row.merchant_service_id),
     allocation_method: row.allocation_method,
     merchant_bill_ref: row.merchant_bill_ref,

@@ -276,3 +276,26 @@ describe("sorting and totals for the stat tiles (CREAW lists)", () => {
     expect(reply.unposted).toBe(1);
   });
 });
+
+describe("received payments carry their payment request and reference", () => {
+  const row = async (receipt: string) =>
+    items(await get("/collections/payments", "/collections/payments", { search: receipt }))[0];
+
+  it("links a push payment to its request and reference", async () => {
+    expect(await row("SJK3L9XQ2P")).toMatchObject({
+      request: { merchant_transaction_id: "INV-2026-1187", public_id: expect.any(String) },
+      reference_code: "482913859",
+    });
+  });
+
+  it("links a paybill payment made with a request's fallback reference to that request", async () => {
+    expect(await row("SJK5N8WQ3R")).toMatchObject({
+      request: { merchant_transaction_id: "BRK-POS-0091" },
+      reference_code: "712044963",
+    });
+  });
+
+  it("leaves both empty for a payment matched another way", async () => {
+    expect(await row("SJK6P2XY4T")).toMatchObject({ request: null, reference_code: null });
+  });
+});

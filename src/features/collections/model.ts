@@ -133,6 +133,9 @@ export interface PaymentSummary extends MerchantLink {
   publicId: string;
   receipt: string;
   paybill: PaybillRef;
+  /** The payment request it answers (push, or paid with the request's fallback reference). */
+  request: { publicId: string; merchantTransactionId: string; status?: string } | null;
+  referenceCode: string | null;
   /** `PUSH` (an STK push) or `C2B` (paid on the paybill). */
   source: string;
   allocationMethod: string | null;
@@ -166,7 +169,7 @@ export interface ProviderMessage {
   createdAt: string;
 }
 
-export interface PaymentDetail extends PaymentSummary {
+export interface PaymentDetail extends Omit<PaymentSummary, "request"> {
   request: RequestLink | null;
   messages: ProviderMessage[];
   suspenseCase: {

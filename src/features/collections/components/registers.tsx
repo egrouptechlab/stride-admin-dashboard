@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
@@ -149,6 +150,27 @@ const requestColumns: DataColumn<RequestSummary>[] = [
 
 const paymentColumns = (now: Date): DataColumn<PaymentSummary>[] => [
   { id: "receipt", header: "Receipt", cell: (row) => <Identifier value={row.receipt} keep={12} /> },
+  {
+    id: "request",
+    header: "Request · reference",
+    cell: (row) =>
+      row.request ? (
+        <span className="flex flex-col">
+          <Link
+            href={requestHref(row.request.publicId)}
+            onClick={(event) => event.stopPropagation()}
+            className="font-mono text-[13px] text-primary underline-offset-2 hover:underline"
+          >
+            {row.request.merchantTransactionId}
+          </Link>
+          <span className="font-mono text-[12.5px] whitespace-nowrap text-psp-body">
+            {row.referenceCode ? groupReference(row.referenceCode) : "No reference"}
+          </span>
+        </span>
+      ) : (
+        <span className="text-[13px] text-psp-muted">No request</span>
+      ),
+  },
   {
     id: "paybill",
     header: "Paybill · source",
@@ -536,6 +558,12 @@ export function PaymentRegister({
                   label: "Open payment",
                   icon: ExternalLink,
                   onSelect: () => router.push(paymentHref(row.publicId)),
+                },
+                {
+                  label: "Open request",
+                  icon: Send,
+                  disabled: !row.request,
+                  onSelect: () => row.request && router.push(requestHref(row.request.publicId)),
                 },
                 {
                   label: "Find its webhooks",
