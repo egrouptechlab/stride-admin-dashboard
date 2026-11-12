@@ -10,7 +10,7 @@ not in the repo — ask for it when a design needs more); `psp_collection.mercha
 
 ## Status (2026-11-12)
 
-ONB-01 to ONB-06 built on `feature/01-onboarding` against contract → *Onboarding — /merchants*.
+ONB-01 to ONB-06 built on `feature/01-onboarding` (draft PR #1) against contract → *Onboarding — /merchants*.
 Decided: no new identity columns (KYB = the `psp` row of `organisation_product`; who captured and
 who decided come from the audit log; features are `PSP_COLLECTION`/`PSP_PAYOUT` product rows);
 risk rating, check types, the sanctions rule, document hash/expiry and ownership % dropped; Kenyan
