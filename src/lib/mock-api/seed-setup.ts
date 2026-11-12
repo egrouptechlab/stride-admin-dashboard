@@ -490,4 +490,22 @@ export function addSetupSeed(tables: MockTables): void {
   );
   assign({ api_client_id: 1 }, "MERCHANT_MAKER");
   assign({ api_client_id: 2 }, "MERCHANT_VIEWER");
+  // Baraka's payroll integration, which sends its API payouts (seed-payouts.ts).
+  tables.api_client.push({
+    ...tracked(3, at("2026-04-20")),
+    client_type: "THIRD_PARTY",
+    organisation_id: 2,
+    name: "Baraka payroll",
+    environment: "LIVE",
+    client_id: "live_baraka_51d0a7",
+    client_secret_hash: "argon2id$mock$3",
+    previous_secret_hash: null,
+    previous_secret_expires_at: null,
+    allowed_ips: ["41.90.64.0/24"],
+    access_token_ttl_seconds: 3600,
+    last_used_at: "2026-11-11T07:40:00.000Z",
+    status: "ACTIVE",
+    status_description: null,
+  });
+  assign({ api_client_id: 3 }, "MERCHANT_MAKER");
 }

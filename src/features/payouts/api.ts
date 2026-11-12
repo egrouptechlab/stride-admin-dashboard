@@ -1,0 +1,365 @@
+import "server-only";
+import { z } from "zod";
+import type { ApiClient } from "@/lib/api/client";
+import { createEnvelopeSchema, createPaginatedSchema } from "@/lib/api/contracts";
+import { sortParam } from "@/lib/api/list";
+import { withSessionApi } from "@/lib/api/session-api";
+import type { ApiRouteTemplate } from "@/lib/api/transport";
+import { eatDayToUtcRange } from "@/lib/time";
+import {
+  PAYOUT_SORT_FIELDS,
+  type PayoutDetail,
+  type PayoutListQuery,
+  type PayoutOptions,
+  type PayoutPage,
+  type PayoutSummary,
+} from "./model";
+
+// Typed client for `/payouts` (contract → Payouts, PAY-01). Read-only.
+
+/** Whole-unit decimal strings (contract → Money): kept as strings, never parsed to numbers. */
+const money = z.string().regex(/^\d+$/);
+/** A destination as the BFF must send it: masked, so a raw number fails the parse instead of showing. */
+const masked = z.string().regex(/^[^0-9]*(\d[^0-9]*){0,4}$/, "Destinations must be masked");
+const provider = z.object({ id: z.number(), code: z.string(), name: z.string() });
+const principal = z.object({ type: z.string(), name: z.string() }).nullable();
+
+const row = z.object({
+  public_id: z.string(),
+  merchant_id: z.number(),
+  merchant_name: z.string(),
+  client_reference: z.string(),
+  purpose: z.string(),
+  origin_system: z.string(),
+  origin_reference: z.string().nullable(),
+  recipient_name: z.string(),
+  destination_type: z.string(),
+  destination_masked: masked,
+  destination_institution: z.string().nullable(),
+  rail: z.string().nullable(),
+  provider: provider.nullable(),
+  amount: money,
+  fee_amount: money,
+  total_debit: money,
+  currency: z.string(),
+  status: z.string(),
+  failure_code: z.string().nullable(),
+  failure_detail: z.string().nullable(),
+  batch: z
+    .object({ id: z.number(), public_id: z.string(), client_batch_reference: z.string() })
+    .nullable(),
+  created_at: z.string(),
+  updated_at: z.string(),
+});
+
+const detail = row.extend({
+  country_code: z.string(),
+  narration: z.string().nullable(),
+  scheduled_for: z.string().nullable(),
+  requested_by: principal,
+  funds_reserved_at: z.string().nullable(),
+  submitted_at: z.string().nullable(),
+  completed_at: z.string().nullable(),
+  route: z
+    .object({
+      id: z.number(),
+      rail: z.string(),
+      priority: z.number(),
+      min_amount: money,
+      max_amount: money,
+    })
+    .nullable(),
+  funding_account: z
+    .object({
+      id: z.number(),
+      name: z.string(),
+      account_type: z.string(),
+      provider_name: z.string(),
+    })
+    .nullable(),
+  hold: z
+    .object({
+      reference: z.string(),
+      status: z.string(),
+      amount: money,
+      created_at: z.string(),
+      closed_at: z.string().nullable(),
+    })
+    .nullable(),
+  attempts: z.array(
+    z.object({
+      attempt_no: z.number(),
+      status: z.string(),
+      rail: z.string(),
+      provider,
+      amount: money,
+      request_id: z.string(),
+      provider_transaction_id: z.string().nullable(),
+      provider_result_code: z.string().nullable(),
+      provider_result_desc: z.string().nullable(),
+      failure_is_final: z.boolean().nullable(),
+      recipient_name_returned: z.string().nullable(),
+      provider_fee: money.nullable(),
+      status_check_count: z.number(),
+      submitted_at: z.string().nullable(),
+      completed_at: z.string().nullable(),
+      events: z.array(
+        z.object({
+          from_status: z.string().nullable(),
+          to_status: z.string(),
+          source: z.string(),
+          provider_result_code: z.string().nullable(),
+          detail: z.record(z.string(), z.unknown()).nullable(),
+          actor: z.string().nullable(),
+          created_at: z.string(),
+        })
+      ),
+      messages: z.array(
+        z.object({
+          id: z.number(),
+          message_type: z.string(),
+          provider_message_id: z.string(),
+          received_at: z.string(),
+          processed_at: z.string().nullable(),
+          raw_payload: z.unknown(),
+        })
+      ),
+    })
+  ),
+  approvals: z.array(
+    z.object({
+      decision: z.string(),
+      approver: principal,
+      comment: z.string().nullable(),
+      decided_at: z.string(),
+    })
+  ),
+  screening: z.array(
+    z.object({
+      screening_type: z.string(),
+      vendor: z.string(),
+      vendor_reference: z.string().nullable(),
+      result: z.string(),
+      review_outcome: z.string().nullable(),
+      reviewed_by: z.string().nullable(),
+      checked_at: z.string(),
+    })
+  ),
+  webhooks: z.array(
+    z.object({
+      id: z.number(),
+      event_type: z.string(),
+      status: z.string(),
+      attempt_count: z.number(),
+      next_attempt_at: z.string().nullable(),
+      delivered_at: z.string().nullable(),
+      created_at: z.string(),
+    })
+  ),
+});
+
+const options = z.object({
+  merchants: z.array(z.object({ id: z.number(), name: z.string() })),
+  providers: z.array(provider),
+  currencies: z.array(z.string()),
+});
+
+function toSummary(item: z.infer<typeof row>): PayoutSummary {
+  return {
+    publicId: item.public_id,
+    merchantId: item.merchant_id,
+    merchantName: item.merchant_name,
+    clientReference: item.client_reference,
+    purpose: item.purpose,
+    originSystem: item.origin_system,
+    originReference: item.origin_reference,
+    recipientName: item.recipient_name,
+    destinationType: item.destination_type,
+    destinationMasked: item.destination_masked,
+    destinationInstitution: item.destination_institution,
+    rail: item.rail,
+    provider: item.provider,
+    amount: item.amount,
+    feeAmount: item.fee_amount,
+    totalDebit: item.total_debit,
+    currency: item.currency,
+    status: item.status,
+    failureCode: item.failure_code,
+    failureDetail: item.failure_detail,
+    batch: item.batch && {
+      id: item.batch.id,
+      publicId: item.batch.public_id,
+      clientBatchReference: item.batch.client_batch_reference,
+    },
+    createdAt: item.created_at,
+    updatedAt: item.updated_at,
+  };
+}
+
+function listParams(query: PayoutListQuery): Record<string, string | number> {
+  const params: Record<string, string | number> = {
+    page: query.page ?? 1,
+    pageSize: query.pageSize ?? 25,
+  };
+  const filters: [string, string | number | undefined][] = [
+    ["status", query.status],
+    ["merchant_id", query.merchantId],
+    ["rail", query.rail],
+    ["destination_type", query.destinationType],
+    ["origin_system", query.originSystem],
+    ["purpose", query.purpose],
+    ["provider_id", query.providerId],
+    ["batch_id", query.batchId],
+    ["search", query.search?.trim()],
+  ];
+  for (const [key, value] of filters) if (value) params[key] = value;
+  const sort = sortParam(query.sort, PAYOUT_SORT_FIELDS);
+  if (sort) params.sort = sort;
+  if (query.fromDay || query.toDay) {
+    const range = eatDayToUtcRange(query.fromDay ?? query.toDay!, query.toDay ?? query.fromDay);
+    params.from = range.from;
+    params.to = range.to;
+  }
+  return params;
+}
+
+export function createPayoutsApi(client: ApiClient, token: string) {
+  async function get<T extends z.ZodType>(
+    path: string,
+    routeTemplate: ApiRouteTemplate,
+    schema: T,
+    query?: Record<string, string | number>
+  ): Promise<z.infer<T> | null> {
+    const reply = (await client.request(
+      { method: "GET", path, routeTemplate, token, query },
+      createEnvelopeSchema(z.unknown())
+    )) as { resultCode: number; success: boolean; message: string; data: unknown };
+    if (reply.resultCode === 404) return null;
+    if (!reply.success || reply.data === null) throw new Error(reply.message);
+    // Parsed here, whatever the transport did: an unmasked destination or a float amount is refused.
+    return schema.parse(reply.data);
+  }
+
+  return {
+    async options(): Promise<PayoutOptions> {
+      const data = await get("/payouts/options", "/payouts/options", options);
+      if (!data) throw new Error("Not found");
+      return data;
+    },
+    async payouts(query: PayoutListQuery): Promise<PayoutPage> {
+      const data = await get(
+        "/payouts",
+        "/payouts",
+        createPaginatedSchema(row).extend({ totals: z.record(z.string(), z.number()) }),
+        listParams(query)
+      );
+      if (!data) throw new Error("Not found");
+      return { ...data, items: data.items.map(toSummary) };
+    },
+    async payout(publicId: string): Promise<PayoutDetail | null> {
+      const item = await get(
+        `/payouts/${encodeURIComponent(publicId)}`,
+        "/payouts/:publicId",
+        detail
+      );
+      if (!item) return null;
+      return {
+        ...toSummary(item),
+        countryCode: item.country_code,
+        narration: item.narration,
+        scheduledFor: item.scheduled_for,
+        requestedBy: item.requested_by,
+        fundsReservedAt: item.funds_reserved_at,
+        submittedAt: item.submitted_at,
+        completedAt: item.completed_at,
+        route: item.route && {
+          id: item.route.id,
+          rail: item.route.rail,
+          priority: item.route.priority,
+          minAmount: item.route.min_amount,
+          maxAmount: item.route.max_amount,
+        },
+        fundingAccount: item.funding_account && {
+          id: item.funding_account.id,
+          name: item.funding_account.name,
+          accountType: item.funding_account.account_type,
+          providerName: item.funding_account.provider_name,
+        },
+        hold: item.hold && {
+          reference: item.hold.reference,
+          status: item.hold.status,
+          amount: item.hold.amount,
+          createdAt: item.hold.created_at,
+          closedAt: item.hold.closed_at,
+        },
+        attempts: item.attempts.map((attempt) => ({
+          attemptNo: attempt.attempt_no,
+          status: attempt.status,
+          rail: attempt.rail,
+          provider: attempt.provider,
+          amount: attempt.amount,
+          requestId: attempt.request_id,
+          receipt: attempt.provider_transaction_id,
+          resultCode: attempt.provider_result_code,
+          resultDesc: attempt.provider_result_desc,
+          failureIsFinal: attempt.failure_is_final,
+          recipientNameReturned: attempt.recipient_name_returned,
+          providerFee: attempt.provider_fee,
+          statusCheckCount: attempt.status_check_count,
+          submittedAt: attempt.submitted_at,
+          completedAt: attempt.completed_at,
+          events: attempt.events.map((event) => ({
+            fromStatus: event.from_status,
+            toStatus: event.to_status,
+            source: event.source,
+            resultCode: event.provider_result_code,
+            detail: event.detail,
+            actor: event.actor,
+            createdAt: event.created_at,
+          })),
+          messages: attempt.messages.map((message) => ({
+            id: message.id,
+            messageType: message.message_type,
+            providerMessageId: message.provider_message_id,
+            receivedAt: message.received_at,
+            processedAt: message.processed_at,
+            rawPayload: message.raw_payload,
+          })),
+        })),
+        approvals: item.approvals.map((approval) => ({
+          decision: approval.decision,
+          approver: approval.approver,
+          comment: approval.comment,
+          decidedAt: approval.decided_at,
+        })),
+        screening: item.screening.map((screening) => ({
+          screeningType: screening.screening_type,
+          vendor: screening.vendor,
+          vendorReference: screening.vendor_reference,
+          result: screening.result,
+          reviewOutcome: screening.review_outcome,
+          reviewedBy: screening.reviewed_by,
+          checkedAt: screening.checked_at,
+        })),
+        webhooks: item.webhooks.map((webhook) => ({
+          id: webhook.id,
+          eventType: webhook.event_type,
+          status: webhook.status,
+          attemptCount: webhook.attempt_count,
+          nextAttemptAt: webhook.next_attempt_at,
+          deliveredAt: webhook.delivered_at,
+          createdAt: webhook.created_at,
+        })),
+      };
+    },
+  };
+}
+
+const api = () => withSessionApi(createPayoutsApi);
+
+/** Server-side reads for the payout pages. */
+export const payoutsApi = {
+  options: async () => (await api()).options(),
+  payouts: async (query: PayoutListQuery) => (await api()).payouts(query),
+  payout: async (publicId: string) => (await api()).payout(publicId),
+};

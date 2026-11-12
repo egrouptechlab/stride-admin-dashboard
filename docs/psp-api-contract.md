@@ -1196,6 +1196,122 @@ the receipt); `subject` is null for an event about neither, such as an expired r
 
 ---
 
+### Payouts — `/payouts` (PAY-01)
+
+**Status: approved 2026-11-12.** Decided with it: collections (agent, supervisor) and finance
+(analyst, controller) also hold `psp.payout.view`, read-only, as the spec's PAY-01 users say; the
+filters list every destination type and rail in the schema. Built on `psp_payout` (`docs/sql/payout_schema.sql`)
+and `psp_ledger.ledger_hold`. Read-only: no route here writes. Every route needs `psp.payout.view`.
+Payouts are addressed by `public_id` (rule 9); everything else by `id`. Destinations only as
+`destination_masked`; money as in *Money*.
+
+| Call | Query | Notes |
+| --- | --- | --- |
+| GET `/payouts/options` | — | For filters: `merchants: [{ id, name }]` with payouts, `providers: [{ id, code, name }]`, `currencies` |
+| GET `/payouts` | list params; `status`, `merchant_id`, `rail`, `destination_type`, `origin_system`, `purpose`, `provider_id` (the attempt's provider), `batch_id`, `from`, `to` (on `created_at`), `search` (`client_reference`, `public_id` or provider receipt) | Newest first. `sort`: `created_at`, `amount`, `status`. `totals` per status beside `items`, over the whole list |
+| GET `/payouts/:publicId` | — | Payout detail (below) |
+
+Payout row:
+
+```json
+{
+  "public_id": "0193a2c0-…",
+  "merchant_id": 2,
+  "merchant_name": "Baraka Hardware",
+  "client_reference": "PAYROLL-NOV-014",
+  "purpose": "SALARY",
+  "origin_system": "MERCHANT_API",
+  "origin_reference": null,
+  "recipient_name": "Otieno Wekesa",
+  "destination_type": "MOBILE_MONEY",
+  "destination_masked": "••••••4455",
+  "destination_institution": "Safaricom M-Pesa",
+  "rail": "MOBILE_MONEY",
+  "provider": { "id": 1, "code": "SAFKE", "name": "Safaricom M-Pesa" },
+  "amount": "25000",
+  "fee_amount": "50",
+  "total_debit": "25050",
+  "currency": "KES",
+  "status": "SUCCESS",
+  "failure_code": null,
+  "failure_detail": null,
+  "batch": null,
+  "created_at": "2026-11-10T13:00:00Z",
+  "updated_at": "2026-11-10T13:00:41Z"
+}
+```
+
+- `destination_institution` is the bank (`bank.name`) for bank accounts, otherwise the destination
+  provider's name; null when neither is set.
+- `rail` and `provider` come from the live or last attempt; both null before the first submission.
+- `batch` is `{ id, public_id, client_batch_reference }` when the payout belongs to one.
+- FAILED and RETURNED always carry `failure_code` (and `failure_detail` when the service has one).
+
+Payout detail: the row plus:
+
+```json
+{
+  "country_code": "KE",
+  "narration": "November salary",
+  "scheduled_for": null,
+  "requested_by": { "type": "ORGANISATION_APP", "name": "Baraka payroll integration" },
+  "funds_reserved_at": "2026-11-10T13:00:02Z",
+  "submitted_at": "2026-11-10T13:00:03Z",
+  "completed_at": "2026-11-10T13:00:41Z",
+  "route": { "id": 3, "rail": "MOBILE_MONEY", "priority": 10, "min_amount": "10", "max_amount": "150000" },
+  "funding_account": { "id": 1, "name": "M-Pesa B2C 600100", "account_type": "B2C_SHORTCODE", "provider_name": "Safaricom M-Pesa" },
+  "hold": { "reference": "payout:501", "status": "CAPTURED", "amount": "25050", "created_at": "…", "closed_at": "…" },
+  "attempts": [
+    {
+      "attempt_no": 1,
+      "status": "SUCCESS",
+      "rail": "MOBILE_MONEY",
+      "provider": { "id": 1, "code": "SAFKE", "name": "Safaricom M-Pesa" },
+      "amount": "25000",
+      "request_id": "PO-501-1",
+      "provider_transaction_id": "SJL8P3ZK1D",
+      "provider_result_code": "0",
+      "provider_result_desc": "The service request is processed successfully.",
+      "failure_is_final": null,
+      "recipient_name_returned": "OTIENO WEKESA",
+      "provider_fee": "33",
+      "status_check_count": 0,
+      "submitted_at": "…",
+      "completed_at": "…",
+      "events": [
+        { "from_status": "SUBMITTED", "to_status": "SUCCESS", "source": "CALLBACK",
+          "provider_result_code": "0", "detail": null, "actor": "adapter-safke", "created_at": "…" }
+      ],
+      "messages": [
+        { "id": 9, "message_type": "RESULT", "provider_message_id": "AG_2026…", "received_at": "…",
+          "processed_at": "…", "raw_payload": { "Result": { "ResultCode": 0 } } }
+      ]
+    }
+  ],
+  "approvals": [
+    { "decision": "APPROVED", "approver": { "type": "PLATFORM_STAFF", "name": "Joseph Mwangi" },
+      "comment": null, "decided_at": "…" }
+  ],
+  "screening": [
+    { "screening_type": "SANCTIONS", "vendor": "ComplyCheck", "vendor_reference": "CC-88123",
+      "result": "CLEAR", "review_outcome": null, "reviewed_by": null, "checked_at": "…" }
+  ],
+  "webhooks": [
+    { "id": 31, "event_type": "PAYOUT_SUCCESS", "status": "DELIVERED", "attempt_count": 1,
+      "next_attempt_at": null, "delivered_at": "…", "created_at": "…" }
+  ]
+}
+```
+
+- `hold` is the ledger hold `payout:<payout_id>` (`ACTIVE`, `CAPTURED` or `RELEASED`), or null
+  before funds are reserved. `route` and `funding_account` are null before submission.
+- Attempts are oldest first, events and messages oldest first. Provider codes and descriptions are
+  exactly as received.
+- `raw_payload` comes back with phone and account numbers masked by the BFF (decided 2026-11-12);
+  everything else as the provider sent it.
+- `origin_reference` is a link the portal resolves: `suspense_case:<id>` opens that suspense case
+  (COL-04); other origins show as text until their screens exist.
+
 ## Permission codes
 
 From the spec's role table. Staff grants are global. Merchant roles are assigned per merchant
@@ -1214,11 +1330,11 @@ enabling payouts (`psp.payout.enable`).
 | --- | --- | --- |
 | `PSP_ONBOARDING_OFFICER` | STAFF | `psp.merchant.view`, `psp.merchant.edit`, `psp.kyb.review` |
 | `PSP_ONBOARDING_APPROVER` | STAFF | officer + `psp.kyb.approve`, `psp.feature.manage` |
-| `PSP_COLLECTIONS_AGENT` | STAFF | `psp.collection.view`, `psp.suspense.work`, `psp.webhook.resend` |
+| `PSP_COLLECTIONS_AGENT` | STAFF | `psp.collection.view`, `psp.suspense.work`, `psp.webhook.resend`, `psp.payout.view` (read-only, decided 2026-11-12) |
 | `PSP_COLLECTIONS_SUPERVISOR` | STAFF | agent + `psp.suspense.resolve`, `psp.provider.manage`, `psp.fee.manage`, `psp.merchant.view`, `psp.webhook.bulk_resend` |
 | `PSP_PAYOUT_OPERATOR` | STAFF | `psp.payout.view`, `psp.payout.upload`, `psp.payout.status_query`, `psp.beneficiary.manage`, `psp.route.manage` |
 | `PSP_PAYOUT_APPROVER` | STAFF | operator + `psp.payout.approve`, `psp.screening.review`, `psp.payout.enable`, `psp.payout.fee_manage`, `psp.merchant.view` |
-| `PSP_FINANCE_ANALYST` | STAFF | `psp.ledger.view`, `psp.report.view` |
+| `PSP_FINANCE_ANALYST` | STAFF | `psp.ledger.view`, `psp.report.view`, `psp.payout.view` (read-only, decided 2026-11-12) |
 | `PSP_FINANCE_CONTROLLER` | STAFF | analyst + `psp.ledger.adjust`, `psp.float.fund` |
 | `PSP_AUDITOR` | STAFF | `psp.audit.view` + every `*.view` code (read-only everywhere) |
 | `PSP_ADMIN` | STAFF | `psp.staff.manage`, `psp.audit.view`, `psp.role.manage` |

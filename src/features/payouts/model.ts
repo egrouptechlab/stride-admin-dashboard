@@ -1,0 +1,278 @@
+import type { SortState } from "@/components/data-table/sorting";
+import type { StatusLooks } from "@/lib/status";
+
+// Payouts (spec PAY-01; contract → Payouts). Money is whole-unit strings; destinations only masked.
+
+export interface ProviderRef {
+  id: number;
+  code: string;
+  name: string;
+}
+
+export interface PayoutSummary {
+  publicId: string;
+  merchantId: number;
+  merchantName: string;
+  clientReference: string;
+  purpose: string;
+  originSystem: string;
+  /** e.g. `suspense_case:4`; see `originHref`. */
+  originReference: string | null;
+  recipientName: string;
+  destinationType: string;
+  destinationMasked: string;
+  /** The bank, or the destination provider; null when neither is set. */
+  destinationInstitution: string | null;
+  /** From the live or last attempt; null before the first submission. */
+  rail: string | null;
+  provider: ProviderRef | null;
+  amount: string;
+  feeAmount: string;
+  totalDebit: string;
+  currency: string;
+  status: string;
+  failureCode: string | null;
+  failureDetail: string | null;
+  batch: { id: number; publicId: string; clientBatchReference: string } | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PayoutAttemptEvent {
+  fromStatus: string | null;
+  toStatus: string;
+  source: string;
+  resultCode: string | null;
+  detail: Record<string, unknown> | null;
+  actor: string | null;
+  createdAt: string;
+}
+
+export interface PayoutMessage {
+  id: number;
+  messageType: string;
+  providerMessageId: string;
+  receivedAt: string;
+  processedAt: string | null;
+  /** As the provider sent it, phone and account numbers masked by the BFF. */
+  rawPayload: unknown;
+}
+
+export interface PayoutAttempt {
+  attemptNo: number;
+  status: string;
+  rail: string;
+  provider: ProviderRef;
+  amount: string;
+  requestId: string;
+  receipt: string | null;
+  resultCode: string | null;
+  resultDesc: string | null;
+  /** Only on a FAILED attempt: false means it is safe to retry (PAY-04). */
+  failureIsFinal: boolean | null;
+  recipientNameReturned: string | null;
+  providerFee: string | null;
+  statusCheckCount: number;
+  submittedAt: string | null;
+  completedAt: string | null;
+  events: PayoutAttemptEvent[];
+  messages: PayoutMessage[];
+}
+
+export interface Principal {
+  type: string;
+  name: string;
+}
+
+export interface PayoutDetail extends PayoutSummary {
+  countryCode: string;
+  narration: string | null;
+  scheduledFor: string | null;
+  requestedBy: Principal | null;
+  fundsReservedAt: string | null;
+  submittedAt: string | null;
+  completedAt: string | null;
+  route: {
+    id: number;
+    rail: string;
+    priority: number;
+    minAmount: string;
+    maxAmount: string;
+  } | null;
+  fundingAccount: { id: number; name: string; accountType: string; providerName: string } | null;
+  /** The ledger hold `payout:<id>`; null before funds are reserved. */
+  hold: {
+    reference: string;
+    status: string;
+    amount: string;
+    createdAt: string;
+    closedAt: string | null;
+  } | null;
+  attempts: PayoutAttempt[];
+  approvals: {
+    decision: string;
+    approver: Principal | null;
+    comment: string | null;
+    decidedAt: string;
+  }[];
+  screening: {
+    screeningType: string;
+    vendor: string;
+    vendorReference: string | null;
+    result: string;
+    reviewOutcome: string | null;
+    reviewedBy: string | null;
+    checkedAt: string;
+  }[];
+  webhooks: {
+    id: number;
+    eventType: string;
+    status: string;
+    attemptCount: number;
+    nextAttemptAt: string | null;
+    deliveredAt: string | null;
+    createdAt: string;
+  }[];
+}
+
+export interface PayoutOptions {
+  merchants: { id: number; name: string }[];
+  providers: ProviderRef[];
+  currencies: string[];
+}
+
+export interface PayoutListQuery {
+  page?: number;
+  pageSize?: number;
+  sort?: SortState;
+  status?: string;
+  merchantId?: number;
+  rail?: "" | keyof typeof RAIL_LABELS;
+  destinationType?: "" | keyof typeof DESTINATION_TYPE_LABELS;
+  originSystem?: "" | keyof typeof ORIGIN_LABELS;
+  purpose?: "" | keyof typeof PURPOSE_LABELS;
+  providerId?: number;
+  batchId?: number;
+  search?: string;
+  /** EAT calendar days, `YYYY-MM-DD`, both inclusive. */
+  fromDay?: string;
+  toDay?: string;
+}
+
+export interface PayoutPage {
+  items: PayoutSummary[];
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  totalPages: number;
+  /** Payouts per status over the whole list, whatever the filter. */
+  totals: Record<string, number>;
+}
+
+// Table column → the API field it sorts by. Only these columns are sortable.
+export const PAYOUT_SORT_FIELDS = {
+  amount: "amount",
+  status: "status",
+  created: "created_at",
+} as const;
+
+// The service's enums (docs/sql/payout_schema.sql), all listed (decided 2026-11-12).
+
+export const PAYOUT_LOOKS: StatusLooks = {
+  RECEIVED: { label: "Received", tone: "neutral" },
+  VALIDATED: { label: "Validated", tone: "neutral" },
+  FUNDS_RESERVED: { label: "Funds reserved", tone: "info" },
+  PENDING_APPROVAL: { label: "Awaiting approval", tone: "warning" },
+  APPROVED: { label: "Approved", tone: "info" },
+  SUBMITTED: { label: "Submitted", tone: "info" },
+  SUCCESS: { label: "Paid", tone: "success" },
+  FAILED: { label: "Failed", tone: "danger" },
+  UNKNOWN: { label: "Unknown", tone: "warning" },
+  CANCELLED: { label: "Cancelled", tone: "neutral" },
+  RETURNED: { label: "Returned", tone: "danger" },
+};
+
+export const PAYOUT_ATTEMPT_LOOKS: StatusLooks = {
+  CREATED: { label: "Created", tone: "neutral" },
+  SUBMITTED: { label: "Submitted", tone: "info" },
+  ACCEPTED: { label: "Accepted", tone: "info" },
+  SUCCESS: { label: "Paid", tone: "success" },
+  FAILED: { label: "Failed", tone: "danger" },
+  UNKNOWN: { label: "Unknown", tone: "warning" },
+};
+
+export const HOLD_LOOKS: StatusLooks = {
+  ACTIVE: { label: "Held", tone: "warning" },
+  CAPTURED: { label: "Captured", tone: "success" },
+  RELEASED: { label: "Released", tone: "neutral" },
+};
+
+export const SCREENING_LOOKS: StatusLooks = {
+  CLEAR: { label: "Clear", tone: "success" },
+  HIT: { label: "Hit", tone: "danger" },
+  REVIEW: { label: "Review", tone: "warning" },
+  ERROR: { label: "Error", tone: "danger" },
+};
+
+export const PAYOUT_WEBHOOK_LOOKS: StatusLooks = {
+  PENDING: { label: "Pending", tone: "warning" },
+  DELIVERED: { label: "Delivered", tone: "success" },
+  FAILED: { label: "Failed", tone: "danger" },
+  DEAD: { label: "Dead", tone: "danger" },
+};
+
+export const PURPOSE_LABELS = {
+  DISBURSEMENT: "Disbursement",
+  SALARY: "Salary",
+  SUPPLIER: "Supplier",
+  SETTLEMENT: "Settlement",
+  REFUND: "Refund",
+  REMITTANCE: "Remittance",
+  OTHER: "Other",
+} as const;
+
+export const ORIGIN_LABELS = {
+  MERCHANT_API: "Merchant API",
+  MERCHANT_PORTAL: "Merchant portal",
+  BATCH: "Bulk file",
+  SETTLEMENT_JOB: "Settlement job",
+  COLLECTION_REFUND: "Collection refund",
+  REMITTANCE: "Remittance",
+} as const;
+
+export const DESTINATION_TYPE_LABELS = {
+  MOBILE_MONEY: "Mobile money",
+  BANK_ACCOUNT: "Bank account",
+  PESALINK_PHONE: "PesaLink phone",
+  TILL: "Till",
+  PAYBILL: "Paybill",
+} as const;
+
+export const RAIL_LABELS = {
+  MOBILE_MONEY: "Mobile money",
+  PESALINK: "PesaLink",
+  BANK_EFT: "Bank EFT",
+  RTGS: "RTGS",
+  B2B: "B2B",
+} as const;
+
+export const PRINCIPAL_LABELS: Record<string, string> = {
+  ORGANISATION_USER: "Merchant user",
+  ORGANISATION_APP: "Merchant app",
+  PLATFORM_STAFF: "Staff",
+};
+
+export const labelOf = (labels: Readonly<Record<string, string>>, value: string) =>
+  labels[value] ?? value;
+
+/**
+ * Where a payout's `origin_reference` leads in the portal: `suspense_case:<id>` opens that case
+ * (COL-04). Other origins have no screen yet and stay as text.
+ */
+export function originHref(reference: string | null): string | null {
+  const match = reference?.match(/^suspense_case:(\d+)$/);
+  return match ? `/collections/suspense/${match[1]}` : null;
+}
+
+/** The payout's own page. */
+export const payoutHref = (publicId: string) => `/payouts/list/${publicId}`;

@@ -561,20 +561,209 @@ export interface SuspenseCaseRow {
   updated_at: string;
 }
 
-/** `psp_payout.payout` with its successful attempt's receipt. */
+/** Who asked for a payout, approved it or made a batch (`*_principal_type` + id). */
+export type PrincipalType = "ORGANISATION_USER" | "ORGANISATION_APP" | "PLATFORM_STAFF";
+
+/** `psp_payout.payment_provider` (payout's own provider table). */
+export interface PayoutProviderRow {
+  id: number;
+  provider_code: string;
+  name: string;
+  provider_type: string;
+  country_code: string;
+  max_unknown_age_seconds: number;
+  status: string;
+}
+
+/** `psp_payout.bank`. */
+export interface BankRow {
+  id: number;
+  country_code: string;
+  bank_code: string;
+  name: string;
+  pesalink_enabled: boolean;
+  eft_enabled: boolean;
+  status: string;
+}
+
+/** `psp_payout.payout_account`: the platform's funded accounts money is sent from. */
+export interface PayoutAccountRow {
+  id: number;
+  payment_provider_id: number;
+  account_type: string;
+  identifier: string;
+  name: string;
+  currency: string;
+  low_balance_threshold: string;
+  status: string;
+}
+
+/** `psp_payout.payout_route`. */
+export interface PayoutRouteRow {
+  id: number;
+  country_code: string;
+  destination_type: string;
+  rail: string;
+  destination_provider_id: number | null;
+  payout_account_id: number;
+  min_amount: string;
+  max_amount: string;
+  priority: number;
+  active: boolean;
+}
+
+/** `psp_payout.payout_batch`. */
+export interface PayoutBatchRow {
+  id: number;
+  public_id: string;
+  organisation_id: number;
+  client_batch_reference: string;
+  source: string;
+  file_name: string | null;
+  currency: string;
+  item_count: number;
+  total_amount: string;
+  status: string;
+  created_by_principal_type: PrincipalType;
+  created_by_principal_id: number;
+  created_at: string;
+  completed_at: string | null;
+}
+
+/** `psp_payout.payout`: the destination is a snapshot of what was actually paid. */
 export interface PayoutRow {
   id: number;
   public_id: string;
   organisation_id: number;
   client_reference: string;
+  payout_batch_id: number | null;
+  purpose: string;
+  origin_system: string;
+  origin_reference: string | null;
+  destination_type: string;
+  country_code: string;
   recipient_name: string;
-  /** Search stand-in for `beneficiary.msisdn_hmac`; never returned. */
+  /** Search stand-in for the destination HMAC; never returned. */
   msisdn: string | null;
   destination_masked: string;
-  provider_transaction_id: string | null;
-  amount: string;
+  destination_provider_id: number | null;
+  bank_id: number | null;
   currency: string;
+  amount: string;
+  fee_amount: string;
+  narration: string | null;
+  payout_route_id: number | null;
   status: string;
+  failure_code: string | null;
+  failure_detail: string | null;
+  requested_by_principal_type: PrincipalType | null;
+  requested_by_principal_id: number | null;
+  scheduled_for: string | null;
+  funds_reserved_at: string | null;
+  submitted_at: string | null;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** `psp_payout.payout_attempt`: one submission to a provider. */
+export interface PayoutAttemptRow {
+  id: number;
+  payout_id: number;
+  attempt_no: number;
+  payout_route_id: number;
+  payout_account_id: number;
+  payment_provider_id: number;
+  rail: string;
+  amount: string;
+  status: string;
+  request_id: string;
+  provider_transaction_id: string | null;
+  provider_result_code: string | null;
+  provider_result_desc: string | null;
+  failure_is_final: boolean | null;
+  recipient_name_returned: string | null;
+  provider_fee: string | null;
+  status_check_count: number;
+  submitted_at: string | null;
+  completed_at: string | null;
+  created_at: string;
+}
+
+/** `psp_payout.payout_attempt_event`. */
+export interface PayoutAttemptEventRow {
+  id: number;
+  payout_attempt_id: number;
+  from_status: string | null;
+  to_status: string;
+  source: string;
+  provider_result_code: string | null;
+  detail: Record<string, unknown> | null;
+  actor: string | null;
+  created_at: string;
+}
+
+/** `psp_payout.provider_payout_message`: raw results as the provider sent them. */
+export interface ProviderPayoutMessageRow {
+  id: number;
+  payment_provider_id: number;
+  message_type: string;
+  provider_message_id: string;
+  raw_payload: unknown;
+  payout_attempt_id: number | null;
+  received_at: string;
+  processed_at: string | null;
+}
+
+/** `psp_payout.payout_approval`. */
+export interface PayoutApprovalRow {
+  id: number;
+  payout_id: number | null;
+  payout_batch_id: number | null;
+  maker_principal_id: number | null;
+  approver_principal_id: number;
+  approver_principal_type: "ORGANISATION_USER" | "PLATFORM_STAFF";
+  decision: string;
+  comment: string | null;
+  decided_at: string;
+}
+
+/** `psp_payout.payout_screening`. */
+export interface PayoutScreeningRow {
+  id: number;
+  payout_id: number;
+  screening_type: string;
+  vendor: string;
+  vendor_reference: string | null;
+  result: string;
+  reviewed_by_principal_id: number | null;
+  review_outcome: string | null;
+  checked_at: string;
+}
+
+/** `psp_ledger.ledger_hold`: `payout:<payout_id>` holds amount + fee until the payout ends. */
+export interface LedgerHoldRow {
+  id: number;
+  hold_reference: string;
+  organisation_id: number;
+  currency: string;
+  amount: string;
+  status: string;
+  created_at: string;
+  closed_at: string | null;
+}
+
+/** `psp_payout.merchant_webhook`. */
+export interface PayoutWebhookRow {
+  id: number;
+  organisation_id: number;
+  event_type: string;
+  payout_id: number | null;
+  payout_batch_id: number | null;
+  status: string;
+  attempt_count: number;
+  next_attempt_at: string | null;
+  delivered_at: string | null;
   created_at: string;
 }
 
@@ -628,6 +817,18 @@ export interface MockTables {
   suspense_case: SuspenseCaseRow[];
   outbox_event: OutboxEventRow[];
   payout: PayoutRow[];
+  payout_provider: PayoutProviderRow[];
+  bank: BankRow[];
+  payout_account: PayoutAccountRow[];
+  payout_route: PayoutRouteRow[];
+  payout_batch: PayoutBatchRow[];
+  payout_attempt: PayoutAttemptRow[];
+  payout_attempt_event: PayoutAttemptEventRow[];
+  provider_payout_message: ProviderPayoutMessageRow[];
+  payout_approval: PayoutApprovalRow[];
+  payout_screening: PayoutScreeningRow[];
+  ledger_hold: LedgerHoldRow[];
+  payout_webhook: PayoutWebhookRow[];
   ledger_entry: LedgerEntryRow[];
 }
 

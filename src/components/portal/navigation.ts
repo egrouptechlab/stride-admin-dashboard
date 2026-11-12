@@ -1,6 +1,7 @@
 import {
   BadgePercent,
   BanknoteArrowDown,
+  BanknoteArrowUp,
   FileQuestionMark,
   LayoutDashboard,
   MessageSquareText,
@@ -135,7 +136,20 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
       ],
     },
   ],
-  payouts: [{ label: "Payouts", items: [overview("payouts")] }],
+  payouts: [
+    {
+      label: "Payouts",
+      items: [
+        overview("payouts"),
+        {
+          label: "All payouts",
+          href: "/payouts/list",
+          permissions: [PERMISSIONS.payoutView],
+          icon: BanknoteArrowUp,
+        },
+      ],
+    },
+  ],
   finance: [{ label: "Finance", items: [overview("finance")] }],
   admin: [
     {

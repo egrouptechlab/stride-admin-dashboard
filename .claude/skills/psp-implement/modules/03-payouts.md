@@ -9,6 +9,17 @@ SUCCESS | FAILED | UNKNOWN; also CANCELLED, RETURNED. UNKNOWN settles only by st
 
 **Prerequisite:** brief 00 parts 1–6.
 
+## Progress
+
+PAY-01 built on `feature/03-payouts` against contract → *Payouts — /payouts* (approved 2026-11-12):
+`/payouts/list` (server-paged, filters for status, merchant, rail, destination type, origin and
+period; purpose, provider and batch by URL) and `/payouts/list/[publicId]` (destination snapshot,
+money and ledger hold, route and funding account, attempts timeline, provider messages with
+numbers masked by the BFF, approvals, screening, webhooks). Decided with it: collections and
+finance hold `psp.payout.view` read-only, and a workspace other teams only read doesn't decide
+where they land after sign-in; filters list every rail and destination type in the schema.
+Next: PAY-03 approval queue.
+
 ## Build order
 
 1. **PAY-01 payouts** — list (merchant, client reference, purpose, origin, recipient, masked

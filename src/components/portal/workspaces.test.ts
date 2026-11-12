@@ -16,14 +16,19 @@ const ids = (grants: EffectiveGrant[]) => openWorkspaces(grants).map((workspace)
 describe("workspaces", () => {
   it("open for the team whose view permission the user holds", () => {
     expect(ids(grantsOf("PSP_ONBOARDING_OFFICER"))).toEqual(["onboarding"]);
-    expect(ids(grantsOf("PSP_COLLECTIONS_AGENT"))).toEqual(["collections"]);
+    // Collections and finance also read payouts (spec PAY-01; decided 2026-11-12).
+    expect(ids(grantsOf("PSP_COLLECTIONS_AGENT"))).toEqual(["collections", "payouts"]);
     expect(ids(grantsOf("PSP_PAYOUT_OPERATOR"))).toEqual(["payouts"]);
-    expect(ids(grantsOf("PSP_FINANCE_CONTROLLER"))).toEqual(["finance"]);
+    expect(ids(grantsOf("PSP_FINANCE_CONTROLLER"))).toEqual(["payouts", "finance"]);
     expect(ids(grantsOf("PSP_ADMIN"))).toEqual(["admin"]);
   });
 
   it("open onboarding to the collections supervisor and payout approver, for their setup on the merchant profile (ONB-07, ONB-08)", () => {
-    expect(ids(grantsOf("PSP_COLLECTIONS_SUPERVISOR"))).toEqual(["onboarding", "collections"]);
+    expect(ids(grantsOf("PSP_COLLECTIONS_SUPERVISOR"))).toEqual([
+      "onboarding",
+      "collections",
+      "payouts",
+    ]);
     expect(ids(grantsOf("PSP_PAYOUT_APPROVER"))).toEqual(["onboarding", "payouts"]);
   });
 
@@ -50,6 +55,13 @@ describe("landingPath", () => {
   it("goes straight into a user's only workspace", () => {
     expect(landingPath(grantsOf("PSP_COLLECTIONS_AGENT"))).toBe("/collections");
     expect(landingPath(grantsOf("PSP_ADMIN"))).toBe("/admin");
+  });
+
+  it("doesn't count another team's read-only Payouts when choosing where to land", () => {
+    expect(landingPath(grantsOf("PSP_COLLECTIONS_AGENT"))).toBe("/collections");
+    expect(landingPath(grantsOf("PSP_FINANCE_ANALYST"))).toBe("/finance");
+    expect(landingPath(grantsOf("PSP_FINANCE_CONTROLLER"))).toBe("/finance");
+    expect(landingPath(grantsOf("PSP_PAYOUT_OPERATOR"))).toBe("/payouts");
   });
 
   it("goes to the picker when there is a choice, or nothing to open", () => {
@@ -114,7 +126,7 @@ describe("navigation", () => {
 
 describe("workspaceAccess", () => {
   it("names the user's roles that open the workspace", () => {
-    expect(workspaceAccess("payouts", ["Payout approver", "Finance analyst"])).toMatchObject({
+    expect(workspaceAccess("payouts", ["Payout approver", "Onboarding officer"])).toMatchObject({
       roles: ["Payout approver"],
     });
   });

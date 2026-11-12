@@ -1,3 +1,4 @@
+import { payoutSeed } from "./seed-payouts";
 import { PERMISSION_NAMES, ROLES, type PermissionCode } from "../auth/catalog";
 import type { MockStore, MockTables, Person, UserAccount } from "@/types/db";
 import { merchantSeed } from "./seed-merchants";
@@ -255,40 +256,9 @@ function identity(): Pick<
   };
 }
 
-/** Payout and ledger rows for search (collections come from seed-collections.ts). */
-function transactions(): Pick<MockTables, "payout" | "ledger_entry"> {
-  const payer = "254722334455";
+/** Ledger rows for search (collections and payouts come from their own seed files). */
+function transactions(): Pick<MockTables, "ledger_entry"> {
   return {
-    payout: [
-      {
-        id: 501,
-        public_id: "0193a2c0-5a6b-7c8d-9e0f-1a2b3c4d5e6f",
-        organisation_id: 2,
-        client_reference: "PAYROLL-NOV-014",
-        recipient_name: "Otieno Wekesa",
-        msisdn: payer,
-        destination_masked: maskMsisdn(payer),
-        provider_transaction_id: "SJL8P3ZK1D",
-        amount: "25000",
-        currency: "KES",
-        status: "SUCCESS",
-        created_at: "2026-11-10T13:00:00.000Z",
-      },
-      {
-        id: 502,
-        public_id: "0193a2c4-9b8a-7f6e-8d5c-4b3a29180f7e",
-        organisation_id: 4,
-        client_reference: "SUPPLIER-2231",
-        recipient_name: "Kilimo Fresh Supplies",
-        msisdn: null,
-        destination_masked: "••••7731 · Equity Bank",
-        provider_transaction_id: null,
-        amount: "250000",
-        currency: "KES",
-        status: "PENDING_APPROVAL",
-        created_at: "2026-11-11T08:20:00.000Z",
-      },
-    ],
     ledger_entry: [
       {
         ledger_entry_id: 70412,
@@ -377,6 +347,7 @@ export function createSeed(): MockStore {
     person: [...staff.person, ...merchants.person],
     audit_log: [...auditTrail(), ...merchants.audit_log],
     ...transactions(),
+    ...payoutSeed(),
     ...collectionSeed(),
     organisation_user: [],
     api_client: [],

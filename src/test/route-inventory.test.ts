@@ -40,7 +40,11 @@ const screenRoutes: Record<string, string[]> = {
     "(portal)/collections/webhooks/page.tsx",
     "(portal)/collections/webhooks/[id]/page.tsx",
   ],
-  payouts: ["(portal)/payouts/page.tsx"],
+  payouts: [
+    "(portal)/payouts/page.tsx",
+    "(portal)/payouts/list/page.tsx",
+    "(portal)/payouts/list/[publicId]/page.tsx",
+  ],
   finance: ["(portal)/finance/page.tsx"],
   admin: [
     "(portal)/admin/page.tsx",
@@ -91,7 +95,12 @@ describe("root route", () => {
   it("sends a user with several workspaces to the picker", async () => {
     getSession.mockResolvedValue({
       user: { id: 14 },
-      grants: [{ permissionCode: "psp.payout.view" }, { permissionCode: "psp.ledger.view" }],
+      // Works in Payouts (upload) and reads Finance: two workspaces of their own.
+      grants: [
+        { permissionCode: "psp.payout.view" },
+        { permissionCode: "psp.payout.upload" },
+        { permissionCode: "psp.ledger.view" },
+      ],
     });
     const { default: Home } = await import("@/app/page");
     await expect(Home()).rejects.toThrow("REDIRECT:/workspaces");

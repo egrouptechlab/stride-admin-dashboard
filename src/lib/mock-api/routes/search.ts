@@ -118,7 +118,10 @@ export function handleSearch(ctx: MockContext): ApiEnvelope<unknown> | undefined
       for (const row of store.payout)
         if (
           (kind === "PHONE" && row.msisdn === detected.phone) ||
-          (kind === "RECEIPT" && row.provider_transaction_id === text) ||
+          (kind === "RECEIPT" &&
+            store.payout_attempt.some(
+              (attempt) => attempt.payout_id === row.id && attempt.provider_transaction_id === text
+            )) ||
           (kind === "CLIENT_REFERENCE" && same(row.client_reference, text)) ||
           (kind === "PUBLIC_ID" && row.public_id === text)
         )

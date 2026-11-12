@@ -26,6 +26,11 @@ export interface Workspace {
   opensWith: readonly string[];
   /** Any one of these lets the user change things here; without them the workspace is view only. */
   actsWith: readonly string[];
+  /**
+   * Other teams read this workspace without working in it (Payouts for collections and finance,
+   * decided 2026-11-12): it opens for them, but doesn't decide where they land after sign-in.
+   */
+  readByOtherTeams?: true;
   icon: LucideIcon;
   /** CSS colour of its accent: where you are, never status. */
   accent: string;
@@ -76,6 +81,7 @@ export const WORKSPACES: readonly Workspace[] = [
       P.payoutEnable,
       P.payoutFeeManage,
     ],
+    readByOtherTeams: true,
     icon: ArrowUpFromLine,
     accent: "var(--psp-workspace-payouts)",
   },
@@ -115,10 +121,16 @@ export const workspaceById = (id: string) => WORKSPACES.find((workspace) => work
 
 /**
  * Where a signed-in user starts: straight into their only workspace; otherwise the picker, which
- * also explains why a user with no workspace has nothing to open.
+ * also explains why a user with no workspace has nothing to open. A workspace other teams only
+ * read doesn't count unless the user can act in it, so a collections agent still lands in
+ * Collections although Payouts opens for them too.
  */
 export function landingPath(grants: readonly EffectiveGrant[]): string {
   const open = openWorkspaces(grants);
+  const own = open.filter(
+    (workspace) => !workspace.readByOtherTeams || hasAnyPermission(grants, workspace.actsWith)
+  );
+  if (own.length === 1) return own[0].href;
   return open.length === 1 ? open[0].href : "/workspaces";
 }
 
@@ -264,6 +276,7 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       name: "Payouts",
       summary: "Every payout with its attempts, approvals, screening and hold",
       opensWith: [P.payoutView],
+      href: "/payouts/list",
     },
     {
       id: "PAY-02",

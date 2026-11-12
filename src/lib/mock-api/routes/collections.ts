@@ -175,7 +175,7 @@ export const countBy = <T>(rows: readonly T[], key: (row: T) => string) =>
   }, {});
 
 /** Paging plus exact-match and time-range filters; undefined on an unsupported key (→ 422). */
-function listFilter(query: URLSearchParams, keys: ReadonlySet<string>) {
+export function listFilter(query: URLSearchParams, keys: ReadonlySet<string>) {
   const paging = pageParams(query);
   if (!paging || [...query.keys()].some((key) => !keys.has(key))) return undefined;
   const from = query.get("from");
@@ -191,7 +191,7 @@ function listFilter(query: URLSearchParams, keys: ReadonlySet<string>) {
   };
 }
 
-const newest =
+export const newest =
   <T extends { id: number }>(at: (row: T) => string) =>
   (a: T, b: T) =>
     at(b).localeCompare(at(a)) || b.id - a.id;

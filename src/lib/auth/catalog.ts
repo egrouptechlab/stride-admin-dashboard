@@ -65,7 +65,8 @@ export interface RoleDefinition {
 
 const P = PERMISSIONS;
 const onboardingOfficer = [P.merchantView, P.merchantEdit, P.kybReview] as const;
-const collectionsAgent = [P.collectionView, P.suspenseWork, P.webhookResend] as const;
+// Collections and finance read payouts, read-only (spec PAY-01 users; decided 2026-11-12).
+const collectionsAgent = [P.collectionView, P.suspenseWork, P.webhookResend, P.payoutView] as const;
 const payoutOperator = [
   P.payoutView,
   P.payoutUpload,
@@ -73,7 +74,7 @@ const payoutOperator = [
   P.beneficiaryManage,
   P.routeManage,
 ] as const;
-const financeAnalyst = [P.ledgerView, P.reportView] as const;
+const financeAnalyst = [P.ledgerView, P.reportView, P.payoutView] as const;
 const merchantViewer = [
   P.merchantDashboardView,
   P.merchantCollectionView,

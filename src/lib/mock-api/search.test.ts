@@ -39,9 +39,9 @@ describe("POST /search (spec X-03)", () => {
     expect(kindsOf((await search("samuel.kariuki", "SJL8P3ZK1D")).data!.results)).toEqual([
       "PAYOUT",
     ]);
-    // A payout operator can't see collections; a collections agent can't see payouts.
+    // A payout operator can't see collections; an onboarding officer can't see payouts.
     expect((await search("mercy.wambui", "SJK3L9XQ2P")).data!.results).toEqual([]);
-    expect((await search("faith.njeri", "SJL8P3ZK1D")).data!.results).toEqual([]);
+    expect((await search("brian.otieno", "SJL8P3ZK1D")).data!.results).toEqual([]);
   });
 
   it("matches a phone however it was typed, and returns only masked numbers", async () => {

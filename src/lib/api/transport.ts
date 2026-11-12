@@ -61,6 +61,10 @@ export const API_ROUTE_TEMPLATES = [
   "/merchants/:id/api-clients/:clientId",
   "/merchants/:id/api-clients/:clientId/rotate",
   "/merchants/:id/api-clients/:clientId/status",
+  // Payouts (contract → Payouts, PAY-01).
+  "/payouts/options",
+  "/payouts",
+  "/payouts/:publicId",
   // Collections (contract → Collections — /collections, COL-01 and COL-02).
   "/collections/options",
   "/collections/requests",
