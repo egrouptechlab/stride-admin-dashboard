@@ -33,10 +33,13 @@ const FEATURES = [
 export function FeaturesTab({
   profile,
   canManage,
+  syncSlow = false,
   onDone,
 }: {
   profile: MerchantProfile;
   canManage: boolean;
+  /** Still not synced after the page stopped polling. */
+  syncSlow?: boolean;
   onDone: Done;
 }) {
   const [change, setChange] = useState<Change | null>(null);
@@ -103,7 +106,10 @@ export function FeaturesTab({
                   {row && !row.synced && (
                     <p className="text-[12.5px] text-psp-muted">
                       The {FEATURE_NAMES[feature].toLowerCase()} service hasn&apos;t picked the
-                      merchant up yet. This page updates when it does.
+                      merchant up yet.{" "}
+                      {syncSlow
+                        ? "It's taking longer than usual: refresh the page later, or check with the platform team."
+                        : "This page updates when it does."}
                     </p>
                   )}
                 </div>

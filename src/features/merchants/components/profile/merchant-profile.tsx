@@ -22,6 +22,10 @@ import { AddressesTab, OverviewTab, PeopleTab } from "./details-tabs";
 import { DocumentsTab } from "./documents-tab";
 import { FeaturesTab } from "./features-tab";
 
+/** Refresh every 3 s while a feature waits for its service, for two minutes at most. */
+const SYNC_POLL_MS = 3000;
+const SYNC_POLLS = 40;
+
 export interface ProfileAccess {
   edit: boolean;
   review: boolean;
@@ -53,11 +57,20 @@ export function MerchantProfileView({
     setNotice(message);
     router.refresh();
   };
-  // A feature just switched on waits for its service; refresh until it has synced (rule 4).
+  // A feature just switched on waits for its service; refresh until it has synced (rule 4), for
+  // two minutes at most, then say so instead of polling a page left open all day.
   const waiting = profile.features.some((feature) => !feature.synced);
+  const [syncSlow, setSyncSlow] = useState(false);
   useEffect(() => {
     if (!waiting) return;
-    const timer = setInterval(() => router.refresh(), 3000);
+    let polls = 0;
+    const timer = setInterval(() => {
+      polls += 1;
+      if (polls > SYNC_POLLS) {
+        clearInterval(timer);
+        setSyncSlow(true);
+      } else router.refresh();
+    }, SYNC_POLL_MS);
     return () => clearInterval(timer);
   }, [waiting, router]);
 
@@ -97,7 +110,9 @@ export function MerchantProfileView({
     {
       id: "features",
       label: "Products and features",
-      content: <FeaturesTab profile={profile} canManage={can.features} onDone={done} />,
+      content: (
+        <FeaturesTab profile={profile} canManage={can.features} syncSlow={syncSlow} onDone={done} />
+      ),
     },
     {
       id: "history",
@@ -145,6 +160,24 @@ export function MerchantProfileView({
         <div
           role="tablist"
           aria-label="Merchant sections"
+          onKeyDown={(event) => {
+            // The ARIA tabs pattern: arrows move between tabs, Home and End jump to the ends.
+            const at = tabs.findIndex((item) => item.id === tab);
+            const next =
+              event.key === "ArrowRight"
+                ? (at + 1) % tabs.length
+                : event.key === "ArrowLeft"
+                  ? (at - 1 + tabs.length) % tabs.length
+                  : event.key === "Home"
+                    ? 0
+                    : event.key === "End"
+                      ? tabs.length - 1
+                      : -1;
+            if (next < 0) return;
+            event.preventDefault();
+            setTab(tabs[next].id);
+            document.getElementById(`${baseId}-${tabs[next].id}-tab`)?.focus();
+          }}
           className="flex flex-wrap gap-1 border-b border-psp-line"
         >
           {tabs.map((item) => (
@@ -154,6 +187,7 @@ export function MerchantProfileView({
               role="tab"
               type="button"
               aria-selected={tab === item.id}
+              tabIndex={tab === item.id ? 0 : -1}
               aria-controls={`${baseId}-${item.id}-panel`}
               onClick={() => setTab(item.id)}
               className={cn(
@@ -197,6 +231,7 @@ function KybPanel({
   can: ProfileAccess;
   onDone: (message: string) => void;
 }) {
+  const router = useRouter();
   const [pending, setPending] = useState<"APPROVE" | "REJECT" | null>(null);
   const kyb = statusLook(KYB_LOOKS, profile.kybStatus);
   const unreviewed = profile.documents.filter((doc) => doc.status === "UPLOADED").length;
@@ -277,6 +312,7 @@ function KybPanel({
           </div>
         ))}
       <ConfirmActionDialog
+        onStale={router.refresh}
         open={pending === "APPROVE"}
         onClose={() => setPending(null)}
         title={`Approve KYB for ${profile.tradingName}?`}
@@ -297,6 +333,7 @@ function KybPanel({
         }}
       />
       <ConfirmActionDialog
+        onStale={router.refresh}
         open={pending === "REJECT"}
         onClose={() => setPending(null)}
         title={`Reject KYB for ${profile.tradingName}?`}
