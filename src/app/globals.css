@@ -93,8 +93,10 @@
 }
 
 :root {
-  /* Onwards palette, from the logo (docs/loho.png). Text tones pass WCAG AA (4.5:1) on white,
-     canvas and surface; accent and sky are for marks and decoration only, never text. */
+  /* Onwards palette, from the logo: about 60% neutral grey, 30% brand blue for actions and
+     links, 10% logo orange for identity marks (header stripe, active nav marker, selected tab,
+     eyebrows). Text tones pass WCAG AA (4.5:1) on white, canvas, surface and shade; accent and
+     sky are for marks and decoration only, never text (orange text is accent-strong). */
   --psp-brand: #2f62c0;
   --psp-brand-strong: #244fa0;
   --psp-brand-soft: #eaf1fc;
@@ -104,21 +106,20 @@
   --psp-accent-soft: #feefe7;
   --psp-navy: #243080;
   --psp-sky: #58b0f8;
-  /* Text, surfaces and lines. */
-  --psp-ink: #141a3a;
-  --psp-ink-soft: #36405e;
-  --psp-body: #525c78;
-  --psp-muted: #5f6984;
-  --psp-faint: #67718b;
-  --psp-canvas: #f4f6fa;
-  --psp-surface: #fafbfd;
-  --psp-line: #e2e7f0;
-  --psp-line-strong: #d2d9e5;
-  --psp-divider: #ecf0f6;
-  --psp-neutral-soft: #eef1f6;
-  /* Shaded chrome (header, sidebar logo area, welcome card). Text on it is ink, ink-soft or brand;
-     muted and faint fall below 4.5:1 here (faint is fine for icons). */
-  --psp-shade: #dde6f4;
+  /* Text, surfaces and lines: neutral grey, so the blue stays meaningful. */
+  --psp-ink: #1b1e24;
+  --psp-ink-soft: #3d4148;
+  --psp-body: #4e525a;
+  --psp-muted: #5c6068;
+  --psp-faint: #656971;
+  --psp-canvas: #f6f7f9;
+  --psp-surface: #fbfbfc;
+  --psp-line: #e4e7eb;
+  --psp-line-strong: #d2d6dc;
+  --psp-divider: #edeff2;
+  --psp-neutral-soft: #eff1f3;
+  /* Shaded panels (the workspace picker's welcome card). Every text tone passes AA on it. */
+  --psp-shade: #eceef2;
   /* Status tones: meaning only, never decoration. Red is failure and destruction. */
   --psp-danger: #c0221e;
   --psp-danger-soft: #fdecea;
@@ -132,8 +133,9 @@
   --psp-info: #1f5fae;
   --psp-info-soft: #e8f0fb;
   --psp-info-line: #c7d7ef;
-  /* Workspace accents say where you are (sidebar marker, eyebrow), never status. */
-  --psp-workspace-onboarding: #e2581e;
+  /* Workspace accents say where you are (sidebar marker, eyebrow), never status. None is orange:
+     orange is the brand accent. */
+  --psp-workspace-onboarding: #0e7c86;
   --psp-workspace-collections: #1f7fc9;
   --psp-workspace-payouts: #2f62c0;
   --psp-workspace-finance: #243080;
@@ -152,11 +154,11 @@
   --popover-foreground: var(--psp-ink);
   --primary: var(--psp-brand);
   --primary-foreground: #fff;
-  --secondary: var(--psp-brand-soft);
+  --secondary: var(--psp-neutral-soft);
   --secondary-foreground: var(--psp-ink);
   --muted: oklch(0.97 0 0);
   --muted-foreground: oklch(0.556 0 0);
-  --accent: var(--psp-brand-soft);
+  --accent: var(--psp-neutral-soft);
   --accent-foreground: var(--psp-ink);
   --destructive: var(--psp-danger);
   --border: var(--psp-line);
@@ -172,7 +174,7 @@
   --sidebar-foreground: var(--psp-ink);
   --sidebar-primary: var(--psp-brand);
   --sidebar-primary-foreground: #fff;
-  --sidebar-accent: var(--psp-brand-soft);
+  --sidebar-accent: var(--psp-neutral-soft);
   --sidebar-accent-foreground: var(--psp-ink);
   --sidebar-border: var(--psp-line);
   --sidebar-ring: var(--psp-brand);

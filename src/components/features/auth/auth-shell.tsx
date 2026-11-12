@@ -8,7 +8,7 @@ import logo from "../../../../public/onwards-logo.png";
 const AREAS = [
   { name: "Collections", focus: "Payments in, references, receipts", bar: "bg-psp-sky" },
   { name: "Payouts", focus: "Money out, approvals, beneficiaries", bar: "bg-psp-brand" },
-  { name: "Balances", focus: "Available, reserved, on hold", bar: "bg-psp-workspace-onboarding" },
+  { name: "Balances", focus: "Available, reserved, on hold", bar: "bg-psp-accent" },
   { name: "Statements", focus: "Every entry, reconciled", bar: "bg-psp-brand-line" },
 ];
 

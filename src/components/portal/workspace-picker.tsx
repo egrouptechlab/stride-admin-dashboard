@@ -115,7 +115,7 @@ function Greeting({
       className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5 rounded-2xl border border-psp-line bg-psp-shade p-5 md:p-7"
     >
       <div className="min-w-0 flex-1">
-        <p className="mb-1.5 text-[11px] font-semibold tracking-[.14em] text-primary uppercase">
+        <p className="mb-1.5 text-[11px] font-semibold tracking-[.14em] text-psp-accent-strong uppercase">
           Welcome back
         </p>
         <p className="font-heading text-[clamp(23px,2.6vw,30px)] leading-tight font-bold text-psp-ink">

@@ -38,7 +38,12 @@ export function PortalHeader({
 }) {
   const title = useHeaderTitle();
   return (
-    <header className="sticky top-0 z-20 flex flex-wrap items-center gap-3.5 border-b border-psp-line-strong bg-psp-shade px-4 py-3 lg:flex-nowrap lg:px-7">
+    <header className="sticky top-0 z-20 flex flex-wrap items-center gap-3.5 bg-white px-4 pt-3 pb-[15px] lg:h-[72px] lg:flex-nowrap lg:px-7 lg:py-0 lg:pb-[3px]">
+      {/* The logo's swoosh, orange into brand blue, as the header's bottom edge. */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-linear-to-r from-psp-accent to-psp-brand"
+      />
       {!withSidebar && (
         <Image
           src={logo}

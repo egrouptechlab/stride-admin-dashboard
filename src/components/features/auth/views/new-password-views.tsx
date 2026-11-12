@@ -19,8 +19,8 @@ import { AuthAlert, AuthField, AuthHeading, FieldError, SubmitButton } from "../
 const STRENGTH = [
   { label: "Too weak", bar: "bg-psp-line", text: "text-psp-faint" },
   { label: "Weak", bar: "bg-psp-danger", text: "text-psp-danger" },
-  { label: "Fair", bar: "bg-psp-accent", text: "text-psp-accent" },
-  { label: "Good", bar: "bg-psp-warning", text: "text-psp-warning" },
+  { label: "Fair", bar: "bg-psp-warning", text: "text-psp-warning" },
+  { label: "Good", bar: "bg-psp-success-line", text: "text-psp-success" },
   { label: "Strong", bar: "bg-psp-success", text: "text-psp-success" },
 ];
 

@@ -18,6 +18,11 @@ designing a new one; a new pattern is added there, once, with a test, and then u
   `00-foundation`): `--psp-*` for brand, surface, ink, line, and the five status tones. Until then,
   use the existing tokens through `StatusBadge` tones, not raw hex (status-badge.tsx still has hex:
   moving it to tokens is part of 00).
+- Colour balance follows the logo: ~60% neutral grey (canvas, cards, lines, text; no blue tint),
+  ~30% brand blue (`primary`: buttons, links, active nav, focus), ~10% logo orange (`psp-accent`)
+  for identity marks only: the header's orange→blue stripe, the active nav marker, selected tab
+  underlines, eyebrows (`psp-accent-strong` for orange text). Never orange on buttons, alerts or
+  badges, where it would read as a warning or error; no workspace accent is orange.
 - Brand colour marks identity and primary actions only. Status colours mean status only.
   Red is reserved for failure and destructive actions, never decoration.
 - Workspace accents (Onboarding, Collections, Payouts, Finance, Admin) identify *where* you are

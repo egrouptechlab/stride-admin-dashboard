@@ -16,18 +16,18 @@ const tokens: Record<string, string> = {
   "psp-accent-soft": "#feefe7",
   "psp-navy": "#243080",
   "psp-sky": "#58b0f8",
-  "psp-ink": "#141a3a",
-  "psp-ink-soft": "#36405e",
-  "psp-body": "#525c78",
-  "psp-muted": "#5f6984",
-  "psp-faint": "#67718b",
-  "psp-canvas": "#f4f6fa",
-  "psp-surface": "#fafbfd",
-  "psp-line": "#e2e7f0",
-  "psp-line-strong": "#d2d9e5",
-  "psp-divider": "#ecf0f6",
-  "psp-neutral-soft": "#eef1f6",
-  "psp-shade": "#dde6f4",
+  "psp-ink": "#1b1e24",
+  "psp-ink-soft": "#3d4148",
+  "psp-body": "#4e525a",
+  "psp-muted": "#5c6068",
+  "psp-faint": "#656971",
+  "psp-canvas": "#f6f7f9",
+  "psp-surface": "#fbfbfc",
+  "psp-line": "#e4e7eb",
+  "psp-line-strong": "#d2d6dc",
+  "psp-divider": "#edeff2",
+  "psp-neutral-soft": "#eff1f3",
+  "psp-shade": "#eceef2",
   "psp-danger": "#c0221e",
   "psp-danger-soft": "#fdecea",
   "psp-danger-line": "#f2c4c0",
@@ -40,7 +40,7 @@ const tokens: Record<string, string> = {
   "psp-info": "#1f5fae",
   "psp-info-soft": "#e8f0fb",
   "psp-info-line": "#c7d7ef",
-  "psp-workspace-onboarding": "#e2581e",
+  "psp-workspace-onboarding": "#0e7c86",
   "psp-workspace-collections": "#1f7fc9",
   "psp-workspace-payouts": "#2f62c0",
   "psp-workspace-finance": "#243080",
@@ -85,42 +85,46 @@ describe("design tokens", () => {
     expect(offenders).toEqual([]);
   });
 
-  describe("shaded chrome (psp-shade)", () => {
-    const shade = tokens["psp-shade"];
+  describe("palette (logo colours on neutral grey)", () => {
+    const text = [
+      "psp-ink",
+      "psp-ink-soft",
+      "psp-body",
+      "psp-muted",
+      "psp-faint",
+      "psp-brand",
+      "psp-accent-strong",
+    ];
+    const backgrounds = ["psp-canvas", "psp-surface", "psp-shade", "psp-neutral-soft"];
 
-    it("stands apart from the page canvas so the header reads as a band", () => {
-      expect(contrast(shade, tokens["psp-canvas"])).toBeGreaterThanOrEqual(1.15);
+    it.each(text)("keeps %s text at WCAG AA on white and every neutral background", (name) => {
+      for (const background of backgrounds)
+        expect(contrast(tokens[name], tokens[background]), background).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(tokens[name], "#ffffff")).toBeGreaterThanOrEqual(4.5);
     });
 
-    it.each(["psp-ink", "psp-ink-soft", "psp-brand"])("keeps %s text at WCAG AA on it", (name) => {
-      expect(contrast(shade, tokens[name])).toBeGreaterThanOrEqual(4.5);
+    it("keeps text, surfaces and lines neutral grey rather than blue-grey", () => {
+      const neutrals = [
+        ...text.slice(0, 5),
+        ...backgrounds,
+        "psp-line",
+        "psp-line-strong",
+        "psp-divider",
+      ];
+      const tinted = neutrals.filter((name) => {
+        const [r, , b] = [1, 3, 5].map((i) => parseInt(tokens[name].slice(i, i + 2), 16));
+        return b - r > 12;
+      });
+      expect(tinted).toEqual([]);
     });
 
-    it("has no muted or faint text on shaded surfaces, which would fall below AA", () => {
-      // The part of each file drawn on the shade: the header, the user-menu trigger (its
-      // popover is white) and the picker's welcome card.
-      const between = (source: string, start: string, end: string) => {
-        const from = source.indexOf(start);
-        expect(from, `"${start}" not found`).toBeGreaterThanOrEqual(0);
-        const to = source.indexOf(end, from);
-        expect(to, `"${end}" not found after "${start}"`).toBeGreaterThan(from);
-        return source.slice(from, to);
-      };
-      const shaded: Record<string, (source: string) => string> = {
-        "components/portal/portal-header.tsx": (source) => source,
-        "components/portal/user-menu.tsx": (source) => between(source, "<button", "{menuOpen &&"),
-        "components/portal/workspace-picker.tsx": (source) =>
-          between(source, 'aria-label="Welcome"', "</section>"),
-      };
-      // Icons may stay faint (3:1 is enough for UI); text may not.
-      const offenders = Object.entries(shaded).flatMap(([file, region]) =>
-        [
-          ...region(readFileSync(join(src, file), "utf8")).matchAll(
-            /<(p|span)[^>]*text-psp-(muted|faint)/g
-          ),
-        ].map((match) => `${file}: ${match[0].slice(0, 50)}`)
-      );
-      expect(offenders).toEqual([]);
+    it("leaves orange to the brand: no workspace accent is orange, and each is visible on white", () => {
+      const workspaces = Object.keys(tokens).filter((name) => name.startsWith("psp-workspace-"));
+      for (const name of workspaces) {
+        const [r, g, b] = [1, 3, 5].map((i) => parseInt(tokens[name].slice(i, i + 2), 16));
+        expect(r > g && r > b, `${name} is orange or red`).toBe(false);
+        expect(contrast(tokens[name], "#ffffff"), name).toBeGreaterThanOrEqual(3);
+      }
     });
   });
 });

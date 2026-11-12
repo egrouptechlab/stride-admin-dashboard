@@ -58,7 +58,8 @@ export function PortalSidebar({
       className={cn(
         "relative flex items-center gap-3 rounded-[10px] px-3 font-semibold text-psp-ink-soft hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary",
         nested ? "min-h-8 py-1.5 text-[13.5px]" : "min-h-10 py-2 text-[14.5px]",
-        active && "bg-psp-brand-soft text-primary",
+        active &&
+          "bg-psp-brand-soft text-primary before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-psp-accent",
         collapsed && "justify-center px-2"
       )}
     >
@@ -77,10 +78,16 @@ export function PortalSidebar({
     <div className="flex h-full flex-col bg-white">
       <div
         className={cn(
-          "mb-1.5 flex items-center justify-center border-b border-psp-line-strong bg-psp-shade",
-          collapsed ? "px-0 py-3.5" : "px-5 py-[18px]"
+          "relative mb-1.5 flex items-center justify-center bg-white",
+          "h-[72px] shrink-0 pb-[3px]",
+          collapsed ? "px-0" : "px-5"
         )}
       >
+        {/* Continues the header's stripe across the sidebar; both are 72px tall to line up. */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-psp-accent"
+        />
         {collapsed ? (
           <span
             aria-label="Onwards PSP Back Office"
