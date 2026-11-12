@@ -143,7 +143,10 @@ Global search (X-03) lives in the header on every page; it shows what it detecte
 - `MetricCard`s in a row, each a link to the filtered list behind it (COL-08, PAY-11 rule). Period
   picker (`DashboardRange`) applies to every figure on the page.
 - Rates show the numerator and denominator ("92% · 1,204 of 1,309"). Small samples are labelled.
-- Charts only where a trend matters; follow the `dataviz` skill for colour and form. Tables beat
+- Charts only where a trend matters; follow the `dataviz` skill for colour and form. Charts use
+  Recharts (`features/collections/components/dashboard-charts.tsx` is the pattern): marks take token
+  colours through `currentColor`, legends and tooltips are HTML in ink tokens, and every figure shown
+  is formatted from the BFF's exact string (the number is only the bar's height). Tables beat
   charts for "which merchant/provider is failing".
 
 ## Loading, empty, error and pending states

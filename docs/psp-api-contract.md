@@ -1064,6 +1064,36 @@ GET `/collections/dashboard?from=…&to=…`:
   `posted=false`; webhooks → the webhook list by status (and `merchant_id`). The outbox has no list in
   the portal, so its figures don't link.
 
+#### Analytics fields (approved 2026-11-12)
+
+Added to the same response so the overview can chart the period. All counted and summed by the BFF;
+the portal only draws them.
+
+```json
+{
+  "series": {
+    "unit": "hour",
+    "buckets": [
+      { "start": "2026-11-12T05:00:00Z", "requests": 3, "paid": 2, "failed": 1,
+        "received": [{ "currency": "KES", "count": 4, "amount": "18500" }] }
+    ]
+  },
+  "received_by_source": [{ "source": "PUSH", "currency": "KES", "count": 9, "amount": "120000" }],
+  "received_by_provider": [
+    { "provider_name": "Safaricom M-Pesa", "currency": "KES", "count": 12, "amount": "160500" }
+  ]
+}
+```
+
+- `series.unit` is `hour` for a period of one EAT day, `day` up to 92 days, `week` beyond (weeks
+  start Monday, EAT). Every bucket in the period is present, empty ones with zeros, oldest first;
+  `start` is the bucket's first instant (UTC).
+- In a bucket, `requests` counts requests created in it, `paid` those now SUCCESS and `failed` those
+  now FAILED, EXPIRED or CANCELLED (so the rest are still pending); `received` sums received
+  payments with `received_at` in it, per currency.
+- `received_by_source` (`PUSH` or `C2B`) and `received_by_provider` sum received payments in the
+  period, per currency. Their totals equal `received` summed over paybills.
+
 ### Suspense queue — `/collections/suspense-cases` (COL-04)
 
 **Status: approved 2026-11-12.** Decided with it: a supervisor may resolve a case that is OPEN or

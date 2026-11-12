@@ -3,15 +3,21 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { STAT_TONES, type StatTone } from "@/components/data-table/list-stats";
 import { AlertTriangle, ArrowRight, Hourglass, Inbox, Send, Skull } from "lucide-react";
+import {
+  MoneySplit,
+  MoneyTrend,
+  RequestTrend,
+  StatusRing,
+  providerRows,
+  sourceRows,
+} from "./dashboard-charts";
 import { DateRangePicker } from "@/components/portal/date-range-picker";
 import { Money } from "@/components/ui/money";
 import { SegmentedFilter } from "@/components/ui/segmented-filter";
-import { StatusBadge } from "@/components/ui/status-badge";
-import { statusLook } from "@/lib/status";
 import { cn } from "@/lib/utils";
 import { loadDashboardAction } from "../dashboard-actions";
 import { formatBps } from "../fee-plans";
-import { REQUEST_LOOKS, type CollectionsDashboard } from "../model";
+import type { CollectionsDashboard } from "../model";
 import { notPostedFor } from "../reference";
 
 type Preset = "today" | "7" | "30" | "custom";
@@ -241,27 +247,36 @@ export function CollectionsDashboardView({
           </div>
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            <Panel title="Money received" note={`Per ${data.series.unit}, in the period`}>
+              <MoneyTrend series={data.series} />
+            </Panel>
+            <Panel title="Payment requests" note={`Per ${data.series.unit}, by outcome now`}>
+              <RequestTrend series={data.series} />
+            </Panel>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            <Panel title="Received by source" note="STK push or paybill, in the period">
+              <MoneySplit
+                rows={sourceRows(data.receivedBySource)}
+                empty="No money received in the period."
+              />
+            </Panel>
+            <Panel title="Received by provider" note="In the period">
+              <MoneySplit
+                rows={providerRows(data.receivedByProvider)}
+                empty="No money received in the period."
+              />
+            </Panel>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <Panel title="Requests by status" note="In the period">
-              {Object.keys(data.requests.byStatus).length ? (
-                <ul className="flex flex-col">
-                  {Object.entries(data.requests.byStatus).map(([status, count]) => {
-                    const look = statusLook(REQUEST_LOOKS, status);
-                    return (
-                      <li key={status}>
-                        <Link
-                          href={`/collections/requests?status=${status}&${days}`}
-                          className={rowLink}
-                        >
-                          <StatusBadge tone={look.tone}>{look.label}</StatusBadge>
-                          <span className="font-semibold tabular-nums">{count}</span>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : (
-                <Empty>No payment requests in the period.</Empty>
-              )}
+              <StatusRing
+                byStatus={data.requests.byStatus}
+                total={data.requests.total}
+                days={days}
+              />
             </Panel>
 
             <Panel title="Push success" note="Success against failed, timed out and cancelled">
@@ -309,7 +324,7 @@ export function CollectionsDashboardView({
               )}
             </Panel>
 
-            <Panel title="Money received" note="Per paybill and currency, in the period">
+            <Panel title="Money received by paybill" note="Per currency, in the period">
               {data.received.length ? (
                 <table className="w-full text-[14px]">
                   <thead className="border-b border-psp-divider text-left text-[12.5px] text-psp-muted">

@@ -608,4 +608,26 @@ export interface CollectionsDashboard {
     byMerchant: { merchantId: number; merchantName: string; failed: number; dead: number }[];
   };
   outbox: Record<string, number>;
+  /** The period in buckets for the charts (contract → Analytics fields). */
+  series: {
+    unit: "hour" | "day" | "week";
+    buckets: {
+      /** The bucket's first instant (UTC). */
+      start: string;
+      requests: number;
+      paid: number;
+      /** Ended unpaid: failed, expired or cancelled. */
+      failed: number;
+      received: MoneyCount[];
+    }[];
+  };
+  receivedBySource: (MoneyCount & { source: string })[];
+  receivedByProvider: (MoneyCount & { providerName: string })[];
+}
+
+/** A count of payments and their sum in one currency, money as a whole-unit string. */
+export interface MoneyCount {
+  currency: string;
+  count: number;
+  amount: string;
 }

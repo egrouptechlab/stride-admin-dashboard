@@ -196,7 +196,9 @@ const newest =
   (a: T, b: T) =>
     at(b).localeCompare(at(a)) || b.id - a.id;
 
-const sourceOf = (row: ReceivedPaymentRow) => (row.push_attempt_id !== null ? "PUSH" : "C2B");
+/** PUSH when a push attempt reported it, C2B otherwise; the list and the dashboard share it. */
+export const sourceOf = (row: ReceivedPaymentRow) =>
+  row.push_attempt_id !== null ? "PUSH" : "C2B";
 
 function paybillOf(store: MockStore, accountId: number, full = false) {
   const row = store.collection_account.find((account) => account.id === accountId)!;
@@ -349,15 +351,24 @@ function referenceMatches(store: MockStore, payment: ReceivedPaymentRow, referen
  */
 function requestOfPayment(store: MockStore, row: ReceivedPaymentRow) {
   const attempt = store.push_attempt.find((candidate) => candidate.id === row.push_attempt_id);
-  const message = store.provider_c2b_message.find((candidate) => candidate.id === row.provider_c2b_message_id);
+  const message = store.provider_c2b_message.find(
+    (candidate) => candidate.id === row.provider_c2b_message_id
+  );
   const request = attempt
     ? store.payment_request.find((candidate) => candidate.id === attempt.payment_request_id)
     : message?.matched_reference_id
-      ? store.payment_request.find((candidate) => candidate.payment_reference_id === message.matched_reference_id)
+      ? store.payment_request.find(
+          (candidate) => candidate.payment_reference_id === message.matched_reference_id
+        )
       : undefined;
-  const reference = referenceOf(store, request?.payment_reference_id ?? message?.matched_reference_id ?? null);
+  const reference = referenceOf(
+    store,
+    request?.payment_reference_id ?? message?.matched_reference_id ?? null
+  );
   return {
-    request: request ? { public_id: request.public_id, merchant_transaction_id: request.merchant_transaction_id } : null,
+    request: request
+      ? { public_id: request.public_id, merchant_transaction_id: request.merchant_transaction_id }
+      : null,
     reference_code: reference?.reference_code ?? null,
   };
 }

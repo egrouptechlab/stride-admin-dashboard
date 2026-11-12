@@ -38,5 +38,15 @@ describe("collections dashboard action (COL-08)", () => {
       reply.data?.pushSuccess.find((item) => item.paybill.shortcode === "400200")?.successRateBps
     ).toBe(5000);
     expect(reply.data?.outbox).toEqual({ PENDING: 2, FAILED: 1 });
+    // Analytics fields, mapped for the charts with money still as strings.
+    expect(reply.data?.series.unit).toBe("day");
+    expect(reply.data?.series.buckets).toHaveLength(30);
+    expect(
+      reply.data?.series.buckets.every((bucket) =>
+        bucket.received.every((item) => /^\d+$/.test(item.amount))
+      )
+    ).toBe(true);
+    expect(reply.data?.receivedBySource[0]).toMatchObject({ source: expect.any(String) });
+    expect(reply.data?.receivedByProvider[0]).toMatchObject({ providerName: expect.any(String) });
   });
 });

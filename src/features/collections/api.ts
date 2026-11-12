@@ -1030,6 +1030,7 @@ export function createCollectionsApi(client: ApiClient, token: string) {
     async dashboard(fromDay: string, toDay: string): Promise<CollectionsDashboard> {
       const range = eatDayToUtcRange(fromDay, toDay);
       const paybill = z.object({ id: z.number(), shortcode: z.string() });
+      const moneyCount = z.object({ currency: z.string(), count: z.number(), amount: money });
       const data = await get(
         "/collections/dashboard",
         "/collections/dashboard",
@@ -1075,6 +1076,20 @@ export function createCollectionsApi(client: ApiClient, token: string) {
             ),
           }),
           outbox: z.record(z.string(), z.number()),
+          series: z.object({
+            unit: z.enum(["hour", "day", "week"]),
+            buckets: z.array(
+              z.object({
+                start: z.string(),
+                requests: z.number(),
+                paid: z.number(),
+                failed: z.number(),
+                received: z.array(moneyCount),
+              })
+            ),
+          }),
+          received_by_source: z.array(moneyCount.extend({ source: z.string() })),
+          received_by_provider: z.array(moneyCount.extend({ provider_name: z.string() })),
         }),
         { from: range.from, to: range.to }
       );
@@ -1117,6 +1132,12 @@ export function createCollectionsApi(client: ApiClient, token: string) {
           })),
         },
         outbox: data.outbox,
+        series: data.series,
+        receivedBySource: data.received_by_source,
+        receivedByProvider: data.received_by_provider.map(({ provider_name, ...rest }) => ({
+          providerName: provider_name,
+          ...rest,
+        })),
       };
     },
     /** A suspense write (contract → Suspense queue): one submission, one key. */
