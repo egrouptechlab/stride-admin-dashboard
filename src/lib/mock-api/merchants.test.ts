@@ -216,6 +216,43 @@ describe("capture (ONB-03)", () => {
   });
 });
 
+describe("editing a merchant (ONB-02, ONB-03)", () => {
+  it("refuses an edit based on an old version, returning the fresh profile", async () => {
+    const { updated_at } = await profile(TAUSI);
+    const edit = (body: Record<string, unknown>) =>
+      call("brian.otieno", "PATCH", `/merchants/${TAUSI}`, "/merchants/:id", { body });
+    expect((await edit({ trading_name: "Tausi Chemists", updated_at })).resultCode).toBe(200);
+    expect(await edit({ trading_name: "Again", updated_at })).toMatchObject({
+      resultCode: 409,
+      errorCode: "STALE_VERSION",
+      data: { trading_name: "Tausi Chemists" },
+    });
+  });
+
+  it("keeps one address of each type: saving a type replaces it", async () => {
+    const save = (line: string) =>
+      call("brian.otieno", "POST", `/merchants/${TAUSI}/addresses`, "/merchants/:id/addresses", {
+        body: { address_type: "OPERATING", address_line1: line, city: "Mombasa", country_code: "KE" },
+      });
+    await save("1 Nkrumah Road");
+    await save("2 Nkrumah Road");
+    const operating = getMockStore().organisation_address.filter(
+      (row) => row.organisation_id === TAUSI && row.address_type === "OPERATING" && !row.is_deleted
+    );
+    expect(operating.map((row) => row.address_line1)).toEqual(["2 Nkrumah Road"]);
+  });
+
+  it("links a person once per role, and keeps at least one person", async () => {
+    const director = (await profile(TAUSI)).people[0];
+    const add = await call("brian.otieno", "POST", `/merchants/${TAUSI}/people`, "/merchants/:id/people", {
+      body: { relationship: "DIRECTOR", first_name: "Neema", last_name: "Mollel", id_type: "NATIONAL_ID", id_number: "28123456" },
+    });
+    expect(add).toMatchObject({ resultCode: 422, errorCode: "DUPLICATE" });
+    const remove = await call("brian.otieno", "DELETE", `/merchants/${TAUSI}/people/${director.link_id}`, "/merchants/:id/people/:linkId");
+    expect(remove.resultCode).toBe(422);
+  });
+});
+
 describe("documents and checks (ONB-04)", () => {
   const upload = (merchant: number, body: Record<string, unknown>) =>
     call("brian.otieno", "POST", `/merchants/${merchant}/documents`, "/merchants/:id/documents", {
