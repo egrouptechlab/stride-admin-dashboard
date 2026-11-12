@@ -476,16 +476,24 @@ export interface MerchantWebhookRow {
   created_at: string;
 }
 
-/** `psp_collection.suspense_case`, summarised for the payment detail (COL-04 builds on it). */
+/** `psp_collection.suspense_case` (COL-04). Exactly one of the payment and the message is set. */
 export interface SuspenseCaseRow {
   id: number;
   received_payment_id: number | null;
   provider_c2b_message_id: number | null;
   reason_code: string;
+  /** Who took the case (the BFF joins in the name). */
+  taken_by: number | null;
   resolution: string | null;
+  resolved_by: number | null;
+  resolved_at: string | null;
+  refund_payout_reference: string | null;
   status: string;
   status_description: string | null;
+  /** From collection configuration; the portal never computes it (decided 2026-11-12). */
+  sla_deadline_at: string;
   created_at: string;
+  updated_at: string;
 }
 
 /** `psp_payout.payout` with its successful attempt's receipt. */

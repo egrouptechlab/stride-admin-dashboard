@@ -19,7 +19,13 @@ Pages: `/collections/requests` and `/collections/payments` (lists, with detail p
 new `damm.ts` (open question 8: the dump's sample codes fail Damm); statuses are backend enums,
 labelled in `model.ts`; suspense SLA deadlines come from the BFF (`sla_deadline_at`); bulk webhook
 resend is supervisor-only. Search links payment requests and received payments to their pages;
-reference results stay unlinked (the lookup needs the paybill). Next: COL-04 suspense queue.
+reference results stay unlinked (the lookup needs the paybill).
+
+COL-04 built on `feature/02-collections-suspense` against contract → *Suspense queue*: `/collections/suspense`
+(status tabs with totals, overdue flag) and `/collections/suspense/[id]` (take, allocate with an
+eligibility-explaining picker, refund, write off). Decided: a supervisor resolves OPEN or IN_REVIEW
+cases directly; allocate and refund need a note like write-off's reason; reason labels in
+`suspense.ts`. A raw C2B case carries its decimal `raw_amount`. Next: COL-05 webhooks.
 
 ## Build order
 

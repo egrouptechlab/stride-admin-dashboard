@@ -226,6 +226,7 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       name: "Suspense queue",
       summary: "Unmatched money: take cases, allocate, refund or write off",
       opensWith: [P.suspenseWork, P.suspenseResolve],
+      href: "/collections/suspense",
     },
     {
       id: "COL-05",

@@ -392,7 +392,7 @@ names an organisation; a record of another organisation answers 404. Audit rows 
 Added by the feature briefs as they are built, one section per area:
 
 - Onboarding (`ONB-*`): below (ONB-01 to ONB-10)
-- Collections (`COL-*`): below (COL-01, COL-02)
+- Collections (`COL-*`): below (COL-01, COL-02, COL-04)
 - Payouts (`PAY-*`): brief 03
 - Finance (`FIN-*`): brief 04
 
@@ -862,6 +862,66 @@ Status values (backend enums; the portal labels these and shows any other value 
 | Webhook | `PENDING`, `DELIVERED`, `FAILED`, `DEAD` |
 | C2B message decision | `ACCEPTED`, `REJECTED`, `SUSPENSE` |
 
+### Suspense queue — `/collections/suspense-cases` (COL-04)
+
+**Status: approved 2026-11-12.** Decided with it: a supervisor may resolve a case that is OPEN or
+IN_REVIEW (taking a case is how agents claim work, not a gate); allocate and refund need a `note`
+(3–255) like write-off's `reason`; reason labels as in the portal's `SUSPENSE_REASONS`. Built on `psp_collection.suspense_case`. Money only moves in
+the collection and payout services; these routes ask them to.
+
+| Call | Body or query | Permission | Notes |
+| --- | --- | --- | --- |
+| GET `/collections/suspense-cases` | list params; `status`, `reason_code`, `collection_account_id`, `overdue` (`true`), `from`, `to`, `search` (receipt or what the customer typed) | `psp.collection.view` | Oldest first (the queue). Beside `items`, `totals: { OPEN, IN_REVIEW, REFUND_PENDING, CLOSED }` for the status tabs and `overdue_open` (open or in review past `sla_deadline_at`) |
+| GET `/collections/suspense-cases/:id` | — | `psp.collection.view` | The case row plus its received payment (as in Collections) or raw C2B message, and `merchant_flags` (MER-11 notes) |
+| GET `/collections/suspense-cases/:id/allocation-options` | `search` (merchant name or code) | `psp.suspense.resolve` | Up to 20 merchant services `[{ merchant_service_id, merchant_id, merchant_name, service_code, currency, eligible, reason }]`; `reason` says why an ineligible one can't be chosen ("Currency USD, payment KES", "Merchant suspended") |
+| POST `/collections/suspense-cases/:id/take` | `{ note, updated_at }` | `psp.suspense.work` | OPEN → IN_REVIEW; `note` (3–255) goes to `status_description`; `taken_by` is the caller |
+| POST `/collections/suspense-cases/:id/allocate` | `{ merchant_service_id, note, updated_at }` | `psp.suspense.resolve` | OPEN or IN_REVIEW. Received payment gets the service, `allocation_method = 'MANUAL'`, `allocated_at`, status ALLOCATED; collection posts the ledger move out of suspense and sends `SUSPENSE_ALLOCATED`. Case `resolution = 'ALLOCATED_TO_MERCHANT'`, CLOSED |
+| POST `/collections/suspense-cases/:id/refund` | `{ note, updated_at }` | `psp.suspense.resolve` | OPEN or IN_REVIEW → REFUND_PENDING; collection asks payout for a refund (`origin_system = 'COLLECTION_REFUND'`, `origin_reference = 'suspense_case:<id>'`) and stores `refund_payout_reference`. Closes as `REFUNDED_TO_CUSTOMER` when that payout succeeds |
+| POST `/collections/suspense-cases/:id/write-off` | `{ reason, updated_at }` | `psp.suspense.resolve` | OPEN or IN_REVIEW. `resolution = 'WRITTEN_OFF'`, CLOSED; `reason` (3–255) required |
+
+Every write sends an `Idempotency-Key` and the case's `updated_at` (409 `STALE_VERSION` otherwise),
+records `resolved_by`/`resolved_at` on a resolution and writes the audit log. Refusals:
+
+| `errorCode` | Status | When |
+| --- | --- | --- |
+| `CASE_CLOSED` | 422 | The case is CLOSED (final) or REFUND_PENDING (only the refund payout closes it) |
+| `CASE_NOT_OPEN` | 422 | Take on a case that isn't OPEN |
+| `NO_RECEIVED_PAYMENT` | 422 | Allocate on a case over a raw C2B message (money that couldn't be represented, e.g. a fractional amount): refund or write off only |
+| `CURRENCY_MISMATCH` | 422 | The service's currency differs from the payment's |
+| `MERCHANT_NOT_ACTIVE` | 422 | The service's merchant `identity_status` isn't ACTIVE |
+
+Case row:
+
+```json
+{
+  "id": 1,
+  "status": "OPEN",
+  "status_description": null,
+  "reason_code": "UNKNOWN_REFERENCE",
+  "amount": "3000",
+  "currency": "KES",
+  "paybill": { "id": 1, "shortcode": "400200", "name": "Onwards Collections" },
+  "receipt": "SJK4M2RT7Q",
+  "bill_ref_raw": "48291385",
+  "payer_msisdn_masked": "••••••2233",
+  "received_payment": { "public_id": "0193a2b7-…", "status": "SUSPENSE" },
+  "c2b_message_id": null,
+  "taken_by": null,
+  "resolution": null,
+  "resolved_by": null,
+  "resolved_at": null,
+  "refund_payout_reference": null,
+  "created_at": "2026-11-11T05:02:45Z",
+  "sla_deadline_at": "2026-11-12T05:02:45Z",
+  "updated_at": "2026-11-11T05:02:45Z"
+}
+```
+
+`taken_by` and `resolved_by` are `{ id, name }`. `received_payment` is null for a case over a raw
+C2B message, which then carries `c2b_message_id` and that message's `raw_amount` as `amount`: the
+one place an amount may have cents (`"1500.50"`), because whole-unit money couldn't represent it. `sla_deadline_at` comes from collection
+configuration (decided 2026-11-12); the portal never computes it.
+
 ---
 
 ## Permission codes
@@ -929,3 +989,7 @@ Merchant portal questions are listed in the spec → *Open points for the mercha
 9. **Status values (COL-01).** Resolved 2026-11-12: statuses are enums in the backend, which sends
    only their values. The table in *Collections* is the portal's label map; any value it doesn't
    know is shown as-is.
+10. **Suspense reason codes (COL-04).** The spec names UNKNOWN_REFERENCE, INVALID_CHECK_DIGIT and
+    FRACTIONAL_AMOUNT "…"; the dump adds UNKNOWN_MERCHANT. Resolved 2026-11-12: backend enums like
+    the statuses; the portal labels these four ("Unknown reference", "Reference fails check digit",
+    "Amount has cents", "No merchant matched") and shows any other code in title case.

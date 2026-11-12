@@ -6,6 +6,7 @@ import type { ApiRouteTemplate } from "@/lib/api/transport";
 import { withSessionApi } from "@/lib/api/session-api";
 import { eatDayToUtcRange } from "@/lib/time";
 import type {
+  AllocationOption,
   AttemptEvent,
   CollectionOptions,
   CollectionPage,
@@ -17,6 +18,9 @@ import type {
   RequestDetail,
   RequestListQuery,
   RequestSummary,
+  SuspenseCase,
+  SuspenseListQuery,
+  SuspensePage,
   WebhookSummary,
 } from "./model";
 
@@ -290,7 +294,12 @@ const toPayment = (row: z.infer<typeof paymentRow>): PaymentSummary => ({
 });
 
 /** List params shared by both lists: paging, exact filters, EAT days as UTC instants (rule 8). */
-function common(query: RequestListQuery): Record<string, string | number> {
+function common(
+  query: Pick<
+    RequestListQuery,
+    "page" | "pageSize" | "status" | "paybillId" | "search" | "fromDay" | "toDay"
+  >
+): Record<string, string | number> {
   const params: Record<string, string | number> = {
     page: query.page ?? 1,
     pageSize: query.pageSize ?? 25,
@@ -305,6 +314,80 @@ function common(query: RequestListQuery): Record<string, string | number> {
   }
   return params;
 }
+
+const staffRef = z.object({ id: z.number(), name: z.string() }).nullable();
+/** Whole units, or a raw C2B amount with cents (contract → Suspense queue). */
+const caseMoney = z.string().regex(/^\d+(\.\d{1,2})?$/);
+const suspenseRow = z.object({
+  id: z.number(),
+  status: z.string(),
+  status_description: z.string().nullable(),
+  reason_code: z.string(),
+  amount: caseMoney,
+  currency: z.string(),
+  paybill: paybillRef,
+  receipt: z.string(),
+  bill_ref_raw: z.string().nullable(),
+  payer_msisdn_masked: masked.nullable(),
+  received_payment: z.object({ public_id: z.string(), status: z.string() }).nullable(),
+  c2b_message_id: z.number().nullable(),
+  taken_by: staffRef,
+  resolution: z.string().nullable(),
+  resolved_by: staffRef,
+  resolved_at: z.string().nullable(),
+  refund_payout_reference: z.string().nullable(),
+  created_at: z.string(),
+  sla_deadline_at: z.string(),
+  updated_at: z.string(),
+});
+const suspensePage = createPaginatedSchema(suspenseRow).extend({
+  totals: z.record(z.string(), z.number()),
+  overdue_open: z.number(),
+});
+const allocationOptions = z.object({
+  services: z.array(
+    z.object({
+      merchant_service_id: z.number(),
+      merchant_id: z.number(),
+      merchant_name: z.string(),
+      merchant_code: z.string().nullable(),
+      service_code: z.string(),
+      currency: z.string(),
+      eligible: z.boolean(),
+      reason: z.string().nullable(),
+    })
+  ),
+});
+const writeReply = createEnvelopeSchema(z.unknown());
+export type SuspenseWriteReply = z.infer<typeof writeReply>;
+
+const toCase = (row: z.infer<typeof suspenseRow>): SuspenseCase => ({
+  id: row.id,
+  status: row.status,
+  statusDescription: row.status_description,
+  reasonCode: row.reason_code,
+  amount: row.amount,
+  currency: row.currency,
+  paybill: row.paybill,
+  receipt: row.receipt,
+  billRefRaw: row.bill_ref_raw,
+  payerMasked: row.payer_msisdn_masked,
+  receivedPayment: row.received_payment && {
+    publicId: row.received_payment.public_id,
+    status: row.received_payment.status,
+  },
+  c2bMessageId: row.c2b_message_id,
+  takenBy: row.taken_by,
+  resolution: row.resolution,
+  resolvedBy: row.resolved_by,
+  resolvedAt: row.resolved_at,
+  refundPayoutReference: row.refund_payout_reference,
+  createdAt: row.created_at,
+  slaDeadlineAt: row.sla_deadline_at,
+  updatedAt: row.updated_at,
+});
+
+export type SuspenseAction = "take" | "allocate" | "refund" | "write-off";
 
 export function createCollectionsApi(client: ApiClient, token: string) {
   async function get<T extends z.ZodType>(
@@ -426,6 +509,64 @@ export function createCollectionsApi(client: ApiClient, token: string) {
         }
       );
     },
+    async suspenseCases(query: SuspenseListQuery): Promise<SuspensePage> {
+      const params = common(query);
+      if (query.reasonCode) params.reason_code = query.reasonCode;
+      if (query.overdue) params.overdue = "true";
+      const data = await get(
+        "/collections/suspense-cases",
+        "/collections/suspense-cases",
+        suspensePage,
+        params
+      );
+      if (!data) throw new Error("Not found");
+      return { ...data, items: data.items.map(toCase), overdueOpen: data.overdue_open };
+    },
+    async suspenseCase(id: number): Promise<SuspenseCase | null> {
+      const row = await get(
+        `/collections/suspense-cases/${id}`,
+        "/collections/suspense-cases/:id",
+        suspenseRow
+      );
+      return row && toCase(row);
+    },
+    async allocationOptions(id: number, search: string): Promise<AllocationOption[]> {
+      const data = await get(
+        `/collections/suspense-cases/${id}/allocation-options`,
+        "/collections/suspense-cases/:id/allocation-options",
+        allocationOptions,
+        search.trim() ? { search: search.trim() } : undefined
+      );
+      return (data?.services ?? []).map((row) => ({
+        merchantServiceId: row.merchant_service_id,
+        merchantId: row.merchant_id,
+        merchantName: row.merchant_name,
+        merchantCode: row.merchant_code,
+        serviceCode: row.service_code,
+        currency: row.currency,
+        eligible: row.eligible,
+        reason: row.reason,
+      }));
+    },
+    /** A suspense write (contract → Suspense queue): one submission, one key. */
+    actOnCase(
+      id: number,
+      action: SuspenseAction,
+      body: Record<string, unknown>,
+      idempotencyKey: string
+    ): Promise<SuspenseWriteReply> {
+      return client.request(
+        {
+          method: "POST",
+          path: `/collections/suspense-cases/${id}/${action}`,
+          routeTemplate: `/collections/suspense-cases/:id/${action}`,
+          token,
+          body,
+          idempotencyKey,
+        },
+        writeReply
+      );
+    },
     /** COL-02: `code` already parsed (digits only); a reference is unique only within its paybill. */
     async reference(paybillId: number, code: string): Promise<ReferenceDetail | null> {
       const row = await get(
@@ -459,4 +600,6 @@ export const collectionsApi = {
   request: async (publicId: string) => (await api()).request(publicId),
   payments: async (query: PaymentListQuery) => (await api()).payments(query),
   payment: async (publicId: string) => (await api()).payment(publicId),
+  suspenseCases: async (query: SuspenseListQuery) => (await api()).suspenseCases(query),
+  suspenseCase: async (id: number) => (await api()).suspenseCase(id),
 };

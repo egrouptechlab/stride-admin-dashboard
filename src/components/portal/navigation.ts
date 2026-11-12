@@ -1,5 +1,6 @@
 import {
   ArrowDownToLine,
+  Inbox,
   Building2,
   Hash,
   History,
@@ -95,6 +96,12 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           href: "/collections/references",
           permissions: [PERMISSIONS.collectionView],
           icon: Hash,
+        },
+        {
+          label: "Suspense queue",
+          href: "/collections/suspense",
+          permissions: [PERMISSIONS.collectionView],
+          icon: Inbox,
         },
       ],
     },

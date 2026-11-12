@@ -253,3 +253,77 @@ const PAYMENT_MODES: Record<string, string> = {
 /** A payment mode as words; a mode the portal doesn't know yet is shown in title case. */
 export const paymentModeLabel = (mode: string) =>
   PAYMENT_MODES[mode] ?? mode.charAt(0) + mode.slice(1).toLowerCase().replace(/_/g, " ");
+
+// Suspense queue (COL-04).
+
+export interface StaffRef {
+  id: number;
+  name: string;
+}
+
+export interface SuspenseCase {
+  id: number;
+  status: string;
+  statusDescription: string | null;
+  reasonCode: string;
+  /** Whole units, except a raw C2B message's amount, which may have cents (contract). */
+  amount: string;
+  currency: string;
+  paybill: PaybillRef;
+  receipt: string;
+  billRefRaw: string | null;
+  payerMasked: string | null;
+  receivedPayment: { publicId: string; status: string } | null;
+  c2bMessageId: number | null;
+  takenBy: StaffRef | null;
+  resolution: string | null;
+  resolvedBy: StaffRef | null;
+  resolvedAt: string | null;
+  refundPayoutReference: string | null;
+  createdAt: string;
+  /** From the BFF (collection configuration); the portal never computes it. */
+  slaDeadlineAt: string;
+  updatedAt: string;
+}
+
+export interface SuspensePage extends CollectionPage<SuspenseCase> {
+  totals: Record<string, number>;
+  overdueOpen: number;
+}
+
+export interface SuspenseListQuery {
+  page?: number;
+  pageSize?: number;
+  status?: string;
+  reasonCode?: string;
+  paybillId?: number;
+  overdue?: boolean;
+  search?: string;
+  fromDay?: string;
+  toDay?: string;
+}
+
+export interface AllocationOption {
+  merchantServiceId: number;
+  merchantId: number;
+  merchantName: string;
+  merchantCode: string | null;
+  serviceCode: string;
+  currency: string;
+  eligible: boolean;
+  /** Why it can't take this money, in the service's words. */
+  reason: string | null;
+}
+
+export const SUSPENSE_STATUS_LOOKS: StatusLooks = {
+  OPEN: { label: "Open", tone: "warning" },
+  IN_REVIEW: { label: "In review", tone: "info" },
+  REFUND_PENDING: { label: "Refund pending", tone: "info" },
+  CLOSED: { label: "Closed", tone: "neutral" },
+};
+
+export const RESOLUTION_LABELS: Record<string, string> = {
+  ALLOCATED_TO_MERCHANT: "Allocated to the merchant",
+  REFUNDED_TO_CUSTOMER: "Refunded to the customer",
+  WRITTEN_OFF: "Written off",
+};

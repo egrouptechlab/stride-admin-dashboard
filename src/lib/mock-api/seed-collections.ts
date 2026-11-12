@@ -12,6 +12,13 @@ import type { MockTables } from "@/types/db";
 const PAYER = "254722334455";
 const mask = (msisdn: string) => `••••••${msisdn.slice(-4)}`;
 const SAFKE = "adapter-safke";
+/** A time relative to when the store is seeded, so some cases are always within their SLA. */
+const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+const SLA_MS = 24 * 3_600_000;
+const deadline = (createdAt: string) => new Date(Date.parse(createdAt) + SLA_MS).toISOString();
+/** daniel.kiprop and faith.njeri in DEMO_STAFF: the collections supervisor and agent. */
+const SUPERVISOR = 7;
+const AGENT = 6;
 
 type CollectionTables = Pick<
   MockTables,
@@ -386,6 +393,67 @@ export function collectionSeed(): CollectionTables {
         "SUSPENSE",
         "UNKNOWN_REFERENCE"
       ),
+      // A paybill payment with cents: the ledger takes whole units, so it never became a payment.
+      message(
+        7,
+        1,
+        "CONFIRMATION",
+        "SJKA1B2C3D",
+        "1500.50",
+        "ACME#INV77",
+        "254799001122",
+        hoursAgo(2),
+        "MERCHANT_PREFIX",
+        1,
+        null,
+        "SUSPENSE",
+        "FRACTIONAL_AMOUNT"
+      ),
+      message(
+        8,
+        1,
+        "CONFIRMATION",
+        "SJK7Q4ZA5B",
+        "2000",
+        "BARAKAA 1180",
+        "254722110099",
+        hoursAgo(5),
+        "NONE",
+        null,
+        null,
+        "SUSPENSE",
+        "UNKNOWN_MERCHANT"
+      ),
+      message(
+        9,
+        2,
+        "CONFIRMATION",
+        "SJK8R5ZB6C",
+        "750",
+        "9012345678",
+        "254733221100",
+        "2026-11-10T12:20:00.000Z",
+        "NONE",
+        null,
+        null,
+        "SUSPENSE",
+        "INVALID_CHECK_DIGIT"
+      ),
+      message(
+        10,
+        1,
+        "CONFIRMATION",
+        "SJK9S6ZC7D",
+        "2000",
+        "ACME 50",
+        "254744332211",
+        "2026-11-09T11:30:00.000Z",
+        "NONE",
+        null,
+        null,
+        "SUSPENSE",
+        "UNKNOWN_MERCHANT"
+      ),
     ],
     received_payment: [
       {
@@ -466,6 +534,61 @@ export function collectionSeed(): CollectionTables {
         status: "ALLOCATED",
         allocated_at: "2026-11-12T06:30:00.000Z",
       },
+      {
+        ...payment(
+          8816,
+          "0193a2cd-7f8a-7b9c-8d0e-4f5a6b7c8d55",
+          1,
+          "SJK7Q4ZA5B",
+          "254722110099",
+          "2000",
+          "0",
+          hoursAgo(5)
+        ),
+        provider_c2b_message_id: 8,
+        status: "SUSPENSE",
+        status_description: "No merchant prefix matched BARAKAA",
+        ledger_entry_id: 70440,
+        ledger_posted_at: hoursAgo(5),
+      },
+      {
+        ...payment(
+          8817,
+          "0193a2ce-8a9b-7c0d-9e1f-5a6b7c8d9e66",
+          2,
+          "SJK8R5ZB6C",
+          "254733221100",
+          "750",
+          "0",
+          "2026-11-10T12:20:00.000Z"
+        ),
+        provider_c2b_message_id: 9,
+        status: "SUSPENSE",
+        status_description: "Reference fails the check digit",
+        ledger_entry_id: 70409,
+        ledger_posted_at: "2026-11-10T12:20:02.000Z",
+      },
+      {
+        ...payment(
+          8818,
+          "0193a2cf-9b0c-7d1e-8f2a-6b7c8d9e0f77",
+          1,
+          "SJK9S6ZC7D",
+          "254744332211",
+          "2000",
+          "30",
+          "2026-11-09T11:30:00.000Z"
+        ),
+        provider_c2b_message_id: 10,
+        organisation_id: 1,
+        merchant_service_id: 1,
+        allocation_method: "MANUAL",
+        merchant_bill_ref: "INV50",
+        status: "ALLOCATED",
+        allocated_at: "2026-11-09T13:02:00.000Z",
+        ledger_entry_id: 70398,
+        ledger_posted_at: "2026-11-09T13:02:02.000Z",
+      },
     ],
     merchant_webhook: [
       {
@@ -516,16 +639,44 @@ export function collectionSeed(): CollectionTables {
       },
     ],
     suspense_case: [
-      {
-        id: 1,
+      suspenseCase(1, {
         received_payment_id: 8813,
-        provider_c2b_message_id: null,
         reason_code: "UNKNOWN_REFERENCE",
-        resolution: null,
-        status: "OPEN",
-        status_description: null,
         created_at: "2026-11-11T05:02:45.000Z",
-      },
+      }),
+      suspenseCase(2, {
+        provider_c2b_message_id: 7,
+        reason_code: "FRACTIONAL_AMOUNT",
+        created_at: hoursAgo(2),
+      }),
+      suspenseCase(3, {
+        received_payment_id: 8816,
+        reason_code: "UNKNOWN_MERCHANT",
+        created_at: hoursAgo(5),
+        status: "IN_REVIEW",
+        taken_by: AGENT,
+        status_description: "Customer says it was for Baraka order 1180; checking with Baraka",
+      }),
+      suspenseCase(4, {
+        received_payment_id: 8817,
+        reason_code: "INVALID_CHECK_DIGIT",
+        created_at: "2026-11-10T12:20:01.000Z",
+        status: "REFUND_PENDING",
+        taken_by: AGENT,
+        refund_payout_reference: "po_01HZXB7R1F2Q",
+        status_description: "No merchant claims it; refund to the customer",
+      }),
+      suspenseCase(5, {
+        received_payment_id: 8818,
+        reason_code: "UNKNOWN_MERCHANT",
+        created_at: "2026-11-09T11:30:01.000Z",
+        status: "CLOSED",
+        taken_by: AGENT,
+        resolution: "ALLOCATED_TO_MERCHANT",
+        resolved_by: SUPERVISOR,
+        resolved_at: "2026-11-09T13:02:00.000Z",
+        status_description: "Customer confirmed by phone it was for Acme invoice 50",
+      }),
     ],
   };
 }
@@ -652,5 +803,26 @@ function payment(
     allocated_at: null,
     ledger_entry_id: null,
     ledger_posted_at: null,
+  };
+}
+
+function suspenseCase(
+  id: number,
+  fields: Partial<MockTables["suspense_case"][number]> & { reason_code: string; created_at: string }
+): MockTables["suspense_case"][number] {
+  return {
+    id,
+    received_payment_id: null,
+    provider_c2b_message_id: null,
+    taken_by: null,
+    resolution: null,
+    resolved_by: null,
+    resolved_at: null,
+    refund_payout_reference: null,
+    status: "OPEN",
+    status_description: null,
+    sla_deadline_at: deadline(fields.created_at),
+    updated_at: fields.resolved_at ?? fields.created_at,
+    ...fields,
   };
 }

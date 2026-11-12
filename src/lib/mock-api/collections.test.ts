@@ -156,7 +156,10 @@ describe("GET /collections/payments (COL-01)", () => {
 
   it("links a suspense payment to its case and leaves it unallocated", async () => {
     const list = items(
-      await get("/collections/payments", "/collections/payments", { status: "SUSPENSE" })
+      await get("/collections/payments", "/collections/payments", {
+        status: "SUSPENSE",
+        search: "SJK4M2RT7Q",
+      })
     );
     const detail = (
       await get(`/collections/payments/${list[0].public_id}`, "/collections/payments/:publicId")
