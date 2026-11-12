@@ -10,7 +10,7 @@ import { addSetupSeed } from "./seed-setup";
 /** Every demo account's password in mock mode (README → Demo accounts). */
 export const MOCK_PASSWORD = "onwards-demo";
 /** The one-time sign-in code in mock mode; no SMS or email is sent. */
-export const MOCK_OTP_CODE = "246810";
+export const MOCK_OTP_CODE = "123456";
 /** The account the sign-in page offers as its demo. */
 export const MOCK_DEMO_USERNAME = "john.doe";
 

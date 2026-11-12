@@ -46,32 +46,32 @@ Sign-in has two steps: a password, then a 6-digit code. In mock mode every accou
 
 | Field             | Value                              |
 | ----------------- | ---------------------------------- |
-| Username or email | e.g. `john.doe`               |
+| Username or email | e.g. `john.doe`                    |
 | Password          | `onwards-demo`                     |
-| Verification code | `246810` (no SMS or email is sent) |
+| Verification code | `123456` (no SMS or email is sent) |
 
 There is one account per PSP role, plus a second approver for maker-checker and accounts that can't sign in:
 
-| Username         | Roles                                  | Shows                                                     |
-| ---------------- | -------------------------------------- | --------------------------------------------------------- |
-| `john.doe`  | PSP administrator, Auditor             | Every workspace (read-only) plus staff administration     |
-| `ian.mugo`       | PSP administrator                      | Administration only                                       |
-| `brian.otieno`   | Onboarding officer                     | Onboarding                                                |
-| `achieng.odera`  | Onboarding approver                    | Onboarding, with KYB decisions                            |
-| `kevin.mutua`    | Onboarding approver                    | A second approver, for maker-checker                      |
-| `faith.njeri`    | Collections agent                      | Collections                                               |
-| `daniel.kiprop`  | Collections supervisor                 | Collections, plus merchant profiles to assign collection fee plans |
-| `mercy.wambui`   | Payout operator                        | Payouts                                                   |
-| `joseph.mwangi`  | Payout approver                        | Payouts, plus merchant profiles to enable payouts and assign payout fee plans |
-| `lucy.chebet`    | Payout approver                        | A second approver, for maker-checker                      |
-| `peter.omondi`   | Finance analyst                        | Finance                                                   |
-| `grace.akinyi`   | Finance controller                     | Finance, with adjustments and float funding               |
-| `samuel.kariuki` | Auditor                                | Every workspace, read-only                                |
-| `nancy.atieno`   | Payout operator, Finance analyst       | Two workspaces, so the picker                             |
-| `tom.ochieng`    | Collections agent (suspended)          | Can't sign in                                             |
-| `rose.nyambura`  | Finance analyst (back office blocked)  | Right password, then "Back office access is blocked"      |
-| `alex.kimani`    | Onboarding officer (invited)           | Can't sign in until a password is set through "Forgot password?" |
-| `jane.wairimu`   | Merchant maker at Acme Traders         | Can't sign in to the back office                          |
+| Username         | Roles                                 | Shows                                                                         |
+| ---------------- | ------------------------------------- | ----------------------------------------------------------------------------- |
+| `john.doe`       | PSP administrator, Auditor            | Every workspace (read-only) plus staff administration                         |
+| `ian.mugo`       | PSP administrator                     | Administration only                                                           |
+| `brian.otieno`   | Onboarding officer                    | Onboarding                                                                    |
+| `achieng.odera`  | Onboarding approver                   | Onboarding, with KYB decisions                                                |
+| `kevin.mutua`    | Onboarding approver                   | A second approver, for maker-checker                                          |
+| `faith.njeri`    | Collections agent                     | Collections                                                                   |
+| `daniel.kiprop`  | Collections supervisor                | Collections, plus merchant profiles to assign collection fee plans            |
+| `mercy.wambui`   | Payout operator                       | Payouts                                                                       |
+| `joseph.mwangi`  | Payout approver                       | Payouts, plus merchant profiles to enable payouts and assign payout fee plans |
+| `lucy.chebet`    | Payout approver                       | A second approver, for maker-checker                                          |
+| `peter.omondi`   | Finance analyst                       | Finance                                                                       |
+| `grace.akinyi`   | Finance controller                    | Finance, with adjustments and float funding                                   |
+| `samuel.kariuki` | Auditor                               | Every workspace, read-only                                                    |
+| `nancy.atieno`   | Payout operator, Finance analyst      | Two workspaces, so the picker                                                 |
+| `tom.ochieng`    | Collections agent (suspended)         | Can't sign in                                                                 |
+| `rose.nyambura`  | Finance analyst (back office blocked) | Right password, then "Back office access is blocked"                          |
+| `alex.kimani`    | Onboarding officer (invited)          | Can't sign in until a password is set through "Forgot password?"              |
+| `jane.wairimu`   | Merchant maker at Acme Traders        | Can't sign in to the back office                                              |
 
 Things to know when testing:
 
@@ -89,7 +89,7 @@ All variables are read on the server at request time, so the same build or Docke
 | ------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `PORTAL_API_MODE`        | `mock`   | `mock` answers every request in-process with no network calls. `live` sends the same requests to the backend. `hybrid` sends the routes in `PORTAL_API_LIVE_ROUTES` to the backend and the rest to the mock. |
 | `PORTAL_API_BASE_URL`    | none     | Backend base URL. Required when `PORTAL_API_MODE` is `live` or `hybrid`.                                                                                                                                     |
-| `PORTAL_API_LIVE_ROUTES` | none     | Hybrid mode only: comma-separated route prefixes the backend serves, e.g. `/auth,/staff`. A prefix matches whole path segments.                                                                        |
+| `PORTAL_API_LIVE_ROUTES` | none     | Hybrid mode only: comma-separated route prefixes the backend serves, e.g. `/auth,/staff`. A prefix matches whole path segments.                                                                              |
 | `PORTAL_API_TIMEOUT_MS`  | `10000`  | Per-request timeout in live mode.                                                                                                                                                                            |
 | `PORTAL_API_UTC_OFFSET`  | `+03:00` | Time zone used to read the auth API's token expiry times, which carry no offset (`2026-09-26 17:37:27`). Timestamps with an offset ignore it.                                                                |
 

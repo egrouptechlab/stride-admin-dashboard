@@ -45,7 +45,8 @@ export function LoginForm({ demo }: { demo?: DemoCredentials }) {
   const changeRequired = searchParams.get("change") === "required";
   const [view, setView] = useState<View>(changeRequired ? "forgot" : "login");
   // Shared by the sign-in and forgot-password fields, as in the design.
-  const [email, setEmail] = useState("");
+  // Mock mode prefills the demo account so the prototype can be walked through in one click.
+  const [email, setEmail] = useState(demo?.username ?? "");
   const [notice, setNotice] = useState("");
   const [channels, setChannels] = useState<OtpChannels | null>(null);
   const [resetPhone, setResetPhone] = useState("");
@@ -74,6 +75,7 @@ export function LoginForm({ demo }: { demo?: DemoCredentials }) {
             key={notice}
             email={email}
             onEmailChange={setEmail}
+            initialPassword={demo?.password}
             notice={notice}
             onChallenge={(sentTo) => {
               setChannels(sentTo);

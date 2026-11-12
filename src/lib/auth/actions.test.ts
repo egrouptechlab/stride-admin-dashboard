@@ -23,7 +23,7 @@ import { createPortalApiClient } from "../api/portal-client";
 import { createEnvelopeSchema } from "../api/contracts";
 import { z } from "zod";
 
-const OTP = "246810";
+const OTP = "123456";
 
 beforeEach(() => {
   resetMockStore();
@@ -289,11 +289,11 @@ describe("verification step", () => {
 
   it("rejects anything but six digits", async () => {
     await loginAction("john.doe", "onwards-demo", true);
-    expect(await verifyOtpAction("24681")).toEqual({
+    expect(await verifyOtpAction("12345")).toEqual({
       success: false,
       error: "Enter the 6-digit code.",
     });
-    expect(await verifyOtpAction(246810 as unknown as string)).toMatchObject({ success: false });
+    expect(await verifyOtpAction(123456 as unknown as string)).toMatchObject({ success: false });
   });
 
   it("resends a code only while a challenge is open", async () => {

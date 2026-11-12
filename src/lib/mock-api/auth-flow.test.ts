@@ -84,6 +84,10 @@ describe("password step", () => {
 });
 
 describe("verification step", () => {
+  it("accepts 123456 as the mock sign-in code", async () => {
+    expect((await verify(await challengeFor(), "123456")).resultCode).toBe(200);
+  });
+
   it("issues a token pair only for the right code, and only once", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-09-26T14:07:27Z"));

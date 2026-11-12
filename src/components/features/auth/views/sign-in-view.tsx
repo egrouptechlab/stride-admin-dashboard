@@ -14,6 +14,8 @@ interface SignInError {
 interface SignInViewProps {
   email: string;
   onEmailChange: (value: string) => void;
+  /** Mock mode only: the demo password, so the form is ready to submit. */
+  initialPassword?: string;
   /** Carried in from another step, e.g. an expired verification code. */
   notice?: string;
   onChallenge: (channels: OtpChannels) => void;
@@ -24,11 +26,12 @@ interface SignInViewProps {
 export function SignInView({
   email,
   onEmailChange,
+  initialPassword = "",
   notice,
   onChallenge,
   onForgot,
 }: SignInViewProps) {
-  const [password, setPassword] = useState("");
+  const [password, setPassword] = useState(initialPassword);
   const [remember, setRemember] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
