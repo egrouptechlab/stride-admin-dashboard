@@ -220,6 +220,7 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       name: "Paybill messages",
       summary: "C2B validation and confirmation messages, read-only",
       opensWith: [P.collectionView],
+      href: "/collections/messages",
     },
     {
       id: "COL-04",

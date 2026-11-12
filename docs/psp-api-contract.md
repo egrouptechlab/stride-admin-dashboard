@@ -422,7 +422,7 @@ names an organisation; a record of another organisation answers 404. Audit rows 
 Added by the feature briefs as they are built, one section per area:
 
 - Onboarding (`ONB-*`): below (ONB-01 to ONB-10)
-- Collections (`COL-*`): below (COL-01, COL-02, COL-04, COL-05)
+- Collections (`COL-*`): below (COL-01 to COL-05)
 - Payouts (`PAY-*`): brief 03
 - Finance (`FIN-*`): brief 04
 
@@ -907,6 +907,45 @@ Status values (backend enums; the portal labels these and shows any other value 
 | Reference | `ACTIVE`, `CONSUMED`, `EXPIRED`, `CANCELLED` |
 | Webhook | `PENDING`, `DELIVERED`, `FAILED`, `DEAD` |
 | C2B message decision | `ACCEPTED`, `REJECTED`, `SUSPENSE` |
+
+### Paybill messages — `/collections/messages` (COL-03)
+
+**Status: approved 2026-11-12**, with the payer's full number (`payer_msisdn`, E.164 digits) beside
+the masked one, as on payment requests (product owner's decision; open question 11). Read-only: `provider_c2b_message` rows are never edited or
+deleted. Needs `psp.collection.view`.
+
+| Call | Query | Notes |
+| --- | --- | --- |
+| GET `/collections/messages` | list params; `collection_account_id`, `stage` (`VALIDATION` \| `CONFIRMATION`), `decision`, `reason_code`, `from`, `to` (on `created_at`), `search` (receipt or what the customer typed); `sort` on `created_at`, `raw_amount` | Newest first. Beside `items`, `totals` per decision |
+| GET `/collections/messages/:id` | — | The row plus `raw_payload` (read-only) and links: `received_payment` `{ public_id, status }` and `suspense_case` `{ id, status }` when they exist |
+
+Message row:
+
+```json
+{
+  "id": 6,
+  "paybill": { "id": 1, "shortcode": "400200", "name": "Onwards Collections" },
+  "stage": "CONFIRMATION",
+  "provider_transaction_id": "SJK4M2RT7Q",
+  "raw_amount": "3000",
+  "currency": "KES",
+  "bill_ref_raw": "48291385",
+  "payer_msisdn": "254711002233",
+  "payer_msisdn_masked": "••••••2233",
+  "provider_time": "2026-11-11T05:02:44Z",
+  "match_method": "NONE",
+  "matched_service": null,
+  "matched_reference_code": null,
+  "decision": "SUSPENSE",
+  "reason_code": "UNKNOWN_REFERENCE",
+  "created_at": "2026-11-11T05:02:44Z"
+}
+```
+
+`raw_amount` is exactly as the provider sent it and may have cents (a fractional amount is why some
+messages go to suspense). `bill_ref_raw` is what the customer typed, verbatim. `matched_service` is
+`{ merchant_id, merchant_name, service_code }` or null. `payer_msisdn` is null when the provider
+sent no number.
 
 ### Suspense queue — `/collections/suspense-cases` (COL-04)
 

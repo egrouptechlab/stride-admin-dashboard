@@ -428,6 +428,8 @@ export interface ProviderC2bMessageRow {
   raw_amount: string;
   currency: string;
   bill_ref_raw: string | null;
+  /** Shown in full on paybill messages (decided 2026-11-12); null when the provider sent none. */
+  payer_msisdn: string | null;
   payer_msisdn_masked: string | null;
   provider_time: string | null;
   raw_payload: Record<string, unknown>;

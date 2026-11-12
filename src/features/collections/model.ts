@@ -426,3 +426,52 @@ export const WEBHOOK_EVENTS = [
   "SUSPENSE_ALLOCATED",
   "REFERENCE_EXPIRED",
 ] as const;
+
+// Paybill messages (COL-03).
+
+export interface PaybillMessage {
+  id: number;
+  paybill: PaybillRef;
+  stage: string;
+  receipt: string;
+  /** Exactly as the provider sent it; may have cents. */
+  rawAmount: string;
+  currency: string;
+  /** What the customer typed, verbatim. */
+  billRefRaw: string | null;
+  /** E.164 digits: shown in full here (decided 2026-11-12); null when the provider sent none. */
+  payerNumber: string | null;
+  payerMasked: string | null;
+  providerTime: string | null;
+  matchMethod: string;
+  matchedService: { merchantId: number; merchantName: string; serviceCode: string } | null;
+  matchedReferenceCode: string | null;
+  decision: string;
+  reasonCode: string | null;
+  createdAt: string;
+}
+
+export interface PaybillMessageDetail extends PaybillMessage {
+  rawPayload: Record<string, unknown>;
+  receivedPayment: { publicId: string; status: string } | null;
+  suspenseCase: { id: number; status: string } | null;
+}
+
+export interface MessagePage extends CollectionPage<PaybillMessage> {
+  totals: Record<string, number>;
+}
+
+export interface MessageListQuery {
+  page?: number;
+  pageSize?: number;
+  sort?: SortState;
+  paybillId?: number;
+  stage?: "" | "VALIDATION" | "CONFIRMATION";
+  decision?: string;
+  reasonCode?: string;
+  search?: string;
+  fromDay?: string;
+  toDay?: string;
+}
+
+export const MESSAGE_SORT_FIELDS = { amount: "raw_amount", received: "created_at" } as const;

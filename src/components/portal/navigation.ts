@@ -2,6 +2,7 @@ import {
   ArrowDownToLine,
   Inbox,
   KeyRound,
+  MessagesSquare,
   Webhook,
   Building2,
   Hash,
@@ -98,6 +99,12 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           href: "/collections/references",
           permissions: [PERMISSIONS.collectionView],
           icon: Hash,
+        },
+        {
+          label: "Paybill messages",
+          href: "/collections/messages",
+          permissions: [PERMISSIONS.collectionView],
+          icon: MessagesSquare,
         },
         {
           label: "Suspense queue",

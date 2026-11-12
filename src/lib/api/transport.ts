@@ -68,6 +68,9 @@ export const API_ROUTE_TEMPLATES = [
   "/collections/payments",
   "/collections/payments/:publicId",
   "/collections/paybills/:id/references/:code",
+  // Paybill messages (contract → Paybill messages, COL-03).
+  "/collections/messages",
+  "/collections/messages/:id",
   // Suspense queue (contract → Suspense queue, COL-04).
   "/collections/suspense-cases",
   "/collections/suspense-cases/:id",

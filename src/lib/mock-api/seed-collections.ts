@@ -894,6 +894,7 @@ function message(
     raw_amount: amount,
     currency: "KES",
     bill_ref_raw: billRef,
+    payer_msisdn: payer,
     payer_msisdn_masked: mask(payer),
     provider_time: at,
     raw_payload: {

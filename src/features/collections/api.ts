@@ -15,6 +15,11 @@ import {
   PaymentPage,
   PaymentSummary,
   PAYMENT_SORT_FIELDS,
+  MESSAGE_SORT_FIELDS,
+  type MessageListQuery,
+  type MessagePage,
+  type PaybillMessage,
+  type PaybillMessageDetail,
   REQUEST_SORT_FIELDS,
   RequestPage,
   SUSPENSE_SORT_FIELDS,
@@ -411,6 +416,53 @@ const toCase = (row: z.infer<typeof suspenseRow>): SuspenseCase => ({
 
 export type SuspenseAction = "take" | "allocate" | "refund" | "write-off";
 
+const messageRow = z.object({
+  id: z.number(),
+  paybill: paybillRef,
+  stage: z.string(),
+  provider_transaction_id: z.string(),
+  // Exactly as the provider sent it; cents are possible here.
+  raw_amount: z.string().regex(/^\d+(\.\d{1,2})?$/),
+  currency: z.string(),
+  bill_ref_raw: z.string().nullable(),
+  payer_msisdn: z
+    .string()
+    .regex(/^[1-9]\d{8,14}$/)
+    .nullable(),
+  payer_msisdn_masked: masked.nullable(),
+  provider_time: z.string().nullable(),
+  match_method: z.string(),
+  matched_service: z
+    .object({ merchant_id: z.number(), merchant_name: z.string(), service_code: z.string() })
+    .nullable(),
+  matched_reference_code: z.string().nullable(),
+  decision: z.string(),
+  reason_code: z.string().nullable(),
+  created_at: z.string(),
+});
+const toMessage = (row: z.infer<typeof messageRow>): PaybillMessage => ({
+  id: row.id,
+  paybill: row.paybill,
+  stage: row.stage,
+  receipt: row.provider_transaction_id,
+  rawAmount: row.raw_amount,
+  currency: row.currency,
+  billRefRaw: row.bill_ref_raw,
+  payerNumber: row.payer_msisdn,
+  payerMasked: row.payer_msisdn_masked,
+  providerTime: row.provider_time,
+  matchMethod: row.match_method,
+  matchedService: row.matched_service && {
+    merchantId: row.matched_service.merchant_id,
+    merchantName: row.matched_service.merchant_name,
+    serviceCode: row.matched_service.service_code,
+  },
+  matchedReferenceCode: row.matched_reference_code,
+  decision: row.decision,
+  reasonCode: row.reason_code,
+  createdAt: row.created_at,
+});
+
 const webhookAttempt = z.object({
   attempt_no: z.number().optional(),
   http_status: z.number().nullable(),
@@ -695,6 +747,42 @@ export function createCollectionsApi(client: ApiClient, token: string) {
         writeReply
       );
     },
+    async messages(query: MessageListQuery): Promise<MessagePage> {
+      const params = common(query, MESSAGE_SORT_FIELDS);
+      if (query.stage) params.stage = query.stage;
+      if (query.decision) params.decision = query.decision;
+      if (query.reasonCode) params.reason_code = query.reasonCode;
+      const data = await get(
+        "/collections/messages",
+        "/collections/messages",
+        createPaginatedSchema(messageRow).extend({ totals: z.record(z.string(), z.number()) }),
+        params
+      );
+      if (!data) throw new Error("Not found");
+      return { ...data, items: data.items.map(toMessage) };
+    },
+    async message(id: number): Promise<PaybillMessageDetail | null> {
+      const row = await get(
+        `/collections/messages/${id}`,
+        "/collections/messages/:id",
+        messageRow.extend({
+          raw_payload: z.record(z.string(), z.unknown()),
+          received_payment: z.object({ public_id: z.string(), status: z.string() }).nullable(),
+          suspense_case: z.object({ id: z.number(), status: z.string() }).nullable(),
+        })
+      );
+      return (
+        row && {
+          ...toMessage(row),
+          rawPayload: row.raw_payload,
+          receivedPayment: row.received_payment && {
+            publicId: row.received_payment.public_id,
+            status: row.received_payment.status,
+          },
+          suspenseCase: row.suspense_case,
+        }
+      );
+    },
     /** A suspense write (contract → Suspense queue): one submission, one key. */
     actOnCase(
       id: number,
@@ -751,4 +839,6 @@ export const collectionsApi = {
   suspenseCase: async (id: number) => (await api()).suspenseCase(id),
   webhooks: async (query: WebhookListQuery) => (await api()).webhooks(query),
   webhook: async (id: number) => (await api()).webhook(id),
+  messages: async (query: MessageListQuery) => (await api()).messages(query),
+  message: async (id: number) => (await api()).message(id),
 };

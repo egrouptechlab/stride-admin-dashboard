@@ -6,6 +6,7 @@ import { envelope } from "./core";
 import { handleCurrentUser, handleSessionRoutes, SESSION_EXPIRED } from "./routes/auth";
 import { handleAuditLogs } from "./routes/audit-logs";
 import { handleCollections } from "./routes/collections";
+import { handleMessages } from "./routes/messages";
 import { handleSuspense } from "./routes/suspense";
 import { handleWebhooks } from "./routes/webhooks";
 import { handleMerchants } from "./routes/merchants";
@@ -29,6 +30,7 @@ const routes: MockRoute[] = [
   // Before the read-only collections family: the suspense queue takes writes.
   handleSuspense,
   handleWebhooks,
+  handleMessages,
   handleCollections,
 ];
 
