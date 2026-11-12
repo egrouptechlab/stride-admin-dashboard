@@ -78,12 +78,12 @@ export function PortalSidebar({
     <div className="flex h-full flex-col bg-white">
       <div
         className={cn(
-          "relative mb-1.5 flex items-center justify-center bg-white",
+          "relative mb-1.5 flex items-center justify-center bg-psp-accent-soft",
           "h-[72px] shrink-0 pb-[3px]",
           collapsed ? "px-0" : "px-5"
         )}
       >
-        {/* Continues the header's stripe across the sidebar; both are 72px tall to line up. */}
+        {/* Continues the header's wash and stripe from their orange end; both are 72px tall. */}
         <span
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-psp-accent"

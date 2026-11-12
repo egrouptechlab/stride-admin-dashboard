@@ -96,9 +96,11 @@ describe("design tokens", () => {
       "psp-accent-strong",
     ];
     const backgrounds = ["psp-canvas", "psp-surface", "psp-shade", "psp-neutral-soft"];
+    // The header's wash runs from accent-soft to brand-soft, so text there must hold on both.
+    const tints = ["psp-accent-soft", "psp-brand-soft"];
 
     it.each(text)("keeps %s text at WCAG AA on white and every neutral background", (name) => {
-      for (const background of backgrounds)
+      for (const background of [...backgrounds, ...tints])
         expect(contrast(tokens[name], tokens[background]), background).toBeGreaterThanOrEqual(4.5);
       expect(contrast(tokens[name], "#ffffff")).toBeGreaterThanOrEqual(4.5);
     });
