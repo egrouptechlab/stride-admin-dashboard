@@ -17,6 +17,8 @@
   --color-psp-accent: var(--psp-accent);
   --color-psp-accent-strong: var(--psp-accent-strong);
   --color-psp-accent-soft: var(--psp-accent-soft);
+  --color-psp-accent-line: var(--psp-accent-line);
+  --color-psp-accent-solid: var(--psp-accent-solid);
   --color-psp-navy: var(--psp-navy);
   --color-psp-sky: var(--psp-sky);
   --color-psp-ink: var(--psp-ink);
@@ -104,6 +106,9 @@
   --psp-accent: #f05820;
   --psp-accent-strong: #b23e0c;
   --psp-accent-soft: #feefe7;
+  --psp-accent-line: #f6cdb8;
+  /* Fill for orange buttons: white text on it passes AA. Orange marks the current tab, period and page. */
+  --psp-accent-solid: #c2410c;
   --psp-navy: #243080;
   --psp-sky: #58b0f8;
   /* Text, surfaces and lines: neutral grey, so the blue stays meaningful. */
@@ -266,4 +271,19 @@
   to {
     transform: translateX(300%);
   }
+}
+
+/* Single-choice selects draw their own chevron, 12px in from the edge, with room beside the text.
+   The browser's arrow sits against the border whatever padding a class sets. Unlayered, so the
+   right padding wins over a utility's px-*. */
+select:not([multiple]):not([size]) {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23656971' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 16px;
+  padding-right: 2.5rem;
+}
+select:not([multiple]):not([size]):disabled {
+  opacity: 0.6;
 }

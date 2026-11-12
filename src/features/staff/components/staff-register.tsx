@@ -187,7 +187,12 @@ export function StaffRegister({
             </label>
           ),
           actions: (
-            <Button size="lg" className="h-11 px-4" onClick={() => setCreating(true)}>
+            <Button
+              variant="accent"
+              size="lg"
+              className="h-11 px-4"
+              onClick={() => setCreating(true)}
+            >
               <Plus aria-hidden="true" />
               New staff account
             </Button>

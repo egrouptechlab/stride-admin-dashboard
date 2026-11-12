@@ -151,7 +151,9 @@ export function MerchantRegister({
           onClick={() => setView(value)}
           className={cn(
             "flex h-9 items-center gap-1.5 rounded-[8px] px-3 text-[13px] font-semibold",
-            view === value ? "bg-psp-brand-soft text-primary" : "text-psp-body hover:bg-psp-canvas"
+            view === value
+              ? "bg-psp-accent-soft text-psp-accent-strong"
+              : "text-psp-body hover:bg-psp-canvas"
           )}
         >
           <Icon size={15} aria-hidden="true" />
@@ -161,7 +163,7 @@ export function MerchantRegister({
     </div>
   );
   const capture = canCapture ? (
-    <Link href="/onboarding/merchants/new" className={buttonVariants()}>
+    <Link href="/onboarding/merchants/new" className={buttonVariants({ variant: "accent" })}>
       <Plus aria-hidden="true" />
       Capture merchant
     </Link>

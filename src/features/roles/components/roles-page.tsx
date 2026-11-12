@@ -269,7 +269,7 @@ function RolesTab({
         }
         actions={
           canManage && (
-            <Button size="lg" className="h-11 px-4" onClick={onCreate}>
+            <Button variant="accent" size="lg" className="h-11 px-4" onClick={onCreate}>
               <Plus />
               New role
             </Button>
@@ -461,7 +461,7 @@ function MatrixTab({
         aria-label="Permission matrix"
       >
         <table className="w-full min-w-[720px] border-collapse text-[13.5px]">
-          <thead className="sticky top-0 bg-psp-neutral-soft">
+          <thead className="sticky top-0 bg-psp-brand-soft">
             <tr>
               <th scope="col" className="min-w-[240px] px-4 py-3 text-left font-semibold">
                 Permission

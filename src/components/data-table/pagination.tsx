@@ -100,7 +100,7 @@ export function Pagination({
                 aria-label={`Page ${item}`}
                 aria-current={item === page ? "page" : undefined}
                 onClick={() => onPageChange(item)}
-                className={`flex h-[34px] min-w-[34px] items-center justify-center rounded-lg border px-2 tabular-nums ${item === page ? "border-primary font-semibold text-primary" : "border-transparent text-psp-ink-soft hover:bg-psp-surface"}`}
+                className={`flex h-[34px] min-w-[34px] items-center justify-center rounded-lg border px-2 tabular-nums ${item === page ? "border-psp-accent-line bg-psp-accent-soft font-semibold text-psp-accent-strong" : "border-transparent text-psp-ink-soft hover:bg-psp-surface"}`}
               >
                 {item}
               </button>

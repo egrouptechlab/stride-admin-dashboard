@@ -9,6 +9,9 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-psp-brand-strong",
+        /** The page's main create action (New fee plan, Capture merchant). */
+        accent:
+          "bg-psp-accent-solid text-white hover:bg-psp-accent-strong focus-visible:ring-psp-accent/40",
         outline:
           "border-psp-line-strong bg-white text-psp-ink-soft hover:bg-accent aria-expanded:bg-accent dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:

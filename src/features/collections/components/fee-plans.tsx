@@ -186,7 +186,12 @@ export function FeePlanRegister({
             </>
           ),
           actions: canManage && (
-            <Button size="lg" className="h-11 px-4" onClick={() => setCreating(true)}>
+            <Button
+              variant="accent"
+              size="lg"
+              className="h-11 px-4"
+              onClick={() => setCreating(true)}
+            >
               <Plus aria-hidden="true" />
               New fee plan
             </Button>
@@ -536,7 +541,7 @@ export function FeePlanDetailView({
       <Card title="Bands" note="Fixed once created">
         <div className="overflow-x-auto rounded-[14px] border border-psp-line bg-white">
           <table className="w-full text-[14px]">
-            <thead className="bg-psp-neutral-soft text-left text-[13px] text-psp-ink-soft">
+            <thead className="bg-psp-brand-soft text-left text-[13px] text-psp-ink-soft">
               <tr>
                 {["Amount", "Fixed fee", "Percent", "Minimum fee", "Maximum fee"].map((head) => (
                   <th key={head} className="px-4 py-2.5 font-semibold">

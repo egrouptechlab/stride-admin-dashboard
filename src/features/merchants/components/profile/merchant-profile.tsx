@@ -270,7 +270,7 @@ export function MerchantProfileView({
               className={cn(
                 "-mb-px border-b-2 px-3.5 py-2.5 text-[14px] font-semibold",
                 tab === item.id
-                  ? "border-psp-accent text-psp-ink"
+                  ? "border-psp-accent text-psp-accent-strong"
                   : "border-transparent text-psp-body hover:text-psp-ink"
               )}
             >

@@ -14,6 +14,8 @@ const tokens: Record<string, string> = {
   "psp-accent": "#f05820",
   "psp-accent-strong": "#b23e0c",
   "psp-accent-soft": "#feefe7",
+  "psp-accent-line": "#f6cdb8",
+  "psp-accent-solid": "#c2410c",
   "psp-navy": "#243080",
   "psp-sky": "#58b0f8",
   "psp-ink": "#1b1e24",
@@ -103,6 +105,12 @@ describe("design tokens", () => {
       for (const background of [...backgrounds, ...tints])
         expect(contrast(tokens[name], tokens[background]), background).toBeGreaterThanOrEqual(4.5);
       expect(contrast(tokens[name], "#ffffff")).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it("keeps white text at WCAG AA on the orange and blue buttons", () => {
+      expect(contrast("#ffffff", tokens["psp-accent-solid"])).toBeGreaterThanOrEqual(4.5);
+      expect(contrast("#ffffff", tokens["psp-accent-strong"])).toBeGreaterThanOrEqual(4.5);
+      expect(contrast("#ffffff", tokens["psp-brand"])).toBeGreaterThanOrEqual(4.5);
     });
 
     it("keeps text, surfaces and lines neutral grey rather than blue-grey", () => {

@@ -56,7 +56,7 @@ export function TableCard({
                   className={cn(
                     "rounded-[9px] border px-3 py-[7px] text-[13px] font-semibold",
                     chip.active
-                      ? "border-psp-brand-line bg-psp-brand-soft text-primary"
+                      ? "border-psp-accent-line bg-psp-accent-soft text-psp-accent-strong"
                       : "border-psp-line-strong bg-white text-psp-body"
                   )}
                 >

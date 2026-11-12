@@ -82,9 +82,9 @@ function Panel({ title, note, children }: { title: string; note?: string; childr
   return (
     <section
       aria-label={title}
-      className="flex flex-col gap-3 rounded-2xl border border-psp-line bg-white p-5"
+      className="flex flex-col gap-3 overflow-hidden rounded-2xl border border-psp-line bg-white p-5"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div className="-mx-5 -mt-5 mb-1 flex flex-wrap items-baseline justify-between gap-2 border-b border-psp-brand-line bg-psp-brand-soft px-5 py-3.5">
         <h3 className="font-heading text-[16px] font-bold text-psp-ink">{title}</h3>
         {note && <span className="text-[12.5px] text-psp-muted">{note}</span>}
       </div>
@@ -299,7 +299,7 @@ export function CollectionsDashboardView({
             <Panel title="Money received" note="Per paybill and currency, in the period">
               {data.received.length ? (
                 <table className="w-full text-[14px]">
-                  <thead className="text-left text-[12.5px] text-psp-muted">
+                  <thead className="border-b border-psp-divider text-left text-[12.5px] text-psp-muted">
                     <tr>
                       <th className="px-2 pb-1.5 font-normal">Paybill</th>
                       <th className="px-2 pb-1.5 text-right font-normal">Payments</th>
@@ -361,7 +361,7 @@ export function CollectionsDashboardView({
             <Panel title="Failing webhooks by merchant" note="Now">
               {data.webhooks.byMerchant.length ? (
                 <table className="w-full text-[14px]">
-                  <thead className="text-left text-[12.5px] text-psp-muted">
+                  <thead className="border-b border-psp-divider text-left text-[12.5px] text-psp-muted">
                     <tr>
                       <th className="px-2 pb-1.5 font-normal">Merchant</th>
                       <th className="px-2 pb-1.5 text-right font-normal">Failed</th>

@@ -110,7 +110,7 @@ export function RecordDrawer({
                   aria-selected={tab.id === current?.id}
                   aria-controls={`${baseId}-panel`}
                   onClick={() => setActive(tab.id)}
-                  className={`border-b-2 px-3 py-2.5 text-sm font-semibold ${tab.id === current?.id ? "border-psp-accent text-psp-ink" : "border-transparent text-psp-body"}`}
+                  className={`border-b-2 px-3 py-2.5 text-sm font-semibold ${tab.id === current?.id ? "border-psp-accent text-psp-accent-strong" : "border-transparent text-psp-body"}`}
                 >
                   {tab.label}
                 </button>

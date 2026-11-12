@@ -92,9 +92,9 @@ export function DateRangePicker({
         aria-busy={busy}
         disabled={busy}
         onClick={openPanel}
-        className={`flex max-w-full items-center gap-2 rounded-[10px] border bg-white px-3 font-semibold text-psp-ink-soft hover:border-psp-brand-line disabled:opacity-60 ${compact ? "h-10 border-psp-line-strong text-[13.5px]" : "h-11 border-psp-line text-sm"}`}
+        className={`flex max-w-full items-center gap-2 rounded-[10px] border bg-white px-3 font-semibold text-psp-ink-soft hover:border-psp-accent-line disabled:opacity-60 ${compact ? "h-10 border-psp-line-strong text-[13.5px]" : "h-11 border-psp-line text-sm"}`}
       >
-        <CalendarRange size={18} aria-hidden="true" className="shrink-0 text-primary" />
+        <CalendarRange size={18} aria-hidden="true" className="shrink-0 text-psp-accent" />
         <span className="truncate">{rangeLabel}</span>
         <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-psp-faint" />
       </button>
@@ -109,7 +109,7 @@ export function DateRangePicker({
                   type="button"
                   aria-pressed={on}
                   onClick={() => setDraft(range)}
-                  className={`rounded-full border px-3 py-1.5 text-[13px] font-semibold ${on ? "border-psp-brand-line bg-psp-brand-soft text-primary" : "border-psp-line-strong bg-white text-psp-ink-soft"}`}
+                  className={`rounded-full border px-3 py-1.5 text-[13px] font-semibold ${on ? "border-psp-accent-line bg-psp-accent-soft text-psp-accent-strong" : "border-psp-line-strong bg-white text-psp-ink-soft"}`}
                 >
                   {label}
                 </button>
