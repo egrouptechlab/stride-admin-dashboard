@@ -253,6 +253,7 @@ export function FeePlanRegister({
       </ActionDialog>
       <PlanStatusDialog
         change={change}
+        versionOf={(id) => page.items.find((row) => row.id === id)?.updatedAt}
         onClose={() => setChange(null)}
         onDone={done}
         onStale={() => void list.refresh()}
@@ -263,11 +264,14 @@ export function FeePlanRegister({
 
 function PlanStatusDialog({
   change,
+  versionOf,
   onClose,
   onDone,
   onStale,
 }: {
   change: StatusChange;
+  /** The plan's version as now shown; after a refused stale edit the page holds the fresh one. */
+  versionOf: (id: number) => string | undefined;
   onClose: () => void;
   onDone: (message: string) => void;
   onStale: () => void;
@@ -301,7 +305,7 @@ function PlanStatusDialog({
               id: change.plan.id,
               status: change.to,
               reason,
-              updatedAt: change.plan.updatedAt,
+              updatedAt: versionOf(change.plan.id) ?? change.plan.updatedAt,
               idempotencyKey,
             })
           : Promise.resolve({ success: false, message: "Nothing to change" })
@@ -645,6 +649,7 @@ export function FeePlanDetailView({
 
       <PlanStatusDialog
         change={change}
+        versionOf={(id) => (id === plan.id ? plan.updatedAt : undefined)}
         onClose={() => setChange(null)}
         onStale={router.refresh}
         onDone={(message) => {

@@ -274,7 +274,8 @@ export function WebhookRegister({
         onConfirm={({ idempotencyKey }) =>
           resendWebhookAction({
             webhookId: resending!.id,
-            updatedAt: resending!.updatedAt,
+            // The version now listed: after a refused stale resend the list holds the fresh row.
+            updatedAt: (page.items.find((row) => row.id === resending!.id) ?? resending!).updatedAt,
             idempotencyKey,
           })
         }

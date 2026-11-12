@@ -16,12 +16,6 @@ export default async function ProvidersAndPaybillsPage() {
       <PageHeading title="Providers and paybills" section="Collections" />
       {providers ? (
         <ProvidersPage
-          key={providers
-            .map(
-              (provider) =>
-                provider.updatedAt + provider.paybills.map((row) => row.updatedAt).join()
-            )
-            .join()}
           providers={providers}
           canManage={hasPermission(session.grants, PERMISSIONS.providerManage)}
         />

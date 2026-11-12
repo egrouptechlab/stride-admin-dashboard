@@ -221,7 +221,12 @@ export function ProvidersPage({
             id: change.target.id,
             status: change.to,
             reason,
-            updatedAt: change.target.updatedAt,
+            // The version now shown: after a refused stale edit the page holds the fresh row.
+            updatedAt:
+              (change.kind === "provider"
+                ? providers.find((row) => row.id === change.target.id)
+                : paybills.find(({ paybill }) => paybill.id === change.target.id)?.paybill
+              )?.updatedAt ?? change.target.updatedAt,
             idempotencyKey,
           };
           return change.kind === "provider"

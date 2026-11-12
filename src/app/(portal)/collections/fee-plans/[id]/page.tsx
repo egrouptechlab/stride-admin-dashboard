@@ -20,7 +20,6 @@ export default async function FeePlanPage({ params }: PageProps<"/collections/fe
       <PageHeading title={plan?.name ?? "Fee plan"} section="Collections / Fee plans" />
       {plan ? (
         <FeePlanDetailView
-          key={plan.updatedAt}
           plan={plan}
           canManage={hasPermission(session.grants, PERMISSIONS.feeManage)}
           canOpenMerchant={hasPermission(session.grants, PERMISSIONS.merchantView)}

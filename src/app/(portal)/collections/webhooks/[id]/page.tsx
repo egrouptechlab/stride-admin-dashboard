@@ -20,7 +20,6 @@ export default async function WebhookPage({ params }: PageProps<"/collections/we
       <PageHeading title={`Webhook #${id}`} section="Collections / Merchant webhooks" />
       {webhook ? (
         <WebhookDetailView
-          key={webhook.updatedAt}
           webhook={webhook}
           access={{
             canResend: hasPermission(session.grants, PERMISSIONS.webhookResend),

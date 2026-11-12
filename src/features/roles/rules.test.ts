@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { areaOf, audienceOf, isRoleCode, lockReason, matrixChanges } from "./rules";
+import { areaOf, audienceOf, isRoleCode, lockReason, matrixChanges, withEdits } from "./rules";
 
 describe("permission areas and audiences", () => {
   it("groups codes into the portal's areas", () => {
@@ -53,5 +53,35 @@ describe("the matrix save", () => {
   it("sends nothing when the draft matches what is saved", () => {
     const saved = new Set(["1:psp.merchant.view"]);
     expect(matrixChanges(roles, saved, new Set(saved))).toEqual([]);
+  });
+});
+
+describe("the matrix draft: the user's toggles over what is saved now", () => {
+  it("keeps the user's edits and lets others' newer changes through after a refused save", () => {
+    const edits = new Map([["1:psp.merchant.edit", true]]);
+    // Someone else granted psp.kyb.review to role 2 meanwhile: it must not show as my revocation.
+    const savedNow = new Set(["1:psp.merchant.view", "2:psp.kyb.review"]);
+    const draft = withEdits(savedNow, edits);
+    expect([...draft].sort()).toEqual([
+      "1:psp.merchant.edit",
+      "1:psp.merchant.view",
+      "2:psp.kyb.review",
+    ]);
+    expect(
+      matrixChanges(
+        [
+          { id: 1, updatedAt: "v" },
+          { id: 2, updatedAt: "v" },
+        ],
+        savedNow,
+        draft
+      )
+    ).toEqual([{ role_id: 1, updated_at: "v", grant: ["psp.merchant.edit"], revoke: [] }]);
+  });
+
+  it("applies a toggle off to a permission that is saved", () => {
+    expect(
+      withEdits(new Set(["1:psp.merchant.edit"]), new Map([["1:psp.merchant.edit", false]]))
+    ).toEqual(new Set());
   });
 });

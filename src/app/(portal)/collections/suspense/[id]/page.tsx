@@ -22,7 +22,6 @@ export default async function SuspenseCasePage({
       <PageHeading title={`Suspense case #${id}`} section="Collections / Suspense queue" />
       {subject ? (
         <SuspenseCaseView
-          key={subject.updatedAt}
           subject={subject}
           access={{
             canWork: hasPermission(session.grants, PERMISSIONS.suspenseWork),

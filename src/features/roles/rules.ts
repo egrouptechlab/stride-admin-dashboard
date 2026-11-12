@@ -94,3 +94,20 @@ export function matrixChanges(
     })
     .filter((change) => change.grant.length || change.revoke.length);
 }
+
+/**
+ * The matrix as the user sees it: their toggles (`cell → wanted`) laid over what is saved now. Kept
+ * as edits rather than a full copy, so after a refused stale save the newer changes of others come
+ * through instead of showing as the user's own revocations.
+ */
+export function withEdits(
+  saved: ReadonlySet<string>,
+  edits: ReadonlyMap<string, boolean>
+): Set<string> {
+  const draft = new Set(saved);
+  for (const [cell, wanted] of edits) {
+    if (wanted) draft.add(cell);
+    else draft.delete(cell);
+  }
+  return draft;
+}

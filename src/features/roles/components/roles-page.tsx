@@ -20,7 +20,7 @@ import { useSubmissionKey } from "@/components/ui/use-submission-key";
 import { cn } from "@/lib/utils";
 import { createRoleAction, deleteRoleAction, saveMatrixAction, updateRoleAction } from "../actions";
 import type { PermissionView, RoleView } from "../model";
-import { AREAS, cellKey, lockReason, matrixChanges, type Audience } from "../rules";
+import { AREAS, cellKey, lockReason, matrixChanges, withEdits, type Audience } from "../rules";
 
 type Tab = "roles" | "permissions" | "matrix";
 type Modal =
@@ -101,7 +101,6 @@ export function RolesPage({
       {tab === "permissions" && <CatalogueTab roles={roles} permissions={permissions} />}
       {tab === "matrix" && (
         <MatrixTab
-          key={roles.map((role) => role.updatedAt).join("|")}
           roles={roles}
           permissions={permissions}
           own={own}
@@ -125,7 +124,11 @@ export function RolesPage({
       >
         {(modal?.kind === "create" || modal?.kind === "edit") && (
           <RoleForm
-            role={modal.kind === "edit" ? modal.role : null}
+            role={
+              modal.kind === "edit"
+                ? (roles.find((role) => role.id === modal.role.id) ?? modal.role)
+                : null
+            }
             roles={roles}
             onDone={done}
             onStale={router.refresh}
@@ -146,7 +149,9 @@ export function RolesPage({
           modal?.kind === "delete"
             ? deleteRoleAction({
                 roleId: modal.role.id,
-                updatedAt: modal.role.updatedAt,
+                // The version now shown: after a refused stale edit the page holds the fresh role.
+                updatedAt: (roles.find((role) => role.id === modal.role.id) ?? modal.role)
+                  .updatedAt,
                 idempotencyKey,
               })
             : Promise.resolve({ success: false, message: "Nothing to delete" })
@@ -410,7 +415,9 @@ function MatrixTab({
     () => new Set(roles.flatMap((role) => role.permissions.map((code) => cellKey(role.id, code)))),
     [roles]
   );
-  const [draft, setDraft] = useState(() => new Set(saved));
+  // The user's toggles only, laid over what is saved now (see withEdits).
+  const [edits, setEdits] = useState<Map<string, boolean>>(() => new Map());
+  const draft = withEdits(saved, edits);
   const [reviewing, setReviewing] = useState(false);
   const columns = roles.filter((role) => role.audience === audience);
   const rows = permissions.filter((permission) => permission.audience === audience);
@@ -420,11 +427,13 @@ function MatrixTab({
     0
   );
   const toggle = (roleId: number, code: string) =>
-    setDraft((current) => {
-      const next = new Set(current);
+    setEdits((current) => {
+      const next = new Map(current);
       const cell = cellKey(roleId, code);
-      if (next.has(cell)) next.delete(cell);
-      else next.add(cell);
+      const wanted = !draft.has(cell);
+      // Back to what is saved: no edit left for this cell.
+      if (wanted === saved.has(cell)) next.delete(cell);
+      else next.set(cell, wanted);
       return next;
     });
 
@@ -529,7 +538,7 @@ function MatrixTab({
             {changes.length === 1 ? "" : "s"}
           </span>
           <span className="flex gap-2">
-            <Button variant="outline" onClick={() => setDraft(new Set(saved))}>
+            <Button variant="outline" onClick={() => setEdits(new Map())}>
               Discard
             </Button>
             <Button onClick={() => setReviewing(true)}>Review and save</Button>
@@ -550,6 +559,7 @@ function MatrixTab({
             changes={changes}
             onDone={(message) => {
               setReviewing(false);
+              setEdits(new Map());
               onDone(message);
             }}
             onStale={onStale}
