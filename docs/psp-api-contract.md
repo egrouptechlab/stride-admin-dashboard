@@ -422,7 +422,7 @@ names an organisation; a record of another organisation answers 404. Audit rows 
 Added by the feature briefs as they are built, one section per area:
 
 - Onboarding (`ONB-*`): below (ONB-01 to ONB-10)
-- Collections (`COL-*`): below (COL-01 to COL-06)
+- Collections (`COL-*`): below (COL-01 to COL-07)
 - Payouts (`PAY-*`): brief 03
 - Finance (`FIN-*`): brief 04
 
@@ -1000,6 +1000,27 @@ audit log.
 
 `linked_merchants` counts ACTIVE `merchant_collection_account` rows; `reference_code_length` is
 `sequence_counter.code_length` for `payment_reference:<provider>:<shortcode>` (null if none issued).
+
+### Collection fee plans — `/collections/fee-plans` (COL-07)
+
+**Status: approved 2026-11-12.** Decided with it: a plan's bands are fixed once created (to change
+pricing, create a new plan and move merchants with dated windows, ONB-07), so past fees always match
+their plan; and bands may not overlap (gaps are allowed: the preview says no band covers it). Built on `fee_plan`, `fee_plan_tier` (bands) and
+`merchant_service_fee_plan` (usage). Fees are calculated by the collection service only; the
+preview below asks it.
+
+| Call | Body or query | Permission | Notes |
+| --- | --- | --- | --- |
+| GET `/collections/fee-plans` | list params; `status`, `currency`, `search` (code or name); `sort` on `code`, `created_at` | `psp.collection.view` | Each plan with its bands and `current_usage` (services on it now); `totals` per status |
+| GET `/collections/fee-plans/:id` | — | `psp.collection.view` | The plan, its bands and `usage`: `[{ merchant_id, merchant_name, service_code, effective_from, effective_to, current }]` |
+| POST `/collections/fee-plans` | `{ code, name, currency, bands: [band] }` | `psp.fee.manage` | `code` `^[A-Z][A-Z0-9-]{2,39}$`, unique. At least one band |
+| POST `/collections/fee-plans/:id/status` | `{ status: "ACTIVE" \| "DISABLED", reason, updated_at }` | `psp.fee.manage` | Disabling is refused while a current window uses the plan: 422 `PLAN_IN_USE` with `data.windows` (which merchants and services, until when) |
+| POST `/collections/fee-plans/:id/preview` | `{ amount }` | `psp.collection.view` | `{ amount, fee, band: { min_amount, max_amount }, currency }`, calculated by the collection service; 422 `NO_BAND` when no band covers the amount |
+
+Band: `{ min_amount, max_amount | null, fixed_fee, percent_bps, min_fee, max_fee | null }`, money as
+whole-unit strings. Rules, refused as 422 `VALIDATION` on the band's fields: whole money only;
+`percent_bps` 0–10000 (150 = 1.50%); `max_amount ≥ min_amount`; `max_fee ≥ min_fee`; one band per
+starting amount (`uq_fee_plan_tier_start`); ranges don't overlap (`max_amount` null = no upper end).
 
 ### Suspense queue — `/collections/suspense-cases` (COL-04)
 

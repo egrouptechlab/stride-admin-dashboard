@@ -248,6 +248,7 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       name: "Collection fee plans",
       summary: "Fee bands, previews from the service, plan usage",
       opensWith: [P.feeManage],
+      href: "/collections/fee-plans",
     },
   ],
   payouts: [

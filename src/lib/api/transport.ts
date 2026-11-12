@@ -75,6 +75,11 @@ export const API_ROUTE_TEMPLATES = [
   "/collections/providers",
   "/collections/providers/:id/status",
   "/collections/paybills/:id/status",
+  // Collection fee plans (contract → Collection fee plans, COL-07).
+  "/collections/fee-plans",
+  "/collections/fee-plans/:id",
+  "/collections/fee-plans/:id/status",
+  "/collections/fee-plans/:id/preview",
   // Suspense queue (contract → Suspense queue, COL-04).
   "/collections/suspense-cases",
   "/collections/suspense-cases/:id",

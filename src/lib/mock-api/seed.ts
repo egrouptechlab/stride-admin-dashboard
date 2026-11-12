@@ -386,6 +386,7 @@ export function createSeed(): MockStore {
     merchant_service: [],
     merchant_collection_account: [],
     fee_plan: [],
+    fee_plan_tier: [],
     fee_plan_window: [],
     payout_merchant: [],
     webhook_retry_policy: [],

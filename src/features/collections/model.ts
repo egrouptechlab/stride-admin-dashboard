@@ -510,3 +510,63 @@ export const ENABLED_LOOKS: StatusLooks = {
   ACTIVE: { label: "Active", tone: "success" },
   DISABLED: { label: "Disabled", tone: "neutral" },
 };
+
+// Collection fee plans (COL-07).
+
+export interface BandView {
+  minAmount: string;
+  maxAmount: string | null;
+  fixedFee: string;
+  percentBps: number;
+  minFee: string;
+  maxFee: string | null;
+}
+
+export interface FeePlanView {
+  id: number;
+  code: string;
+  name: string;
+  currency: string;
+  status: string;
+  statusDescription: string | null;
+  bands: BandView[];
+  /** Merchant services on the plan right now. */
+  currentUsage: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FeePlanUsage {
+  merchantId: number;
+  merchantName: string;
+  serviceCode: string;
+  effectiveFrom: string;
+  effectiveTo: string | null;
+  current: boolean;
+}
+
+export interface FeePlanDetail extends FeePlanView {
+  usage: FeePlanUsage[];
+}
+
+export interface FeePlanPage extends CollectionPage<FeePlanView> {
+  totals: Record<string, number>;
+}
+
+export interface FeePlanListQuery {
+  page?: number;
+  pageSize?: number;
+  sort?: SortState;
+  status?: string;
+  currency?: string;
+  search?: string;
+}
+
+export const FEE_PLAN_SORT_FIELDS = { plan: "code", created: "created_at" } as const;
+
+export interface FeePreview {
+  amount: string;
+  fee: string;
+  currency: string;
+  band: { minAmount: string; maxAmount: string | null };
+}

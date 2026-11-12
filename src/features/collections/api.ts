@@ -21,6 +21,12 @@ import {
   type PaybillMessage,
   type PaybillMessageDetail,
   type ProviderView,
+  FEE_PLAN_SORT_FIELDS,
+  type FeePlanDetail,
+  type FeePlanListQuery,
+  type FeePlanPage,
+  type FeePlanView,
+  type FeePreview,
   REQUEST_SORT_FIELDS,
   RequestPage,
   SUSPENSE_SORT_FIELDS,
@@ -423,6 +429,46 @@ const toCase = (row: z.infer<typeof suspenseRow>): SuspenseCase => ({
 });
 
 export type SuspenseAction = "take" | "allocate" | "refund" | "write-off";
+
+const feeBand = z.object({
+  min_amount: money,
+  max_amount: money.nullable(),
+  fixed_fee: money,
+  percent_bps: z.number().int().min(0).max(10000),
+  min_fee: money,
+  max_fee: money.nullable(),
+});
+const feePlan = z.object({
+  id: z.number(),
+  code: z.string(),
+  name: z.string(),
+  currency: z.string(),
+  status: z.string(),
+  status_description: z.string().nullable(),
+  bands: z.array(feeBand),
+  current_usage: z.number(),
+  created_at: z.string(),
+  updated_at: z.string(),
+});
+const toFeePlan = (row: z.infer<typeof feePlan>): FeePlanView => ({
+  id: row.id,
+  code: row.code,
+  name: row.name,
+  currency: row.currency,
+  status: row.status,
+  statusDescription: row.status_description,
+  bands: row.bands.map((band) => ({
+    minAmount: band.min_amount,
+    maxAmount: band.max_amount,
+    fixedFee: band.fixed_fee,
+    percentBps: band.percent_bps,
+    minFee: band.min_fee,
+    maxFee: band.max_fee,
+  })),
+  currentUsage: row.current_usage,
+  createdAt: row.created_at,
+  updatedAt: row.updated_at,
+});
 
 const messageRow = z.object({
   id: z.number(),
@@ -861,6 +907,124 @@ export function createCollectionsApi(client: ApiClient, token: string) {
         writeReply
       );
     },
+    async feePlans(query: FeePlanListQuery): Promise<FeePlanPage> {
+      const params: Record<string, string | number> = {
+        page: query.page ?? 1,
+        pageSize: query.pageSize ?? 25,
+      };
+      if (query.status) params.status = query.status;
+      if (query.currency) params.currency = query.currency;
+      if (query.search?.trim()) params.search = query.search.trim();
+      const sort = sortParam(query.sort, FEE_PLAN_SORT_FIELDS);
+      if (sort) params.sort = sort;
+      const data = await get(
+        "/collections/fee-plans",
+        "/collections/fee-plans",
+        createPaginatedSchema(feePlan).extend({ totals: z.record(z.string(), z.number()) }),
+        params
+      );
+      if (!data) throw new Error("Not found");
+      return { ...data, items: data.items.map(toFeePlan) };
+    },
+    async feePlan(id: number): Promise<FeePlanDetail | null> {
+      const row = await get(
+        `/collections/fee-plans/${id}`,
+        "/collections/fee-plans/:id",
+        feePlan.extend({
+          usage: z.array(
+            z.object({
+              merchant_id: z.number(),
+              merchant_name: z.string(),
+              service_code: z.string(),
+              effective_from: z.string(),
+              effective_to: z.string().nullable(),
+              current: z.boolean(),
+            })
+          ),
+        })
+      );
+      return (
+        row && {
+          ...toFeePlan(row),
+          usage: row.usage.map((use) => ({
+            merchantId: use.merchant_id,
+            merchantName: use.merchant_name,
+            serviceCode: use.service_code,
+            effectiveFrom: use.effective_from,
+            effectiveTo: use.effective_to,
+            current: use.current,
+          })),
+        }
+      );
+    },
+    createFeePlan(
+      body: Record<string, unknown>,
+      idempotencyKey: string
+    ): Promise<SuspenseWriteReply> {
+      return client.request(
+        {
+          method: "POST",
+          path: "/collections/fee-plans",
+          routeTemplate: "/collections/fee-plans",
+          token,
+          body,
+          idempotencyKey,
+        },
+        writeReply
+      );
+    },
+    setFeePlanStatus(
+      id: number,
+      body: { status: "ACTIVE" | "DISABLED"; reason: string; updated_at: string },
+      idempotencyKey: string
+    ): Promise<SuspenseWriteReply> {
+      return client.request(
+        {
+          method: "POST",
+          path: `/collections/fee-plans/${id}/status`,
+          routeTemplate: "/collections/fee-plans/:id/status",
+          token,
+          body,
+          idempotencyKey,
+        },
+        writeReply
+      );
+    },
+    /** The fee the collection service would charge; the portal never works it out (rule 6). */
+    async previewFee(
+      id: number,
+      amount: string
+    ): Promise<{ ok: true; preview: FeePreview } | { ok: false; message: string }> {
+      const reply = (await client.request(
+        {
+          method: "POST",
+          path: `/collections/fee-plans/${id}/preview`,
+          routeTemplate: "/collections/fee-plans/:id/preview",
+          token,
+          body: { amount },
+          idempotencyKey: crypto.randomUUID(),
+        },
+        createEnvelopeSchema(z.unknown())
+      )) as { success: boolean; message: string; data: unknown };
+      if (!reply.success) return { ok: false, message: reply.message };
+      const data = z
+        .object({
+          amount: money,
+          fee: money,
+          currency: z.string(),
+          band: z.object({ min_amount: money, max_amount: money.nullable() }),
+        })
+        .parse(reply.data);
+      return {
+        ok: true,
+        preview: {
+          amount: data.amount,
+          fee: data.fee,
+          currency: data.currency,
+          band: { minAmount: data.band.min_amount, maxAmount: data.band.max_amount },
+        },
+      };
+    },
     /** A suspense write (contract → Suspense queue): one submission, one key. */
     actOnCase(
       id: number,
@@ -920,4 +1084,6 @@ export const collectionsApi = {
   messages: async (query: MessageListQuery) => (await api()).messages(query),
   message: async (id: number) => (await api()).message(id),
   providers: async () => (await api()).providers(),
+  feePlans: async (query: FeePlanListQuery) => (await api()).feePlans(query),
+  feePlan: async (id: number) => (await api()).feePlan(id),
 };

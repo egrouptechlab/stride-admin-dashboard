@@ -36,8 +36,10 @@ only. Every list moved to CREAW's layout (stat tiles from BFF totals, toolbar, s
 menus, phone cards). COL-03 built on `feature/02-collections-messages`: `/collections/messages` and
 its detail (raw payload, payment and suspense links); payers shown in full (product owner,
 2026-11-12). COL-06 built: `/collections/providers` (providers with their paybills, linked
-merchants, reference length; supervisors disable or re-enable with a reason). Next: COL-07 fee
-plans, COL-08 dashboard.
+merchants, reference length; supervisors disable or re-enable with a reason). COL-07 built:
+`/collections/fee-plans` and its detail (bands, service-calculated preview, usage; create with
+bands, disable refused while in use). Decided: plans are fixed once created; bands may not overlap.
+Next: COL-08 dashboard.
 
 ## Build order
 

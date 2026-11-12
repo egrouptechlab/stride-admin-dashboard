@@ -234,6 +234,21 @@ export interface FeePlanRow {
   name: string;
   currency: string;
   status: string;
+  status_description: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** `fee_plan_tier`: one band of a plan. Money as whole-unit strings; null max = no upper end. */
+export interface FeePlanTierRow {
+  id: number;
+  fee_plan_id: number;
+  min_amount: string;
+  max_amount: string | null;
+  fixed_fee: string;
+  percent_bps: number;
+  min_fee: string;
+  max_fee: string | null;
 }
 
 /** A fee plan window: `merchant_service_fee_plan` (collection) or `merchant_fee_plan` (payout). */
@@ -583,6 +598,7 @@ export interface MockTables {
   merchant_service: MerchantService[];
   merchant_collection_account: MerchantCollectionAccount[];
   fee_plan: FeePlanRow[];
+  fee_plan_tier: FeePlanTierRow[];
   fee_plan_window: FeePlanWindow[];
   payout_merchant: PayoutMerchant[];
   webhook_retry_policy: WebhookRetryPolicy[];

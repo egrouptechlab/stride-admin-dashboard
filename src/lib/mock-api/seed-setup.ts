@@ -98,6 +98,34 @@ export const COLLECTION_ACCOUNTS: MockTables["collection_account"] = [
   },
 ];
 
+const band = (
+  id: number,
+  plan: number,
+  min: string,
+  max: string | null,
+  fixed: string,
+  bps: number,
+  minFee: string,
+  maxFee: string | null
+): MockTables["fee_plan_tier"][number] => ({
+  id,
+  fee_plan_id: plan,
+  min_amount: min,
+  max_amount: max,
+  fixed_fee: fixed,
+  percent_bps: bps,
+  min_fee: minFee,
+  max_fee: maxFee,
+});
+
+/** Collection plans' bands: standard 1.5% (min 5, max 200); low-value free to 1,000; UGX 2%. */
+export const FEE_PLAN_TIERS: MockTables["fee_plan_tier"] = [
+  band(1, 1, "1", null, "0", 150, "5", "200"),
+  band(2, 2, "1", "1000", "0", 0, "0", null),
+  band(3, 2, "1001", "10000", "10", 100, "10", "50"),
+  band(4, 3, "1", null, "0", 200, "500", "20000"),
+];
+
 export const FEE_PLANS: MockTables["fee_plan"] = [
   {
     id: 1,
@@ -106,6 +134,9 @@ export const FEE_PLANS: MockTables["fee_plan"] = [
     name: "Standard collection (KES)",
     currency: "KES",
     status: "ACTIVE",
+    status_description: null,
+    created_at: "2026-03-01T09:00:00.000Z",
+    updated_at: "2026-03-01T09:00:00.000Z",
   },
   {
     id: 2,
@@ -114,6 +145,9 @@ export const FEE_PLANS: MockTables["fee_plan"] = [
     name: "Low-value collection (KES)",
     currency: "KES",
     status: "ACTIVE",
+    status_description: null,
+    created_at: "2026-03-01T09:00:00.000Z",
+    updated_at: "2026-03-01T09:00:00.000Z",
   },
   {
     id: 3,
@@ -122,6 +156,9 @@ export const FEE_PLANS: MockTables["fee_plan"] = [
     name: "Standard collection (UGX)",
     currency: "UGX",
     status: "ACTIVE",
+    status_description: null,
+    created_at: "2026-03-01T09:00:00.000Z",
+    updated_at: "2026-03-01T09:00:00.000Z",
   },
   {
     id: 4,
@@ -130,6 +167,9 @@ export const FEE_PLANS: MockTables["fee_plan"] = [
     name: "Standard payout (KES)",
     currency: "KES",
     status: "ACTIVE",
+    status_description: null,
+    created_at: "2026-03-01T09:00:00.000Z",
+    updated_at: "2026-03-01T09:00:00.000Z",
   },
   {
     id: 5,
@@ -138,6 +178,9 @@ export const FEE_PLANS: MockTables["fee_plan"] = [
     name: "Bank payouts (KES)",
     currency: "KES",
     status: "ACTIVE",
+    status_description: null,
+    created_at: "2026-03-01T09:00:00.000Z",
+    updated_at: "2026-03-01T09:00:00.000Z",
   },
   {
     id: 6,
@@ -146,6 +189,9 @@ export const FEE_PLANS: MockTables["fee_plan"] = [
     name: "Standard payout (UGX)",
     currency: "UGX",
     status: "ACTIVE",
+    status_description: null,
+    created_at: "2026-03-01T09:00:00.000Z",
+    updated_at: "2026-03-01T09:00:00.000Z",
   },
 ];
 
@@ -197,7 +243,8 @@ const PAYOUT: [number, string, string | null, boolean, string | null][] = [
 export function addSetupSeed(tables: MockTables): void {
   tables.collection_account.push(...structuredClone(COLLECTION_ACCOUNTS));
   tables.payment_provider.push(...structuredClone(PAYMENT_PROVIDERS));
-  tables.fee_plan.push(...FEE_PLANS);
+  tables.fee_plan.push(...structuredClone(FEE_PLANS));
+  tables.fee_plan_tier.push(...structuredClone(FEE_PLAN_TIERS));
   tables.webhook_retry_policy.push(...RETRY_POLICIES);
 
   for (const [organisation, code, mcc, webhook, serviceCode, day, link] of COLLECTION) {
