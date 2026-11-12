@@ -119,22 +119,24 @@ const requestColumns: DataColumn<RequestSummary>[] = [
     id: "charges",
     header: "Charges",
     className: "text-right",
-    cell: (row) => (
-      <span className="flex flex-col items-end text-[12.5px] whitespace-nowrap text-psp-body">
-        <span className="text-[14px] font-semibold text-psp-ink">
-          <Money amount={row.feeAmount} currency={row.currency} />
-          <span className="text-[12px] font-normal text-psp-body">
-            {row.feePaidByCustomer ? " · customer" : " · merchant"}
-          </span>
-        </span>
-        <span>
-          Provider <Money amount={row.providerCharge} currency={row.currency} />
-        </span>
-        <span>
-          Commission <Money amount={row.pspCommission} currency={row.currency} />
-        </span>
-      </span>
-    ),
+    cell: (row) => <Money amount={row.feeAmount} currency={row.currency} />,
+  },
+  {
+    id: "chargedTo",
+    header: "Charged to",
+    cell: (row) => (row.feePaidByCustomer ? "Customer" : "Merchant"),
+  },
+  {
+    id: "providerCharge",
+    header: "Provider fee",
+    className: "text-right",
+    cell: (row) => <Money amount={row.providerCharge} currency={row.currency} />,
+  },
+  {
+    id: "commission",
+    header: "Commission",
+    className: "text-right",
+    cell: (row) => <Money amount={row.pspCommission} currency={row.currency} />,
   },
   {
     id: "status",
@@ -193,14 +195,13 @@ const paymentColumns = (now: Date): DataColumn<PaymentSummary>[] => [
     id: "amount",
     header: "Amount",
     className: "text-right",
-    cell: (row) => (
-      <span className="flex flex-col items-end">
-        <Money amount={row.amount} currency={row.currency} className="font-semibold" />
-        <span className="text-[12px] text-psp-body">
-          Net <Money amount={row.netAmount} currency={row.currency} />
-        </span>
-      </span>
-    ),
+    cell: (row) => <Money amount={row.amount} currency={row.currency} className="font-semibold" />,
+  },
+  {
+    id: "net",
+    header: "Net amount",
+    className: "text-right",
+    cell: (row) => <Money amount={row.netAmount} currency={row.currency} />,
   },
   {
     id: "status",
