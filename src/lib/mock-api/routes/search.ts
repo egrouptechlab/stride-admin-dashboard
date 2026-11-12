@@ -3,6 +3,7 @@ import { hasAnyPermission } from "../../auth/grants";
 import { detectSearch } from "@/features/search/detect";
 import { type MockContext } from "../context";
 import { envelope, invalid } from "../core";
+import { merchantCodeOf } from "../merchant-state";
 import { type ApiEnvelope } from "@/types/api";
 import type { MockStore } from "@/types/db";
 
@@ -149,13 +150,13 @@ export function handleSearch(ctx: MockContext): ApiEnvelope<unknown> | undefined
           (row.legal_name.toLowerCase().includes(needle) ||
             row.trading_name.toLowerCase().includes(needle) ||
             same(row.registration_number, text) ||
-            same(row.merchant_code, text))
+            same(merchantCodeOf(store, row.id), text))
         )
           found.push({
             kind: "MERCHANT",
             id: String(row.id),
             title: row.trading_name,
-            subtitle: [row.legal_name, row.merchant_code, row.registration_number]
+            subtitle: [row.legal_name, merchantCodeOf(store, row.id), row.registration_number]
               .filter(Boolean)
               .join(" · "),
             status: row.status,

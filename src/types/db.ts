@@ -58,7 +58,11 @@ export interface RolePermission extends Tracked {
 
 export interface RoleAssignment extends Tracked {
   role_id: number;
-  user_account_id: number;
+  /** Exactly one of the user and the API client is set. */
+  user_account_id: number | null;
+  api_client_id?: number | null;
+  /** Merchant roles: the merchant they apply at (decided 2026-11-12); null for staff roles. */
+  organisation_id?: number | null;
 }
 
 export interface UserChannelAccess extends Tracked {
@@ -86,8 +90,6 @@ export interface Organisation extends Tracked {
   /** `PENDING` until KYB approval makes it `ACTIVE`. */
   status: string;
   status_description: string | null;
-  /** From `psp_collection.merchant.merchant_code`, once collection is set up. */
-  merchant_code: string | null;
 }
 
 export interface OrganisationAddress extends Tracked {
@@ -122,8 +124,168 @@ export interface OrganisationProduct extends Tracked {
   status_description: string | null;
   /** Feature rows: when the owning service has the merchant (its `identity_synced_at`). */
   synced_at: string | null;
-  /** Feature rows: set up and usable in its service (ONB-07/08 until those ship). */
-  service_live: boolean;
+}
+
+/** `identity.organisation_user`: a merchant's user (spec ONB-09). */
+export interface OrganisationUser extends Tracked {
+  organisation_id: number;
+  user_account_id: number;
+  job_title: string | null;
+  /** `INVITED`, `ACTIVE` or `SUSPENDED`. */
+  status: string;
+  status_description: string | null;
+}
+
+/** `identity.api_client` for a merchant (`client_type = 'THIRD_PARTY'`, spec ONB-10). */
+export interface ApiClientRow extends Tracked {
+  client_type: string;
+  organisation_id: number;
+  name: string;
+  /** `SANDBOX` or `LIVE`. */
+  environment: string;
+  client_id: string;
+  /** Stand-ins for the argon2id hashes; never returned. */
+  client_secret_hash: string;
+  previous_secret_hash: string | null;
+  previous_secret_expires_at: string | null;
+  allowed_ips: string[];
+  access_token_ttl_seconds: number;
+  last_used_at: string | null;
+  /** `ACTIVE`, `SUSPENDED` or `REVOKED`. */
+  status: string;
+  status_description: string | null;
+}
+
+/** `psp_collection.merchant`: the collection-owned settings (copied identity fields are joined in). */
+export interface CollectionMerchant {
+  organisation_id: number;
+  merchant_code: string | null;
+  industry_mcc: string | null;
+  collection_webhook_url: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** `psp_collection.collection_account`: a shared paybill, with its provider's name. */
+export interface CollectionAccount {
+  id: number;
+  provider: string;
+  account_type: string;
+  shortcode: string;
+  name: string;
+  currency: string;
+  /** `ACTIVE` or `DISABLED`. */
+  status: string;
+}
+
+/** `psp_collection.merchant_service`. Amounts are whole-unit strings. */
+export interface MerchantService extends Tracked {
+  organisation_id: number;
+  service_code: string;
+  currency: string;
+  is_default: boolean;
+  notify_customer: boolean;
+  allows_reversal: boolean;
+  allows_partial_payment: boolean;
+  allows_overpayment: boolean;
+  min_amount: string;
+  max_amount: string;
+  /** `ACTIVE` or `DISABLED`. */
+  status: string;
+  status_description: string | null;
+}
+
+/** `psp_collection.merchant_collection_account`: a paybill linked to the merchant. */
+export interface MerchantCollectionAccount extends Tracked {
+  organisation_id: number;
+  collection_account_id: number;
+  accept_merchant_prefix: boolean;
+  accept_generated_ref: boolean;
+  status: string;
+  status_description: string | null;
+}
+
+/** A fee plan of the collection or payout service (`fee_plan` in each). */
+export interface FeePlanRow {
+  id: number;
+  service: "COLLECTION" | "PAYOUT";
+  code: string;
+  name: string;
+  currency: string;
+  status: string;
+}
+
+/** A fee plan window: `merchant_service_fee_plan` (collection) or `merchant_fee_plan` (payout). */
+export interface FeePlanWindow extends Tracked {
+  service: "COLLECTION" | "PAYOUT";
+  organisation_id: number;
+  /** Collection: the service the plan applies to. */
+  merchant_service_id: number | null;
+  /** Payout: the destination type, or null for all. */
+  destination_type: string | null;
+  fee_plan_id: number;
+  /** Collection only. */
+  fee_paid_by_customer: boolean;
+  effective_from: string;
+  effective_to: string | null;
+}
+
+/** `psp_payout.merchant`: the payout-owned settings. Amounts are whole-unit strings. */
+export interface PayoutMerchant {
+  merchant_id: number;
+  payouts_enabled: boolean;
+  approval_required: boolean;
+  approval_threshold: string | null;
+  per_payout_limit: string;
+  daily_limit: string;
+  payout_webhook_url: string | null;
+  webhook_retry_policy_id: number;
+  created_at: string;
+  updated_at: string;
+}
+
+/** `psp_payout.webhook_retry_policy`. */
+export interface WebhookRetryPolicy {
+  id: number;
+  policy_code: string;
+  max_attempts: number;
+  status: string;
+}
+
+/** `psp_payout.beneficiary`, as far as onboarding uses it (the settlement account, ONB-08). */
+export interface BeneficiaryRow {
+  id: number;
+  public_id: string;
+  merchant_id: number;
+  destination_type: string;
+  country_code: string;
+  display_name: string;
+  /** Stand-in for the `*_hmac`/`*_enc` columns, to match duplicates; never returned. */
+  destination: string;
+  destination_masked: string;
+  bank_code: string | null;
+  mobile_provider: string | null;
+  verified_name: string | null;
+  /** `UNVERIFIED`, `VERIFIED`, `NAME_MISMATCH` or `FAILED`. */
+  verification_status: string;
+  verified_at: string | null;
+  is_settlement_account: boolean;
+  /** `ACTIVE` or `DISABLED`. */
+  status: string;
+  created_at: string;
+  updated_at: string;
+}
+
+/** `psp_payout.name_enquiry`. */
+export interface NameEnquiryRow {
+  id: number;
+  beneficiary_id: number;
+  provider: string;
+  returned_name: string | null;
+  match_score: number | null;
+  /** `MATCH`, `PARTIAL_MATCH`, `NO_MATCH`, `ACCOUNT_NOT_FOUND` or `ERROR`. */
+  result: string;
+  requested_at: string;
 }
 
 export interface KycDocument extends Tracked {
@@ -254,6 +416,18 @@ export interface MockTables {
   organisation_product: OrganisationProduct[];
   kyc_document: KycDocument[];
   kyc_check: KycCheck[];
+  organisation_user: OrganisationUser[];
+  api_client: ApiClientRow[];
+  collection_merchant: CollectionMerchant[];
+  collection_account: CollectionAccount[];
+  merchant_service: MerchantService[];
+  merchant_collection_account: MerchantCollectionAccount[];
+  fee_plan: FeePlanRow[];
+  fee_plan_window: FeePlanWindow[];
+  payout_merchant: PayoutMerchant[];
+  webhook_retry_policy: WebhookRetryPolicy[];
+  beneficiary: BeneficiaryRow[];
+  name_enquiry: NameEnquiryRow[];
   audit_log: AuditLog[];
   payment_reference: PaymentReferenceRow[];
   payment_request: PaymentRequestRow[];

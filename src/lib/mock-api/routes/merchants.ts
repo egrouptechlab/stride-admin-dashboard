@@ -13,7 +13,6 @@ import {
   pageOf,
   pageParams,
   refused,
-  writeAudit,
   type FieldProblem,
 } from "../core";
 import {
@@ -26,63 +25,21 @@ import {
   featureRows,
   isSynced,
   latestChecks,
+  merchantCodeOf,
   pspRow,
   stageOf,
   subjectOf,
   type FeatureName,
 } from "../merchant-state";
+import { handleMerchantAccess } from "./merchant-access";
+import { MERCHANT_OPTIONS, audit, nextId, problems, reason } from "./merchant-common";
+import { handleMerchantSetup } from "./merchant-setup";
 import { type ApiEnvelope } from "@/types/api";
 import type { KycCheck, KycDocument, MockStore, Organisation, Person } from "@/types/db";
 
 // Onboarding (spec ONB-01 to ONB-06; contract → Onboarding — /merchants).
 
-/** Reference lists the BFF serves from the config server and identity (contract → options). */
-export const MERCHANT_OPTIONS = {
-  countries: [
-    { code: "KE", name: "Kenya" },
-    { code: "UG", name: "Uganda" },
-    { code: "TZ", name: "Tanzania" },
-    { code: "RW", name: "Rwanda" },
-  ],
-  organisation_types: [
-    { code: "PRIVATE_COMPANY", name: "Private limited company" },
-    { code: "PUBLIC_COMPANY", name: "Public company" },
-    { code: "SOLE_PROPRIETORSHIP", name: "Sole proprietorship" },
-    { code: "PARTNERSHIP", name: "Partnership" },
-    { code: "NGO", name: "Non-governmental organisation" },
-  ],
-  address_types: [
-    { code: "REGISTERED", name: "Registered office" },
-    { code: "OPERATING", name: "Operating address" },
-    { code: "POSTAL", name: "Postal address" },
-  ],
-  relationships: [
-    { code: "DIRECTOR", name: "Director" },
-    { code: "BENEFICIAL_OWNER", name: "Beneficial owner" },
-    { code: "SIGNATORY", name: "Signatory" },
-    { code: "CONTACT", name: "Contact person" },
-  ],
-  id_types: [
-    { code: "NATIONAL_ID", name: "National ID" },
-    { code: "PASSPORT", name: "Passport" },
-    { code: "ALIEN_ID", name: "Alien ID" },
-  ],
-  document_types: {
-    organisation: [
-      { code: "CERTIFICATE_OF_INCORPORATION", name: "Certificate of incorporation" },
-      { code: "CR12", name: "CR12 (directors and shareholders)" },
-      { code: "KRA_PIN_CERTIFICATE", name: "KRA PIN certificate" },
-      { code: "BUSINESS_PERMIT", name: "Business permit" },
-      { code: "BANK_LETTER", name: "Bank letter" },
-      { code: "MEMORANDUM_AND_ARTICLES", name: "Memorandum and articles" },
-    ],
-    person: [
-      { code: "NATIONAL_ID", name: "National ID" },
-      { code: "PASSPORT", name: "Passport" },
-      { code: "KRA_PIN_CERTIFICATE", name: "KRA PIN certificate" },
-    ],
-  },
-} as const;
+export { MERCHANT_OPTIONS };
 
 const codes = (list: readonly { code: string }[]) => list.map((item) => item.code);
 const ALLOWED_FILES = ["application/pdf", "image/jpeg", "image/png"];
@@ -106,7 +63,6 @@ const optional = (max: number) =>
   text(max)
     .nullish()
     .transform((value) => value || null);
-const reason = z.string().trim().min(3, "At least 3 characters").max(255, "At most 255 characters");
 
 const addressInput = z.strictObject({
   address_type: z.enum(codes(MERCHANT_OPTIONS.address_types) as [string, ...string[]]),
@@ -150,18 +106,6 @@ const updateInput = z.strictObject({
   ),
   updated_at: z.string(),
 });
-
-/** A Zod failure as field problems, or `UNKNOWN_FIELD`. */
-function problems(error: z.ZodError): ApiEnvelope<unknown> {
-  if (error.issues.some((issue) => issue.code === "unrecognized_keys"))
-    return refused(422, "UNKNOWN_FIELD", "This request has a field the route doesn't accept");
-  return invalid(
-    error.issues.map((issue) => ({
-      field: issue.path.map(String).join("."),
-      message: issue.message,
-    }))
-  );
-}
 
 const isCountry = (code: string) =>
   MERCHANT_OPTIONS.countries.some((country) => country.code === code);
@@ -243,7 +187,7 @@ function summary(store: MockStore, organisation: Organisation, now: number) {
     trading_name: organisation.trading_name,
     registration_number: organisation.registration_number,
     country_code: organisation.country_code,
-    merchant_code: organisation.merchant_code,
+    merchant_code: merchantCodeOf(store, organisation.id),
     status: organisation.status,
     kyb_status: pspRow(store, organisation.id)?.status ?? "PENDING",
     stage: stageOf(store, organisation, now),
@@ -326,8 +270,6 @@ function profileOf(store: MockStore, organisation: Organisation, now = Date.now(
   };
 }
 
-const nextId = (rows: readonly { id: number }[]) => Math.max(0, ...rows.map((row) => row.id)) + 1;
-
 /** Finds a person known by ID document, phone or email (spec ONB-03), or creates one. */
 function findOrCreatePerson(
   store: MockStore,
@@ -364,35 +306,22 @@ function findOrCreatePerson(
   return person;
 }
 
-const audit = (
-  ctx: MockContext,
-  organisationId: number,
-  action: string,
-  newValues: Record<string, unknown> | null = null,
-  oldValues: Record<string, unknown> | null = null
-) =>
-  writeAudit(ctx.store, {
-    user_account_id: ctx.userId,
-    organisation_id: organisationId,
-    action,
-    entity_type: "organisation",
-    entity_id: organisationId,
-    new_values: newValues,
-    old_values: oldValues,
-  });
-
 export function handleMerchants(ctx: MockContext): ApiEnvelope<unknown> | undefined {
   const { parts, request, store, grants } = ctx;
   if (parts[0] !== "merchants") return undefined;
   if (!hasPermission(grants, P.merchantView)) return envelope(403);
   const can = (code: string) => hasPermission(grants, code);
-  const once = (write: () => ApiEnvelope<unknown>) =>
+  const once = (
+    write: () => ApiEnvelope<unknown>,
+    remember?: (reply: ApiEnvelope<unknown>) => ApiEnvelope<unknown>
+  ) =>
     idempotent(
       store,
       ctx.userId,
       request.idempotencyKey,
       { path: ctx.url.pathname, body: request.body },
-      write
+      write,
+      remember
     );
 
   if (parts.length === 1) {
@@ -443,7 +372,11 @@ export function handleMerchants(ctx: MockContext): ApiEnvelope<unknown> | undefi
     return can(P.kybApprove) ? once(() => decideKyb(ctx, organisation)) : envelope(403);
   if (area === "features" && parts.length === 3 && method === "POST")
     return can(P.featureManage) ? once(() => changeFeature(ctx, organisation)) : envelope(403);
-  return envelope(422);
+  return (
+    handleMerchantSetup(ctx, organisation, can, once) ??
+    handleMerchantAccess(ctx, organisation, can, once) ??
+    envelope(422)
+  );
 }
 
 function filtered(ctx: MockContext, now: number) {
@@ -546,7 +479,6 @@ function capture(ctx: MockContext): ApiEnvelope<unknown> {
     country_code: input.country_code,
     status: "PENDING",
     status_description: null,
-    merchant_code: null,
     is_deleted: false,
     created_at: now,
     updated_at: now,
@@ -560,7 +492,6 @@ function capture(ctx: MockContext): ApiEnvelope<unknown> {
     status: "PENDING",
     status_description: null,
     synced_at: null,
-    service_live: false,
     is_deleted: false,
     created_at: now,
     updated_at: now,
@@ -1028,7 +959,6 @@ function changeFeature(ctx: MockContext, organisation: Organisation): ApiEnvelop
       status_description: null,
       // Identity publishes the merchant; the service picks it up a little later (rule 4).
       synced_at: new Date(Date.now() + FEATURE_SYNC_MS).toISOString(),
-      service_live: false,
       is_deleted: false,
       created_at: now,
       updated_at: now,

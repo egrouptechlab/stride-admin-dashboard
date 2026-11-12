@@ -104,7 +104,14 @@ export const ROLES: readonly RoleDefinition[] = [
     name: "Collections supervisor",
     audience: "STAFF",
     description: "Agent rights, plus resolving suspense, providers, paybills and fee plans",
-    permissions: [...collectionsAgent, P.suspenseResolve, P.providerManage, P.feeManage],
+    // Merchant view to assign collection fee plans on the profile (ONB-07; decided 2026-11-12).
+    permissions: [
+      ...collectionsAgent,
+      P.suspenseResolve,
+      P.providerManage,
+      P.feeManage,
+      P.merchantView,
+    ],
   },
   {
     code: "PSP_PAYOUT_OPERATOR",
@@ -124,6 +131,8 @@ export const ROLES: readonly RoleDefinition[] = [
       P.screeningReview,
       P.payoutEnable,
       P.payoutFeeManage,
+      // Merchant view to enable payouts and assign payout fee plans on the profile (ONB-08).
+      P.merchantView,
     ],
   },
   {
