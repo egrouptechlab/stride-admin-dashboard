@@ -60,9 +60,9 @@ There is one account per PSP role, plus a second approver for maker-checker and 
 | `achieng.odera`  | Onboarding approver                    | Onboarding, with KYB decisions                            |
 | `kevin.mutua`    | Onboarding approver                    | A second approver, for maker-checker                      |
 | `faith.njeri`    | Collections agent                      | Collections                                               |
-| `daniel.kiprop`  | Collections supervisor                 | Collections, with suspense resolution and fee plans       |
+| `daniel.kiprop`  | Collections supervisor                 | Collections, plus merchant profiles to assign collection fee plans |
 | `mercy.wambui`   | Payout operator                        | Payouts                                                   |
-| `joseph.mwangi`  | Payout approver                        | Payouts, with approvals                                   |
+| `joseph.mwangi`  | Payout approver                        | Payouts, plus merchant profiles to enable payouts and assign payout fee plans |
 | `lucy.chebet`    | Payout approver                        | A second approver, for maker-checker                      |
 | `peter.omondi`   | Finance analyst                        | Finance                                                   |
 | `grace.akinyi`   | Finance controller                     | Finance, with adjustments and float funding               |
@@ -71,11 +71,12 @@ There is one account per PSP role, plus a second approver for maker-checker and 
 | `tom.ochieng`    | Collections agent (suspended)          | Can't sign in                                             |
 | `rose.nyambura`  | Finance analyst (back office blocked)  | Right password, then "Back office access is blocked"      |
 | `alex.kimani`    | Onboarding officer (invited)           | Can't sign in until a password is set through "Forgot password?" |
-| `jane.wairimu`   | Merchant maker (a merchant's user)     | Can't sign in to the back office                          |
+| `jane.wairimu`   | Merchant maker at Acme Traders         | Can't sign in to the back office                          |
 
 Things to know when testing:
 
 - **Onboarding** (`/onboarding`) has a merchant at every stage: Tausi Pharmacy (captured), Kilele Coffee (in review, blocked by a document to review and a check to look at), Zawadi Crafts (ready for approval, but captured by `achieng.odera`, so only `kevin.mutua` can approve it), Simba Logistics (rejected), Jua Kali Solar (configuring) and four live merchants. A feature switched on waits a few seconds for its service to sync.
+- **Merchant setup** (the Collection, Payout, Users and API keys tabs): Jua Kali Solar has a service but no paybill, so linking one makes it live. Acme Traders has two users (its director as admin and checker, `jane.wairimu` as maker) and two API keys (a live ERP key and a sandbox key unused since March). A settlement account number ending `0000` isn't found by name enquiry; ending `1111` comes back in another name.
 
 - Five wrong passwords lock an account for 15 minutes.
 - **Mock data lives in memory.** Changes last until the server restarts; restarting `yarn dev` restores the seed and signs everyone out.

@@ -14,11 +14,12 @@ export const SAMPLE_PDF_BASE64 =
   "JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvQ29udGVudHMgNCAwIFIgL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgNSAwIFIgPj4gPj4gPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCA2NyA+PgpzdHJlYW0KQlQgL0YxIDE4IFRmIDcyIDcyMCBUZCAoU2FtcGxlIGRvY3VtZW50IC0gaW52ZW50ZWQgbW9jayBkYXRhKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjUgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMDkgMDAwMDAgbiAKMDAwMDAwMDA1OCAwMDAwMCBuIAowMDAwMDAwMTE1IDAwMDAwIG4gCjAwMDAwMDAyNDEgMDAwMDAgbiAKMDAwMDAwMDM1OCAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjQyOAolJUVPRgo=";
 
 type Kyb = "PENDING" | "ACTIVE" | "REJECTED";
-type Feature = { code: OrganisationProduct["product_code"]; live: boolean };
+type Feature = { code: OrganisationProduct["product_code"] };
 
 interface MerchantSeed {
   legal: string;
   trading: string;
+  /** Its collection merchant code, once collection is set up (seed-setup.ts). */
   code: string | null;
   registration: string;
   tax: string;
@@ -48,10 +49,7 @@ const MERCHANTS: readonly MerchantSeed[] = [
     kyb: "ACTIVE",
     decidedBy: APPROVER,
     decided: "2026-03-12T09:00:00.000Z",
-    features: [
-      { code: "PSP_COLLECTION", live: true },
-      { code: "PSP_PAYOUT", live: true },
-    ],
+    features: [{ code: "PSP_COLLECTION" }, { code: "PSP_PAYOUT" }],
     director: ["Mwangi", "Karanja", "23456781", "254720100001"],
     documents: [
       ["CERTIFICATE_OF_INCORPORATION", "ACCEPTED"],
@@ -71,10 +69,7 @@ const MERCHANTS: readonly MerchantSeed[] = [
     kyb: "ACTIVE",
     decidedBy: SECOND_APPROVER,
     decided: "2026-04-14T09:00:00.000Z",
-    features: [
-      { code: "PSP_COLLECTION", live: true },
-      { code: "PSP_PAYOUT", live: true },
-    ],
+    features: [{ code: "PSP_COLLECTION" }, { code: "PSP_PAYOUT" }],
     director: ["Halima", "Abdi", "24567812", "254720100002"],
     documents: [
       ["CERTIFICATE_OF_INCORPORATION", "ACCEPTED"],
@@ -93,7 +88,7 @@ const MERCHANTS: readonly MerchantSeed[] = [
     kyb: "ACTIVE",
     decidedBy: APPROVER,
     decided: "2026-05-15T09:00:00.000Z",
-    features: [{ code: "PSP_COLLECTION", live: false }],
+    features: [{ code: "PSP_COLLECTION" }],
     director: ["Otieno", "Ouma", "25678123", "254720100003"],
     documents: [
       ["CERTIFICATE_OF_INCORPORATION", "ACCEPTED"],
@@ -104,7 +99,7 @@ const MERCHANTS: readonly MerchantSeed[] = [
   {
     legal: "Mama Mboga Fresh Limited",
     trading: "Mama Mboga Fresh",
-    code: "MBOGA",
+    code: null,
     registration: "PVT-2018-000391",
     tax: "P051234570A",
     created: "2026-06-13T09:00:00.000Z",
@@ -112,7 +107,7 @@ const MERCHANTS: readonly MerchantSeed[] = [
     kyb: "ACTIVE",
     decidedBy: SECOND_APPROVER,
     decided: "2026-06-16T09:00:00.000Z",
-    features: [{ code: "PSP_PAYOUT", live: true }],
+    features: [{ code: "PSP_PAYOUT" }],
     director: ["Wairimu", "Njoroge", "26781234", "254720100004"],
     documents: [
       ["CERTIFICATE_OF_INCORPORATION", "ACCEPTED"],
@@ -131,7 +126,7 @@ const MERCHANTS: readonly MerchantSeed[] = [
     kyb: "ACTIVE",
     decidedBy: APPROVER,
     decided: "2026-07-17T09:00:00.000Z",
-    features: [{ code: "PSP_COLLECTION", live: true }],
+    features: [{ code: "PSP_COLLECTION" }],
     director: ["Bakari", "Salim", "27812345", "254720100005"],
     documents: [
       ["CERTIFICATE_OF_INCORPORATION", "ACCEPTED"],
@@ -283,7 +278,6 @@ export function merchantSeed(): MerchantSeedTables & { files: [string, string][]
       country_code: "KE",
       status: merchant.kyb === "ACTIVE" ? "ACTIVE" : "PENDING",
       status_description: null,
-      merchant_code: merchant.code,
     });
     tables.organisation_address.push({
       ...tracked(id, merchant.created),
@@ -324,7 +318,6 @@ export function merchantSeed(): MerchantSeedTables & { files: [string, string][]
       status: merchant.kyb,
       status_description: merchant.kybNote ?? null,
       synced_at: null,
-      service_live: false,
     });
     audit(merchant.created, merchant.createdBy, id, "MERCHANT_CREATED", {
       legal_name: merchant.legal,
@@ -397,7 +390,6 @@ export function merchantSeed(): MerchantSeedTables & { files: [string, string][]
         status: "ACTIVE",
         status_description: null,
         synced_at: at,
-        service_live: feature.live,
       });
       audit(at, APPROVER, id, "FEATURE_ENABLED", { feature: feature.code });
     });

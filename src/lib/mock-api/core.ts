@@ -89,14 +89,16 @@ const REPLAY_MS = 24 * 3600_000;
 /**
  * Runs a write once per `Idempotency-Key` (contract → Idempotency): the same key and body
  * replay the first reply without changing anything; the same key with another body is refused.
- * Keys are per user, so one caller can never replay another's write.
+ * Keys are per user, so one caller can never replay another's write. `remember` shapes the reply
+ * kept for replays: a reply carrying a one-time secret is kept without it (spec ONB-10).
  */
 export function idempotent(
   store: MockStore,
   userId: number,
   key: string | undefined,
   body: unknown,
-  write: () => ApiEnvelope<unknown>
+  write: () => ApiEnvelope<unknown>,
+  remember: (reply: ApiEnvelope<unknown>) => ApiEnvelope<unknown> = (reply) => reply
 ): ApiEnvelope<unknown> {
   if (!key) return write();
   const id = `${userId}:${key}`;
@@ -117,7 +119,7 @@ export function idempotent(
     store.idempotency.set(id, {
       userId,
       body: stable(body),
-      response: structuredClone(response),
+      response: remember(structuredClone(response)),
       at: now,
     });
   return response;

@@ -29,6 +29,14 @@ export function formatDateTime(value: string): string {
   return `${pad(day)} ${MONTHS_SHORT[month]} ${year}, ${pad(hours)}:${pad(minutes)} EAT`;
 }
 
+/** e.g. "01 Jan 2027" for `2026-12-31T21:00:00Z`: the EAT day, the same on server and browser. */
+export function formatEatDate(value: string): string {
+  const time = Date.parse(value);
+  if (Number.isNaN(time)) return "—";
+  const { year, month, day } = eatParts(time);
+  return `${pad(day)} ${MONTHS_SHORT[month]} ${year}`;
+}
+
 /** The EAT calendar day (`YYYY-MM-DD`) at `now`. */
 export function eatToday(now: Date = new Date()): string {
   const { year, month, day } = eatParts(now.getTime());

@@ -42,11 +42,44 @@ export function stageOf(store: MockStore, organisation: Organisation, now = Date
     return documentsOf(store, organisation.id).length ? "KYB_IN_REVIEW" : "CAPTURED";
   const features = featureRows(store, organisation.id);
   if (!features.length) return "APPROVED";
-  const live = features.some(
-    (row) => row.status === "ACTIVE" && isSynced(row, now) && row.service_live
-  );
-  return live ? "LIVE" : "CONFIGURING";
+  return features.some((row) => isFeatureLive(store, organisation, row, now))
+    ? "LIVE"
+    : "CONFIGURING";
 }
+
+/**
+ * Whether a feature is usable in its service (spec ONB-01, Live): the merchant ACTIVE in identity,
+ * the feature ACTIVE and synced, and for collection an ACTIVE service and an ACTIVE paybill link,
+ * for payout `payouts_enabled`.
+ */
+export function isFeatureLive(
+  store: MockStore,
+  organisation: Organisation,
+  row: OrganisationProduct,
+  now = Date.now()
+): boolean {
+  if (row.status !== "ACTIVE" || !isSynced(row, now)) return false;
+  if (effectiveStatus(store, organisation) !== "ACTIVE") return false;
+  const id = organisation.id;
+  if (row.product_code === "PSP_COLLECTION")
+    return (
+      store.merchant_service.some(
+        (service) =>
+          service.organisation_id === id && service.status === "ACTIVE" && !service.is_deleted
+      ) &&
+      store.merchant_collection_account.some(
+        (link) => link.organisation_id === id && link.status === "ACTIVE" && !link.is_deleted
+      )
+    );
+  return store.payout_merchant.some(
+    (merchant) => merchant.merchant_id === id && merchant.payouts_enabled
+  );
+}
+
+/** The merchant's collection code, from the collection service (null until it is set up). */
+export const merchantCodeOf = (store: MockStore, organisationId: number) =>
+  store.collection_merchant.find((row) => row.organisation_id === organisationId)?.merchant_code ??
+  null;
 
 /**
  * The merchant's effective PSP status, as identity computes it (spec ONB-02): CLOSED if deleted,

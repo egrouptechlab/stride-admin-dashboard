@@ -1,6 +1,7 @@
 import { PERMISSION_NAMES, ROLES, type PermissionCode } from "../auth/catalog";
 import type { MockStore, MockTables, Person, UserAccount } from "@/types/db";
 import { merchantSeed } from "./seed-merchants";
+import { addSetupSeed } from "./seed-setup";
 
 // Demo data for mock mode. Every person, merchant and number here is invented; phone numbers are
 // masked wherever a route returns them. One staff account per PSP role, plus a second onboarding
@@ -453,12 +454,28 @@ function auditTrail(): MockTables["audit_log"] {
 export function createSeed(): MockStore {
   const staff = identity();
   const { files, ...merchants } = merchantSeed();
-  return {
+  const tables: MockTables = {
     ...staff,
     ...merchants,
     person: [...staff.person, ...merchants.person],
     audit_log: [...auditTrail(), ...merchants.audit_log],
     ...transactions(),
+    organisation_user: [],
+    api_client: [],
+    collection_merchant: [],
+    collection_account: [],
+    merchant_service: [],
+    merchant_collection_account: [],
+    fee_plan: [],
+    fee_plan_window: [],
+    payout_merchant: [],
+    webhook_retry_policy: [],
+    beneficiary: [],
+    name_enquiry: [],
+  };
+  addSetupSeed(tables);
+  return {
+    ...tables,
     files: new Map(
       files.map(([url, content]) => [url, { mimeType: "application/pdf", contentBase64: content }])
     ),

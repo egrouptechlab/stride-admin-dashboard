@@ -4,6 +4,7 @@ import {
   eatGreeting,
   eatToday,
   formatDateTime,
+  formatEatDate,
   formatEatLongDate,
   slaState,
 } from "./time";
@@ -48,6 +49,15 @@ describe("eatToday", () => {
   it("is the EAT calendar day, which starts three hours before UTC's", () => {
     expect(eatToday(new Date("2026-11-11T20:59:00Z"))).toBe("2026-11-11");
     expect(eatToday(new Date("2026-11-11T21:00:00Z"))).toBe("2026-11-12");
+  });
+});
+
+describe("formatEatDate", () => {
+  it("shows the EAT calendar day whatever the runtime's zone (rule 8)", () => {
+    // 1 Jan 2027 00:00 EAT is 31 Dec 21:00 UTC: a fee plan starting then starts on 1 Jan.
+    expect(formatEatDate("2026-12-31T21:00:00.000Z")).toBe("01 Jan 2027");
+    expect(formatEatDate("2026-12-31T20:59:59.999Z")).toBe("31 Dec 2026");
+    expect(formatEatDate("not a time")).toBe("—");
   });
 });
 

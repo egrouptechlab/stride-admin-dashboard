@@ -17,9 +17,14 @@ describe("workspaces", () => {
   it("open for the team whose view permission the user holds", () => {
     expect(ids(grantsOf("PSP_ONBOARDING_OFFICER"))).toEqual(["onboarding"]);
     expect(ids(grantsOf("PSP_COLLECTIONS_AGENT"))).toEqual(["collections"]);
-    expect(ids(grantsOf("PSP_PAYOUT_APPROVER"))).toEqual(["payouts"]);
+    expect(ids(grantsOf("PSP_PAYOUT_OPERATOR"))).toEqual(["payouts"]);
     expect(ids(grantsOf("PSP_FINANCE_CONTROLLER"))).toEqual(["finance"]);
     expect(ids(grantsOf("PSP_ADMIN"))).toEqual(["admin"]);
+  });
+
+  it("open onboarding to the collections supervisor and payout approver, for their setup on the merchant profile (ONB-07, ONB-08)", () => {
+    expect(ids(grantsOf("PSP_COLLECTIONS_SUPERVISOR"))).toEqual(["onboarding", "collections"]);
+    expect(ids(grantsOf("PSP_PAYOUT_APPROVER"))).toEqual(["onboarding", "payouts"]);
   });
 
   it("open every workspace to the auditor, and several to a user with several roles", () => {
@@ -43,7 +48,7 @@ describe("workspaces", () => {
 
 describe("landingPath", () => {
   it("goes straight into a user's only workspace", () => {
-    expect(landingPath(grantsOf("PSP_COLLECTIONS_SUPERVISOR"))).toBe("/collections");
+    expect(landingPath(grantsOf("PSP_COLLECTIONS_AGENT"))).toBe("/collections");
     expect(landingPath(grantsOf("PSP_ADMIN"))).toBe("/admin");
   });
 
