@@ -1,4 +1,14 @@
-import { Building2, History, LayoutGrid, Plus, UserCog, type LucideIcon } from "lucide-react";
+import {
+  ArrowDownToLine,
+  Building2,
+  Hash,
+  History,
+  LayoutGrid,
+  Plus,
+  Send,
+  UserCog,
+  type LucideIcon,
+} from "lucide-react";
 import { PERMISSIONS } from "@/lib/auth/catalog";
 import { hasAnyPermission, type EffectiveGrant } from "@/lib/auth/grants";
 import { WORKSPACES, type Workspace, type WorkspaceId } from "./workspaces";
@@ -63,7 +73,32 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
       ],
     },
   ],
-  collections: [{ label: "Collections", items: [overview("collections")] }],
+  collections: [
+    {
+      label: "Collections",
+      items: [
+        overview("collections"),
+        {
+          label: "Payment requests",
+          href: "/collections/requests",
+          permissions: [PERMISSIONS.collectionView],
+          icon: Send,
+        },
+        {
+          label: "Received payments",
+          href: "/collections/payments",
+          permissions: [PERMISSIONS.collectionView],
+          icon: ArrowDownToLine,
+        },
+        {
+          label: "Reference lookup",
+          href: "/collections/references",
+          permissions: [PERMISSIONS.collectionView],
+          icon: Hash,
+        },
+      ],
+    },
+  ],
   payouts: [{ label: "Payouts", items: [overview("payouts")] }],
   finance: [{ label: "Finance", items: [overview("finance")] }],
   admin: [

@@ -38,6 +38,10 @@ const merchantName = (store: MockStore, id: number | null) =>
   id === null
     ? "Not allocated"
     : (store.organisation.find((row) => row.id === id)?.trading_name ?? "Unknown merchant");
+const shortcode = (store: MockStore, accountId: number) =>
+  store.collection_account.find((row) => row.id === accountId)?.shortcode ?? "—";
+const serviceCode = (store: MockStore, serviceId: number) =>
+  store.merchant_service.find((row) => row.id === serviceId)?.service_code ?? "—";
 
 /**
  * `POST /search` (contract → Search): detects what was typed, searches the matching records and
@@ -66,7 +70,7 @@ export function handleSearch(ctx: MockContext): ApiEnvelope<unknown> | undefined
           kind: "REFERENCE",
           id: String(row.id),
           title: grouped(row.reference_code),
-          subtitle: `${merchantName(store, row.organisation_id)} · ${row.service_name} · Paybill ${row.paybill}`,
+          subtitle: `${merchantName(store, row.organisation_id)} · ${serviceCode(store, row.merchant_service_id)} · Paybill ${shortcode(store, row.collection_account_id)}`,
           status: row.status,
           amount: null,
           currency: null,
@@ -97,9 +101,9 @@ export function handleSearch(ctx: MockContext): ApiEnvelope<unknown> | undefined
         )
           found.push({
             kind: "RECEIVED_PAYMENT",
-            id: String(row.id),
+            id: row.public_id,
             title: row.provider_transaction_id,
-            subtitle: `${merchantName(store, row.organisation_id)} · Paybill ${row.paybill} · Payer ${row.payer_msisdn_masked}`,
+            subtitle: `${merchantName(store, row.organisation_id)} · Paybill ${shortcode(store, row.collection_account_id)} · Payer ${row.payer_msisdn_masked}`,
             status: row.status,
             amount: row.amount,
             currency: row.currency,

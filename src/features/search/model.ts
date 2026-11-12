@@ -56,4 +56,12 @@ export const RESULT_PAGES: Partial<
   Record<ResultKind, { href: (id: string) => string; permission: string }>
 > = {
   MERCHANT: { href: (id) => `/onboarding/merchants/${id}`, permission: "psp.merchant.view" },
+  PAYMENT_REQUEST: {
+    href: (id) => `/collections/requests/${encodeURIComponent(id)}`,
+    permission: "psp.collection.view",
+  },
+  RECEIVED_PAYMENT: {
+    href: (id) => `/collections/payments/${encodeURIComponent(id)}`,
+    permission: "psp.collection.view",
+  },
 };

@@ -1,6 +1,7 @@
 import { PERMISSION_NAMES, ROLES, type PermissionCode } from "../auth/catalog";
 import type { MockStore, MockTables, Person, UserAccount } from "@/types/db";
 import { merchantSeed } from "./seed-merchants";
+import { collectionSeed } from "./seed-collections";
 import { addSetupSeed } from "./seed-setup";
 
 // Demo data for mock mode. Every person, merchant and number here is invented; phone numbers are
@@ -253,104 +254,10 @@ function identity(): Pick<
   };
 }
 
-/** Money and ledger rows for search: a few of each, across merchants and statuses. */
-function transactions(): Pick<
-  MockTables,
-  "payment_reference" | "payment_request" | "received_payment" | "payout" | "ledger_entry"
-> {
+/** Payout and ledger rows for search (collections come from seed-collections.ts). */
+function transactions(): Pick<MockTables, "payout" | "ledger_entry"> {
   const payer = "254722334455";
   return {
-    // Codes pass the Damm check; 482913859 is the spec's own example.
-    payment_reference: [
-      {
-        id: 1,
-        reference_code: "482913859",
-        paybill: "400200",
-        organisation_id: 1,
-        service_name: "Invoices",
-        status: "ACTIVE",
-        created_at: "2026-11-10T07:12:00.000Z",
-      },
-      {
-        id: 2,
-        reference_code: "712044963",
-        paybill: "400200",
-        organisation_id: 2,
-        service_name: "Counter sales",
-        status: "CONSUMED",
-        created_at: "2026-11-09T11:40:00.000Z",
-      },
-      {
-        id: 3,
-        reference_code: "309582173",
-        paybill: "400300",
-        organisation_id: 3,
-        service_name: "Solar instalments",
-        status: "EXPIRED",
-        created_at: "2026-11-01T06:00:00.000Z",
-      },
-      {
-        id: 4,
-        reference_code: "9012345677",
-        paybill: "400300",
-        organisation_id: 5,
-        service_name: "Water bills",
-        status: "ACTIVE",
-        created_at: "2026-11-11T05:30:00.000Z",
-      },
-    ],
-    payment_request: [
-      {
-        id: 1,
-        public_id: "0193a2b4-7c1d-7e2f-9a10-3b4c5d6e7f80",
-        organisation_id: 1,
-        merchant_transaction_id: "INV-2026-1187",
-        payer_msisdn: payer,
-        payer_msisdn_masked: maskMsisdn(payer),
-        amount: "12500",
-        currency: "KES",
-        status: "SUCCESS",
-        created_at: "2026-11-10T07:12:00.000Z",
-      },
-      {
-        id: 2,
-        public_id: "0193a2b9-1e2f-7a3b-8c4d-5e6f7a8b9c01",
-        organisation_id: 3,
-        merchant_transaction_id: "JKS-LOAN-0091",
-        payer_msisdn: "254733998877",
-        payer_msisdn_masked: maskMsisdn("254733998877"),
-        amount: "4800",
-        currency: "KES",
-        status: "TIMED_OUT",
-        created_at: "2026-11-11T06:45:00.000Z",
-      },
-    ],
-    received_payment: [
-      {
-        id: 8812,
-        provider_transaction_id: "SJK3L9XQ2P",
-        paybill: "400200",
-        organisation_id: 1,
-        payer_msisdn: payer,
-        payer_msisdn_masked: maskMsisdn(payer),
-        amount: "12500",
-        currency: "KES",
-        status: "ALLOCATED",
-        received_at: "2026-11-10T07:13:05.000Z",
-      },
-      {
-        id: 8813,
-        provider_transaction_id: "SJK4M2RT7Q",
-        paybill: "400200",
-        organisation_id: null,
-        payer_msisdn: "254711002233",
-        payer_msisdn_masked: maskMsisdn("254711002233"),
-        amount: "3000",
-        currency: "KES",
-        status: "SUSPENSE",
-        received_at: "2026-11-11T05:02:44.000Z",
-      },
-    ],
     payout: [
       {
         id: 501,
@@ -469,6 +376,7 @@ export function createSeed(): MockStore {
     person: [...staff.person, ...merchants.person],
     audit_log: [...auditTrail(), ...merchants.audit_log],
     ...transactions(),
+    ...collectionSeed(),
     organisation_user: [],
     api_client: [],
     collection_merchant: [],

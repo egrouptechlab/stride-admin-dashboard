@@ -1,0 +1,208 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
+import { handleMockRequest } from "./handlers";
+import { DEMO_STAFF } from "./seed";
+import { issueMockToken, resetMockStore } from "./store";
+import type { ApiRouteTemplate } from "../api/transport";
+
+const tokenFor = (username: string) =>
+  issueMockToken(DEMO_STAFF.findIndex((staff) => staff.username === username) + 1);
+
+const AGENT = "faith.njeri";
+const PAYOUT_OPERATOR = "mercy.wambui";
+
+function get(
+  path: string,
+  routeTemplate: ApiRouteTemplate,
+  query: Record<string, string | number> = {},
+  as = AGENT
+) {
+  return handleMockRequest({
+    method: "GET",
+    path,
+    routeTemplate,
+    query,
+    correlationId: "collections-test",
+    token: tokenFor(as),
+  });
+}
+
+type Row = Record<string, unknown>;
+const items = (reply: { data: unknown }) => (reply.data as { items: Row[] }).items;
+
+beforeEach(() => resetMockStore());
+
+describe("collections routes are read-only and need psp.collection.view", () => {
+  it("refuses a user without the code", async () => {
+    expect(
+      (await get("/collections/requests", "/collections/requests", {}, PAYOUT_OPERATOR)).resultCode
+    ).toBe(403);
+    expect(
+      (await get("/collections/options", "/collections/options", {}, PAYOUT_OPERATOR)).resultCode
+    ).toBe(403);
+  });
+
+  it("refuses writes", async () => {
+    const reply = await handleMockRequest({
+      method: "POST",
+      path: "/collections/requests",
+      routeTemplate: "/collections/requests",
+      correlationId: "collections-test",
+      token: tokenFor(AGENT),
+      body: {},
+    });
+    expect(reply.resultCode).toBe(422);
+  });
+
+  it("serves the paybills for filters and the lookup", async () => {
+    const reply = await get("/collections/options", "/collections/options");
+    expect((reply.data as { paybills: Row[] }).paybills).toContainEqual(
+      expect.objectContaining({
+        id: 1,
+        shortcode: "400200",
+        provider_name: "M-Pesa",
+        currency: "KES",
+      })
+    );
+  });
+});
+
+describe("GET /collections/requests (COL-01)", () => {
+  it("lists newest first with masked payers and money as whole-unit strings", async () => {
+    const rows = items(await get("/collections/requests", "/collections/requests"));
+    const times = rows.map((row) => Date.parse(row.created_at as string));
+    expect(times).toEqual([...times].sort((a, b) => b - a));
+    for (const row of rows) {
+      expect(row.amount).toMatch(/^\d+$/);
+      expect(row.payer_msisdn_masked).toMatch(/^••••••\d{4}$/);
+    }
+    expect(JSON.stringify(rows)).not.toMatch(/payer_msisdn"|_hmac|_enc|254722334455/);
+  });
+
+  it("filters by status and searches by transaction id or reference code", async () => {
+    const pending = items(
+      await get("/collections/requests", "/collections/requests", { status: "PENDING" })
+    );
+    expect(pending.length).toBeGreaterThan(0);
+    expect(pending.every((row) => row.status === "PENDING")).toBe(true);
+    const byTxn = items(
+      await get("/collections/requests", "/collections/requests", { search: "inv-2026-1187" })
+    );
+    expect(byTxn.map((row) => row.merchant_transaction_id)).toEqual(["INV-2026-1187"]);
+    const byRef = items(
+      await get("/collections/requests", "/collections/requests", { search: "712044963" })
+    );
+    expect(byRef.map((row) => row.reference_code)).toEqual(["712044963"]);
+  });
+
+  it("refuses a filter the list doesn't support", async () => {
+    expect(
+      (await get("/collections/requests", "/collections/requests", { payer: "0722" })).resultCode
+    ).toBe(422);
+  });
+
+  it("returns a request's attempts with their events oldest first, its payment and webhooks", async () => {
+    const reply = await get(
+      "/collections/requests/0193a2b4-7c1d-7e2f-9a10-3b4c5d6e7f80",
+      "/collections/requests/:publicId"
+    );
+    const detail = reply.data as Row & { attempts: (Row & { events: Row[] })[]; webhooks: Row[] };
+    expect(detail).toMatchObject({
+      merchant_transaction_id: "INV-2026-1187",
+      reference: expect.objectContaining({ reference_code: "482913859" }),
+      received_payment: expect.objectContaining({ provider_transaction_id: "SJK3L9XQ2P" }),
+    });
+    const events = detail.attempts[0].events.map((event) => event.to_status);
+    expect(events).toEqual(["CREATED", "SENT", "SUCCESS"]);
+    expect(detail.webhooks[0]).toMatchObject({
+      event_type: "PAYMENT_SUCCESS",
+      status: "DELIVERED",
+    });
+  });
+
+  it("404s an unknown request", async () => {
+    expect(
+      (await get("/collections/requests/nope", "/collections/requests/:publicId")).resultCode
+    ).toBe(404);
+  });
+});
+
+describe("GET /collections/payments (COL-01)", () => {
+  it("filters by source and by posted to the ledger or not", async () => {
+    const c2b = items(
+      await get("/collections/payments", "/collections/payments", { source: "C2B" })
+    );
+    expect(c2b.length).toBeGreaterThan(0);
+    expect(c2b.every((row) => row.source === "C2B")).toBe(true);
+    const unposted = items(
+      await get("/collections/payments", "/collections/payments", { posted: "false" })
+    );
+    expect(unposted.length).toBeGreaterThan(0);
+    expect(unposted.every((row) => row.ledger_entry_id === null)).toBe(true);
+  });
+
+  it("shows one payment with both the STK callback's and the C2B confirmation's messages", async () => {
+    const list = items(
+      await get("/collections/payments", "/collections/payments", { search: "SJK3L9XQ2P" })
+    );
+    expect(list).toHaveLength(1);
+    const detail = (
+      await get(`/collections/payments/${list[0].public_id}`, "/collections/payments/:publicId")
+    ).data as Row & { messages: Row[]; request: Row | null };
+    expect(detail.source).toBe("PUSH");
+    expect(detail.request).toMatchObject({ merchant_transaction_id: "INV-2026-1187" });
+    expect(detail.messages.map((message) => message.stage)).toEqual(["CONFIRMATION"]);
+  });
+
+  it("links a suspense payment to its case and leaves it unallocated", async () => {
+    const list = items(
+      await get("/collections/payments", "/collections/payments", { status: "SUSPENSE" })
+    );
+    const detail = (
+      await get(`/collections/payments/${list[0].public_id}`, "/collections/payments/:publicId")
+    ).data as Row;
+    expect(detail).toMatchObject({
+      merchant_id: null,
+      service_code: null,
+      suspense_case: expect.objectContaining({ reason_code: "UNKNOWN_REFERENCE", status: "OPEN" }),
+    });
+  });
+});
+
+describe("GET /collections/paybills/:id/references/:code (COL-02)", () => {
+  const lookup = (paybill: number, code: string) =>
+    get(
+      `/collections/paybills/${paybill}/references/${code}`,
+      "/collections/paybills/:id/references/:code"
+    );
+
+  it("finds a reference within its paybill, with its request and payments", async () => {
+    const reply = await lookup(1, "712044963");
+    expect(reply.data).toMatchObject({
+      reference_code: "712044963",
+      paybill: expect.objectContaining({ shortcode: "400200" }),
+      status: "CONSUMED",
+      request: expect.objectContaining({ merchant_transaction_id: "BRK-POS-0091" }),
+      payments: [expect.objectContaining({ provider_transaction_id: "SJK5N8WQ3R" })],
+    });
+  });
+
+  it("takes a 6-digit code, as the database allows", async () => {
+    expect((await lookup(1, "482918")).resultCode).toBe(200);
+  });
+
+  it("404s a code that only exists on another paybill", async () => {
+    expect((await lookup(2, "712044963")).resultCode).toBe(404);
+  });
+
+  it("refuses a code failing the shape or the Damm check", async () => {
+    expect(await lookup(1, "712044964")).toMatchObject({
+      resultCode: 422,
+      errorCode: "INVALID_REFERENCE",
+    });
+    expect(await lookup(1, "12345")).toMatchObject({
+      resultCode: 422,
+      errorCode: "INVALID_REFERENCE",
+    });
+  });
+});

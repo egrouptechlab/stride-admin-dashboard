@@ -5,6 +5,7 @@ import { type MockContext } from "./context";
 import { envelope } from "./core";
 import { handleCurrentUser, handleSessionRoutes, SESSION_EXPIRED } from "./routes/auth";
 import { handleAuditLogs } from "./routes/audit-logs";
+import { handleCollections } from "./routes/collections";
 import { handleMerchants } from "./routes/merchants";
 import { handleSearch } from "./routes/search";
 import { handleStaff } from "./routes/staff";
@@ -21,6 +22,7 @@ const routes: MockRoute[] = [
   handleStaff,
   handleAuditLogs,
   handleMerchants,
+  handleCollections,
 ];
 
 /**

@@ -1,0 +1,131 @@
+import { describe, expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
+import type { ApiClient } from "@/lib/api/client";
+import { createCollectionsApi } from "./api";
+
+function clientReplying(data: unknown, resultCode = 200) {
+  const request = vi.fn(async () => ({
+    resultCode,
+    success: resultCode < 400,
+    message: resultCode < 400 ? "OK" : "Not found",
+    data,
+  }));
+  return { client: { request } as unknown as ApiClient, request };
+}
+
+const emptyPage = { items: [], page: 1, pageSize: 25, totalItems: 0, totalPages: 0 };
+const sentQuery = (request: ReturnType<typeof vi.fn>) =>
+  (request.mock.calls[0] as unknown as [{ query: Record<string, unknown> }])[0].query;
+
+const paymentRow = {
+  public_id: "p-1",
+  provider_transaction_id: "SJK3L9XQ2P",
+  paybill: { id: 1, shortcode: "400200", name: "Onwards Collections" },
+  source: "PUSH",
+  merchant_id: 1,
+  merchant_name: "Acme",
+  merchant_service_id: 1,
+  service_code: "ACME_SHOP",
+  allocation_method: "PUSH",
+  merchant_bill_ref: null,
+  amount: "9007199254740993",
+  fee_amount: "150",
+  net_amount: "9007199254740843",
+  currency: "KES",
+  status: "ALLOCATED",
+  status_description: null,
+  received_at: "2026-11-10T07:13:04Z",
+  allocated_at: "2026-11-10T07:13:04Z",
+  ledger_entry_id: null,
+  ledger_posted_at: null,
+};
+
+describe("collections API (contract → Collections)", () => {
+  it("sends EAT days as UTC instants and the posted filter as true or false", async () => {
+    const { client, request } = clientReplying(emptyPage);
+    await createCollectionsApi(client, "t").payments({
+      fromDay: "2026-11-01",
+      toDay: "2026-11-11",
+      posted: "no",
+      source: "C2B",
+    });
+    expect(sentQuery(request)).toMatchObject({
+      from: "2026-10-31T21:00:00.000Z",
+      to: "2026-11-11T21:00:00.000Z",
+      posted: "false",
+      source: "C2B",
+    });
+  });
+
+  it("drops empty filters rather than sending them", async () => {
+    const { client, request } = clientReplying(emptyPage);
+    await createCollectionsApi(client, "t").requests({ status: "", search: "  " });
+    expect(sentQuery(request)).toEqual({ page: 1, pageSize: 25 });
+  });
+
+  it("keeps money exactly as the BFF sent it, beyond 2^53", async () => {
+    const { client } = clientReplying({ ...emptyPage, items: [paymentRow], totalItems: 1 });
+    const page = await createCollectionsApi(client, "t").payments({});
+    expect(page.items[0]).toMatchObject({
+      amount: "9007199254740993",
+      netAmount: "9007199254740843",
+      ledgerEntryId: null,
+    });
+  });
+
+  it("refuses a payer field that isn't masked, so a raw number never reaches a screen", async () => {
+    const leaked = {
+      public_id: "r-1",
+      merchant_id: 1,
+      merchant_name: "Acme",
+      merchant_service_id: 1,
+      service_code: "ACME_SHOP",
+      merchant_transaction_id: "INV-1",
+      reference_code: null,
+      payer_msisdn_masked: "254722334455",
+      amount: "100",
+      fee_amount: "0",
+      fee_paid_by_customer: false,
+      customer_amount: "100",
+      currency: "KES",
+      payment_mode: "STK_PUSH",
+      paybill: { id: 1, shortcode: "400200", name: "Onwards" },
+      status: "SUCCESS",
+      status_description: null,
+      expires_at: null,
+      created_at: "2026-11-10T07:12:00Z",
+    };
+    const { client } = clientReplying({ ...emptyPage, items: [leaked], totalItems: 1 });
+    await expect(createCollectionsApi(client, "t").requests({})).rejects.toThrow();
+  });
+
+  it("looks a reference up within its paybill, by its digits", async () => {
+    const { client, request } = clientReplying(null, 404);
+    expect(await createCollectionsApi(client, "t").reference(2, "482913859")).toBeNull();
+    expect(request).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: "/collections/paybills/2/references/482913859",
+        routeTemplate: "/collections/paybills/:id/references/:code",
+      }),
+      expect.anything()
+    );
+  });
+
+  it("gives null for a missing record but throws on any other failure", async () => {
+    expect(
+      await createCollectionsApi(clientReplying(null, 404).client, "t").payment("x")
+    ).toBeNull();
+    await expect(
+      createCollectionsApi(clientReplying(null, 500).client, "t").payment("x")
+    ).rejects.toThrow();
+  });
+
+  it("encodes a public id so it can't change the path", async () => {
+    const { client, request } = clientReplying(null, 404);
+    await createCollectionsApi(client, "t").request("../payments");
+    expect(request).toHaveBeenCalledWith(
+      expect.objectContaining({ path: "/collections/requests/..%2Fpayments" }),
+      expect.anything()
+    );
+  });
+});

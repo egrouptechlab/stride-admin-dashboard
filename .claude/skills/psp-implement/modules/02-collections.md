@@ -10,6 +10,17 @@ values in the contract.
 
 **Prerequisite:** brief 00 parts 1–6 (Timeline, JsonViewer, Money, MaskedValue, ConfirmActionDialog).
 
+## Status (2026-11-12)
+
+COL-01 and COL-02 built on `feature/02-collections` against contract → *Collections — /collections*.
+Pages: `/collections/requests` and `/collections/payments` (lists, with detail pages by
+`public_id`) and `/collections/references`. Decided: reference codes follow the database
+(`^[1-9][0-9]{5,11}$`, 6–12 digits) with the Damm check, reusing `src/lib/damm.ts` rather than a
+new `damm.ts` (open question 8: the dump's sample codes fail Damm); statuses are backend enums,
+labelled in `model.ts`; suspense SLA deadlines come from the BFF (`sla_deadline_at`); bulk webhook
+resend is supervisor-only. Search links payment requests and received payments to their pages;
+reference results stay unlinked (the lookup needs the paybill). Next: COL-04 suspense queue.
+
 ## Build order
 
 1. **COL-01 payments** — requests list and detail (reference, push attempts with X-07 timeline,

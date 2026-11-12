@@ -307,7 +307,7 @@ access log).
   "results": [
     {
       "kind": "RECEIVED_PAYMENT",
-      "id": "8812",
+      "id": "0193a2b5-2a3b-7c4d-8e5f-6a7b8c9d0e11",
       "title": "SJK3L9XQ2P",
       "subtitle": "Acme Traders Ltd · Paybill 400200",
       "status": "ALLOCATED",
@@ -392,7 +392,7 @@ names an organisation; a record of another organisation answers 404. Audit rows 
 Added by the feature briefs as they are built, one section per area:
 
 - Onboarding (`ONB-*`): below (ONB-01 to ONB-10)
-- Collections (`COL-*`): brief 02
+- Collections (`COL-*`): below (COL-01, COL-02)
 - Payouts (`PAY-*`): brief 03
 - Finance (`FIN-*`): brief 04
 
@@ -697,6 +697,171 @@ Rules:
   `LIVE_NOT_ALLOWED`). `allowed_ips` are IPv4 or IPv6 CIDR ranges; roles as decided above. A REVOKED
   client can't be rotated, reactivated or edited. Suspending and revoking need a reason.
 
+### Collections — `/collections` (COL-01, COL-02)
+
+**Status: approved 2026-11-12.** Built on `psp_collection` in
+`docs/sql/Egroup-2026_11_11_20_32_59-dump.sql`. Read-only: no route here writes.
+
+Decided 2026-11-12:
+
+- **Reference codes** follow the database, not the spec's 9–11 digits:
+  `ck_payment_reference_code` allows `^[1-9][0-9]{5,11}$` (6–12 digits). The portal strips spaces,
+  dashes and non-breaking spaces, checks that shape and the Damm digit (but see open question 8),
+  and only then calls the BFF, which checks again (422 `INVALID_REFERENCE`). Global search (X-03)
+  keeps 9–11 digits, because there a 10-digit number may be a phone number.
+- **Suspense SLA (COL-04, next slice):** the BFF sends each case's `sla_deadline_at`; the portal
+  never computes it.
+- **Bulk webhook resend (COL-05, next slice):** collections supervisor only; agents resend one
+  webhook at a time.
+
+Every route needs `psp.collection.view`. Ids are `public_id` for requests and received payments
+(rule 9), `id` for everything else. Money as in *Money*; payers only as `payer_msisdn_masked`.
+
+| Call | Query | Notes |
+| --- | --- | --- |
+| GET `/collections/options` | — | `paybills: [{ id, shortcode, name, account_type, provider_code, provider_name, currency, status }]` for filters and the reference lookup |
+| GET `/collections/requests` | list params; `status`, `merchant_id`, `collection_account_id`, `payment_mode`, `from`, `to`, `search` (`merchant_transaction_id` or reference code) | Payment requests, newest first (request row below) |
+| GET `/collections/requests/:publicId` | — | Request detail (below) |
+| GET `/collections/payments` | list params; `status`, `merchant_id`, `collection_account_id`, `source` (`PUSH` \| `C2B`), `posted` (`true` \| `false`), `from`, `to` (on `received_at`), `search` (receipt) | Received payments, newest `received_at` first (payment row below) |
+| GET `/collections/payments/:publicId` | — | Received payment detail (below) |
+| GET `/collections/paybills/:id/references/:code` | — | COL-02. `:code` already normalised. 404 when no reference has that code on that paybill; 422 `INVALID_REFERENCE` when the shape or Damm check fails |
+
+Request row:
+
+```json
+{
+  "public_id": "0190f1c2-…",
+  "merchant_id": 1,
+  "merchant_name": "Acme Traders",
+  "merchant_service_id": 1,
+  "service_code": "POS",
+  "merchant_transaction_id": "ACME-POS-88201",
+  "reference_code": "482913859",
+  "payer_msisdn_masked": "2547 ***** 201",
+  "amount": "2500",
+  "fee_amount": "38",
+  "fee_paid_by_customer": false,
+  "customer_amount": "2500",
+  "currency": "KES",
+  "payment_mode": "STK_PUSH",
+  "paybill": { "id": 1, "shortcode": "400200", "name": "Onwards Collections 1" },
+  "status": "SUCCESS",
+  "status_description": null,
+  "expires_at": "2026-11-04T09:10:00Z",
+  "created_at": "2026-11-04T04:10:00Z"
+}
+```
+
+Request detail: the row plus `description`, `fallback_message_ref`, `requested_by`
+(`{ type: "USER" | "API_CLIENT", name }`), `reference` (the reference object below, or null),
+`attempts`, `received_payment` (`{ public_id, provider_transaction_id, amount, status }` or null)
+and `webhooks`:
+
+```json
+{
+  "attempts": [
+    {
+      "attempt_no": 1,
+      "amount": "2500",
+      "provider_request_id": "ws_CO_04112026071001A1",
+      "provider_result_code": "0",
+      "sent_at": "2026-11-04T04:10:01Z",
+      "next_status_check_at": null,
+      "status": "SUCCESS",
+      "status_description": "The service request is processed successfully.",
+      "events": [
+        { "from_status": "SENT", "to_status": "SUCCESS", "source": "CALLBACK",
+          "provider_result_code": "0", "detail": { "MpesaReceiptNumber": "TK47A1B2C3" },
+          "actor": "adapter-safke", "created_at": "2026-11-04T04:10:24Z" }
+      ]
+    }
+  ],
+  "webhooks": [
+    { "id": 1, "event_type": "PAYMENT_SUCCESS", "status": "DELIVERED", "status_description": null,
+      "next_attempt_at": null, "attempt_count": 1, "created_at": "2026-11-04T04:10:25Z" }
+  ]
+}
+```
+
+Events are oldest first; `source` is `API`, `CALLBACK`, `POLLER`, `STATUS_QUERY`, `OPS` or `SYSTEM`.
+
+Payment row:
+
+```json
+{
+  "public_id": "0190f1c3-…",
+  "provider_transaction_id": "TK47A1B2C3",
+  "paybill": { "id": 1, "shortcode": "400200", "name": "Onwards Collections 1" },
+  "source": "PUSH",
+  "merchant_id": 1,
+  "merchant_name": "Acme Traders",
+  "merchant_service_id": 1,
+  "service_code": "POS",
+  "allocation_method": "PUSH",
+  "merchant_bill_ref": null,
+  "amount": "2500",
+  "fee_amount": "38",
+  "net_amount": "2462",
+  "currency": "KES",
+  "status": "ALLOCATED",
+  "status_description": null,
+  "received_at": "2026-11-04T04:10:24Z",
+  "allocated_at": "2026-11-04T04:10:24Z",
+  "ledger_entry_id": 5001,
+  "ledger_posted_at": "2026-11-04T04:10:26Z"
+}
+```
+
+`merchant_*` and `service_code` are null while the payment is unallocated. `ledger_entry_id: null`
+means not yet posted; the portal shows the age from `received_at`.
+
+Received payment detail: the row plus:
+
+- `request`: `{ public_id, merchant_transaction_id, status }` when the source is a push, else null;
+- `messages`: every `provider_c2b_message` with this receipt on this paybill, from either stage,
+  oldest first (`id, stage, raw_amount, currency, bill_ref_raw, payer_msisdn_masked, provider_time,
+  match_method, decision, reason_code, raw_payload, created_at`), so an STK callback and a C2B
+  confirmation for the same receipt both show on the one payment (`uq_received_payment_receipt`);
+- `suspense_case`: `{ id, reason_code, status, resolution }` or null;
+- `webhooks`: as in the request detail.
+
+Reference (COL-02 and `reference` in the request detail):
+
+```json
+{
+  "id": 1,
+  "reference_code": "482913859",
+  "paybill": { "id": 2, "shortcode": "400300", "name": "Onwards Collections 2" },
+  "merchant_id": 4,
+  "merchant_name": "Zuri Academy",
+  "merchant_service_id": 6,
+  "service_code": "FEES",
+  "merchant_bill_ref": "ADM-2291-T3",
+  "amount_rule": "EXACT",
+  "expected_amount": "15030",
+  "currency": "KES",
+  "single_use": true,
+  "status": "CONSUMED",
+  "status_description": null,
+  "expires_at": "2026-11-05T04:40:00Z",
+  "consumed_at": "2026-11-04T04:52:31Z",
+  "created_at": "2026-11-04T04:40:05Z",
+  "request": { "public_id": "0190f1c2-…", "merchant_transaction_id": "ZURI-ADM-2291-T3", "status": "SUCCESS" },
+  "payments": [{ "public_id": "0190f1c3-…", "provider_transaction_id": "TK47Z9Y8X7", "amount": "15030", "status": "ALLOCATED", "received_at": "2026-11-04T04:52:31Z" }]
+}
+```
+
+Status values (backend enums; the portal labels these and shows any other value as-is):
+
+| Record | Values |
+| --- | --- |
+| Payment request | `PENDING`, `SUCCESS`, `FAILED`, `EXPIRED`, `CANCELLED` |
+| Push attempt | `CREATED`, `SENT`, `SUCCESS`, `FAILED`, `TIMED_OUT`, `CANCELLED_BY_USER` |
+| Received payment | `ALLOCATED`, `SUSPENSE`, `REFUNDED` |
+| Reference | `ACTIVE`, `CONSUMED`, `EXPIRED`, `CANCELLED` |
+| Webhook | `PENDING`, `DELIVERED`, `FAILED`, `DEAD` |
+| C2B message decision | `ACCEPTED`, `REJECTED`, `SUSPENSE` |
+
 ---
 
 ## Permission codes
@@ -756,3 +921,11 @@ Merchant portal questions are listed in the spec → *Open points for the mercha
    COL-01, PAY-01, FIN-01), but the role table gives, for example, a collections agent no
    `psp.merchant.view`. The portal follows the role table; each feature brief lists the extra view
    codes it accepts once this is decided.
+8. **Damm check on reference codes (COL-02).** The spec requires a Damm check digit, but both sample
+   codes in the collection dump (`4829131`, `7301583`) fail it. If the collection service does not
+   issue Damm-valid codes, the portal's check would refuse real ones. Confirm with the collection
+   team that every issued code carries a Damm check digit, and that the dump rows are only
+   hand-written samples.
+9. **Status values (COL-01).** Resolved 2026-11-12: statuses are enums in the backend, which sends
+   only their values. The table in *Collections* is the portal's label map; any value it doesn't
+   know is shown as-is.

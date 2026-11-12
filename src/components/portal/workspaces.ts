@@ -206,12 +206,14 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       name: "Payments",
       summary: "Payment requests and received payments with their timelines",
       opensWith: [P.collectionView],
+      href: "/collections/payments",
     },
     {
       id: "COL-02",
       name: "Reference lookup",
       summary: "Find a reference as the customer typed it, Damm-checked",
       opensWith: [P.collectionView],
+      href: "/collections/references",
     },
     {
       id: "COL-03",

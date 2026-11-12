@@ -334,14 +334,28 @@ export interface AuditLog {
   created_at: string;
 }
 
-/** `psp_collection.payment_reference`, joined to its paybill and merchant. */
+/**
+ * `psp_collection` rows (contract → Collections). `organisation_id` stands for the collection
+ * merchant: the contract's `merchant_id` is the identity organisation the portal links to.
+ * Amounts are whole-unit strings; payer numbers exist here only as search stand-ins.
+ */
+
+/** `psp_collection.payment_reference`. */
 export interface PaymentReferenceRow {
   id: number;
   reference_code: string;
-  paybill: string;
+  collection_account_id: number;
   organisation_id: number;
-  service_name: string;
+  merchant_service_id: number;
+  merchant_bill_ref: string | null;
+  /** `EXACT`, `MINIMUM` or `ANY`. */
+  amount_rule: string;
+  expected_amount: string | null;
+  single_use: boolean;
+  expires_at: string | null;
+  consumed_at: string | null;
   status: string;
+  status_description: string | null;
   created_at: string;
 }
 
@@ -350,29 +364,128 @@ export interface PaymentRequestRow {
   id: number;
   public_id: string;
   organisation_id: number;
+  merchant_service_id: number;
   merchant_transaction_id: string;
+  requested_by: { type: "USER" | "API_CLIENT"; name: string };
+  collection_account_id: number;
+  payment_reference_id: number | null;
   /** Search stand-in for `payer_msisdn_hmac`; never returned. */
   payer_msisdn: string;
   payer_msisdn_masked: string;
   amount: string;
+  fee_amount: string;
+  fee_paid_by_customer: boolean;
   currency: string;
+  payment_mode: string;
+  description: string | null;
+  expires_at: string | null;
+  fallback_message_ref: string | null;
   status: string;
+  status_description: string | null;
+  created_at: string;
+}
+
+/** `psp_collection.push_attempt`. */
+export interface PushAttemptRow {
+  id: number;
+  payment_request_id: number;
+  attempt_no: number;
+  amount: string;
+  provider_request_id: string | null;
+  provider_result_code: string | null;
+  sent_at: string | null;
+  next_status_check_at: string | null;
+  status: string;
+  status_description: string | null;
+}
+
+/** `psp_collection.push_attempt_event`. */
+export interface PushAttemptEventRow {
+  id: number;
+  push_attempt_id: number;
+  from_status: string | null;
+  to_status: string;
+  source: string;
+  provider_result_code: string | null;
+  detail: Record<string, unknown> | null;
+  actor: string | null;
+  created_at: string;
+}
+
+/** `psp_collection.provider_c2b_message`: never edited or deleted. */
+export interface ProviderC2bMessageRow {
+  id: number;
+  collection_account_id: number;
+  stage: string;
+  provider_transaction_id: string;
+  raw_amount: string;
+  currency: string;
+  bill_ref_raw: string | null;
+  payer_msisdn_masked: string | null;
+  provider_time: string | null;
+  raw_payload: Record<string, unknown>;
+  match_method: string;
+  matched_service_id: number | null;
+  matched_reference_id: number | null;
+  decision: string;
+  reason_code: string | null;
   created_at: string;
 }
 
 /** `psp_collection.received_payment`. */
 export interface ReceivedPaymentRow {
   id: number;
+  public_id: string;
+  /** Exactly one of the push attempt and the C2B message is the source. */
+  push_attempt_id: number | null;
+  provider_c2b_message_id: number | null;
+  collection_account_id: number;
   provider_transaction_id: string;
-  paybill: string;
   /** Null while the payment sits in suspense. */
   organisation_id: number | null;
+  merchant_service_id: number | null;
+  allocation_method: string | null;
+  merchant_bill_ref: string | null;
+  /** Search stand-in for the payer's number; never returned. */
   payer_msisdn: string;
   payer_msisdn_masked: string;
   amount: string;
+  fee_amount: string;
   currency: string;
   status: string;
+  status_description: string | null;
   received_at: string;
+  allocated_at: string | null;
+  ledger_entry_id: number | null;
+  ledger_posted_at: string | null;
+}
+
+/** `psp_collection.merchant_webhook`, with its attempts' count. */
+export interface MerchantWebhookRow {
+  id: number;
+  organisation_id: number;
+  event_type: string;
+  idempotency_key: string;
+  received_payment_id: number | null;
+  payment_request_id: number | null;
+  payload: Record<string, unknown>;
+  next_attempt_at: string | null;
+  status: string;
+  status_description: string | null;
+  attempt_count: number;
+  created_at: string;
+}
+
+/** `psp_collection.suspense_case`, summarised for the payment detail (COL-04 builds on it). */
+export interface SuspenseCaseRow {
+  id: number;
+  received_payment_id: number | null;
+  provider_c2b_message_id: number | null;
+  reason_code: string;
+  resolution: string | null;
+  status: string;
+  status_description: string | null;
+  created_at: string;
 }
 
 /** `psp_payout.payout` with its successful attempt's receipt. */
@@ -432,6 +545,11 @@ export interface MockTables {
   payment_reference: PaymentReferenceRow[];
   payment_request: PaymentRequestRow[];
   received_payment: ReceivedPaymentRow[];
+  push_attempt: PushAttemptRow[];
+  push_attempt_event: PushAttemptEventRow[];
+  provider_c2b_message: ProviderC2bMessageRow[];
+  merchant_webhook: MerchantWebhookRow[];
+  suspense_case: SuspenseCaseRow[];
   payout: PayoutRow[];
   ledger_entry: LedgerEntryRow[];
 }

@@ -1,0 +1,255 @@
+/** View models for collections (spec COL-01, COL-02), shared by server and client. */
+import type { StatusLooks } from "@/lib/status";
+
+export interface PaybillRef {
+  id: number;
+  shortcode: string;
+  name: string;
+}
+
+export interface Paybill extends PaybillRef {
+  accountType: string;
+  providerName: string;
+  currency: string;
+  status: string;
+}
+
+export interface CollectionOptions {
+  paybills: Paybill[];
+}
+
+/** The merchant and service a record belongs to; all null while unallocated. */
+export interface MerchantLink {
+  merchantId: number | null;
+  merchantName: string | null;
+  serviceCode: string | null;
+}
+
+export interface RequestSummary extends MerchantLink {
+  publicId: string;
+  merchantTransactionId: string;
+  referenceCode: string | null;
+  /** Masked by the BFF (contract → Protected data); never the number itself. */
+  payerMasked: string;
+  /** Whole-unit decimal strings, exactly as sent (spec rule 5). */
+  amount: string;
+  feeAmount: string;
+  feePaidByCustomer: boolean;
+  customerAmount: string;
+  currency: string;
+  paymentMode: string;
+  paybill: PaybillRef;
+  status: string;
+  statusDescription: string | null;
+  expiresAt: string | null;
+  createdAt: string;
+}
+
+export interface AttemptEvent {
+  fromStatus: string | null;
+  toStatus: string;
+  source: string;
+  resultCode: string | null;
+  detail: Record<string, unknown> | null;
+  actor: string | null;
+  at: string;
+}
+
+export interface PushAttempt {
+  attemptNo: number;
+  amount: string;
+  providerRequestId: string | null;
+  resultCode: string | null;
+  sentAt: string | null;
+  nextStatusCheckAt: string | null;
+  status: string;
+  statusDescription: string | null;
+  events: AttemptEvent[];
+}
+
+export interface WebhookSummary {
+  id: number;
+  eventType: string;
+  status: string;
+  statusDescription: string | null;
+  nextAttemptAt: string | null;
+  attemptCount: number;
+  createdAt: string;
+}
+
+/** A linked record, with its status beside it (design system → Cross-links). */
+export interface RequestLink {
+  publicId: string;
+  merchantTransactionId: string;
+  status: string;
+}
+
+export interface PaymentLink {
+  publicId: string;
+  receipt: string;
+  amount: string;
+  status: string;
+  receivedAt?: string;
+}
+
+export interface Reference extends MerchantLink {
+  id: number;
+  code: string;
+  paybill: PaybillRef;
+  merchantBillRef: string | null;
+  amountRule: string;
+  expectedAmount: string | null;
+  currency: string;
+  singleUse: boolean;
+  status: string;
+  statusDescription: string | null;
+  expiresAt: string | null;
+  consumedAt: string | null;
+  createdAt: string;
+}
+
+export interface ReferenceDetail extends Reference {
+  request: RequestLink | null;
+  payments: PaymentLink[];
+}
+
+export interface RequestDetail extends RequestSummary {
+  description: string | null;
+  fallbackMessageRef: string | null;
+  requestedBy: { type: string; name: string };
+  reference: Reference | null;
+  attempts: PushAttempt[];
+  receivedPayment: PaymentLink | null;
+  webhooks: WebhookSummary[];
+}
+
+export interface PaymentSummary extends MerchantLink {
+  publicId: string;
+  receipt: string;
+  paybill: PaybillRef;
+  /** `PUSH` (an STK push) or `C2B` (paid on the paybill). */
+  source: string;
+  allocationMethod: string | null;
+  merchantBillRef: string | null;
+  amount: string;
+  feeAmount: string;
+  netAmount: string;
+  currency: string;
+  status: string;
+  statusDescription: string | null;
+  receivedAt: string;
+  allocatedAt: string | null;
+  /** Null until the ledger posts it: the screen says "not yet posted" with the age. */
+  ledgerEntryId: number | null;
+  ledgerPostedAt: string | null;
+}
+
+export interface ProviderMessage {
+  id: number;
+  stage: string;
+  rawAmount: string;
+  currency: string;
+  /** What the customer typed, verbatim. */
+  billRefRaw: string | null;
+  payerMasked: string | null;
+  providerTime: string | null;
+  matchMethod: string;
+  decision: string;
+  reasonCode: string | null;
+  rawPayload: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface PaymentDetail extends PaymentSummary {
+  request: RequestLink | null;
+  messages: ProviderMessage[];
+  suspenseCase: {
+    id: number;
+    reasonCode: string;
+    status: string;
+    resolution: string | null;
+  } | null;
+  webhooks: WebhookSummary[];
+}
+
+export interface CollectionPage<T> {
+  items: T[];
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  totalPages: number;
+}
+
+interface CommonQuery {
+  page?: number;
+  pageSize?: number;
+  status?: string;
+  paybillId?: number;
+  search?: string;
+  /** EAT calendar days, `YYYY-MM-DD`, both inclusive. */
+  fromDay?: string;
+  toDay?: string;
+}
+
+export type RequestListQuery = CommonQuery;
+
+export interface PaymentListQuery extends CommonQuery {
+  source?: "" | "PUSH" | "C2B";
+  /** Posted to the ledger: "yes", "no" or any. */
+  posted?: "" | "yes" | "no";
+}
+
+// Labels for the backend's status enums (decided 2026-11-12); any other value shows as-is.
+
+export const REQUEST_LOOKS: StatusLooks = {
+  PENDING: { label: "Pending", tone: "warning" },
+  SUCCESS: { label: "Paid", tone: "success" },
+  FAILED: { label: "Failed", tone: "danger" },
+  EXPIRED: { label: "Expired", tone: "neutral" },
+  CANCELLED: { label: "Cancelled", tone: "neutral" },
+};
+
+export const ATTEMPT_LOOKS: StatusLooks = {
+  CREATED: { label: "Created", tone: "neutral" },
+  SENT: { label: "Sent", tone: "info" },
+  SUCCESS: { label: "Success", tone: "success" },
+  FAILED: { label: "Failed", tone: "danger" },
+  TIMED_OUT: { label: "Timed out", tone: "warning" },
+  CANCELLED_BY_USER: { label: "Cancelled by customer", tone: "neutral" },
+};
+
+export const PAYMENT_LOOKS: StatusLooks = {
+  ALLOCATED: { label: "Allocated", tone: "success" },
+  SUSPENSE: { label: "In suspense", tone: "warning" },
+  REFUNDED: { label: "Refunded", tone: "neutral" },
+};
+
+export const REFERENCE_LOOKS: StatusLooks = {
+  ACTIVE: { label: "Active", tone: "info" },
+  CONSUMED: { label: "Used", tone: "success" },
+  EXPIRED: { label: "Expired", tone: "neutral" },
+  CANCELLED: { label: "Cancelled", tone: "neutral" },
+};
+
+export const WEBHOOK_LOOKS: StatusLooks = {
+  PENDING: { label: "Pending", tone: "warning" },
+  DELIVERED: { label: "Delivered", tone: "success" },
+  FAILED: { label: "Failed", tone: "danger" },
+  DEAD: { label: "Dead", tone: "danger" },
+};
+
+export const DECISION_LOOKS: StatusLooks = {
+  ACCEPTED: { label: "Accepted", tone: "success" },
+  REJECTED: { label: "Rejected", tone: "danger" },
+  SUSPENSE: { label: "Suspense", tone: "warning" },
+};
+
+export const SOURCE_LABELS: Record<string, string> = { PUSH: "STK push", C2B: "Paybill (C2B)" };
+
+const PAYMENT_MODES: Record<string, string> = {
+  STK_PUSH: "STK push",
+  STK_PUSH_WITH_FALLBACK: "STK push, SMS fallback",
+};
+/** A payment mode as words; a mode the portal doesn't know yet is shown in title case. */
+export const paymentModeLabel = (mode: string) =>
+  PAYMENT_MODES[mode] ?? mode.charAt(0) + mode.slice(1).toLowerCase().replace(/_/g, " ");
