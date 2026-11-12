@@ -8,6 +8,15 @@ not in the repo — ask for it when a design needs more); `psp_collection.mercha
 
 **Prerequisite:** brief 00 parts 1–6.
 
+## Status (2026-11-12)
+
+ONB-01 to ONB-06 built on `feature/01-onboarding` against contract → *Onboarding — /merchants*.
+Decided: no new identity columns (KYB = the `psp` row of `organisation_product`; who captured and
+who decided come from the audit log; features are `PSP_COLLECTION`/`PSP_PAYOUT` product rows);
+risk rating, check types, the sanctions rule, document hash/expiry and ownership % dropped; Kenyan
+document types. Pages: `/onboarding` (table and board), `/onboarding/merchants/new`,
+`/onboarding/merchants/[id]`. Next: ONB-07 to ONB-10.
+
 ## Build order
 
 1. **ONB-01 list and board** — table and kanban board over the *derived* stage (BFF computes it);

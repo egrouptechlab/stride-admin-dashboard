@@ -75,6 +75,8 @@ There is one account per PSP role, plus a second approver for maker-checker and 
 
 Things to know when testing:
 
+- **Onboarding** (`/onboarding`) has a merchant at every stage: Tausi Pharmacy (captured), Kilele Coffee (in review, blocked by a document to review and a check to look at), Zawadi Crafts (ready for approval, but captured by `achieng.odera`, so only `kevin.mutua` can approve it), Simba Logistics (rejected), Jua Kali Solar (configuring) and four live merchants. A feature switched on waits a few seconds for its service to sync.
+
 - Five wrong passwords lock an account for 15 minutes.
 - **Mock data lives in memory.** Changes last until the server restarts; restarting `yarn dev` restores the seed and signs everyone out.
 
