@@ -173,8 +173,9 @@ export function CollectionsDashboardView({
       aria-busy={loading}
       className="mb-8 flex flex-col gap-5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-heading text-xl font-bold text-psp-ink">Collections dashboard</h2>
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        {/* The header already names the page; the heading stays for screen readers. */}
+        <h2 className="sr-only">Collections dashboard</h2>
         <div className="flex flex-wrap items-center gap-3">
           <SegmentedFilter
             label="Period"

@@ -18,7 +18,7 @@ export function WorkspaceHome({
 }: {
   workspace: Workspace;
   grants: readonly EffectiveGrant[];
-  /** Shown between the workspace's intro and its features, e.g. the collections dashboard. */
+  /** Shown above its features, e.g. the collections dashboard. */
   lead?: ReactNode;
 }) {
   const features = featuresFor(workspace.id, grants);
@@ -29,28 +29,6 @@ export function WorkspaceHome({
         section="Workspaces"
         description={workspace.description}
       />
-      <section
-        aria-labelledby="workspace-intro"
-        className="card-shade mb-6 flex items-start gap-4 rounded-[16px] border border-psp-line bg-white p-5"
-        style={{
-          borderLeft: `4px solid ${workspace.accent}`,
-          backgroundImage: `linear-gradient(135deg, color-mix(in srgb, ${workspace.accent} 14%, white), white 70%)`,
-        }}
-      >
-        <span
-          aria-hidden="true"
-          className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-white"
-          style={{ color: workspace.accent }}
-        >
-          <workspace.icon size={24} />
-        </span>
-        <div className="flex flex-col gap-1">
-          <h2 id="workspace-intro" className="font-heading text-xl font-bold text-psp-ink">
-            {workspace.name}
-          </h2>
-          <p className="max-w-[720px] text-[14.5px] text-psp-body">{workspace.description}</p>
-        </div>
-      </section>
       {lead}
       <h2 className="mb-3 text-[12px] font-semibold uppercase tracking-[.12em] text-psp-faint">
         What you can do here
