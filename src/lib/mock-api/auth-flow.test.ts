@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { handleMockRequest } from "./handlers";
-import { MOCK_OTP_CODE } from "./seed";
+import { MOCK_DEMO_USERNAME, MOCK_OTP_CODE } from "./seed";
+import { ROLES } from "../auth/catalog";
 import { resetMockStore } from "./store";
 import type { ApiRouteTemplate } from "../api/transport";
 
@@ -80,6 +81,26 @@ describe("password step", () => {
     await signIn("john.doe", "wrong");
     await signIn();
     expect((await signIn("john.doe", "wrong")).message).toContain("4 attempts left");
+  });
+});
+
+describe("demo super admin (mock only)", () => {
+  it("prefills an account that holds every staff role, so every feature can be seen", async () => {
+    expect(MOCK_DEMO_USERNAME).toBe("super.admin");
+    const pair = (await verify(await challengeFor(MOCK_DEMO_USERNAME), MOCK_OTP_CODE)).data as {
+      token: string;
+    };
+    const me = (await call("GET", "/auth/me", undefined, pair.token)).data as {
+      grants: { permissionCode: string }[];
+      roles: string[];
+    };
+    const staffRoles = ROLES.filter((role) => role.audience === "STAFF");
+    expect(me.roles).toEqual(staffRoles.map((role) => role.name));
+    const held = new Set(me.grants.map((grant) => grant.permissionCode));
+    const missing = staffRoles
+      .flatMap((role) => role.permissions)
+      .filter((code) => !held.has(code));
+    expect(missing).toEqual([]);
   });
 });
 

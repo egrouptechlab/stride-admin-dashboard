@@ -65,7 +65,8 @@ describe("staff list and detail", () => {
     const approvers = await call("GET", "/staff", "/staff", {
       query: { role_code: "PSP_PAYOUT_APPROVER" },
     });
-    expect((approvers.data as { totalItems: number }).totalItems).toBe(2);
+    // joseph.mwangi and lucy.chebet, plus super.admin, which holds every staff role.
+    expect((approvers.data as { totalItems: number }).totalItems).toBe(3);
   });
 
   it("is refused without psp.staff.manage, and 404s for a merchant's user", async () => {

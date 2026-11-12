@@ -12,7 +12,7 @@ export const MOCK_PASSWORD = "onwards-demo";
 /** The one-time sign-in code in mock mode; no SMS or email is sent. */
 export const MOCK_OTP_CODE = "123456";
 /** The account the sign-in page offers as its demo. */
-export const MOCK_DEMO_USERNAME = "john.doe";
+export const MOCK_DEMO_USERNAME = "super.admin";
 
 const SEEDED = "2026-11-02T08:00:00.000Z";
 const tracked = (id: number, at = SEEDED) => ({
@@ -159,6 +159,15 @@ export const DEMO_STAFF: readonly StaffSeed[] = [
     phone: "254712000118",
     roles: ["MERCHANT_MAKER"],
     userType: "ORGANISATION_USER",
+  },
+  // Mock only: every staff role, so every back-office feature can be seen while it is built.
+  // Maker-checker still holds: it cannot approve work it made itself.
+  {
+    username: "super.admin",
+    first: "Super",
+    last: "Admin",
+    phone: "254712000119",
+    roles: ROLES.filter((role) => role.audience === "STAFF").map((role) => role.code),
   },
 ];
 
