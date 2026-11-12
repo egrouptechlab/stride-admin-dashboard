@@ -67,7 +67,7 @@ export function UserMenu({
         </span>
         <span className="hidden min-w-0 max-w-[130px] flex-col leading-tight xl:flex">
           <span className="truncate text-[14.5px] font-semibold">{user.name}</span>
-          <span className="truncate text-[12.5px] text-psp-muted">{roleLine}</span>
+          <span className="truncate text-[12.5px] text-psp-ink-soft">{roleLine}</span>
         </span>
         <ChevronDown size={18} aria-hidden="true" className="hidden text-psp-faint sm:block" />
       </button>

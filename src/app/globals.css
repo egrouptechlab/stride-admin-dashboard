@@ -116,8 +116,9 @@
   --psp-line-strong: #d2d9e5;
   --psp-divider: #ecf0f6;
   --psp-neutral-soft: #eef1f6;
-  /* Shaded chrome (header, sidebar logo area). On it, use ink, ink-soft or muted text, not faint. */
-  --psp-shade: #e9eff8;
+  /* Shaded chrome (header, sidebar logo area, welcome card). Text on it is ink, ink-soft or brand;
+     muted and faint fall below 4.5:1 here (faint is fine for icons). */
+  --psp-shade: #dde6f4;
   /* Status tones: meaning only, never decoration. Red is failure and destruction. */
   --psp-danger: #c0221e;
   --psp-danger-soft: #fdecea;

@@ -121,14 +121,14 @@ function Greeting({
         <p className="font-heading text-[clamp(23px,2.6vw,30px)] leading-tight font-bold text-psp-ink">
           {greeting}, {firstName}
         </p>
-        <p className="mt-2 flex items-center gap-2 text-[13px] font-medium text-psp-muted">
+        <p className="mt-2 flex items-center gap-2 text-[13px] font-medium text-psp-ink-soft">
           <CalendarDays size={15} aria-hidden="true" />
           {today}
         </p>
       </div>
       {roles.length > 0 && (
-        <div className="w-full border-t border-psp-divider pt-4 md:w-auto md:max-w-[42%] md:border-t-0 md:border-l md:pt-0 md:pl-7">
-          <p className="mb-2 text-[11px] font-semibold tracking-[.12em] text-psp-faint uppercase">
+        <div className="w-full border-t border-psp-line-strong pt-4 md:w-auto md:max-w-[42%] md:border-t-0 md:border-l md:pt-0 md:pl-7">
+          <p className="mb-2 text-[11px] font-semibold tracking-[.12em] text-psp-ink-soft uppercase">
             Your roles
           </p>
           <ul aria-label="Your roles" className="flex flex-wrap gap-2">

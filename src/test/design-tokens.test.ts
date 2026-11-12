@@ -27,7 +27,7 @@ const tokens: Record<string, string> = {
   "psp-line-strong": "#d2d9e5",
   "psp-divider": "#ecf0f6",
   "psp-neutral-soft": "#eef1f6",
-  "psp-shade": "#e9eff8",
+  "psp-shade": "#dde6f4",
   "psp-danger": "#c0221e",
   "psp-danger-soft": "#fdecea",
   "psp-danger-line": "#f2c4c0",
@@ -55,6 +55,18 @@ function sources(dir: string): string[] {
   });
 }
 
+/** WCAG 2.x contrast ratio between two `#rrggbb` colours. */
+function contrast(a: string, b: string) {
+  const luminance = (hex: string) => {
+    const [r, g, bl] = [1, 3, 5]
+      .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (light + 0.05) / (dark + 0.05);
+}
+
 describe("design tokens", () => {
   const css = readFileSync(join(src, "app/globals.css"), "utf8").toLowerCase();
 
@@ -71,5 +83,44 @@ describe("design tokens", () => {
         .map((match) => `${file.slice(src.length + 1)} ${match[0]}`)
     );
     expect(offenders).toEqual([]);
+  });
+
+  describe("shaded chrome (psp-shade)", () => {
+    const shade = tokens["psp-shade"];
+
+    it("stands apart from the page canvas so the header reads as a band", () => {
+      expect(contrast(shade, tokens["psp-canvas"])).toBeGreaterThanOrEqual(1.15);
+    });
+
+    it.each(["psp-ink", "psp-ink-soft", "psp-brand"])("keeps %s text at WCAG AA on it", (name) => {
+      expect(contrast(shade, tokens[name])).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it("has no muted or faint text on shaded surfaces, which would fall below AA", () => {
+      // The part of each file drawn on the shade: the header, the user-menu trigger (its
+      // popover is white) and the picker's welcome card.
+      const between = (source: string, start: string, end: string) => {
+        const from = source.indexOf(start);
+        expect(from, `"${start}" not found`).toBeGreaterThanOrEqual(0);
+        const to = source.indexOf(end, from);
+        expect(to, `"${end}" not found after "${start}"`).toBeGreaterThan(from);
+        return source.slice(from, to);
+      };
+      const shaded: Record<string, (source: string) => string> = {
+        "components/portal/portal-header.tsx": (source) => source,
+        "components/portal/user-menu.tsx": (source) => between(source, "<button", "{menuOpen &&"),
+        "components/portal/workspace-picker.tsx": (source) =>
+          between(source, 'aria-label="Welcome"', "</section>"),
+      };
+      // Icons may stay faint (3:1 is enough for UI); text may not.
+      const offenders = Object.entries(shaded).flatMap(([file, region]) =>
+        [
+          ...region(readFileSync(join(src, file), "utf8")).matchAll(
+            /<(p|span)[^>]*text-psp-(muted|faint)/g
+          ),
+        ].map((match) => `${file}: ${match[0].slice(0, 50)}`)
+      );
+      expect(offenders).toEqual([]);
+    });
   });
 });
