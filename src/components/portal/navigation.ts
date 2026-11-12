@@ -3,6 +3,7 @@ import {
   BanknoteArrowDown,
   BanknoteArrowUp,
   ClipboardCheck,
+  FileSpreadsheet,
   TriangleAlert,
   ShieldAlert,
   FileQuestionMark,
@@ -149,6 +150,12 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           href: "/payouts/list",
           permissions: [PERMISSIONS.payoutView],
           icon: BanknoteArrowUp,
+        },
+        {
+          label: "Bulk files",
+          href: "/payouts/batches",
+          permissions: [PERMISSIONS.payoutView],
+          icon: FileSpreadsheet,
         },
         {
           label: "Approval queue",

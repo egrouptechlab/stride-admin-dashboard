@@ -282,7 +282,9 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       id: "PAY-02",
       name: "Bulk payout files",
       summary: "Upload a file, see each row's validation, follow the batch",
-      opensWith: [P.payoutUpload],
+      // Readable by every payout viewer; the payout team uploads and cancels.
+      opensWith: [P.payoutView],
+      href: "/payouts/batches",
     },
     {
       id: "PAY-03",

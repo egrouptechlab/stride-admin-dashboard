@@ -139,6 +139,8 @@ export interface PayoutOptions {
   merchants: { id: number; name: string }[];
   providers: ProviderRef[];
   currencies: string[];
+  /** Merchants whose payouts are enabled: where a bulk file can be uploaded (PAY-02). */
+  uploadMerchants: { id: number; name: string; currency: string }[];
 }
 
 export interface PayoutListQuery {
@@ -441,3 +443,96 @@ export const REVIEW_OUTCOME_LOOKS: StatusLooks = {
   FALSE_POSITIVE: { label: "False positive", tone: "success" },
   CONFIRMED_HIT: { label: "Confirmed hit", tone: "danger" },
 };
+
+// Bulk payout files (spec PAY-02; contract → Bulk payout files).
+
+export interface MoneyCount {
+  count: number;
+  amount: string;
+}
+
+export interface BatchSummary {
+  publicId: string;
+  merchantId: number;
+  merchantName: string;
+  clientBatchReference: string;
+  source: string;
+  fileName: string | null;
+  currency: string;
+  itemCount: number;
+  totalAmount: string;
+  status: string;
+  createdBy: Principal;
+  /** Its payouts: succeeded (SUCCESS), failed (FAILED, CANCELLED, RETURNED), pending (the rest). */
+  summary: { succeeded: MoneyCount; failed: MoneyCount; pending: MoneyCount };
+  createdAt: string;
+  updatedAt: string;
+  completedAt: string | null;
+}
+
+export interface BatchRowError {
+  row: number;
+  field: string;
+  code: string;
+  message: string;
+}
+
+export interface BatchDetail extends BatchSummary {
+  validation: { rows: number; invalidRows: number; errors: BatchRowError[] };
+  rejectedBy: "VALIDATION" | "APPROVER" | null;
+  canCancel: boolean;
+}
+
+export interface BatchListQuery {
+  page?: number;
+  pageSize?: number;
+  sort?: SortState;
+  status?: string;
+  merchantId?: number;
+  search?: string;
+  fromDay?: string;
+  toDay?: string;
+}
+
+export interface BatchPage {
+  items: BatchSummary[];
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  totalPages: number;
+  totals: Record<string, number>;
+}
+
+export const BATCH_SORT_FIELDS = { created: "created_at", total: "total_amount" } as const;
+
+export const BATCH_LOOKS: StatusLooks = {
+  RECEIVED: { label: "Received", tone: "neutral" },
+  VALIDATING: { label: "Validating", tone: "info" },
+  VALIDATED: { label: "Validated", tone: "neutral" },
+  PENDING_APPROVAL: { label: "Awaiting approval", tone: "warning" },
+  APPROVED: { label: "Approved", tone: "info" },
+  PROCESSING: { label: "Processing", tone: "info" },
+  COMPLETED: { label: "Completed", tone: "success" },
+  PARTIALLY_COMPLETED: { label: "Partly completed", tone: "warning" },
+  REJECTED: { label: "Rejected", tone: "danger" },
+  CANCELLED: { label: "Cancelled", tone: "neutral" },
+};
+
+/** CSV only, one template, 5,000 rows and 5 MB (decided 2026-11-12). */
+export const BATCH_TEMPLATE_PATH = "/templates/bulk-payouts.csv";
+export const MAX_BATCH_BYTES = 5 * 1024 * 1024;
+export const MAX_BATCH_ROWS = 5000;
+
+export const batchHref = (publicId: string) => `/payouts/batches/${encodeURIComponent(publicId)}`;
+
+/**
+ * The row-error download, built from the BFF's validation result (never by re-reading the file):
+ * one line per error, quoted so commas in messages survive.
+ */
+export function rowErrorsCsv(errors: readonly BatchRowError[]): string {
+  const quote = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`;
+  return [
+    "row,field,code,message",
+    ...errors.map((e) => [e.row, e.field, e.code, e.message].map(quote).join(",")),
+  ].join("\n");
+}

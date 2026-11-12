@@ -20,6 +20,7 @@ import {
   RAIL_LABELS,
   SCREENING_LOOKS,
   SCREENING_TYPE_LABELS,
+  batchHref,
   labelOf,
   originHref,
   type PayoutDetail,
@@ -174,7 +175,13 @@ export function PayoutDetailView({
             [
               "Batch",
               payout.batch ? (
-                <Identifier key="b" value={payout.batch.clientBatchReference} />
+                <Link
+                  key="b"
+                  href={batchHref(payout.batch.publicId)}
+                  className="font-mono text-primary underline-offset-2 hover:underline"
+                >
+                  {payout.batch.clientBatchReference}
+                </Link>
               ) : (
                 "None"
               ),

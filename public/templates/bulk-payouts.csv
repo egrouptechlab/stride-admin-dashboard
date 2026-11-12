@@ -1,0 +1,6 @@
+client_reference,destination_type,recipient_name,phone_number,bank_code,account_number,shortcode,account_reference,amount,purpose,narration
+SAL-NOV-001,MOBILE_MONEY,Wanjiku Kamau,0711223344,,,,,15000,SALARY,November salary
+SUP-2231,BANK_ACCOUNT,Kilimo Fresh Supplies,,68,0123456789,,,250000,SUPPLIER,Invoice 2231
+PESA-9,PESALINK_PHONE,Peter Njoroge,0722998877,,,,,3000,DISBURSEMENT,
+TILL-7,TILL,Kahawa Corner Cafe,,,,5512345,,900,OTHER,Catering
+KPLC-11,PAYBILL,Kenya Power,,,,888880,0042117,3200,SUPPLIER,Power bill

@@ -31,7 +31,14 @@ an attempt is live (409 `LIVE_ATTEMPT`).
 PAY-05 built against contract → *Screening review* (approved 2026-11-12): `/payouts/screening` with
 Open and Closed tabs and a check filter; false positive or confirmed hit, each with a required note
 kept on the audit row; never the payout's maker (403 `FOUR_EYES`). A confirmed hit cancels the payout
-and releases its hold. Next: PAY-02 bulk files (raise the file format and template first).
+and releases its hold.
+PAY-02 built against contract → *Bulk payout files* (approved 2026-11-12): `/payouts/batches` list
+and `/payouts/batches/[publicId]` (progress, every invalid row with field and reason, error
+download built from the BFF's result, cancel before processing), upload dialog with the CSV template
+at `/templates/bulk-payouts.csv`. Decided: CSV only, one template for every destination type, a file
+with any invalid row rejected whole, 5,000 rows and 5 MB; staff uploads always wait for a second
+person unless the merchant's new `auto_approve_staff_payouts` is on (payout setup, switched by a
+payout approver with a reason; open question 12 for the payout team). Next: PAY-06 beneficiaries.
 
 ## Build order
 

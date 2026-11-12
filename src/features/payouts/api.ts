@@ -7,6 +7,11 @@ import { withSessionApi } from "@/lib/api/session-api";
 import type { ApiRouteTemplate } from "@/lib/api/transport";
 import { eatDayToUtcRange } from "@/lib/time";
 import {
+  type BatchDetail,
+  type BatchListQuery,
+  type BatchPage,
+  type BatchSummary,
+  BATCH_SORT_FIELDS,
   type ScreeningItem,
   type ScreeningPage,
   type ScreeningQuery,
@@ -171,7 +176,73 @@ const options = z.object({
   merchants: z.array(z.object({ id: z.number(), name: z.string() })),
   providers: z.array(provider),
   currencies: z.array(z.string()),
+  upload_merchants: z.array(z.object({ id: z.number(), name: z.string(), currency: z.string() })),
 });
+
+const moneyCount = z.object({ count: z.number(), amount: money });
+const batchRow = z.object({
+  public_id: z.string(),
+  merchant_id: z.number(),
+  merchant_name: z.string(),
+  client_batch_reference: z.string(),
+  source: z.string(),
+  file_name: z.string().nullable(),
+  currency: z.string(),
+  item_count: z.number(),
+  total_amount: money,
+  status: z.string(),
+  created_by: z.object({ type: z.string(), name: z.string() }),
+  summary: z.object({ succeeded: moneyCount, failed: moneyCount, pending: moneyCount }),
+  created_at: z.string(),
+  updated_at: z.string(),
+  completed_at: z.string().nullable(),
+});
+const batchDetail = batchRow.extend({
+  validation: z.object({
+    rows: z.number(),
+    invalid_rows: z.number(),
+    errors: z.array(
+      z.object({ row: z.number(), field: z.string(), code: z.string(), message: z.string() })
+    ),
+  }),
+  rejected_by: z.enum(["VALIDATION", "APPROVER"]).nullable(),
+  can_cancel: z.boolean(),
+});
+
+function toBatch(item: z.infer<typeof batchRow>): BatchSummary {
+  return {
+    publicId: item.public_id,
+    merchantId: item.merchant_id,
+    merchantName: item.merchant_name,
+    clientBatchReference: item.client_batch_reference,
+    source: item.source,
+    fileName: item.file_name,
+    currency: item.currency,
+    itemCount: item.item_count,
+    totalAmount: item.total_amount,
+    status: item.status,
+    createdBy: item.created_by,
+    summary: item.summary,
+    createdAt: item.created_at,
+    updatedAt: item.updated_at,
+    completedAt: item.completed_at,
+  };
+}
+
+export function toBatchDetail(item: z.infer<typeof batchDetail>): BatchDetail {
+  return {
+    ...toBatch(item),
+    validation: {
+      rows: item.validation.rows,
+      invalidRows: item.validation.invalid_rows,
+      errors: item.validation.errors,
+    },
+    rejectedBy: item.rejected_by,
+    canCancel: item.can_cancel,
+  };
+}
+/** The detail a write hands back, parsed only when the BFF succeeded. */
+export const batchDetailSchema = batchDetail;
 
 const approvalItem = z.object({
   subject_type: z.enum(["PAYOUT", "BATCH"]),
@@ -427,7 +498,12 @@ export function createPayoutsApi(client: ApiClient, token: string) {
     async options(): Promise<PayoutOptions> {
       const data = await get("/payouts/options", "/payouts/options", options);
       if (!data) throw new Error("Not found");
-      return data;
+      return {
+        merchants: data.merchants,
+        providers: data.providers,
+        currencies: data.currencies,
+        uploadMerchants: data.upload_merchants,
+      };
     },
     async payouts(query: PayoutListQuery): Promise<PayoutPage> {
       const data = await get(
@@ -438,6 +514,77 @@ export function createPayoutsApi(client: ApiClient, token: string) {
       );
       if (!data) throw new Error("Not found");
       return { ...data, items: data.items.map(toSummary) };
+    },
+    async batches(query: BatchListQuery): Promise<BatchPage> {
+      const params: Record<string, string | number> = {
+        page: query.page ?? 1,
+        pageSize: query.pageSize ?? 25,
+      };
+      if (query.status) params.status = query.status;
+      if (query.merchantId) params.merchant_id = query.merchantId;
+      if (query.search?.trim()) params.search = query.search.trim();
+      const sort = sortParam(query.sort, BATCH_SORT_FIELDS);
+      if (sort) params.sort = sort;
+      if (query.fromDay || query.toDay) {
+        const range = eatDayToUtcRange(query.fromDay ?? query.toDay!, query.toDay ?? query.fromDay);
+        params.from = range.from;
+        params.to = range.to;
+      }
+      const data = await get(
+        "/payouts/batches",
+        "/payouts/batches",
+        createPaginatedSchema(batchRow).extend({ totals: z.record(z.string(), z.number()) }),
+        params
+      );
+      if (!data) throw new Error("Not found");
+      return { ...data, items: data.items.map(toBatch) };
+    },
+    async batch(publicId: string): Promise<BatchDetail | null> {
+      const item = await get(
+        `/payouts/batches/${encodeURIComponent(publicId)}`,
+        "/payouts/batches/:publicId",
+        batchDetail
+      );
+      return item && toBatchDetail(item);
+    },
+    /** Upload a CSV for a merchant (PAY-02): the reply as the BFF sent it. */
+    upload(
+      body: {
+        merchant_id: number;
+        client_batch_reference: string;
+        currency: string;
+        file: { name: string; mime_type: string; size_bytes: number; content_base64: string };
+      },
+      idempotencyKey: string
+    ) {
+      return client.request(
+        {
+          method: "POST",
+          path: "/payouts/batches",
+          routeTemplate: "/payouts/batches",
+          token,
+          body,
+          idempotencyKey,
+        },
+        writeReply
+      );
+    },
+    cancelBatch(
+      publicId: string,
+      body: { reason: string; updated_at: string },
+      idempotencyKey: string
+    ) {
+      return client.request(
+        {
+          method: "POST",
+          path: `/payouts/batches/${encodeURIComponent(publicId)}/cancel`,
+          routeTemplate: "/payouts/batches/:publicId/cancel",
+          token,
+          body,
+          idempotencyKey,
+        },
+        writeReply
+      );
     },
     async screening(query: ScreeningQuery): Promise<ScreeningPage> {
       const params: Record<string, string | number> = {
@@ -658,4 +805,6 @@ export const payoutsApi = {
   approvals: async (query: ApprovalQuery) => (await api()).approvals(query),
   attention: async (query: AttentionQuery) => (await api()).attention(query),
   screening: async (query: ScreeningQuery) => (await api()).screening(query),
+  batches: async (query: BatchListQuery) => (await api()).batches(query),
+  batch: async (publicId: string) => (await api()).batch(publicId),
 };

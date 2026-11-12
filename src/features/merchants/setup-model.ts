@@ -114,6 +114,8 @@ export type PayoutSetup =
       /** The payout currency, from the service: limits and fee plans are in it. */
       currency: string;
       payoutsEnabled: boolean;
+      /** Staff- and platform-made payouts skip the staff approval queue (PAY-02). */
+      autoApproveStaffPayouts: boolean;
       approvalRequired: boolean;
       approvalThreshold: string | null;
       perPayoutLimit: string;

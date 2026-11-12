@@ -301,6 +301,7 @@ export function addSetupSeed(tables: MockTables): void {
     tables.payout_merchant.push({
       merchant_id: organisation,
       payouts_enabled: true,
+      auto_approve_staff_payouts: false,
       approval_required: approval,
       approval_threshold: threshold,
       per_payout_limit: "150000",

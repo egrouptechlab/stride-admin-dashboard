@@ -25,6 +25,7 @@ import {
   designateSettlementAction,
   nameEnquiryAction,
   savePayoutAction,
+  switchAutoApprovalAction,
   switchPayoutsAction,
 } from "../../setup-actions";
 import {
@@ -116,6 +117,7 @@ function PayoutSetupView({
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [switching, setSwitching] = useState(false);
+  const [switchingAuto, setSwitchingAuto] = useState(false);
   const [adding, setAdding] = useState(false);
   const [assigning, setAssigning] = useState(false);
   const [ending, setEnding] = useState<FeeWindowView | null>(null);
@@ -170,6 +172,34 @@ function PayoutSetupView({
           <p className="text-[13px] text-psp-muted">
             A payout approver switches payouts on or off.
           </p>
+        )}
+      </SetupCard>
+
+      <SetupCard
+        title={
+          setup.autoApproveStaffPayouts
+            ? "Staff payouts go out without approval"
+            : "Staff payouts need a second person"
+        }
+        description={
+          setup.autoApproveStaffPayouts
+            ? `Payouts and bulk files that staff or platform jobs make for ${profile.tradingName} are sent without a second approver. The merchant's own payouts still follow its approval settings.`
+            : `Payouts and bulk files that staff or platform jobs make for ${profile.tradingName} wait in the approval queue for a second person.`
+        }
+        actions={
+          canEnable ? (
+            <Button
+              size="sm"
+              variant={setup.autoApproveStaffPayouts ? "default" : "outline"}
+              onClick={() => setSwitchingAuto(true)}
+            >
+              {setup.autoApproveStaffPayouts ? "Require approval" : "Allow automatic payouts"}
+            </Button>
+          ) : undefined
+        }
+      >
+        {!canEnable && (
+          <p className="text-[13px] text-psp-muted">A payout approver changes this.</p>
         )}
       </SetupCard>
 
@@ -347,6 +377,41 @@ function PayoutSetupView({
           })
         }
         onDone={close(() => setSwitching(false))}
+        onStale={router.refresh}
+      />
+      <ConfirmActionDialog
+        open={switchingAuto}
+        onClose={() => setSwitchingAuto(false)}
+        title={
+          setup.autoApproveStaffPayouts
+            ? "Require approval for staff payouts?"
+            : "Allow automatic payouts for staff-made payouts?"
+        }
+        effect={
+          setup.autoApproveStaffPayouts
+            ? `Payouts and bulk files that staff or platform jobs make for ${profile.tradingName} go back to the approval queue.`
+            : `Payouts and bulk files that staff or platform jobs make for ${profile.tradingName} are sent without a second person checking them. Approvals of the merchant's own payouts don't change.`
+        }
+        confirmLabel={
+          setup.autoApproveStaffPayouts ? "Require approval" : "Allow automatic payouts"
+        }
+        successMessage={
+          setup.autoApproveStaffPayouts
+            ? "Staff payouts need approval again"
+            : "Automatic payouts allowed"
+        }
+        tone={setup.autoApproveStaffPayouts ? "default" : "danger"}
+        reason={{ label: "Reason", placeholder: "Recorded in the audit log" }}
+        onConfirm={({ reason, idempotencyKey }) =>
+          switchAutoApprovalAction({
+            merchantId: profile.id,
+            enabled: !setup.autoApproveStaffPayouts,
+            reason,
+            updatedAt: setup.updatedAt,
+            idempotencyKey,
+          })
+        }
+        onDone={close(() => setSwitchingAuto(false))}
         onStale={router.refresh}
       />
       <ActionDialog

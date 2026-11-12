@@ -326,6 +326,7 @@ export function handlePayoutApprovals(ctx: MockContext): ApiEnvelope<unknown> | 
       }
       if (subject.type === "BATCH") {
         subject.row.status = approved ? "APPROVED" : "REJECTED";
+        if (!approved) subject.row.rejected_by = "APPROVER";
         subject.row.updated_at = at;
       }
       writeAudit(store, {

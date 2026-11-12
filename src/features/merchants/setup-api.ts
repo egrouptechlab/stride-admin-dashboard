@@ -132,6 +132,7 @@ const payoutSchema = z.union([
     ...identity,
     currency: z.string(),
     payouts_enabled: z.boolean(),
+    auto_approve_staff_payouts: z.boolean(),
     approval_required: z.boolean(),
     approval_threshold: amount.nullable(),
     per_payout_limit: amount,
@@ -322,6 +323,7 @@ export function createMerchantSetupApi(client: ApiClient, token: string) {
         identityStatus: row.identity_status,
         currency: row.currency,
         payoutsEnabled: row.payouts_enabled,
+        autoApproveStaffPayouts: row.auto_approve_staff_payouts,
         approvalRequired: row.approval_required,
         approvalThreshold: row.approval_threshold === null ? null : whole(row.approval_threshold),
         perPayoutLimit: whole(row.per_payout_limit),
@@ -500,6 +502,14 @@ export function createMerchantSetupApi(client: ApiClient, token: string) {
       ),
     switchPayouts: (id: number, body: Body, key: string) =>
       write("POST", `${at(id)}/payout/enabled`, "/merchants/:id/payout/enabled", key, body),
+    switchAutoApproval: (id: number, body: Body, key: string) =>
+      write(
+        "POST",
+        `${at(id)}/payout/auto-approval`,
+        "/merchants/:id/payout/auto-approval",
+        key,
+        body
+      ),
     inviteUser: (id: number, body: Body, key: string) =>
       write("POST", `${at(id)}/users`, "/merchants/:id/users", key, body),
     updateUser: (id: number, userId: number, body: Body, key: string) =>

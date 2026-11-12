@@ -510,3 +510,39 @@ describe("payout setup (ONB-08)", () => {
     expect(await stage(MBOGA)).toBe("CONFIGURING");
   });
 });
+
+describe("automatic payouts for staff-made payouts (PAY-02, decided 2026-11-12)", () => {
+  const path = `/merchants/${MBOGA}/payout/auto-approval`;
+  const route = "/merchants/:id/payout/auto-approval" as const;
+  type WithAuto = Payout & { auto_approve_staff_payouts: boolean };
+
+  it("is off by default and shown on the payout setup", async () => {
+    expect(((await payout(MBOGA)) as WithAuto).auto_approve_staff_payouts).toBe(false);
+  });
+
+  it("is switched only by a payout approver, with a reason both ways, on the current version", async () => {
+    const { updated_at } = await payout(MBOGA);
+    const on = { enabled: true, reason: "Trusted payroll partner", updated_at };
+    expect((await call(OFFICER, "POST", path, route, on)).resultCode).toBe(403);
+    expect(
+      fields(await call(PAYOUT_APPROVER, "POST", path, route, { ...on, reason: " " }))
+    ).toEqual(["reason"]);
+    expect(
+      (
+        await call(PAYOUT_APPROVER, "POST", path, route, {
+          ...on,
+          updated_at: "2026-01-01T00:00:00Z",
+        })
+      ).resultCode
+    ).toBe(409);
+    const reply = await call(PAYOUT_APPROVER, "POST", path, route, on);
+    expect(reply.resultCode).toBe(200);
+    expect((reply.data as WithAuto).auto_approve_staff_payouts).toBe(true);
+    const off = await call(PAYOUT_APPROVER, "POST", path, route, {
+      enabled: false,
+      reason: "Back to two-person approval",
+      updated_at: (reply.data as WithAuto).updated_at,
+    });
+    expect((off.data as WithAuto).auto_approve_staff_payouts).toBe(false);
+  });
+});

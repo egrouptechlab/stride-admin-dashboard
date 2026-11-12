@@ -52,6 +52,7 @@ export const API_ROUTE_TEMPLATES = [
   "/merchants/:id/payout/settlement-accounts/:beneficiaryId/name-enquiry",
   "/merchants/:id/payout/settlement-accounts/:beneficiaryId/designate",
   "/merchants/:id/payout/enabled",
+  "/merchants/:id/payout/auto-approval",
   "/merchants/:id/users",
   "/merchants/:id/users/:userId",
   "/merchants/:id/users/:userId/status",
@@ -75,6 +76,10 @@ export const API_ROUTE_TEMPLATES = [
   // Screening review (contract → Screening review, PAY-05).
   "/payouts/screening",
   "/payouts/screening/:id/review",
+  // Bulk payout files (contract → Bulk payout files, PAY-02).
+  "/payouts/batches",
+  "/payouts/batches/:publicId",
+  "/payouts/batches/:publicId/cancel",
   // Collections (contract → Collections — /collections, COL-01 and COL-02).
   "/collections/options",
   "/collections/requests",

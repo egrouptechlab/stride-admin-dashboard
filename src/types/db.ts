@@ -270,6 +270,8 @@ export interface FeePlanWindow extends Tracked {
 export interface PayoutMerchant {
   merchant_id: number;
   payouts_enabled: boolean;
+  /** Staff- and platform-made payouts skip the staff approval queue (PAY-02, decided 2026-11-12). */
+  auto_approve_staff_payouts: boolean;
   approval_required: boolean;
   approval_threshold: string | null;
   per_payout_limit: string;
@@ -620,6 +622,8 @@ export interface PayoutBatchRow {
   client_batch_reference: string;
   source: string;
   file_name: string | null;
+  /** Hex; the same file can't be uploaded twice for a merchant (`uq_batch_file`). */
+  file_sha256: string | null;
   currency: string;
   item_count: number;
   total_amount: string;
@@ -629,6 +633,10 @@ export interface PayoutBatchRow {
   created_at: string;
   updated_at: string;
   completed_at: string | null;
+  /** The BFF's validation of the file's rows (contract → Bulk payout files). */
+  validation_errors: { row: number; field: string; code: string; message: string }[];
+  /** VALIDATION when the file had invalid rows, APPROVER when a checker rejected it. */
+  rejected_by: "VALIDATION" | "APPROVER" | null;
 }
 
 /** `psp_payout.payout`: the destination is a snapshot of what was actually paid. */

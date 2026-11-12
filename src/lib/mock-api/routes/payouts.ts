@@ -50,6 +50,14 @@ export function handlePayouts(ctx: MockContext): ApiEnvelope<unknown> | undefine
         name: row.name,
       })),
       currencies: [...new Set(store.payout.map((row) => row.currency))].sort(),
+      upload_merchants: store.payout_merchant
+        .filter((row) => row.payouts_enabled)
+        .map((row) => ({
+          id: row.merchant_id,
+          name: merchantName(store, row.merchant_id),
+          currency: "KES",
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
     });
   }
 

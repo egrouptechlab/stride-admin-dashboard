@@ -14,6 +14,7 @@ import {
   saveCollectionAction,
   savePayoutAction,
   saveServiceAction,
+  switchAutoApprovalAction,
   switchPayoutsAction,
 } from "./setup-actions";
 
@@ -139,6 +140,25 @@ describe("payout setup actions (ONB-08)", () => {
     const off = await switchPayoutsAction({ ...input, reason: "Bank changing" });
     expect(off.success).toBe(true);
     expect(merchant().payouts_enabled).toBe(false);
+  });
+
+  it("switches automatic payouts only for a payout approver, with a reason both ways (PAY-02)", async () => {
+    const merchant = () => getMockStore().payout_merchant.find((row) => row.merchant_id === ACME)!;
+    const input = {
+      merchantId: ACME,
+      enabled: true,
+      reason: "",
+      updatedAt: merchant().updated_at,
+      idempotencyKey: key(),
+    };
+    signInAs("mercy.wambui");
+    expect((await switchAutoApprovalAction(input)).resultCode).toBe(403);
+    signInAs("joseph.mwangi");
+    expect((await switchAutoApprovalAction(input)).fieldErrors?.reason).toBeTruthy();
+    expect(merchant().auto_approve_staff_payouts).toBe(false);
+    const on = await switchAutoApprovalAction({ ...input, reason: "Trusted payroll partner" });
+    expect(on.success).toBe(true);
+    expect(merchant().auto_approve_staff_payouts).toBe(true);
   });
 
   it("never hands the account number back to the browser", async () => {

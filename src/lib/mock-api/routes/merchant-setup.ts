@@ -642,6 +642,7 @@ function payoutMerchant(ctx: MockContext, organisation: Organisation) {
     row = {
       merchant_id: organisation.id,
       payouts_enabled: false,
+      auto_approve_staff_payouts: false,
       approval_required: true,
       approval_threshold: null,
       per_payout_limit: "150000",
@@ -701,6 +702,7 @@ function payoutView(ctx: MockContext, organisation: Organisation) {
     identity_status: effectiveStatus(store, organisation),
     currency: currencyOf(organisation),
     payouts_enabled: merchant.payouts_enabled,
+    auto_approve_staff_payouts: merchant.auto_approve_staff_payouts,
     approval_required: merchant.approval_required,
     approval_threshold: merchant.approval_threshold,
     per_payout_limit: merchant.per_payout_limit,
@@ -1031,6 +1033,40 @@ function switchPayouts(
 }
 
 /**
+ * Automatic payouts for staff- and platform-made payouts (PAY-02, decided 2026-11-12): skipping
+ * the second person is sensitive, so a reason is needed both ways and the switch is audited.
+ */
+function switchAutoApproval(
+  ctx: MockContext,
+  organisation: Organisation,
+  merchant: PayoutMerchant
+): ApiEnvelope<unknown> {
+  const parsed = enableInput.safeParse(ctx.request.body);
+  if (!parsed.success) return problems(parsed.error);
+  const input = parsed.data;
+  const checked = reason.safeParse(input.reason ?? "");
+  if (!checked.success)
+    return invalid([{ field: "reason", message: "Give a reason of at least 3 characters" }]);
+  if (!isCurrentVersion(input.updated_at, merchant.updated_at))
+    return stale(payoutView(ctx, organisation));
+  Object.assign(merchant, { auto_approve_staff_payouts: input.enabled, updated_at: nowIso() });
+  audit(
+    ctx,
+    organisation.id,
+    input.enabled ? "PAYOUT_AUTO_APPROVAL_ON" : "PAYOUT_AUTO_APPROVAL_OFF",
+    {
+      auto_approve_staff_payouts: input.enabled,
+      reason: checked.data,
+    }
+  );
+  return envelope(
+    200,
+    payoutView(ctx, organisation),
+    input.enabled ? "Staff payouts go out without approval" : "Staff payouts need approval again"
+  );
+}
+
+/**
  * `/merchants/:id/collection…` and `/merchants/:id/payout…`, after the merchant is found and
  * `psp.merchant.view` checked. Returns undefined for other paths.
  */
@@ -1100,6 +1136,8 @@ export function handleMerchantSetup(
       return write(P.merchantEdit, (row) => savePayout(ctx, organisation, row));
     if (sub === "enabled" && parts.length === 4 && method === "POST")
       return write(P.payoutEnable, (row) => switchPayouts(ctx, organisation, row));
+    if (sub === "auto-approval" && parts.length === 4 && method === "POST")
+      return write(P.payoutEnable, (row) => switchAutoApproval(ctx, organisation, row));
     if (sub === "fee-plans") {
       if (parts.length === 4 && method === "POST")
         return write(P.payoutFeeManage, () =>

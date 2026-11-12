@@ -448,6 +448,31 @@ export async function switchPayoutsAction(input: unknown): Promise<ActionResult>
   );
 }
 
+/**
+ * Automatic payouts for staff- and platform-made payouts (PAY-02, decided 2026-11-12): a payout
+ * approver switches it, with a reason both ways, because it removes the second person.
+ */
+export async function switchAutoApprovalAction(input: unknown): Promise<ActionResult> {
+  const refused = await allowed(P.payoutEnable, "You can't change automatic payouts");
+  if (refused) return refused;
+  const parsed = switchInput.safeParse(input);
+  if (!parsed.success) return invalidInput(parsed.error, "Refresh the page and try again");
+  const value = parsed.data;
+  const checked = reason.safeParse(value.reason ?? "");
+  if (!checked.success) return fieldsRefused({ reason: checked.error.issues[0].message });
+  return send(
+    value.merchantId,
+    async () =>
+      (await api()).switchAutoApproval(
+        value.merchantId,
+        { enabled: value.enabled, reason: checked.data, updated_at: value.updatedAt },
+        value.idempotencyKey
+      ),
+    "Could not change automatic payouts",
+    { reason: "reason" }
+  );
+}
+
 const settlementInput = z.object({
   merchantId: id,
   destinationType: z.enum(["BANK_ACCOUNT", "MOBILE_MONEY"]),

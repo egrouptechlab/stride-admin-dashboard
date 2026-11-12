@@ -586,6 +586,7 @@ Every route needs `psp.merchant.view`; writes need the permission in the table.
 | POST `/merchants/:id/payout/settlement-accounts/:beneficiaryId/name-enquiry` | — | `psp.merchant.edit` | Asks the provider; `MATCH` → `VERIFIED`, `PARTIAL_MATCH` / `NO_MATCH` → `NAME_MISMATCH`, `ACCOUNT_NOT_FOUND` / `ERROR` → `FAILED` |
 | POST `/merchants/:id/payout/settlement-accounts/:beneficiaryId/designate` | `updated_at` | `psp.merchant.edit` | Makes it the settlement account; replaces the current one of the same country |
 | POST `/merchants/:id/payout/enabled` | `{ enabled, reason?, updated_at }` | `psp.payout.enable` | Switches `payouts_enabled` |
+| POST `/merchants/:id/payout/auto-approval` | `{ enabled, reason, updated_at }` | `psp.payout.enable` | Switches `auto_approve_staff_payouts` (decided 2026-11-12, below). Reason (3–255) both ways; audited |
 | GET `/merchants/:id/users` | — | view | `{ items, roles }`: the merchant's users and the merchant roles to offer |
 | POST `/merchants/:id/users` | `first_name`, `middle_name?`, `last_name`, `email`, `phone_number?`, `job_title?`, `roles[]` | `psp.merchant.edit` | Invites: `organisation_user` `INVITED`; a person with the same phone or email is reused |
 | PATCH `/merchants/:id/users/:userId` | `roles[]?`, `job_title?`, `updated_at` | `psp.merchant.edit` | Replaces the user's roles at this merchant |
@@ -643,6 +644,7 @@ Payout setup (`GET /merchants/:id/payout`, once synced):
   "identity_status": "ACTIVE",
   "currency": "KES",
   "payouts_enabled": true,
+  "auto_approve_staff_payouts": false,
   "approval_required": true,
   "approval_threshold": "50000",
   "per_payout_limit": "150000",
@@ -1207,7 +1209,7 @@ Payouts are addressed by `public_id` (rule 9); everything else by `id`. Destinat
 
 | Call | Query | Notes |
 | --- | --- | --- |
-| GET `/payouts/options` | — | For filters: `merchants: [{ id, name }]` with payouts, `providers: [{ id, code, name }]`, `currencies` |
+| GET `/payouts/options` | — | For filters: `merchants: [{ id, name }]` with payouts, `providers: [{ id, code, name }]`, `currencies`; for uploads (PAY-02): `upload_merchants: [{ id, name, currency }]`, the merchants whose payouts are enabled |
 | GET `/payouts` | list params; `status`, `merchant_id`, `rail`, `destination_type`, `origin_system`, `purpose`, `provider_id` (the attempt's provider), `batch_id`, `from`, `to` (on `created_at`), `search` (`client_reference`, `public_id` or provider receipt) | Newest first. `sort`: `created_at`, `amount`, `status`. `totals` per status beside `items`, over the whole list |
 | GET `/payouts/:publicId` | — | Payout detail (below) |
 
@@ -1510,6 +1512,98 @@ Effects (each writes `reviewed_by_principal_id`, `review_outcome` and an audit r
 Refusals: 403 `FOUR_EYES` (the caller made the payout), 409 `ALREADY_REVIEWED`, 409 `PAYOUT_ENDED`
 (the payout is SUCCESS, FAILED, CANCELLED or RETURNED), 422 `NOTE_REQUIRED` on `note` (3–255).
 
+### Bulk payout files — `/payouts/batches` (PAY-02)
+
+**Status: approved 2026-11-12.** Decided with it: payouts and batches made by staff or a platform
+job wait for a second staff member (PAY-03), unless the merchant's payout setup has
+`auto_approve_staff_payouts` on, in which case they go straight to `APPROVED`. The setting is on
+`psp_payout.merchant` beside `payouts_enabled` (a new column for the payout team), off by default,
+switched by a payout approver with a reason. It never affects payouts the merchant's own users or
+apps make, which follow `approval_required`. Decided before drafting: CSV only (UTF-8, comma,
+one header row); one template for every destination type; a file with any invalid row is rejected
+whole; at most 5,000 rows and 5 MB. Built on `payout_batch` (`uq_batch_client_ref`,
+`uq_batch_file`, `ck_batch_totals`) and `payout`. Reading needs `psp.payout.view`; uploading and
+cancelling need `psp.payout.upload`. The BFF parses and validates the file; the portal never does.
+
+| Call | Body or query | Permission | Notes |
+| --- | --- | --- | --- |
+| GET `/payouts/batches` | list params; `status`, `merchant_id`, `from`, `to`, `search` (batch reference or file name) | `psp.payout.view` | Newest first; `sort`: `created_at`, `total_amount`. `totals` per status |
+| GET `/payouts/batches/:publicId` | — | `psp.payout.view` | Batch detail (below); its payouts are the payouts list with `batch_id` |
+| POST `/payouts/batches` | `{ merchant_id, client_batch_reference, currency, file: { name, mime_type, size_bytes, content_base64 } }` | `psp.payout.upload` | `source = 'FILE_UPLOAD'`, made by the caller (`PLATFORM_STAFF`). Idempotency-Key required |
+| POST `/payouts/batches/:publicId/cancel` | `{ reason, updated_at }` | `psp.payout.upload` | Before PROCESSING only. Idempotency-Key required |
+
+The template (`/templates/bulk-payouts.csv`, served by the portal) has these columns; a row fills
+the ones its destination type needs:
+
+| Column | Rule |
+| --- | --- |
+| `client_reference` | Required, 3–64, unique in the file and for the merchant |
+| `destination_type` | `MOBILE_MONEY`, `BANK_ACCOUNT`, `PESALINK_PHONE`, `TILL` or `PAYBILL` |
+| `recipient_name` | Required, 2–120 |
+| `phone_number` | Mobile money and PesaLink phone: a Kenyan mobile number |
+| `bank_code`, `account_number` | Bank account: a bank in `bank` (PesaLink or EFT enabled) and its account pattern |
+| `shortcode`, `account_reference` | Till: shortcode; paybill: shortcode and account reference |
+| `amount` | Whole units ≥ 1, within the merchant's per-payout limit |
+| `purpose` | `DISBURSEMENT`, `SALARY`, `SUPPLIER`, `REFUND` or `OTHER` |
+| `narration` | Optional, up to 100 |
+
+Batch row:
+
+```json
+{
+  "public_id": "0193a2fa-…",
+  "merchant_id": 2,
+  "merchant_name": "Baraka Hardware",
+  "client_batch_reference": "BARAKA-NOV-CASUALS",
+  "source": "FILE_UPLOAD",
+  "file_name": "baraka-casuals-week46.csv",
+  "currency": "KES",
+  "item_count": 2,
+  "total_amount": "8300",
+  "status": "PENDING_APPROVAL",
+  "created_by": { "type": "PLATFORM_STAFF", "name": "Joseph Mwangi" },
+  "summary": {
+    "succeeded": { "count": 0, "amount": "0" },
+    "failed": { "count": 0, "amount": "0" },
+    "pending": { "count": 2, "amount": "8300" }
+  },
+  "created_at": "…",
+  "updated_at": "…",
+  "completed_at": null
+}
+```
+
+Batch detail: the row plus `validation`:
+
+```json
+{
+  "validation": {
+    "rows": 3,
+    "invalid_rows": 1,
+    "errors": [{ "row": 3, "field": "phone_number", "code": "INVALID_PHONE", "message": "Not a Kenyan mobile number" }]
+  },
+  "rejected_by": "VALIDATION",
+  "can_cancel": false
+}
+```
+
+- After upload the BFF validates every row. All valid: the batch's payouts are created (funds held)
+  and it goes to `PENDING_APPROVAL` in the staff queue (PAY-03; the uploader can't approve it). Any
+  invalid row: the batch is `REJECTED` with `rejected_by: "VALIDATION"` and its errors, and no
+  payout is created. With the merchant's `auto_approve_staff_payouts` on, a valid batch goes
+  straight to `APPROVED` instead of the queue. `rejected_by` is `"APPROVER"` when a checker rejected it, else null.
+- `summary` counts its payouts: succeeded (SUCCESS), failed (FAILED, CANCELLED, RETURNED) and
+  pending (the rest), with their amounts. `item_count` and `total_amount` always match the rows.
+- The portal builds the error download from `validation.errors`; it never re-reads the file.
+- Cancel (reason 3–255): the batch becomes `CANCELLED`, its payouts `CANCELLED` and their holds
+  released. `can_cancel` is true before PROCESSING.
+
+Refusals: 409 `DUPLICATE_FILE` and 409 `DUPLICATE_REFERENCE` with `data: { existing: { public_id,
+client_batch_reference } }` so the portal links to it; 422 `FILE_TOO_LARGE` (5 MB),
+`TOO_MANY_ROWS` (5,000), `NOT_CSV`, `BAD_HEADER` (columns differ from the template), `EMPTY_FILE`,
+`PAYOUTS_DISABLED` (the merchant can't pay out); 409 `TOO_LATE` on a cancel once processing, 409
+`STALE_VERSION`.
+
 ## Permission codes
 
 From the spec's role table. Staff grants are global. Merchant roles are assigned per merchant
@@ -1586,3 +1680,8 @@ Merchant portal questions are listed in the spec → *Open points for the mercha
     `psp_collection` yet, and serving `payer_msisdn` means the BFF decrypting `payer_msisdn_enc` for
     lists. Both decided by the product owner 2026-11-12; confirm the source of the split with the
     collection team, and the data-protection sign-off for full numbers.
+12. **Automatic payouts for staff-made payouts (PAY-02, decided 2026-11-12).** The portal needs a
+    boolean `auto_approve_staff_payouts` on `psp_payout.merchant` (default false), served on the
+    payout setup and switched by `POST /merchants/:id/payout/auto-approval`. When true, payouts and
+    batches made by staff or a platform job for that merchant skip `PENDING_APPROVAL`. The payout
+    team adds the column and applies it where those payouts are created.
