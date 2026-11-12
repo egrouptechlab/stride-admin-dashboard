@@ -274,3 +274,11 @@ describe("resolving a case (supervisor)", () => {
     expect((await write(1, "refund", SUPERVISOR, {})).resultCode).toBe(422);
   });
 });
+
+describe("sorting the queue", () => {
+  it("sorts by SLA deadline, soonest first", async () => {
+    const reply = (await list(AGENT, { sort: "sla_deadline_at:asc" })).data as { items: Row[] };
+    const deadlines = reply.items.map((row) => Date.parse(row.sla_deadline_at as string));
+    expect(deadlines).toEqual([...deadlines].sort((a, b) => a - b));
+  });
+});

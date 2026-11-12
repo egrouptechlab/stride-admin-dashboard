@@ -155,3 +155,11 @@ describe("resending a merchant's dead webhooks (supervisor)", () => {
     expect((await detail(4)).status).toBe("DEAD");
   });
 });
+
+describe("sorting webhooks", () => {
+  it("sorts by attempts, most first", async () => {
+    const reply = (await list({ sort: "attempt_count:desc" })).data as { items: Row[] };
+    const attempts = reply.items.map((row) => row.attempt_count as number);
+    expect(attempts).toEqual([...attempts].sort((a, b) => b - a));
+  });
+});

@@ -2,17 +2,28 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { KanbanSquare, Plus, Table2 } from "lucide-react";
+import {
+  Building2,
+  ExternalLink,
+  FileCheck2,
+  KanbanSquare,
+  Plus,
+  Rocket,
+  Settings2,
+  ShieldQuestion,
+  Table2,
+} from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
-import { TableCard } from "@/components/data-table/table-card";
+import { toolbarSelectClass } from "@/components/data-table/list-toolbar";
+import { RegisterLayout } from "@/components/data-table/register-layout";
+import { RowActions } from "@/components/data-table/row-actions";
+import { serverSortable } from "@/components/data-table/sorting";
 import { TableState } from "@/components/data-table/table-state";
 import { usePagedList } from "@/components/data-table/use-paged-list";
 import { DateRangePicker } from "@/components/portal/date-range-picker";
 import { buttonVariants } from "@/components/ui/button";
-import { filterSelectClass } from "@/components/ui/form-styles";
 import { StatusBadge } from "@/components/ui/status-badge";
-import type { PaginatedData } from "@/types/api";
 import { formatDate } from "@/lib/format";
 import { statusLook } from "@/lib/status";
 import { cn } from "@/lib/utils";
@@ -20,12 +31,14 @@ import { loadBoardAction, loadMerchantsPageAction } from "../actions";
 import {
   FEATURE_NAMES,
   KYB_LOOKS,
+  MERCHANT_SORT_FIELDS,
   STAGE_LOOKS,
   STAGE_ORDER,
   optionName,
   type BoardColumn,
   type MerchantListQuery,
   type MerchantOptions,
+  type MerchantPage,
   type MerchantSummary,
 } from "../model";
 
@@ -106,7 +119,7 @@ export function MerchantRegister({
   options,
   canCapture,
 }: {
-  initial: PaginatedData<MerchantSummary>;
+  initial: MerchantPage;
   initialQuery: MerchantListQuery;
   options: MerchantOptions;
   canCapture: boolean;
@@ -154,114 +167,156 @@ export function MerchantRegister({
     </Link>
   ) : null;
 
+  const page = list.data as MerchantPage;
+  const totals = page.totals ?? {};
+  const select = (
+    label: string,
+    value: string | undefined,
+    onChange: (value: string | undefined) => void,
+    all: string,
+    choices: readonly (readonly [string, string])[]
+  ) => (
+    <label>
+      <span className="sr-only">{label}</span>
+      <select
+        value={value ?? ""}
+        onChange={(event) => onChange(event.target.value || undefined)}
+        className={toolbarSelectClass}
+      >
+        <option value="">{all}</option>
+        {choices.map(([code, name]) => (
+          <option key={code} value={code}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
   return (
-    <TableCard
-      title="Merchants"
-      subtitle="From first capture to live on collection and payout."
-      search={{
-        value: query.search ?? "",
-        onChange: (search) => list.filter({ search }),
-        label: "Search by name, merchant code or registration number",
+    <RegisterLayout
+      stats={[
+        {
+          icon: Building2,
+          value: Object.values(totals).reduce((a, b) => a + b, 0),
+          label: "Merchants",
+        },
+        {
+          icon: ShieldQuestion,
+          value: totals.KYB_IN_REVIEW ?? 0,
+          label: "KYB in review",
+          active: query.stage === "KYB_IN_REVIEW",
+        },
+        {
+          icon: Settings2,
+          value: (totals.APPROVED ?? 0) + (totals.CONFIGURING ?? 0),
+          label: "Approved, setting up",
+        },
+        { icon: Rocket, value: totals.LIVE ?? 0, label: "Live", active: query.stage === "LIVE" },
+      ]}
+      toolbar={{
+        search: {
+          value: query.search ?? "",
+          onChange: (search) => list.filter({ search }),
+          label: "Search merchants",
+          placeholder: "Search by name, merchant code or registration number",
+        },
+        filters: (
+          <>
+            {viewSwitch}
+            {view === "table" &&
+              select(
+                "Stage",
+                query.stage,
+                (stage) => list.filter({ stage }),
+                "All stages",
+                STAGE_ORDER.map((stage) => [stage, statusLook(STAGE_LOOKS, stage).label] as const)
+              )}
+            {view === "table" &&
+              select(
+                "KYB status",
+                query.kybStatus,
+                (kybStatus) => list.filter({ kybStatus }),
+                "Any KYB status",
+                Object.entries(KYB_LOOKS).map(([code, look]) => [code, look.label] as const)
+              )}
+            {select(
+              "Country",
+              query.countryCode,
+              (countryCode) => list.filter({ countryCode }),
+              "All countries",
+              options.countries.map((country) => [country.code, country.name] as const)
+            )}
+            {view === "table" && (
+              <DateRangePicker
+                compact
+                clearable
+                value={{ from: query.fromDay ?? "", to: query.toDay ?? "" }}
+                hint="captured on, East Africa Time"
+                busy={list.loading}
+                onChange={(range) =>
+                  list.filter({ fromDay: range.from || undefined, toDay: range.to || undefined })
+                }
+              />
+            )}
+          </>
+        ),
+        actions: capture,
       }}
-      filters={
-        <>
-          {viewSwitch}
-          {view === "table" && (
-            <>
-              <label>
-                <span className="sr-only">Stage</span>
-                <select
-                  value={query.stage ?? ""}
-                  onChange={(event) => list.filter({ stage: event.target.value || undefined })}
-                  className={filterSelectClass}
-                >
-                  <option value="">All stages</option>
-                  {STAGE_ORDER.map((stage) => (
-                    <option key={stage} value={stage}>
-                      {statusLook(STAGE_LOOKS, stage).label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span className="sr-only">KYB status</span>
-                <select
-                  value={query.kybStatus ?? ""}
-                  onChange={(event) => list.filter({ kybStatus: event.target.value || undefined })}
-                  className={filterSelectClass}
-                >
-                  <option value="">Any KYB status</option>
-                  {Object.entries(KYB_LOOKS).map(([code, look]) => (
-                    <option key={code} value={code}>
-                      {look.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </>
-          )}
-          <label>
-            <span className="sr-only">Country</span>
-            <select
-              value={query.countryCode ?? ""}
-              onChange={(event) => list.filter({ countryCode: event.target.value || undefined })}
-              className={filterSelectClass}
-            >
-              <option value="">All countries</option>
-              {options.countries.map((country) => (
-                <option key={country.code} value={country.code}>
-                  {country.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          {view === "table" && (
-            <DateRangePicker
-              compact
-              clearable
-              value={{ from: query.fromDay ?? "", to: query.toDay ?? "" }}
-              hint="captured on, East Africa Time"
-              busy={list.loading}
-              onChange={(range) =>
-                list.filter({ fromDay: range.from || undefined, toDay: range.to || undefined })
-              }
-            />
-          )}
-        </>
+      table={
+        view === "table" ? (
+          <DataTable
+            framed={false}
+            look="modern"
+            label="Merchants"
+            columns={serverSortable(columns(options), Object.keys(MERCHANT_SORT_FIELDS))}
+            sort={query.sort}
+            onSortChange={(sort) => list.filter({ sort })}
+            rows={page.items}
+            getRowId={(row) => row.id}
+            loading={list.loading}
+            error={list.error || undefined}
+            filtered={filtered}
+            onRetry={list.refresh}
+            onRowOpen={(row) => router.push(profileHref(row.id))}
+            openButton={false}
+            rowActions={(row) => (
+              <RowActions
+                label={row.tradingName}
+                actions={[
+                  {
+                    label: "Open profile",
+                    icon: ExternalLink,
+                    onSelect: () => router.push(profileHref(row.id)),
+                  },
+                  {
+                    label: "Documents and checks",
+                    icon: FileCheck2,
+                    onSelect: () => router.push(`${profileHref(row.id)}?tab=documents`),
+                  },
+                ]}
+              />
+            )}
+          />
+        ) : (
+          <div className="p-4">
+            <Board search={query.search} countryCode={query.countryCode} />
+          </div>
+        )
       }
-      actions={capture}
-      footer={
+      pagination={
         view === "table" ? (
           <Pagination
-            page={list.data.page}
-            pageSize={list.data.pageSize as PageSize}
-            totalItems={list.data.totalItems}
-            onPageChange={(page) => list.filter({ page }, false)}
+            layout="centered"
+            page={page.page}
+            pageSize={page.pageSize as PageSize}
+            totalItems={page.totalItems}
+            onPageChange={(next) => list.filter({ page: next }, false)}
             onPageSizeChange={(pageSize) => list.filter({ pageSize })}
             hint="Open a row to see the merchant's profile"
           />
         ) : undefined
       }
-    >
-      {view === "table" ? (
-        <DataTable
-          framed={false}
-          look="modern"
-          label="Merchants"
-          columns={columns(options)}
-          rows={list.data.items}
-          getRowId={(row) => row.id}
-          loading={list.loading}
-          error={list.error || undefined}
-          filtered={filtered}
-          onRetry={list.refresh}
-          onRowOpen={(row) => router.push(profileHref(row.id))}
-          rowOpenLabel={(row) => `Open ${row.tradingName}`}
-        />
-      ) : (
-        <Board search={query.search} countryCode={query.countryCode} />
-      )}
-    </TableCard>
+    />
   );
 }
 

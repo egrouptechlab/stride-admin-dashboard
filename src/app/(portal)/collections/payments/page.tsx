@@ -5,7 +5,7 @@ import { PERMISSIONS } from "@/lib/auth/catalog";
 import { hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
 import { collectionsApi } from "@/features/collections/api";
-import { PaymentRegister, PaymentsNav } from "@/features/collections/components/registers";
+import { PaymentRegister } from "@/features/collections/components/registers";
 import type { PaymentListQuery } from "@/features/collections/model";
 
 export default async function ReceivedPaymentsPage() {
@@ -19,9 +19,6 @@ export default async function ReceivedPaymentsPage() {
   return (
     <>
       <PageHeading title="Received payments" section="Collections" />
-      <div className="mb-4">
-        <PaymentsNav current="payments" />
-      </div>
       {page && options ? (
         <PaymentRegister initial={page} initialQuery={initialQuery} paybills={options.paybills} />
       ) : (

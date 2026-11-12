@@ -10,6 +10,7 @@ import {
   pageOf,
   pageParams,
   refused,
+  sortedBy,
   writeAudit,
 } from "../core";
 import { personOf } from "./accounts";
@@ -20,6 +21,7 @@ import type { MockStore, SuspenseCaseRow } from "@/types/db";
 // collection and payout services; the mock stands in for both.
 
 const LIST_KEYS = new Set([
+  "sort",
   "page",
   "pageSize",
   "status",
@@ -31,6 +33,13 @@ const LIST_KEYS = new Set([
   "search",
 ]);
 const STATUSES = ["OPEN", "IN_REVIEW", "REFUND_PENDING", "CLOSED"] as const;
+type CaseView = ReturnType<typeof caseView>;
+// Sort fields (contract → Suspense queue). Amounts may carry cents here, so they sort as numbers.
+const CASE_SORTS = {
+  created_at: (row: CaseView) => row.created_at,
+  sla_deadline_at: (row: CaseView) => row.sla_deadline_at,
+  amount: (row: CaseView) => Number(row.amount),
+};
 const RESOLVABLE = new Set(["OPEN", "IN_REVIEW"]);
 
 export function handleSuspense(ctx: MockContext): ApiEnvelope<unknown> | undefined {
@@ -64,11 +73,18 @@ export function handleSuspense(ctx: MockContext): ApiEnvelope<unknown> | undefin
             (row.bill_ref_raw ?? "").toUpperCase().includes(search))
       )
       .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id - b.id);
+    const sorted = sortedBy(
+      rows,
+      query,
+      CASE_SORTS,
+      (a, b) => a.created_at.localeCompare(b.created_at) || a.id - b.id
+    );
+    if (!sorted) return envelope(422, null, "The queue can't be sorted by that");
     const totals = Object.fromEntries(
       STATUSES.map((status) => [status, views.filter((row) => row.status === status).length])
     );
     return envelope(200, {
-      ...pageOf(rows, paging.page, paging.pageSize),
+      ...pageOf(sorted, paging.page, paging.pageSize),
       totals,
       overdue_open: views.filter((row) => isOverdue(row, now)).length,
     });

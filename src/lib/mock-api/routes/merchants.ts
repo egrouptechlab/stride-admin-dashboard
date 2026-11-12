@@ -12,6 +12,7 @@ import {
   nowIso,
   pageOf,
   pageParams,
+  sortedBy,
   refused,
   type FieldProblem,
 } from "../core";
@@ -45,6 +46,7 @@ const codes = (list: readonly { code: string }[]) => list.map((item) => item.cod
 const ALLOWED_FILES = ["application/pdf", "image/jpeg", "image/png"];
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const LIST_KEYS = new Set([
+  "sort",
   "page",
   "pageSize",
   "stage",
@@ -406,11 +408,32 @@ function filtered(ctx: MockContext, now: number) {
     .sort(newestFirst);
 }
 
+// Sort fields (contract → Onboarding); anything else is 422.
+type MerchantRow = ReturnType<typeof summary>;
+const MERCHANT_SORTS = {
+  trading_name: (row: MerchantRow) => row.trading_name.toLowerCase(),
+  stage: (row: MerchantRow) => row.stage,
+  created_at: (row: MerchantRow) => row.created_at,
+};
+
 function list(ctx: MockContext): ApiEnvelope<unknown> {
   const paging = pageParams(ctx.query);
   if (!paging || [...ctx.query.keys()].some((key) => !LIST_KEYS.has(key))) return envelope(422);
-  const rows = filtered(ctx, Date.now());
-  return rows ? envelope(200, pageOf(rows, paging.page, paging.pageSize)) : envelope(422);
+  const now = Date.now();
+  const rows = filtered(ctx, now);
+  if (!rows) return envelope(422);
+  const sorted = sortedBy(rows, ctx.query, MERCHANT_SORTS, newestFirst);
+  if (!sorted) return envelope(422, null, "The list can't be sorted by that");
+  const everyone = ctx.store.organisation
+    .filter((row) => !row.is_deleted && pspRow(ctx.store, row.id))
+    .map((row) => stageOf(ctx.store, row, now));
+  return envelope(200, {
+    ...pageOf(sorted, paging.page, paging.pageSize),
+    totals: everyone.reduce<Record<string, number>>((counts, stage) => {
+      counts[stage] = (counts[stage] ?? 0) + 1;
+      return counts;
+    }, {}),
+  });
 }
 
 function board(ctx: MockContext): ApiEnvelope<unknown> {

@@ -9,6 +9,7 @@ import {
   invalid,
   isCurrentVersion,
   newestFirst,
+  sortedBy,
   nowIso,
   pageOf,
   pageParams,
@@ -26,7 +27,22 @@ import type { MockStore, Person, UserAccount } from "@/types/db";
 
 const BACK_OFFICE = "BACK_OFFICE";
 const USERNAME = /^[a-z0-9][a-z0-9._-]{2,59}$/;
-const LIST_KEYS = new Set(["page", "pageSize", "search", "status", "role_code", "channel_status"]);
+const LIST_KEYS = new Set([
+  "sort",
+  "page",
+  "pageSize",
+  "search",
+  "status",
+  "role_code",
+  "channel_status",
+]);
+type StaffRow = ReturnType<typeof staffView>;
+// Sort fields (contract → Staff); anything else is 422.
+const STAFF_SORTS = {
+  name: (row: StaffRow) => `${row.last_name} ${row.first_name}`.toLowerCase(),
+  status: (row: StaffRow) => row.status,
+  updated_at: (row: StaffRow) => row.updated_at,
+};
 const SELF = "You can't change your own access. Ask another PSP administrator.";
 
 const name = (max: number) =>
@@ -203,7 +219,16 @@ function list({ store, query }: MockContext): ApiEnvelope<unknown> {
         )
     )
     .sort(newestFirst);
-  return envelope(200, pageOf(rows, paging.page, paging.pageSize));
+  const sorted = sortedBy(rows, query, STAFF_SORTS, newestFirst);
+  if (!sorted) return envelope(422, null, "The list can't be sorted by that");
+  const everyone = store.user_account.filter((row) => row.user_type === "STAFF" && !row.is_deleted);
+  return envelope(200, {
+    ...pageOf(sorted, paging.page, paging.pageSize),
+    totals: everyone.reduce<Record<string, number>>((counts, row) => {
+      counts[row.status] = (counts[row.status] ?? 0) + 1;
+      return counts;
+    }, {}),
+  });
 }
 
 function create(ctx: MockContext): ApiEnvelope<unknown> {

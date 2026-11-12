@@ -1,4 +1,5 @@
 /** View models for the audit log and History tabs (spec X-05), shared by server and client. */
+import type { SortState } from "@/components/data-table/sorting";
 import { titleCase } from "@/lib/format";
 
 export interface AuditEntryView {
@@ -25,11 +26,17 @@ export interface AuditPage {
   pageSize: number;
   totalItems: number;
   totalPages: number;
+  /** Over the whole log, for the stat tiles. */
+  totals: { all: number; today: number; last7Days: number; failedLogins7Days: number };
 }
+
+/** Table column → the API field it sorts by (contract → Audit log). */
+export const AUDIT_SORT_FIELDS = { when: "created_at", action: "action" } as const;
 
 export interface AuditListQuery {
   page?: number;
   pageSize?: number;
+  sort?: SortState;
   userId?: number;
   action?: string;
   entityType?: string;

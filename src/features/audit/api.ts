@@ -4,7 +4,13 @@ import type { ApiClient } from "@/lib/api/client";
 import { createEnvelopeSchema, createPaginatedSchema } from "@/lib/api/contracts";
 import { withSessionApi } from "@/lib/api/session-api";
 import { eatDayToUtcRange } from "@/lib/time";
-import type { AuditEntryView, AuditListQuery, AuditPage } from "./model";
+import { sortParam } from "@/lib/api/list";
+import {
+  AUDIT_SORT_FIELDS,
+  type AuditEntryView,
+  type AuditListQuery,
+  type AuditPage,
+} from "./model";
 
 const values = z.record(z.string(), z.unknown()).nullable();
 const auditRow = z.object({
@@ -22,7 +28,19 @@ const auditRow = z.object({
   ip_address: z.string().nullable(),
   created_at: z.string(),
 });
-const pageSchema = createEnvelopeSchema(z.union([createPaginatedSchema(auditRow), z.null()]));
+const pageSchema = createEnvelopeSchema(
+  z.union([
+    createPaginatedSchema(auditRow).extend({
+      totals: z.object({
+        all: z.number(),
+        today: z.number(),
+        last_7_days: z.number(),
+        failed_logins_7_days: z.number(),
+      }),
+    }),
+    z.null(),
+  ])
+);
 
 const toView = (row: z.infer<typeof auditRow>): AuditEntryView => ({
   id: row.id,
@@ -48,7 +66,17 @@ export function createAuditApi(client: ApiClient, token: string) {
       pageSchema
     );
     if (!reply.success || !reply.data) throw new Error(reply.message);
-    return { ...reply.data, items: reply.data.items.map(toView) };
+    const { totals } = reply.data;
+    return {
+      ...reply.data,
+      items: reply.data.items.map(toView),
+      totals: {
+        all: totals.all,
+        today: totals.today,
+        last7Days: totals.last_7_days,
+        failedLogins7Days: totals.failed_logins_7_days,
+      },
+    };
   };
   return {
     /** A page of the log. Day filters are EAT days, sent as UTC instants (spec rule 8). */
@@ -66,6 +94,7 @@ export function createAuditApi(client: ApiClient, token: string) {
         entity_id: query.entityId,
         from: range?.from,
         to: range?.to,
+        sort: sortParam(query.sort, AUDIT_SORT_FIELDS),
       });
     },
     /** One record's History tab: its rows, newest first. */

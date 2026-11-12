@@ -2,27 +2,43 @@
 import { useRouter } from "next/navigation";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
-import { TableCard } from "@/components/data-table/table-card";
+import { toolbarSelectClass } from "@/components/data-table/list-toolbar";
+import { RegisterLayout } from "@/components/data-table/register-layout";
+import { RowActions } from "@/components/data-table/row-actions";
+import { serverSortable } from "@/components/data-table/sorting";
 import { usePagedList } from "@/components/data-table/use-paged-list";
 import { DateRangePicker } from "@/components/portal/date-range-picker";
-import { filterSelectClass } from "@/components/ui/form-styles";
 import { Identifier } from "@/components/ui/identifier";
 import { Money } from "@/components/ui/money";
 import { SegmentedNav } from "@/components/ui/segmented-filter";
 import { titleCase } from "@/lib/format";
 import { DEFAULT_PHONE_COUNTRY, formatPhoneInput } from "@/lib/phone";
 import { formatDateTime } from "@/lib/time";
-import type { PaginatedData } from "@/types/api";
+import {
+  ArrowDownToLine,
+  CircleCheck,
+  CircleX,
+  ExternalLink,
+  Hash,
+  Hourglass,
+  Inbox,
+  Send,
+  Webhook,
+} from "lucide-react";
 import { loadPaymentsPageAction, loadRequestsPageAction } from "../actions";
 import {
   PAYMENT_LOOKS,
+  PAYMENT_SORT_FIELDS,
   REQUEST_LOOKS,
+  REQUEST_SORT_FIELDS,
   SOURCE_LABELS,
   paymentModeLabel,
   type Paybill,
   type PaymentListQuery,
+  type PaymentPage,
   type PaymentSummary,
   type RequestListQuery,
+  type RequestPage,
   type RequestSummary,
 } from "../model";
 import { groupReference, notPostedFor } from "../reference";
@@ -203,7 +219,7 @@ function PaybillFilter({
       <select
         value={value ?? ""}
         onChange={(event) => onChange(event.target.value ? Number(event.target.value) : undefined)}
-        className={filterSelectClass}
+        className={toolbarSelectClass}
       >
         <option value="">All paybills</option>
         {paybills.map((paybill) => (
@@ -233,7 +249,7 @@ function StatusFilter({
       <select
         value={value ?? ""}
         onChange={(event) => onChange(event.target.value || undefined)}
-        className={filterSelectClass}
+        className={toolbarSelectClass}
       >
         <option value="">{label}</option>
         {Object.entries(looks).map(([code, look]) => (
@@ -246,79 +262,141 @@ function StatusFilter({
   );
 }
 
+const paged = (
+  page: { page: number; pageSize: number; totalItems: number },
+  list: {
+    filter: (patch: { page?: number; pageSize?: number }, reset?: boolean) => void;
+  },
+  hint: string
+) => (
+  <Pagination
+    layout="centered"
+    page={page.page}
+    pageSize={page.pageSize as PageSize}
+    totalItems={page.totalItems}
+    onPageChange={(next) => list.filter({ page: next }, false)}
+    onPageSizeChange={(pageSize) => list.filter({ pageSize })}
+    hint={hint}
+  />
+);
+
+const sum = (totals: Record<string, number>, keys?: readonly string[]) =>
+  Object.entries(totals)
+    .filter(([key]) => !keys || keys.includes(key))
+    .reduce((total, [, count]) => total + count, 0);
+
 /** COL-01 requests list: every push asked for, newest first. Read-only. */
 export function RequestRegister({
   initial,
   initialQuery,
   paybills,
 }: {
-  initial: PaginatedData<RequestSummary>;
+  initial: RequestPage;
   initialQuery: RequestListQuery;
   paybills: Paybill[];
 }) {
   const router = useRouter();
   const list = usePagedList(initial, initialQuery, loadRequestsPageAction);
   const { query } = list;
+  const page = list.data as RequestPage;
+  const totals = page.totals ?? {};
   return (
-    <TableCard
-      title="Payment requests"
-      subtitle="Every STK push a merchant asked for, with its reference and outcome."
-      search={{
-        value: query.search ?? "",
-        onChange: (search) => list.filter({ search }),
-        label: "Search by merchant transaction id or reference code",
+    <RegisterLayout
+      stats={[
+        { icon: Send, value: sum(totals), label: "Payment requests" },
+        {
+          icon: CircleCheck,
+          value: totals.SUCCESS ?? 0,
+          label: "Paid",
+          active: query.status === "SUCCESS",
+        },
+        {
+          icon: Hourglass,
+          value: totals.PENDING ?? 0,
+          label: "Pending",
+          active: query.status === "PENDING",
+        },
+        {
+          icon: CircleX,
+          value: sum(totals, ["FAILED", "EXPIRED", "CANCELLED"]),
+          label: "Failed or expired",
+        },
+      ]}
+      tabs={<PaymentsNav current="requests" />}
+      toolbar={{
+        search: {
+          value: query.search ?? "",
+          onChange: (search) => list.filter({ search }),
+          label: "Search payment requests",
+          placeholder: "Search by merchant transaction id or reference code",
+        },
+        filters: (
+          <>
+            <StatusFilter
+              looks={REQUEST_LOOKS}
+              value={query.status}
+              label="Any status"
+              onChange={(status) => list.filter({ status })}
+            />
+            <PaybillFilter
+              paybills={paybills}
+              value={query.paybillId}
+              onChange={(paybillId) => list.filter({ paybillId })}
+            />
+            <DateRangePicker
+              compact
+              clearable
+              value={{ from: query.fromDay ?? "", to: query.toDay ?? "" }}
+              hint="created on, East Africa Time"
+              busy={list.loading}
+              onChange={(range) =>
+                list.filter({ fromDay: range.from || undefined, toDay: range.to || undefined })
+              }
+            />
+          </>
+        ),
       }}
-      filters={
-        <>
-          <StatusFilter
-            looks={REQUEST_LOOKS}
-            value={query.status}
-            label="Any status"
-            onChange={(status) => list.filter({ status })}
-          />
-          <PaybillFilter
-            paybills={paybills}
-            value={query.paybillId}
-            onChange={(paybillId) => list.filter({ paybillId })}
-          />
-          <DateRangePicker
-            compact
-            clearable
-            value={{ from: query.fromDay ?? "", to: query.toDay ?? "" }}
-            hint="created on, East Africa Time"
-            busy={list.loading}
-            onChange={(range) =>
-              list.filter({ fromDay: range.from || undefined, toDay: range.to || undefined })
-            }
-          />
-        </>
-      }
-      footer={
-        <Pagination
-          page={list.data.page}
-          pageSize={list.data.pageSize as PageSize}
-          totalItems={list.data.totalItems}
-          onPageChange={(page) => list.filter({ page }, false)}
-          onPageSizeChange={(pageSize) => list.filter({ pageSize })}
-          hint="Open a row to see its attempts and timeline"
+      table={
+        <DataTable
+          framed={false}
+          look="modern"
+          label="Payment requests"
+          columns={serverSortable(requestColumns, Object.keys(REQUEST_SORT_FIELDS))}
+          sort={query.sort}
+          onSortChange={(sort) => list.filter({ sort })}
+          rows={page.items}
+          getRowId={(row) => row.publicId}
+          loading={list.loading}
+          error={list.error || undefined}
+          filtered={Boolean(query.status || query.paybillId || query.search || query.fromDay)}
+          onRetry={list.refresh}
+          onRowOpen={(row) => router.push(requestHref(row.publicId))}
+          openButton={false}
+          rowActions={(row) => (
+            <RowActions
+              label={row.merchantTransactionId}
+              actions={[
+                {
+                  label: "Open request",
+                  icon: ExternalLink,
+                  onSelect: () => router.push(requestHref(row.publicId)),
+                },
+                {
+                  label: "Look up its reference",
+                  icon: Hash,
+                  disabled: !row.referenceCode,
+                  onSelect: () =>
+                    router.push(
+                      `/collections/references?paybill=${row.paybill.id}&code=${row.referenceCode}`
+                    ),
+                },
+              ]}
+            />
+          )}
         />
       }
-    >
-      <DataTable
-        framed={false}
-        look="modern"
-        label="Payment requests"
-        columns={requestColumns}
-        rows={list.data.items}
-        getRowId={(row) => row.publicId}
-        loading={list.loading}
-        error={list.error || undefined}
-        filtered={Boolean(query.status || query.paybillId || query.search || query.fromDay)}
-        onRetry={list.refresh}
-        onRowOpen={(row) => router.push(requestHref(row.publicId))}
-        rowOpenLabel={(row) => `Open request ${row.merchantTransactionId}`}
-      />
-    </TableCard>
+      pagination={paged(page, list, "Open a row to see its attempts and timeline")}
+    />
   );
 }
 
@@ -328,112 +406,149 @@ export function PaymentRegister({
   initialQuery,
   paybills,
 }: {
-  initial: PaginatedData<PaymentSummary>;
+  initial: PaymentPage;
   initialQuery: PaymentListQuery;
   paybills: Paybill[];
 }) {
   const router = useRouter();
   const list = usePagedList(initial, initialQuery, loadPaymentsPageAction);
   const { query } = list;
+  const page = list.data as PaymentPage;
+  const totals = page.totals ?? {};
   const now = new Date();
   return (
-    <TableCard
-      title="Received payments"
-      subtitle="Money in, by STK push or paid on a paybill. Unposted payments show how long they've waited."
-      search={{
-        value: query.search ?? "",
-        onChange: (search) => list.filter({ search }),
-        label: "Search by receipt",
+    <RegisterLayout
+      stats={[
+        { icon: ArrowDownToLine, value: sum(totals), label: "Received payments" },
+        {
+          icon: CircleCheck,
+          value: totals.ALLOCATED ?? 0,
+          label: "Allocated",
+          active: query.status === "ALLOCATED",
+        },
+        {
+          icon: Inbox,
+          value: totals.SUSPENSE ?? 0,
+          label: "In suspense",
+          active: query.status === "SUSPENSE",
+        },
+        {
+          icon: Hourglass,
+          value: page.unposted ?? 0,
+          label: "Not yet posted",
+          active: query.posted === "no",
+        },
+      ]}
+      tabs={<PaymentsNav current="payments" />}
+      toolbar={{
+        search: {
+          value: query.search ?? "",
+          onChange: (search) => list.filter({ search }),
+          label: "Search received payments",
+          placeholder: "Search by receipt",
+        },
+        filters: (
+          <>
+            <StatusFilter
+              looks={PAYMENT_LOOKS}
+              value={query.status}
+              label="Any status"
+              onChange={(status) => list.filter({ status })}
+            />
+            <PaybillFilter
+              paybills={paybills}
+              value={query.paybillId}
+              onChange={(paybillId) => list.filter({ paybillId })}
+            />
+            <label>
+              <span className="sr-only">Source</span>
+              <select
+                value={query.source ?? ""}
+                onChange={(event) =>
+                  list.filter({
+                    source: (event.target.value || undefined) as PaymentListQuery["source"],
+                  })
+                }
+                className={toolbarSelectClass}
+              >
+                <option value="">Any source</option>
+                <option value="PUSH">{SOURCE_LABELS.PUSH}</option>
+                <option value="C2B">{SOURCE_LABELS.C2B}</option>
+              </select>
+            </label>
+            <label>
+              <span className="sr-only">Posted to the ledger</span>
+              <select
+                value={query.posted ?? ""}
+                onChange={(event) =>
+                  list.filter({
+                    posted: (event.target.value || undefined) as PaymentListQuery["posted"],
+                  })
+                }
+                className={toolbarSelectClass}
+              >
+                <option value="">Posted or not</option>
+                <option value="yes">Posted</option>
+                <option value="no">Not yet posted</option>
+              </select>
+            </label>
+            <DateRangePicker
+              compact
+              clearable
+              value={{ from: query.fromDay ?? "", to: query.toDay ?? "" }}
+              hint="received on, East Africa Time"
+              busy={list.loading}
+              onChange={(range) =>
+                list.filter({ fromDay: range.from || undefined, toDay: range.to || undefined })
+              }
+            />
+          </>
+        ),
       }}
-      filters={
-        <>
-          <StatusFilter
-            looks={PAYMENT_LOOKS}
-            value={query.status}
-            label="Any status"
-            onChange={(status) => list.filter({ status })}
-          />
-          <PaybillFilter
-            paybills={paybills}
-            value={query.paybillId}
-            onChange={(paybillId) => list.filter({ paybillId })}
-          />
-          <label>
-            <span className="sr-only">Source</span>
-            <select
-              value={query.source ?? ""}
-              onChange={(event) =>
-                list.filter({
-                  source: (event.target.value || undefined) as PaymentListQuery["source"],
-                })
-              }
-              className={filterSelectClass}
-            >
-              <option value="">Any source</option>
-              <option value="PUSH">{SOURCE_LABELS.PUSH}</option>
-              <option value="C2B">{SOURCE_LABELS.C2B}</option>
-            </select>
-          </label>
-          <label>
-            <span className="sr-only">Posted to the ledger</span>
-            <select
-              value={query.posted ?? ""}
-              onChange={(event) =>
-                list.filter({
-                  posted: (event.target.value || undefined) as PaymentListQuery["posted"],
-                })
-              }
-              className={filterSelectClass}
-            >
-              <option value="">Posted or not</option>
-              <option value="yes">Posted</option>
-              <option value="no">Not yet posted</option>
-            </select>
-          </label>
-          <DateRangePicker
-            compact
-            clearable
-            value={{ from: query.fromDay ?? "", to: query.toDay ?? "" }}
-            hint="received on, East Africa Time"
-            busy={list.loading}
-            onChange={(range) =>
-              list.filter({ fromDay: range.from || undefined, toDay: range.to || undefined })
-            }
-          />
-        </>
-      }
-      footer={
-        <Pagination
-          page={list.data.page}
-          pageSize={list.data.pageSize as PageSize}
-          totalItems={list.data.totalItems}
-          onPageChange={(page) => list.filter({ page }, false)}
-          onPageSizeChange={(pageSize) => list.filter({ pageSize })}
-          hint="Open a row to see its source, messages and ledger posting"
+      table={
+        <DataTable
+          framed={false}
+          look="modern"
+          label="Received payments"
+          columns={serverSortable(paymentColumns(now), Object.keys(PAYMENT_SORT_FIELDS))}
+          sort={query.sort}
+          onSortChange={(sort) => list.filter({ sort })}
+          rows={page.items}
+          getRowId={(row) => row.publicId}
+          loading={list.loading}
+          error={list.error || undefined}
+          filtered={Boolean(
+            query.status ||
+            query.paybillId ||
+            query.search ||
+            query.fromDay ||
+            query.source ||
+            query.posted
+          )}
+          onRetry={list.refresh}
+          onRowOpen={(row) => router.push(paymentHref(row.publicId))}
+          openButton={false}
+          rowActions={(row) => (
+            <RowActions
+              label={row.receipt}
+              actions={[
+                {
+                  label: "Open payment",
+                  icon: ExternalLink,
+                  onSelect: () => router.push(paymentHref(row.publicId)),
+                },
+                {
+                  label: "Find its webhooks",
+                  icon: Webhook,
+                  onSelect: () =>
+                    router.push(`/collections/webhooks?search=${encodeURIComponent(row.receipt)}`),
+                },
+              ]}
+            />
+          )}
         />
       }
-    >
-      <DataTable
-        framed={false}
-        look="modern"
-        label="Received payments"
-        columns={paymentColumns(now)}
-        rows={list.data.items}
-        getRowId={(row) => row.publicId}
-        loading={list.loading}
-        error={list.error || undefined}
-        filtered={Boolean(
-          query.status ||
-          query.paybillId ||
-          query.search ||
-          query.fromDay ||
-          query.source ||
-          query.posted
-        )}
-        onRetry={list.refresh}
-        onRowOpen={(row) => router.push(paymentHref(row.publicId))}
-        rowOpenLabel={(row) => `Open payment ${row.receipt}`}
-      />
-    </TableCard>
+      pagination={paged(page, list, "Open a row to see its source, messages and ledger posting")}
+    />
   );
 }

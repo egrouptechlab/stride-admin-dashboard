@@ -1,16 +1,19 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import { CircleCheck, CircleX, ExternalLink, Hourglass, RotateCw, Skull } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
-import { TableCard } from "@/components/data-table/table-card";
+import { toolbarSelectClass } from "@/components/data-table/list-toolbar";
+import { RegisterLayout } from "@/components/data-table/register-layout";
+import { RowActions } from "@/components/data-table/row-actions";
+import { serverSortable } from "@/components/data-table/sorting";
 import { usePagedList } from "@/components/data-table/use-paged-list";
 import { DateRangePicker } from "@/components/portal/date-range-picker";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import { FormBanner } from "@/components/ui/form-banner";
-import { filterSelectClass } from "@/components/ui/form-styles";
 import { JsonViewer } from "@/components/ui/json-viewer";
 import { FieldGrid } from "@/components/ui/record-parts";
 import { SegmentedFilter } from "@/components/ui/segmented-filter";
@@ -25,6 +28,7 @@ import {
 import {
   WEBHOOK_EVENTS,
   WEBHOOK_LOOKS,
+  WEBHOOK_SORT_FIELDS,
   type WebhookAttempt,
   type WebhookDetail,
   type WebhookListQuery,
@@ -117,68 +121,120 @@ const columns: DataColumn<WebhookRow>[] = [
 export function WebhookRegister({
   initial,
   initialQuery,
+  canResend,
 }: {
   initial: WebhookPage;
   initialQuery: WebhookListQuery;
+  /** psp.webhook.resend: a FAILED or DEAD row can be resent from its menu. */
+  canResend: boolean;
 }) {
   const router = useRouter();
   const list = usePagedList(initial, initialQuery, loadWebhooksPageAction);
   const { query } = list;
   const page = list.data as WebhookPage;
+  const totals = page.totals ?? {};
+  const [resending, setResending] = useState<WebhookRow | null>(null);
+  const [notice, setNotice] = useState("");
   return (
-    <div className="flex flex-col gap-4">
-      <SegmentedFilter
-        label="Webhook status"
-        value={query.status ?? ""}
-        onChange={(status) => list.filter({ status: status || undefined })}
-        options={[
-          ...STATUSES.map((status) => ({
-            value: status,
-            label: WEBHOOK_LOOKS[status].label,
-            count: page.totals?.[status],
-          })),
-          { value: "", label: "All" },
-        ]}
-      />
-      <TableCard
-        title="Merchant webhooks"
-        subtitle="Notifications sent to merchants about their payments. Open one to see each attempt or resend it."
-        search={{
-          value: query.search ?? "",
-          onChange: (search) => list.filter({ search }),
-          label: "Search by receipt, merchant transaction id or idempotency key",
-        }}
-        filters={
-          <>
-            <label>
-              <span className="sr-only">Event</span>
-              <select
-                value={query.eventType ?? ""}
-                onChange={(event) => list.filter({ eventType: event.target.value || undefined })}
-                className={filterSelectClass}
-              >
-                <option value="">Any event</option>
-                {WEBHOOK_EVENTS.map((code) => (
-                  <option key={code} value={code}>
-                    {titleCase(code)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <DateRangePicker
-              compact
-              clearable
-              value={{ from: query.fromDay ?? "", to: query.toDay ?? "" }}
-              hint="created on, East Africa Time"
-              busy={list.loading}
-              onChange={(range) =>
-                list.filter({ fromDay: range.from || undefined, toDay: range.to || undefined })
-              }
-            />
-          </>
+    <>
+      <RegisterLayout
+        stats={STATUSES.map((status) => ({
+          icon: { FAILED: CircleX, DEAD: Skull, PENDING: Hourglass, DELIVERED: CircleCheck }[
+            status
+          ],
+          value: totals[status] ?? 0,
+          label: WEBHOOK_LOOKS[status].label,
+          active: query.status === status,
+        }))}
+        banner={<FormBanner tone="success">{notice}</FormBanner>}
+        tabs={
+          <SegmentedFilter
+            label="Webhook status"
+            value={query.status ?? ""}
+            onChange={(status) => list.filter({ status: status || undefined })}
+            options={[
+              ...STATUSES.map((status) => ({ value: status, label: WEBHOOK_LOOKS[status].label })),
+              { value: "", label: "All" },
+            ]}
+          />
         }
-        footer={
+        toolbar={{
+          search: {
+            value: query.search ?? "",
+            onChange: (search) => list.filter({ search }),
+            label: "Search webhooks",
+            placeholder: "Search by receipt, merchant transaction id or idempotency key",
+          },
+          filters: (
+            <>
+              <label>
+                <span className="sr-only">Event</span>
+                <select
+                  value={query.eventType ?? ""}
+                  onChange={(event) => list.filter({ eventType: event.target.value || undefined })}
+                  className={toolbarSelectClass}
+                >
+                  <option value="">Any event</option>
+                  {WEBHOOK_EVENTS.map((code) => (
+                    <option key={code} value={code}>
+                      {titleCase(code)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <DateRangePicker
+                compact
+                clearable
+                value={{ from: query.fromDay ?? "", to: query.toDay ?? "" }}
+                hint="created on, East Africa Time"
+                busy={list.loading}
+                onChange={(range) =>
+                  list.filter({ fromDay: range.from || undefined, toDay: range.to || undefined })
+                }
+              />
+            </>
+          ),
+        }}
+        table={
+          <DataTable
+            framed={false}
+            look="modern"
+            label="Merchant webhooks"
+            columns={serverSortable(columns, Object.keys(WEBHOOK_SORT_FIELDS))}
+            sort={query.sort}
+            onSortChange={(sort) => list.filter({ sort })}
+            rows={page.items}
+            getRowId={(row) => row.id}
+            loading={list.loading}
+            error={list.error || undefined}
+            filtered={Boolean(query.eventType || query.search || query.fromDay)}
+            onRetry={list.refresh}
+            onRowOpen={(row) => router.push(webhookHref(row.id))}
+            openButton={false}
+            rowActions={(row) => (
+              <RowActions
+                label={`${titleCase(row.eventType)} for ${row.merchantName}`}
+                actions={[
+                  {
+                    label: "Open webhook",
+                    icon: ExternalLink,
+                    onSelect: () => router.push(webhookHref(row.id)),
+                  },
+                  {
+                    label: "Resend",
+                    icon: RotateCw,
+                    disabled: !webhookActions(row.status, { canResend, canBulkResend: false })
+                      .resend,
+                    onSelect: () => setResending(row),
+                  },
+                ]}
+              />
+            )}
+          />
+        }
+        pagination={
           <Pagination
+            layout="centered"
             page={page.page}
             pageSize={page.pageSize as PageSize}
             totalItems={page.totalItems}
@@ -187,23 +243,35 @@ export function WebhookRegister({
             hint="Open a webhook to see its attempts"
           />
         }
-      >
-        <DataTable
-          framed={false}
-          look="modern"
-          label="Merchant webhooks"
-          columns={columns}
-          rows={page.items}
-          getRowId={(row) => row.id}
-          loading={list.loading}
-          error={list.error || undefined}
-          filtered={Boolean(query.eventType || query.search || query.fromDay)}
-          onRetry={list.refresh}
-          onRowOpen={(row) => router.push(webhookHref(row.id))}
-          rowOpenLabel={(row) => `Open ${titleCase(row.eventType)} webhook for ${row.merchantName}`}
-        />
-      </TableCard>
-    </div>
+      />
+      <ConfirmActionDialog
+        open={resending !== null}
+        onClose={() => setResending(null)}
+        onStale={() => void list.refresh()}
+        title={`Resend this ${resending ? titleCase(resending.eventType).toLowerCase() : ""} webhook?`}
+        effect={
+          <>
+            It goes again to{" "}
+            <span className="font-mono break-all">{resending?.webhookUrl ?? "no URL"}</span> with
+            the same payload and idempotency key ({resending?.idempotencyKey}).
+          </>
+        }
+        confirmLabel="Resend webhook"
+        successMessage="Webhook queued again"
+        onConfirm={({ idempotencyKey }) =>
+          resendWebhookAction({
+            webhookId: resending!.id,
+            updatedAt: resending!.updatedAt,
+            idempotencyKey,
+          })
+        }
+        onDone={(message) => {
+          setResending(null);
+          setNotice(message);
+          void list.refresh();
+        }}
+      />
+    </>
   );
 }
 

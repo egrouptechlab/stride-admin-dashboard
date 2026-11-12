@@ -138,6 +138,20 @@ Failures add `errorCode` and, for field problems, `errors`:
 Totals a screen shows for a filter come from the BFF (a `totals` object beside `items` where the
 feature says so), never from summing one page.
 
+Decided 2026-11-12 (CREAW list layout: stat tiles, toolbar, sortable columns, row menus): these
+lists sort by the fields named, any other `sort` field → 422, and return the counts their stat
+tiles show, over the whole list whatever the filter.
+
+| List | `sort` fields | Counts beside `items` |
+| --- | --- | --- |
+| `/staff` | `name`, `status`, `updated_at` | `totals` per account status |
+| `/audit-logs` | `created_at`, `action` | `totals: { all, today, last_7_days, failed_logins_7_days }` (today in EAT) |
+| `/merchants` | `trading_name`, `stage`, `created_at` | `totals` per stage |
+| `/collections/requests` | `created_at`, `amount`, `status`, `merchant_transaction_id` | `totals` per status |
+| `/collections/payments` | `received_at`, `amount`, `status` | `totals` per status, `unposted` |
+| `/collections/suspense-cases` | `created_at`, `sla_deadline_at`, `amount` | `totals` per status, `overdue_open` |
+| `/collections/webhooks` | `created_at`, `attempt_count`, `next_attempt_at` | `totals` per status |
+
 ---
 
 ## Authentication

@@ -38,6 +38,11 @@ describe("collections actions (COL-01, COL-02)", () => {
 
   it("load pages of requests and payments for a collections agent", async () => {
     signInAs("faith.njeri");
+    const sorted = await loadRequestsPageAction({ sort: { by: "amount", order: "desc" } });
+    expect(sorted.success).toBe(true);
+    const amounts = sorted.data!.items.map((row) => Number(row.amount));
+    expect(amounts.length).toBeGreaterThan(1);
+    expect(amounts).toEqual([...amounts].sort((a, b) => b - a));
     const requests = await loadRequestsPageAction({ status: "PENDING" });
     expect(requests.data?.items.map((row) => row.status)).toEqual(["PENDING"]);
     const unposted = await loadPaymentsPageAction({ posted: "no" });
@@ -46,6 +51,9 @@ describe("collections actions (COL-01, COL-02)", () => {
 
   it("refuse a malformed query instead of passing it on", async () => {
     signInAs("faith.njeri");
+    expect(
+      (await loadRequestsPageAction({ sort: { by: "payer", order: "asc" } } as never)).success
+    ).toBe(false);
     expect((await loadPaymentsPageAction({ source: "SMS" as "C2B" })).success).toBe(false);
     expect((await loadRequestsPageAction({ fromDay: "11/01/2026" })).success).toBe(false);
     expect((await loadRequestsPageAction({ pageSize: 500 })).success).toBe(false);

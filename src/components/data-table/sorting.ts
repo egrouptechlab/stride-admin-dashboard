@@ -85,3 +85,16 @@ const formattedNumber = /^(?:[A-Z]{3} )?\d[\d,]*(?:\.\d+)?$/;
 export function textSortValue(value: string | null | undefined): SortValue {
   return value && formattedNumber.test(value) ? Number(value.replace(/[^\d.]/g, "")) : value;
 }
+
+/**
+ * Marks the columns a server-sorted list can sort by (contract → Lists): their headers become
+ * sortable, and the rows arrive already in that order, so no value is read here.
+ */
+export function serverSortable<C extends { id: string }>(
+  columns: readonly C[],
+  ids: readonly string[]
+): (C & { sortValue?: () => null })[] {
+  return columns.map((column) =>
+    ids.includes(column.id) ? { ...column, sortValue: () => null } : column
+  );
+}

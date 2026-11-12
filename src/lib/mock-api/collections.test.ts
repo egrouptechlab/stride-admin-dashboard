@@ -237,3 +237,42 @@ describe("GET /collections/paybills/:id/references/:code (COL-02)", () => {
     });
   });
 });
+
+describe("sorting and totals for the stat tiles (CREAW lists)", () => {
+  it("sorts payment requests by amount and refuses a field it doesn't sort by", async () => {
+    const rows = items(
+      await get("/collections/requests", "/collections/requests", { sort: "amount:desc" })
+    );
+    const amounts = rows.map((row) => Number(row.amount));
+    expect(amounts).toEqual([...amounts].sort((a, b) => b - a));
+    expect(
+      (await get("/collections/requests", "/collections/requests", { sort: "payer_msisdn:asc" }))
+        .resultCode
+    ).toBe(422);
+  });
+
+  it("counts requests by status over the whole list, whatever the filter", async () => {
+    const reply = (
+      await get("/collections/requests", "/collections/requests", { status: "PENDING" })
+    ).data as {
+      totals: Record<string, number>;
+      totalItems: number;
+    };
+    expect(reply.totals).toMatchObject({ SUCCESS: 2, PENDING: 1, FAILED: 1, EXPIRED: 1 });
+    expect(reply.totalItems).toBe(1);
+  });
+
+  it("counts received payments by status and those not yet posted", async () => {
+    const reply = (
+      await get("/collections/payments", "/collections/payments", { sort: "received_at:asc" })
+    ).data as {
+      items: Row[];
+      totals: Record<string, number>;
+      unposted: number;
+    };
+    const times = reply.items.map((row) => Date.parse(row.received_at as string));
+    expect(times).toEqual([...times].sort((a, b) => a - b));
+    expect(reply.totals.SUSPENSE).toBeGreaterThanOrEqual(1);
+    expect(reply.unposted).toBe(1);
+  });
+});

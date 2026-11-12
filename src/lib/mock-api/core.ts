@@ -66,6 +66,45 @@ export function pageOf<T>(rows: readonly T[], page: number, pageSize: number) {
 export const newestFirst = <T extends { created_at: string; id: number }>(a: T, b: T) =>
   b.created_at.localeCompare(a.created_at) || b.id - a.id;
 
+type SortKey = string | number | bigint | null;
+
+/**
+ * A list sorted by its `sort` param (contract → Lists: `field:asc|desc`, comma-separated), using
+ * only the fields the list names; `fallback` is its default order and breaks ties. Undefined for a
+ * field it doesn't sort by or a malformed param (→ 422). Nulls sort last either way.
+ */
+export function sortedBy<T>(
+  rows: readonly T[],
+  query: URLSearchParams,
+  fields: Record<string, (row: T) => SortKey>,
+  fallback: (a: T, b: T) => number
+): T[] | undefined {
+  const param = query.get("sort");
+  const keys = param ? param.split(",").map((part) => part.split(":")) : [];
+  if (
+    keys.some(
+      ([field, order]) => !Object.hasOwn(fields, field) || (order !== "asc" && order !== "desc")
+    )
+  )
+    return undefined;
+  const compare = (a: SortKey, b: SortKey) =>
+    a === b ? 0 : a === null ? 1 : b === null ? -1 : a < b ? -1 : 1;
+  return [...rows].sort((a, b) => {
+    for (const [field, order] of keys) {
+      const left = fields[field](a);
+      const right = fields[field](b);
+      if (left === null || right === null) {
+        const nulls = compare(left, right);
+        if (nulls) return nulls;
+        continue;
+      }
+      const result = compare(left, right) * (order === "desc" ? -1 : 1);
+      if (result) return result;
+    }
+    return fallback(a, b);
+  });
+}
+
 /** Whether an edit's `updated_at` is the version it is changing (contract → Versions). */
 export const isCurrentVersion = (sent: unknown, stored: string) =>
   typeof sent === "string" && Date.parse(sent) === Date.parse(stored);

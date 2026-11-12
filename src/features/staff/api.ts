@@ -2,8 +2,15 @@ import "server-only";
 import { z } from "zod";
 import type { ApiClient } from "@/lib/api/client";
 import { createEnvelopeSchema, createPaginatedSchema } from "@/lib/api/contracts";
+import { sortParam } from "@/lib/api/list";
 import { withSessionApi } from "@/lib/api/session-api";
-import type { RoleOption, StaffListQuery, StaffPage, StaffView } from "./model";
+import {
+  type RoleOption,
+  type StaffListQuery,
+  type StaffPage,
+  type StaffView,
+  STAFF_SORT_FIELDS,
+} from "./model";
 
 const staffRow = z.object({
   id: z.number(),
@@ -87,9 +94,15 @@ export function createStaffApi(client: ApiClient, token: string) {
             search: query.search?.trim() || undefined,
             status: query.status || undefined,
             role_code: query.roleCode || undefined,
+            sort: sortParam(query.sort, STAFF_SORT_FIELDS),
           },
         },
-        createEnvelopeSchema(z.union([createPaginatedSchema(staffRow), z.null()]))
+        createEnvelopeSchema(
+          z.union([
+            createPaginatedSchema(staffRow).extend({ totals: z.record(z.string(), z.number()) }),
+            z.null(),
+          ])
+        )
       );
       if (!reply.success || !reply.data) throw new Error(reply.message);
       return { ...reply.data, items: reply.data.items.map(toStaffView) };

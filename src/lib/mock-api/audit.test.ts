@@ -92,3 +92,27 @@ describe("audit values", () => {
     });
   });
 });
+
+describe("sorting and totals for the stat tiles (CREAW lists)", () => {
+  it("sorts oldest first on request and refuses a field it doesn't sort by", async () => {
+    const reply = await list("samuel.kariuki", { sort: "created_at:asc", pageSize: "100" });
+    const times = (reply.data as { items: { created_at: string }[] }).items.map((row) =>
+      Date.parse(row.created_at)
+    );
+    expect(times).toEqual([...times].sort((a, b) => a - b));
+    expect((await list("samuel.kariuki", { sort: "ip_address:asc" })).resultCode).toBe(422);
+  });
+
+  it("counts entries for today, the last 7 days and failed sign-ins over the whole log", async () => {
+    const reply = await list("samuel.kariuki", { action: "STAFF_CREATED" });
+    const data = reply.data as { totals: Record<string, number>; totalItems: number };
+    expect(data.totals).toEqual({
+      all: expect.any(Number),
+      today: expect.any(Number),
+      last_7_days: expect.any(Number),
+      failed_logins_7_days: expect.any(Number),
+    });
+    expect(data.totals.all).toBeGreaterThan(data.totalItems);
+    expect(data.totals.last_7_days).toBeLessThanOrEqual(data.totals.all);
+  });
+});

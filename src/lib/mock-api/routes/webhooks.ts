@@ -9,6 +9,7 @@ import {
   pageOf,
   pageParams,
   refused,
+  sortedBy,
   writeAudit,
 } from "../core";
 import { type ApiEnvelope } from "@/types/api";
@@ -17,6 +18,7 @@ import type { MerchantWebhookRow, MockStore } from "@/types/db";
 // `/collections/webhooks` and the per-merchant bulk resend (contract → Merchant webhooks, COL-05).
 
 const LIST_KEYS = new Set([
+  "sort",
   "page",
   "pageSize",
   "status",
@@ -28,6 +30,12 @@ const LIST_KEYS = new Set([
 ]);
 const STATUSES = ["PENDING", "DELIVERED", "FAILED", "DEAD"] as const;
 const RESENDABLE = new Set(["FAILED", "DEAD"]);
+type WebhookView = ReturnType<typeof webhookView>;
+const WEBHOOK_SORTS = {
+  created_at: (row: WebhookView) => row.created_at,
+  attempt_count: (row: WebhookView) => row.attempt_count,
+  next_attempt_at: (row: WebhookView) => row.next_attempt_at,
+};
 
 export function handleWebhooks(ctx: MockContext): ApiEnvelope<unknown> | undefined {
   const { parts, request, store, query, grants, userId } = ctx;
@@ -101,10 +109,17 @@ export function handleWebhooks(ctx: MockContext): ApiEnvelope<unknown> | undefin
             (row.subject?.label ?? "").toLowerCase().includes(search))
       )
       .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id);
+    const sorted = sortedBy(
+      rows,
+      query,
+      WEBHOOK_SORTS,
+      (a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id
+    );
+    if (!sorted) return envelope(422, null, "The list can't be sorted by that");
     const totals = Object.fromEntries(
       STATUSES.map((status) => [status, views.filter((row) => row.status === status).length])
     );
-    return envelope(200, { ...pageOf(rows, paging.page, paging.pageSize), totals });
+    return envelope(200, { ...pageOf(sorted, paging.page, paging.pageSize), totals });
   }
 
   const row = store.merchant_webhook.find((candidate) => candidate.id === Number(parts[2]));

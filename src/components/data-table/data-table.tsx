@@ -130,10 +130,15 @@ export function DataTable<T>({
         <TableState loading={loading} error={error} filtered={filtered} onRetry={onRetry} />
       ) : (
         <div className="overflow-x-auto" role="region" aria-label={`${label} table`} tabIndex={0}>
-          <table aria-label={label} className="w-full min-w-[640px] text-left text-[14.5px]">
+          {/* Under 768px each row becomes a card: the header row hides and every cell shows its
+              column's name (data-label) beside its value (design system → Responsive). */}
+          <table
+            aria-label={label}
+            className="w-full text-left text-[14.5px] max-md:block md:min-w-[640px]"
+          >
             <thead
               className={cn(
-                "border-b border-psp-divider font-semibold",
+                "border-b border-psp-divider font-semibold max-md:hidden",
                 modern
                   ? "bg-psp-neutral-soft text-[13.5px] text-psp-ink-soft"
                   : "bg-psp-surface text-[13px] text-psp-faint"
@@ -189,7 +194,7 @@ export function DataTable<T>({
                 )}
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-md:block">
               {rows.map((row) => {
                 const expanded = renderExpanded?.(row);
                 return (
@@ -200,6 +205,7 @@ export function DataTable<T>({
                       }
                       className={cn(
                         "group/row border-b border-psp-divider last:border-b-0 hover:bg-psp-surface",
+                        "max-md:flex max-md:flex-col max-md:gap-2 max-md:px-4 max-md:py-3.5",
                         onRowOpen && "cursor-pointer"
                       )}
                     >
@@ -215,24 +221,30 @@ export function DataTable<T>({
                       {columns.map((column) => (
                         <td
                           key={column.id}
-                          className={`px-3.5 align-middle first:pl-5 ${modern ? "py-4" : "py-3"} ${column.className ?? ""}`}
+                          data-label={typeof column.header === "string" ? column.header : undefined}
+                          className={cn(
+                            `px-3.5 align-middle first:pl-5 ${modern ? "py-4" : "py-3"} ${column.className ?? ""}`,
+                            "max-md:flex max-md:items-start max-md:justify-between max-md:gap-4 max-md:p-0 max-md:text-right max-md:first:pl-0",
+                            "max-md:before:shrink-0 max-md:before:text-left max-md:before:text-[12.5px] max-md:before:font-normal max-md:before:text-psp-muted max-md:before:content-[attr(data-label)]"
+                          )}
                         >
                           {column.cell(row)}
                         </td>
                       ))}
                       {rowActions && (
                         <td
-                          className={
+                          className={cn(
                             modern
                               ? "sticky right-0 bg-white px-3 py-2 text-center shadow-[-8px_0_12px_-10px_rgba(74,44,24,.25)] group-hover/row:bg-psp-surface"
-                              : "px-3 py-2 text-right"
-                          }
+                              : "px-3 py-2 text-right",
+                            "max-md:static max-md:flex max-md:justify-end max-md:bg-transparent max-md:p-0 max-md:shadow-none"
+                          )}
                         >
                           {rowActions(row)}
                         </td>
                       )}
                       {chevron && (
-                        <td className="py-3 pr-3.5 text-right">
+                        <td className="py-3 pr-3.5 text-right max-md:hidden">
                           <button
                             type="button"
                             aria-label={rowOpenLabel(row)}

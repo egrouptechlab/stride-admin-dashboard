@@ -544,3 +544,33 @@ describe("merchant history (X-05)", () => {
     expect(reply.resultCode).toBe(200);
   });
 });
+
+describe("sorting and totals for the stat tiles (CREAW lists)", () => {
+  it("sorts merchants by trading name and refuses a field it doesn't sort by", async () => {
+    const reply = await call("brian.otieno", "GET", "/merchants", "/merchants", {
+      query: { sort: "trading_name:asc", pageSize: "100" },
+    });
+    const names = (reply.data as { items: { trading_name: string }[] }).items.map(
+      (row) => row.trading_name
+    );
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+    expect(
+      (
+        await call("brian.otieno", "GET", "/merchants", "/merchants", {
+          query: { sort: "tax_number:asc" },
+        })
+      ).resultCode
+    ).toBe(422);
+  });
+
+  it("counts merchants by stage over the whole list, whatever the filter", async () => {
+    const reply = await call("brian.otieno", "GET", "/merchants", "/merchants", {
+      query: { stage: "LIVE" },
+    });
+    const data = reply.data as { totals: Record<string, number>; totalItems: number };
+    expect(data.totals.LIVE).toBe(data.totalItems);
+    expect(Object.values(data.totals).reduce((a, b) => a + b, 0)).toBeGreaterThan(
+      data.totalItems
+    );
+  });
+});

@@ -1,22 +1,34 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import {
+  CalendarDays,
+  CalendarRange,
+  ListTree,
+  ScrollText,
+  ShieldAlert,
+  UserSearch,
+  X,
+} from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
-import { TableCard } from "@/components/data-table/table-card";
+import { toolbarSelectClass } from "@/components/data-table/list-toolbar";
+import { RegisterLayout } from "@/components/data-table/register-layout";
+import { RowActions } from "@/components/data-table/row-actions";
+import { serverSortable } from "@/components/data-table/sorting";
 import { usePagedList } from "@/components/data-table/use-paged-list";
 import { DateRangePicker } from "@/components/portal/date-range-picker";
-import { filterSelectClass } from "@/components/ui/form-styles";
-import type { PaginatedData } from "@/types/api";
 import { formatDateTime } from "@/lib/time";
 import { loadAuditPageAction } from "../actions";
 import {
   AUDIT_ACTIONS,
+  AUDIT_SORT_FIELDS,
   actionLabel,
   entityLabel,
   type AuditEntryView,
   type AuditListQuery,
+  type AuditPage,
 } from "../model";
 import { ChangeList } from "./change-list";
 
@@ -56,7 +68,7 @@ export function AuditRegister({
   initialQuery,
   actorName,
 }: {
-  initial: PaginatedData<AuditEntryView>;
+  initial: AuditPage;
   initialQuery: AuditListQuery;
   /** The person `initialQuery.userId` filters by, for its chip. */
   actorName: string | null;
@@ -64,86 +76,120 @@ export function AuditRegister({
   const list = usePagedList(initial, initialQuery, loadAuditPageAction);
   const [open, setOpen] = useState<number | null>(null);
   const { query } = list;
+  const router = useRouter();
   const filtered = Boolean(query.action || query.fromDay || query.userId || query.entityType);
+  const page = list.data as AuditPage;
   return (
-    <TableCard
-      title="Audit log"
-      subtitle="Every change made through the back office. Rows are never edited or deleted."
-      filters={
-        <>
-          {query.userId && (
-            <Link
-              href="/audit"
-              className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-psp-brand-line bg-psp-brand-soft px-3 text-[13px] font-semibold text-primary"
-            >
-              {actorName ?? `User #${query.userId}`}
-              <X size={14} aria-label="Clear person filter" />
-            </Link>
+    <RegisterLayout
+      stats={[
+        { icon: ScrollText, value: page.totals?.all ?? 0, label: "Entries" },
+        { icon: CalendarDays, value: page.totals?.today ?? 0, label: "Today" },
+        { icon: CalendarRange, value: page.totals?.last7Days ?? 0, label: "Last 7 days" },
+        {
+          icon: ShieldAlert,
+          value: page.totals?.failedLogins7Days ?? 0,
+          label: "Failed sign-ins (7 days)",
+        },
+      ]}
+      toolbar={{
+        filters: (
+          <>
+            {query.userId && (
+              <Link
+                href="/audit"
+                className="inline-flex h-11 items-center gap-1.5 rounded-[10px] border border-psp-brand-line bg-psp-brand-soft px-3 text-[13px] font-semibold text-primary"
+              >
+                {actorName ?? `User #${query.userId}`}
+                <X size={14} aria-label="Clear person filter" />
+              </Link>
+            )}
+            <label>
+              <span className="sr-only">Action</span>
+              <select
+                value={query.action ?? ""}
+                onChange={(event) => list.filter({ action: event.target.value || undefined })}
+                className={toolbarSelectClass}
+              >
+                <option value="">All actions</option>
+                {AUDIT_ACTIONS.map((action) => (
+                  <option key={action} value={action}>
+                    {actionLabel(action)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <DateRangePicker
+              compact
+              clearable
+              value={{ from: query.fromDay ?? "", to: query.toDay ?? "" }}
+              hint="days in East Africa Time"
+              busy={list.loading}
+              onChange={(range) =>
+                list.filter({ fromDay: range.from || undefined, toDay: range.to || undefined })
+              }
+            />
+          </>
+        ),
+      }}
+      table={
+        <DataTable
+          framed={false}
+          look="modern"
+          label="Audit log"
+          columns={serverSortable(columns, Object.keys(AUDIT_SORT_FIELDS))}
+          sort={query.sort}
+          onSortChange={(sort) => list.filter({ sort })}
+          rows={page.items}
+          getRowId={(row) => row.id}
+          loading={list.loading}
+          error={list.error || undefined}
+          filtered={filtered}
+          onRetry={list.refresh}
+          onRowOpen={(row) => setOpen((current) => (current === row.id ? null : row.id))}
+          openButton={false}
+          rowActions={(row) => (
+            <RowActions
+              label={`${actionLabel(row.action)} at ${formatDateTime(row.createdAt)}`}
+              actions={[
+                {
+                  label: open === row.id ? "Hide changes" : "Show changes",
+                  icon: ListTree,
+                  onSelect: () => setOpen((current) => (current === row.id ? null : row.id)),
+                },
+                {
+                  label: "Only this person",
+                  icon: UserSearch,
+                  disabled: row.userId === null,
+                  onSelect: () => row.userId && router.push(`/audit?user_account_id=${row.userId}`),
+                },
+              ]}
+            />
           )}
-          <label>
-            <span className="sr-only">Action</span>
-            <select
-              value={query.action ?? ""}
-              onChange={(event) => list.filter({ action: event.target.value || undefined })}
-              className={filterSelectClass}
-            >
-              <option value="">All actions</option>
-              {AUDIT_ACTIONS.map((action) => (
-                <option key={action} value={action}>
-                  {actionLabel(action)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <DateRangePicker
-            compact
-            clearable
-            value={{ from: query.fromDay ?? "", to: query.toDay ?? "" }}
-            hint="days in East Africa Time"
-            busy={list.loading}
-            onChange={(range) =>
-              list.filter({ fromDay: range.from || undefined, toDay: range.to || undefined })
-            }
-          />
-        </>
+          renderExpanded={(row) =>
+            open === row.id ? (
+              <div className="px-2 pb-2">
+                <ChangeList before={row.oldValues} after={row.newValues} />
+                {!row.oldValues && !row.newValues && (
+                  <p className="text-[12.5px] text-psp-muted">
+                    No values recorded for this action.
+                  </p>
+                )}
+              </div>
+            ) : null
+          }
+        />
       }
-      footer={
+      pagination={
         <Pagination
-          page={list.data.page}
-          pageSize={list.data.pageSize as PageSize}
-          totalItems={list.data.totalItems}
-          onPageChange={(page) => list.filter({ page }, false)}
+          layout="centered"
+          page={page.page}
+          pageSize={page.pageSize as PageSize}
+          totalItems={page.totalItems}
+          onPageChange={(next) => list.filter({ page: next }, false)}
           onPageSizeChange={(pageSize) => list.filter({ pageSize })}
           hint="Open a row to see what changed"
         />
       }
-    >
-      <DataTable
-        framed={false}
-        look="modern"
-        label="Audit log"
-        columns={columns}
-        rows={list.data.items}
-        getRowId={(row) => row.id}
-        loading={list.loading}
-        error={list.error || undefined}
-        filtered={filtered}
-        onRetry={list.refresh}
-        onRowOpen={(row) => setOpen((current) => (current === row.id ? null : row.id))}
-        rowOpenLabel={(row) =>
-          `Show changes for ${actionLabel(row.action)} at ${formatDateTime(row.createdAt)}`
-        }
-        renderExpanded={(row) =>
-          open === row.id ? (
-            <div className="px-2 pb-2">
-              <ChangeList before={row.oldValues} after={row.newValues} />
-              {!row.oldValues && !row.newValues && (
-                <p className="text-[12.5px] text-psp-muted">No values recorded for this action.</p>
-              )}
-            </div>
-          ) : null
-        }
-      />
-    </TableCard>
+    />
   );
 }

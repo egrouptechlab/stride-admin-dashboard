@@ -1,3 +1,4 @@
+import type { SortState } from "@/components/data-table/sorting";
 /** View models and labels for onboarding (spec ONB-01 to ONB-06), shared by server and client. */
 import type { StatusLooks } from "@/lib/status";
 
@@ -125,11 +126,21 @@ export interface MerchantPage {
   pageSize: number;
   totalItems: number;
   totalPages: number;
+  /** Merchants per stage over the whole list, for the stat tiles. */
+  totals: Record<string, number>;
 }
+
+/** Table column → the API field it sorts by (contract → Onboarding). */
+export const MERCHANT_SORT_FIELDS = {
+  merchant: "trading_name",
+  stage: "stage",
+  created: "created_at",
+} as const;
 
 export interface MerchantListQuery {
   page?: number;
   pageSize?: number;
+  sort?: SortState;
   search?: string;
   stage?: string;
   kybStatus?: string;

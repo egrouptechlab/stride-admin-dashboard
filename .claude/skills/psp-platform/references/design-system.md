@@ -45,7 +45,13 @@ Global search (X-03) lives in the header on every page; it shows what it detecte
 
 ## Tables
 
-- `DataTable` / `TableCard`, server-paged. Default sort newest first; sortable columns only where the
+- Lists follow CREAW's layout (decided 2026-11-12) through `RegisterLayout`: stat tiles
+  (`ListStats`, figures from the BFF's `totals`, never summed from one page), optional tabs, the
+  `ListToolbar` (search, filters with `toolbarSelectClass`, the main action), then the table card
+  with centred `Pagination`. Columns the BFF sorts by are marked with `serverSortable`; every row
+  has a `RowActions` menu (open, plus the record's next actions); under 768px rows stack as
+  labelled cards (DataTable does this from string headers).
+- `DataTable`, server-paged. Default sort newest first; sortable columns only where the
   BFF sorts.
 - Column order: identifier → who (merchant) → what (service, rail, purpose) → amount(s) → status →
   time. Row click opens the detail page or drawer; row actions in `RowActions`, permission-gated.

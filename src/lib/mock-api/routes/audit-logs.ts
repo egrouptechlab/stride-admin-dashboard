@@ -1,12 +1,13 @@
 import { PERMISSIONS as P } from "../../auth/catalog";
 import { hasAnyPermission, hasPermission } from "../../auth/grants";
 import { type MockContext } from "../context";
-import { envelope, newestFirst, pageOf, pageParams } from "../core";
+import { envelope, newestFirst, pageOf, pageParams, sortedBy } from "../core";
 import { personOf } from "./accounts";
 import { type ApiEnvelope } from "@/types/api";
 import type { AuditLog, MockStore } from "@/types/db";
 
 const LIST_KEYS = new Set([
+  "sort",
   "page",
   "pageSize",
   "user_account_id",
@@ -38,6 +39,33 @@ function auditView(store: MockStore, row: AuditLog) {
     organisation_name: row.organisation_id
       ? (store.organisation.find((org) => org.id === row.organisation_id)?.legal_name ?? null)
       : null,
+  };
+}
+
+// Sort fields (contract → Audit log); anything else is 422.
+const AUDIT_SORTS = {
+  created_at: (row: AuditLog) => row.created_at,
+  action: (row: AuditLog) => row.action,
+};
+
+const DAY_MS = 24 * 3_600_000;
+/** EAT midnight today as an instant: the "today" tile counts the East Africa day (rule 8). */
+const eatMidnight = (now: number) => {
+  const eat = now + 3 * 3_600_000;
+  return eat - (eat % DAY_MS) - 3 * 3_600_000;
+};
+
+/** The stat tiles' figures, over the whole log whatever the filter. */
+function auditTotals(store: MockStore) {
+  const now = Date.now();
+  const since = (from: number) =>
+    store.audit_log.filter((row) => Date.parse(row.created_at) >= from);
+  const week = since(now - 7 * DAY_MS);
+  return {
+    all: store.audit_log.length,
+    today: since(eatMidnight(now)).length,
+    last_7_days: week.length,
+    failed_logins_7_days: week.filter((row) => row.action === "LOGIN_FAILED").length,
   };
 }
 
@@ -82,7 +110,15 @@ export function handleAuditLogs(ctx: MockContext): ApiEnvelope<unknown> | undefi
         (from === null || Date.parse(row.created_at) >= from) &&
         (to === null || Date.parse(row.created_at) < to)
     )
-    .sort(newestFirst)
-    .map((row) => auditView(store, row));
-  return envelope(200, pageOf(rows, paging.page, paging.pageSize));
+    .sort(newestFirst);
+  const sorted = sortedBy(rows, query, AUDIT_SORTS, newestFirst);
+  if (!sorted) return envelope(422, null, "The log can't be sorted by that");
+  return envelope(200, {
+    ...pageOf(
+      sorted.map((row) => auditView(store, row)),
+      paging.page,
+      paging.pageSize
+    ),
+    totals: auditTotals(store),
+  });
 }

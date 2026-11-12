@@ -98,3 +98,14 @@ export function cleanListQuery(
     filters: Object.keys(filters).length ? filters : undefined,
   };
 }
+
+/**
+ * A server-sorted list's `sort` param: the table column's sort as `field:asc|desc`, for columns the
+ * API sorts by (`fields` maps column id → API field). Undefined otherwise: the list's default order.
+ */
+export function sortParam(
+  sort: SortState | undefined,
+  fields: Readonly<Record<string, string>>
+): string | undefined {
+  return sort && Object.hasOwn(fields, sort.by) ? `${fields[sort.by]}:${sort.order}` : undefined;
+}

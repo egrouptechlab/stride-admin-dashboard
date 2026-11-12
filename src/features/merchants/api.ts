@@ -4,7 +4,9 @@ import type { ApiClient } from "@/lib/api/client";
 import { createEnvelopeSchema, createPaginatedSchema } from "@/lib/api/contracts";
 import type { ApiRouteTemplate } from "@/lib/api/transport";
 import { withSessionApi } from "@/lib/api/session-api";
+import { sortParam } from "@/lib/api/list";
 import { eatDayToUtcRange } from "@/lib/time";
+import { MERCHANT_SORT_FIELDS } from "./model";
 import type {
   BoardColumn,
   CheckView,
@@ -252,6 +254,7 @@ export function createMerchantsApi(client: ApiClient, token: string) {
       country_code: query.countryCode || undefined,
       from: range?.from,
       to: range?.to,
+      sort: sortParam(query.sort, MERCHANT_SORT_FIELDS),
     };
   };
 
@@ -273,7 +276,7 @@ export function createMerchantsApi(client: ApiClient, token: string) {
       const reply = await get(
         "/merchants",
         "/merchants",
-        createPaginatedSchema(summarySchema),
+        createPaginatedSchema(summarySchema).extend({ totals: z.record(z.string(), z.number()) }),
         listQuery(query)
       );
       if (!reply.success || !reply.data) throw new Error(reply.message);

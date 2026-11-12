@@ -13,7 +13,16 @@ function clientReplying(data: unknown, resultCode = 200) {
   return { client: { request } as unknown as ApiClient, request };
 }
 
-const emptyPage = { items: [], page: 1, pageSize: 25, totalItems: 0, totalPages: 0 };
+// Lists carry the BFF's totals for the stat tiles (contract → Collections).
+const emptyPage = {
+  items: [],
+  page: 1,
+  pageSize: 25,
+  totalItems: 0,
+  totalPages: 0,
+  totals: {},
+  unposted: 0,
+};
 const sentQuery = (request: ReturnType<typeof vi.fn>) =>
   (request.mock.calls[0] as unknown as [{ query: Record<string, unknown> }])[0].query;
 
@@ -166,5 +175,25 @@ describe("collections API (contract → Collections)", () => {
       expect.objectContaining({ path: "/collections/requests/..%2Fpayments" }),
       expect.anything()
     );
+  });
+});
+
+describe("server sorting and totals (CREAW lists)", () => {
+  it("sends a column's sort as the API's field and direction", async () => {
+    const { client, request } = clientReplying({ ...emptyPage, totals: {}, unposted: 0 });
+    await createCollectionsApi(client, "t").payments({ sort: { by: "amount", order: "asc" } });
+    expect(sentQuery(request)).toMatchObject({ sort: "amount:asc" });
+  });
+
+  it("passes the BFF's totals through for the stat tiles", async () => {
+    const { client } = clientReplying({
+      ...emptyPage,
+      totals: { ALLOCATED: 4, SUSPENSE: 2 },
+      unposted: 1,
+    });
+    expect(await createCollectionsApi(client, "t").payments({})).toMatchObject({
+      totals: { ALLOCATED: 4, SUSPENSE: 2 },
+      unposted: 1,
+    });
   });
 });

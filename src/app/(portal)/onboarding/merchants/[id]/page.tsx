@@ -28,7 +28,8 @@ export default async function MerchantProfilePage({
   ]);
   if (profile === null) notFound();
   const can = (code: string) => hasPermission(session.grants, code);
-  const landing = profileLanding((await searchParams).captured);
+  const query = await searchParams;
+  const landing = profileLanding(query.captured, query.tab);
   return (
     <>
       <PageHeading

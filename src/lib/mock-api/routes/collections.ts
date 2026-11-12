@@ -1,7 +1,7 @@
 import { PERMISSIONS as P } from "../../auth/catalog";
 import { hasPermission } from "../../auth/grants";
 import { type MockContext } from "../context";
-import { envelope, pageOf, pageParams, refused } from "../core";
+import { envelope, pageOf, pageParams, refused, sortedBy } from "../core";
 import { parseReference } from "@/features/collections/reference";
 import { type ApiEnvelope } from "@/types/api";
 import type {
@@ -14,6 +14,7 @@ import type {
 // `/collections` (contract → Collections, COL-01 and COL-02): read-only, `psp.collection.view`.
 
 const REQUEST_KEYS = new Set([
+  "sort",
   "page",
   "pageSize",
   "status",
@@ -25,6 +26,7 @@ const REQUEST_KEYS = new Set([
   "search",
 ]);
 const PAYMENT_KEYS = new Set([
+  "sort",
   "page",
   "pageSize",
   "status",
@@ -65,9 +67,22 @@ export function handleCollections(ctx: MockContext): ApiEnvelope<unknown> | unde
             row.merchant_transaction_id.toLowerCase().includes(search) ||
             referenceOf(store, row.payment_reference_id)?.reference_code === search)
       )
-      .sort(newest((row) => row.created_at))
-      .map((row) => requestRow(store, row));
-    return envelope(200, pageOf(rows, filter.page, filter.pageSize));
+      .sort(newest((row) => row.created_at));
+    const sorted = sortedBy(
+      rows,
+      query,
+      REQUEST_SORTS,
+      newest((row) => row.created_at)
+    );
+    if (!sorted) return envelope(422, null, "The list can't be sorted by that");
+    return envelope(200, {
+      ...pageOf(
+        sorted.map((row) => requestRow(store, row)),
+        filter.page,
+        filter.pageSize
+      ),
+      totals: countBy(store.payment_request, (row) => row.status),
+    });
   }
   if (area === "requests" && parts.length === 3) {
     const row = store.payment_request.find((candidate) => candidate.public_id === id);
@@ -96,9 +111,23 @@ export function handleCollections(ctx: MockContext): ApiEnvelope<unknown> | unde
           filter.within(row.received_at) &&
           (!search || row.provider_transaction_id.includes(search))
       )
-      .sort(newest((row) => row.received_at))
-      .map((row) => paymentRow(store, row));
-    return envelope(200, pageOf(rows, filter.page, filter.pageSize));
+      .sort(newest((row) => row.received_at));
+    const sorted = sortedBy(
+      rows,
+      query,
+      PAYMENT_SORTS,
+      newest((row) => row.received_at)
+    );
+    if (!sorted) return envelope(422, null, "The list can't be sorted by that");
+    return envelope(200, {
+      ...pageOf(
+        sorted.map((row) => paymentRow(store, row)),
+        filter.page,
+        filter.pageSize
+      ),
+      totals: countBy(store.received_payment, (row) => row.status),
+      unposted: store.received_payment.filter((row) => row.ledger_entry_id === null).length,
+    });
   }
   if (area === "payments" && parts.length === 3) {
     const row = store.received_payment.find((candidate) => candidate.public_id === id);
@@ -124,6 +153,26 @@ export function handleCollections(ctx: MockContext): ApiEnvelope<unknown> | unde
   }
   return envelope(404);
 }
+
+// The fields each list sorts by (contract → Collections); anything else is 422.
+const REQUEST_SORTS = {
+  created_at: (row: PaymentRequestRow) => row.created_at,
+  amount: (row: PaymentRequestRow) => BigInt(row.amount),
+  status: (row: PaymentRequestRow) => row.status,
+  merchant_transaction_id: (row: PaymentRequestRow) => row.merchant_transaction_id,
+};
+const PAYMENT_SORTS = {
+  received_at: (row: ReceivedPaymentRow) => row.received_at,
+  amount: (row: ReceivedPaymentRow) => BigInt(row.amount),
+  status: (row: ReceivedPaymentRow) => row.status,
+};
+
+/** How many rows have each value: the stat tiles' figures, over the whole list. */
+export const countBy = <T>(rows: readonly T[], key: (row: T) => string) =>
+  rows.reduce<Record<string, number>>((counts, row) => {
+    counts[key(row)] = (counts[key(row)] ?? 0) + 1;
+    return counts;
+  }, {});
 
 /** Paging plus exact-match and time-range filters; undefined on an unsupported key (→ 422). */
 function listFilter(query: URLSearchParams, keys: ReadonlySet<string>) {

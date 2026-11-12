@@ -194,3 +194,21 @@ it("leaves headers as plain text when the table is given no sort handler", () =>
   );
   expect(screen.queryByRole("button", { name: "Name" })).not.toBeInTheDocument();
 });
+it("labels each cell with its column header, so a row reads as a card on a phone", () => {
+  render(
+    <DataTable
+      columns={[
+        ...columns,
+        { id: "amount", header: "Amount", cell: () => "KES 100" },
+        { id: "custom", header: <span>Custom</span>, cell: () => "x" },
+      ]}
+      rows={[{ id: 1, name: "Acme" }]}
+      getRowId={(row) => row.id}
+      label="Merchants"
+    />
+  );
+  const cell = screen.getByText("KES 100").closest("td")!;
+  expect(cell).toHaveAttribute("data-label", "Amount");
+  expect(screen.getByText("x").closest("td")).not.toHaveAttribute("data-label");
+  expect(screen.getByRole("table")).toHaveClass("max-md:block");
+});

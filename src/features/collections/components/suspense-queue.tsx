@@ -1,18 +1,28 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { AlertTriangle } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowDownToLine,
+  ExternalLink,
+  Inbox,
+  Undo2,
+  UserCheck,
+} from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
-import { TableCard } from "@/components/data-table/table-card";
+import { toolbarSelectClass } from "@/components/data-table/list-toolbar";
+import { RegisterLayout } from "@/components/data-table/register-layout";
+import { RowActions } from "@/components/data-table/row-actions";
+import { serverSortable } from "@/components/data-table/sorting";
 import { usePagedList } from "@/components/data-table/use-paged-list";
 import { DateRangePicker } from "@/components/portal/date-range-picker";
-import { filterSelectClass } from "@/components/ui/form-styles";
 import { Money } from "@/components/ui/money";
 import { SegmentedFilter } from "@/components/ui/segmented-filter";
 import { SlaBadge } from "@/components/ui/sla-badge";
 import { formatDateTime } from "@/lib/time";
 import { loadSuspensePageAction } from "../suspense-actions";
 import {
+  SUSPENSE_SORT_FIELDS,
   SUSPENSE_STATUS_LOOKS,
   type Paybill,
   type SuspenseCase,
@@ -20,7 +30,7 @@ import {
   type SuspensePage,
 } from "../model";
 import { SUSPENSE_REASONS, reasonLabel, slaSecondsOf } from "../suspense";
-import { Status } from "./parts";
+import { Status, paymentHref } from "./parts";
 
 export const suspenseHref = (id: number) => `/collections/suspense/${id}`;
 const RESOLVABLE = new Set(["OPEN", "IN_REVIEW"]);
@@ -95,7 +105,7 @@ const TABS = ["OPEN", "IN_REVIEW", "REFUND_PENDING", "CLOSED"] as const;
 
 /**
  * COL-04 suspense queue: money that couldn't be matched, oldest first, by status. Cases past their
- * SLA deadline (from the BFF) are flagged; the count above the table links to just those.
+ * SLA deadline (from the BFF) are flagged; the overdue tile filters to just those.
  */
 export function SuspenseQueue({
   initial,
@@ -110,52 +120,71 @@ export function SuspenseQueue({
   const list = usePagedList(initial, initialQuery, loadSuspensePageAction);
   const { query } = list;
   const page = list.data as SuspensePage;
+  const totals = page.totals ?? {};
   return (
-    <div className="flex flex-col gap-4">
-      <SegmentedFilter
-        label="Case status"
-        value={query.status ?? ""}
-        onChange={(status) => list.filter({ status: status || undefined, overdue: undefined })}
-        options={[
-          ...TABS.map((status) => ({
-            value: status,
-            label: SUSPENSE_STATUS_LOOKS[status].label,
-            count: page.totals?.[status],
-          })),
-          { value: "", label: "All" },
-        ]}
-      />
-      {page.overdueOpen > 0 && (
-        <button
-          type="button"
-          aria-pressed={Boolean(query.overdue)}
-          onClick={() =>
-            list.filter({ overdue: query.overdue ? undefined : true, status: undefined })
-          }
-          className="flex w-fit items-center gap-2 rounded-xl border border-psp-danger-line bg-psp-danger-soft px-4 py-2.5 text-sm font-semibold text-psp-danger"
-        >
-          <AlertTriangle size={16} aria-hidden="true" />
-          {page.overdueOpen} {page.overdueOpen === 1 ? "case is" : "cases are"} past the SLA
-          deadline
-          {query.overdue ? " · showing only these" : " · show only these"}
-        </button>
-      )}
-      <TableCard
-        title="Suspense queue"
-        subtitle="Money that couldn't be matched to a merchant, oldest first."
-        search={{
+    <RegisterLayout
+      stats={[
+        {
+          icon: Inbox,
+          value: totals.OPEN ?? 0,
+          label: "Open",
+          active: query.status === "OPEN" && !query.overdue,
+        },
+        {
+          icon: UserCheck,
+          value: totals.IN_REVIEW ?? 0,
+          label: "In review",
+          active: query.status === "IN_REVIEW",
+        },
+        {
+          icon: Undo2,
+          value: totals.REFUND_PENDING ?? 0,
+          label: "Refund pending",
+          active: query.status === "REFUND_PENDING",
+        },
+        {
+          icon: AlertTriangle,
+          value: page.overdueOpen ?? 0,
+          label: "Past the SLA",
+          active: Boolean(query.overdue),
+        },
+      ]}
+      tabs={
+        <div className="flex flex-wrap items-center gap-3">
+          <SegmentedFilter
+            label="Case status"
+            value={query.overdue ? "OVERDUE" : (query.status ?? "")}
+            onChange={(value) =>
+              value === "OVERDUE"
+                ? list.filter({ overdue: true, status: undefined })
+                : list.filter({ status: value || undefined, overdue: undefined })
+            }
+            options={[
+              ...TABS.map((status) => ({
+                value: status,
+                label: SUSPENSE_STATUS_LOOKS[status].label,
+              })),
+              ...(page.overdueOpen ? [{ value: "OVERDUE", label: "Past the SLA" }] : []),
+              { value: "", label: "All" },
+            ]}
+          />
+        </div>
+      }
+      toolbar={{
+        search: {
           value: query.search ?? "",
           onChange: (search) => list.filter({ search }),
-          label: "Search by receipt or what the customer typed",
-        }}
-        filters={
+          label: "Search suspense cases",
+          placeholder: "Search by receipt or what the customer typed",
+        },
+        filters: (
           <>
             <label>
               <span className="sr-only">Reason</span>
               <select
                 value={query.reasonCode ?? ""}
                 onChange={(event) => list.filter({ reasonCode: event.target.value || undefined })}
-                className={filterSelectClass}
+                className={toolbarSelectClass}
               >
                 <option value="">Any reason</option>
                 {Object.entries(SUSPENSE_REASONS).map(([code, label]) => (
@@ -174,7 +203,7 @@ export function SuspenseQueue({
                     paybillId: event.target.value ? Number(event.target.value) : undefined,
                   })
                 }
-                className={filterSelectClass}
+                className={toolbarSelectClass}
               >
                 <option value="">All paybills</option>
                 {paybills.map((paybill) => (
@@ -195,23 +224,16 @@ export function SuspenseQueue({
               }
             />
           </>
-        }
-        footer={
-          <Pagination
-            page={page.page}
-            pageSize={page.pageSize as PageSize}
-            totalItems={page.totalItems}
-            onPageChange={(next) => list.filter({ page: next }, false)}
-            onPageSizeChange={(pageSize) => list.filter({ pageSize })}
-            hint="Open a case to work it"
-          />
-        }
-      >
+        ),
+      }}
+      table={
         <DataTable
           framed={false}
           look="modern"
           label="Suspense cases"
-          columns={columns}
+          columns={serverSortable(columns, Object.keys(SUSPENSE_SORT_FIELDS))}
+          sort={query.sort}
+          onSortChange={(sort) => list.filter({ sort })}
           rows={page.items}
           getRowId={(row) => row.id}
           loading={list.loading}
@@ -221,9 +243,39 @@ export function SuspenseQueue({
           )}
           onRetry={list.refresh}
           onRowOpen={(row) => router.push(suspenseHref(row.id))}
-          rowOpenLabel={(row) => `Open suspense case ${row.id}`}
+          openButton={false}
+          rowActions={(row) => (
+            <RowActions
+              label={`Case ${row.id}`}
+              actions={[
+                {
+                  label: "Open case",
+                  icon: ExternalLink,
+                  onSelect: () => router.push(suspenseHref(row.id)),
+                },
+                {
+                  label: "Open the payment",
+                  icon: ArrowDownToLine,
+                  disabled: !row.receivedPayment,
+                  onSelect: () =>
+                    row.receivedPayment && router.push(paymentHref(row.receivedPayment.publicId)),
+                },
+              ]}
+            />
+          )}
         />
-      </TableCard>
-    </div>
+      }
+      pagination={
+        <Pagination
+          layout="centered"
+          page={page.page}
+          pageSize={page.pageSize as PageSize}
+          totalItems={page.totalItems}
+          onPageChange={(next) => list.filter({ page: next }, false)}
+          onPageSizeChange={(pageSize) => list.filter({ pageSize })}
+          hint="Open a case to work it"
+        />
+      }
+    />
   );
 }

@@ -20,3 +20,13 @@ describe("after capture (spec ONB-03 → ONB-04)", () => {
     expect(profileLanding(["1", "1"])).toEqual(plain);
   });
 });
+
+describe("opening a profile on a tab", () => {
+  it("opens Documents and checks from a list's menu, without the capture notice", () => {
+    expect(profileLanding(undefined, "documents")).toEqual({ tab: "documents", notice: "" });
+  });
+
+  it("ignores a tab it doesn't know", () => {
+    expect(profileLanding(undefined, "secrets")).toEqual({ tab: "overview", notice: "" });
+  });
+});

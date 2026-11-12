@@ -318,3 +318,25 @@ describe("roles", () => {
     );
   });
 });
+
+describe("sorting and totals for the stat tiles (CREAW lists)", () => {
+  it("sorts staff by name and refuses a field it doesn't sort by", async () => {
+    const reply = await call("GET", "/staff", "/staff", {
+      query: { sort: "name:asc", pageSize: "100" },
+    });
+    const names = (reply.data as { items: { last_name: string; first_name: string }[] }).items.map(
+      (row) => `${row.last_name} ${row.first_name}`.toLowerCase()
+    );
+    expect(names).toEqual([...names].sort());
+    expect(
+      (await call("GET", "/staff", "/staff", { query: { sort: "email:asc" } })).resultCode
+    ).toBe(422);
+  });
+
+  it("counts staff by account status over the whole list", async () => {
+    const reply = await call("GET", "/staff", "/staff", { query: { status: "SUSPENDED" } });
+    const data = reply.data as { totals: Record<string, number>; totalItems: number };
+    expect(data.totals.SUSPENDED).toBe(data.totalItems);
+    expect(data.totals.ACTIVE).toBeGreaterThan(data.totals.SUSPENDED);
+  });
+});

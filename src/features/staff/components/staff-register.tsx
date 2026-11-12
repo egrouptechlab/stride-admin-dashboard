@@ -1,22 +1,27 @@
 "use client";
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { History, Mail, Plus, UserCheck, UserCog, UserX, Users } from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
-import { TableCard } from "@/components/data-table/table-card";
+import { toolbarSelectClass } from "@/components/data-table/list-toolbar";
+import { RegisterLayout } from "@/components/data-table/register-layout";
+import { RowActions } from "@/components/data-table/row-actions";
+import { serverSortable } from "@/components/data-table/sorting";
+import { SegmentedFilter } from "@/components/ui/segmented-filter";
 import { usePagedList } from "@/components/data-table/use-paged-list";
 import { Button } from "@/components/ui/button";
 import { FormBanner } from "@/components/ui/form-banner";
-import { filterSelectClass } from "@/components/ui/form-styles";
 import { StatusBadge } from "@/components/ui/status-badge";
-import type { PaginatedData } from "@/types/api";
 import { statusLook } from "@/lib/status";
 import { formatDateTime } from "@/lib/time";
 import { loadStaffPageAction } from "../actions";
 import {
   CHANNEL_LOOKS,
+  STAFF_SORT_FIELDS,
   STAFF_STATUS_LOOKS,
   type RoleOption,
+  type StaffPage,
   type StaffListQuery,
   type StaffView,
 } from "../model";
@@ -102,7 +107,7 @@ export function StaffRegister({
   roles,
   selfId,
 }: {
-  initial: PaginatedData<StaffView>;
+  initial: StaffPage;
   initialQuery: StaffListQuery;
   roles: RoleOption[];
   selfId: number;
@@ -112,78 +117,125 @@ export function StaffRegister({
   const [creating, setCreating] = useState(false);
   const [notice, setNotice] = useState("");
   const { query } = list;
+  const page = list.data as StaffPage;
+  const router = useRouter();
   const changed = (message: string) => {
     setNotice(message);
     void list.refresh();
   };
   return (
     <>
-      <FormBanner tone="success">{notice}</FormBanner>
-      <TableCard
-        title="Staff accounts"
-        subtitle="Platform roles decide what each person can open. Nobody can change their own access."
-        chips={STATUS_CHIPS.map((chip) => ({
-          label: chip.label,
-          active: query.status === chip.value,
-          onSelect: () => list.filter({ status: chip.value }),
-        }))}
-        chipsLabel="Account status"
-        search={{
-          value: query.search ?? "",
-          onChange: (search) => list.filter({ search }),
-          label: "Search staff by name, username or email",
+      <RegisterLayout
+        stats={[
+          {
+            icon: Users,
+            value: Object.values(page.totals ?? {}).reduce((a, b) => a + b, 0),
+            label: "Staff accounts",
+          },
+          {
+            icon: UserCheck,
+            value: page.totals?.ACTIVE ?? 0,
+            label: "Active",
+            active: query.status === "ACTIVE",
+          },
+          {
+            icon: Mail,
+            value: page.totals?.PENDING ?? 0,
+            label: "Invited",
+            active: query.status === "PENDING",
+          },
+          {
+            icon: UserX,
+            value: page.totals?.SUSPENDED ?? 0,
+            label: "Suspended",
+            active: query.status === "SUSPENDED",
+          },
+        ]}
+        banner={<FormBanner tone="success">{notice}</FormBanner>}
+        tabs={
+          <SegmentedFilter
+            label="Account status"
+            value={query.status ?? ""}
+            onChange={(status) => list.filter({ status: status || undefined })}
+            options={STATUS_CHIPS.map((chip) => ({ value: chip.value ?? "", label: chip.label }))}
+          />
+        }
+        toolbar={{
+          search: {
+            value: query.search ?? "",
+            onChange: (search) => list.filter({ search }),
+            label: "Search staff",
+            placeholder: "Search by name, username or email",
+          },
+          filters: (
+            <label>
+              <span className="sr-only">Role</span>
+              <select
+                value={query.roleCode ?? ""}
+                onChange={(event) => list.filter({ roleCode: event.target.value || undefined })}
+                className={toolbarSelectClass}
+              >
+                <option value="">All roles</option>
+                {roles
+                  .filter((role) => role.audience === "STAFF")
+                  .map((role) => (
+                    <option key={role.code} value={role.code}>
+                      {role.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          ),
+          actions: (
+            <Button size="lg" className="h-11 px-4" onClick={() => setCreating(true)}>
+              <Plus aria-hidden="true" />
+              New staff account
+            </Button>
+          ),
         }}
-        filters={
-          <label>
-            <span className="sr-only">Role</span>
-            <select
-              value={query.roleCode ?? ""}
-              onChange={(event) => list.filter({ roleCode: event.target.value || undefined })}
-              className={filterSelectClass}
-            >
-              <option value="">All roles</option>
-              {roles
-                .filter((role) => role.audience === "STAFF")
-                .map((role) => (
-                  <option key={role.code} value={role.code}>
-                    {role.name}
-                  </option>
-                ))}
-            </select>
-          </label>
+        table={
+          <DataTable
+            framed={false}
+            look="modern"
+            label="Staff accounts"
+            columns={serverSortable(columns, Object.keys(STAFF_SORT_FIELDS))}
+            sort={query.sort}
+            onSortChange={(sort) => list.filter({ sort })}
+            rows={page.items}
+            getRowId={(row) => row.id}
+            loading={list.loading}
+            error={list.error || undefined}
+            filtered={Boolean(query.search || query.status || query.roleCode)}
+            onRetry={list.refresh}
+            onRowOpen={(row) => setOpened(row.id)}
+            openButton={false}
+            rowActions={(row) => (
+              <RowActions
+                label={row.name}
+                actions={[
+                  { label: "Open account", icon: UserCog, onSelect: () => setOpened(row.id) },
+                  {
+                    label: "See their audit trail",
+                    icon: History,
+                    onSelect: () => router.push(`/audit?user_account_id=${row.id}`),
+                  },
+                ]}
+              />
+            )}
+          />
         }
-        actions={
-          <Button onClick={() => setCreating(true)}>
-            <Plus aria-hidden="true" />
-            New staff account
-          </Button>
-        }
-        footer={
+        pagination={
           <Pagination
-            page={list.data.page}
-            pageSize={list.data.pageSize as PageSize}
-            totalItems={list.data.totalItems}
-            onPageChange={(page) => list.filter({ page }, false)}
+            layout="centered"
+            page={page.page}
+            pageSize={page.pageSize as PageSize}
+            totalItems={page.totalItems}
+            onPageChange={(next) => list.filter({ page: next }, false)}
             onPageSizeChange={(pageSize) => list.filter({ pageSize })}
             hint="Open a row to manage the account"
           />
         }
-      >
-        <DataTable
-          framed={false}
-          look="modern"
-          label="Staff accounts"
-          columns={columns}
-          rows={list.data.items}
-          getRowId={(row) => row.id}
-          loading={list.loading}
-          error={list.error || undefined}
-          filtered={Boolean(query.search || query.status || query.roleCode)}
-          onRetry={list.refresh}
-          onRowOpen={(row) => setOpened(row.id)}
-          rowOpenLabel={(row) => `Open ${row.name}`}
-        />
-      </TableCard>
+      />
       <StaffFormDialog
         open={creating}
         onClose={() => setCreating(false)}

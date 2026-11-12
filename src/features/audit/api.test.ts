@@ -8,7 +8,14 @@ function recordingClient() {
     resultCode: 200,
     success: true,
     message: "OK",
-    data: { items: [], page: 1, pageSize: 25, totalItems: 0, totalPages: 0 },
+    data: {
+      items: [],
+      page: 1,
+      pageSize: 25,
+      totalItems: 0,
+      totalPages: 0,
+      totals: { all: 0, today: 0, last_7_days: 0, failed_logins_7_days: 0 },
+    },
   }));
   return { client: { request } as unknown as ApiClient, request };
 }

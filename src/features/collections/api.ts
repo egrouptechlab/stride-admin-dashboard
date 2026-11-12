@@ -5,14 +5,20 @@ import { createEnvelopeSchema, createPaginatedSchema } from "@/lib/api/contracts
 import type { ApiRouteTemplate } from "@/lib/api/transport";
 import { withSessionApi } from "@/lib/api/session-api";
 import { eatDayToUtcRange } from "@/lib/time";
-import type {
-  AllocationOption,
+import { sortParam } from "@/lib/api/list";
+import {
+  type AllocationOption,
   AttemptEvent,
   CollectionOptions,
-  CollectionPage,
   PaymentDetail,
   PaymentListQuery,
+  PaymentPage,
   PaymentSummary,
+  PAYMENT_SORT_FIELDS,
+  REQUEST_SORT_FIELDS,
+  RequestPage,
+  SUSPENSE_SORT_FIELDS,
+  WEBHOOK_SORT_FIELDS,
   Reference,
   ReferenceDetail,
   RequestDetail,
@@ -310,8 +316,9 @@ const toPayment = (row: z.infer<typeof paymentRow>): PaymentSummary => ({
 function common(
   query: Pick<
     RequestListQuery,
-    "page" | "pageSize" | "status" | "paybillId" | "search" | "fromDay" | "toDay"
-  >
+    "page" | "pageSize" | "status" | "paybillId" | "search" | "fromDay" | "toDay" | "sort"
+  >,
+  sortFields: Readonly<Record<string, string>> = {}
 ): Record<string, string | number> {
   const params: Record<string, string | number> = {
     page: query.page ?? 1,
@@ -320,6 +327,8 @@ function common(
   if (query.status) params.status = query.status;
   if (query.paybillId) params.collection_account_id = query.paybillId;
   if (query.search?.trim()) params.search = query.search.trim();
+  const sort = sortParam(query.sort, sortFields);
+  if (sort) params.sort = sort;
   if (query.fromDay || query.toDay) {
     const range = eatDayToUtcRange(query.fromDay ?? query.toDay!, query.toDay ?? query.fromDay);
     params.from = range.from;
@@ -477,18 +486,6 @@ export function createCollectionsApi(client: ApiClient, token: string) {
     // Parsed here, whatever the transport did: a raw payer number or a float amount is refused.
     return schema.parse(reply.data);
   }
-  const page = async <R, V>(
-    path: string,
-    routeTemplate: ApiRouteTemplate,
-    row: z.ZodType<R>,
-    toView: (row: R) => V,
-    query: Record<string, string | number>
-  ): Promise<CollectionPage<V>> => {
-    const data = await get(path, routeTemplate, createPaginatedSchema(row), query);
-    if (!data) throw new Error("Not found");
-    return { ...data, items: data.items.map(toView) };
-  };
-
   return {
     async options(): Promise<CollectionOptions> {
       const data = await get("/collections/options", "/collections/options", options);
@@ -505,8 +502,16 @@ export function createCollectionsApi(client: ApiClient, token: string) {
         })),
       };
     },
-    requests: (query: RequestListQuery) =>
-      page("/collections/requests", "/collections/requests", requestRow, toRequest, common(query)),
+    async requests(query: RequestListQuery): Promise<RequestPage> {
+      const data = await get(
+        "/collections/requests",
+        "/collections/requests",
+        createPaginatedSchema(requestRow).extend({ totals: z.record(z.string(), z.number()) }),
+        common(query, REQUEST_SORT_FIELDS)
+      );
+      if (!data) throw new Error("Not found");
+      return { ...data, items: data.items.map(toRequest) };
+    },
     async request(publicId: string): Promise<RequestDetail | null> {
       const row = await get(
         `/collections/requests/${encodeURIComponent(publicId)}`,
@@ -541,11 +546,21 @@ export function createCollectionsApi(client: ApiClient, token: string) {
         }
       );
     },
-    payments(query: PaymentListQuery) {
-      const params = common(query);
+    async payments(query: PaymentListQuery): Promise<PaymentPage> {
+      const params = common(query, PAYMENT_SORT_FIELDS);
       if (query.source) params.source = query.source;
       if (query.posted) params.posted = query.posted === "yes" ? "true" : "false";
-      return page("/collections/payments", "/collections/payments", paymentRow, toPayment, params);
+      const data = await get(
+        "/collections/payments",
+        "/collections/payments",
+        createPaginatedSchema(paymentRow).extend({
+          totals: z.record(z.string(), z.number()),
+          unposted: z.number(),
+        }),
+        params
+      );
+      if (!data) throw new Error("Not found");
+      return { ...data, items: data.items.map(toPayment) };
     },
     async payment(publicId: string): Promise<PaymentDetail | null> {
       const row = await get(
@@ -582,7 +597,7 @@ export function createCollectionsApi(client: ApiClient, token: string) {
       );
     },
     async suspenseCases(query: SuspenseListQuery): Promise<SuspensePage> {
-      const params = common(query);
+      const params = common(query, SUSPENSE_SORT_FIELDS);
       if (query.reasonCode) params.reason_code = query.reasonCode;
       if (query.overdue) params.overdue = "true";
       const data = await get(
@@ -621,7 +636,7 @@ export function createCollectionsApi(client: ApiClient, token: string) {
       }));
     },
     async webhooks(query: WebhookListQuery): Promise<WebhookPage> {
-      const params = common(query);
+      const params = common(query, WEBHOOK_SORT_FIELDS);
       if (query.eventType) params.event_type = query.eventType;
       if (query.merchantId) params.merchant_id = query.merchantId;
       const data = await get("/collections/webhooks", "/collections/webhooks", webhookPage, params);
