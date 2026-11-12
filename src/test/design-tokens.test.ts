@@ -16,6 +16,7 @@ const tokens: Record<string, string> = {
   "psp-accent-soft": "#feefe7",
   "psp-accent-line": "#f6cdb8",
   "psp-accent-solid": "#c2410c",
+  "psp-header": "#fbf1ea",
   "psp-navy": "#243080",
   "psp-sky": "#58b0f8",
   "psp-ink": "#1b1e24",
@@ -99,7 +100,7 @@ describe("design tokens", () => {
     ];
     const backgrounds = ["psp-canvas", "psp-surface", "psp-shade", "psp-neutral-soft"];
     // The header's wash runs from accent-soft to brand-soft, so text there must hold on both.
-    const tints = ["psp-accent-soft", "psp-brand-soft"];
+    const tints = ["psp-accent-soft", "psp-brand-soft", "psp-header"];
 
     it.each(text)("keeps %s text at WCAG AA on white and every neutral background", (name) => {
       for (const background of [...backgrounds, ...tints])

@@ -94,7 +94,7 @@ function Panel({ title, note, children }: { title: string; note?: string; childr
       aria-label={title}
       className="card-shade flex flex-col gap-3 overflow-hidden rounded-2xl border border-psp-line bg-white p-5"
     >
-      <div className="-mx-5 -mt-5 mb-1 flex flex-wrap items-baseline justify-between gap-2 border-b border-psp-brand-line bg-psp-brand-soft px-5 py-3.5">
+      <div className="-mx-5 -mt-5 mb-1 flex flex-wrap items-baseline justify-between gap-2 border-b border-psp-line bg-psp-header px-5 py-3.5">
         <h3 className="font-heading text-[16px] font-bold text-psp-ink">{title}</h3>
         {note && <span className="text-[12.5px] text-psp-muted">{note}</span>}
       </div>

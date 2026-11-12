@@ -26,6 +26,7 @@
   --color-psp-accent-soft: var(--psp-accent-soft);
   --color-psp-accent-line: var(--psp-accent-line);
   --color-psp-accent-solid: var(--psp-accent-solid);
+  --color-psp-header: var(--psp-header);
   --color-psp-navy: var(--psp-navy);
   --color-psp-sky: var(--psp-sky);
   --color-psp-ink: var(--psp-ink);
@@ -116,6 +117,8 @@
   --psp-accent-line: #f6cdb8;
   /* Fill for orange buttons: white text on it passes AA. Orange marks the current tab, period and page. */
   --psp-accent-solid: #c2410c;
+  /* Table header rows and dashboard panel headings: the warm peach of the CREAW tables. */
+  --psp-header: #fbf1ea;
   --psp-navy: #243080;
   --psp-sky: #58b0f8;
   /* Text, surfaces and lines: neutral grey, so the blue stays meaningful. */

@@ -128,7 +128,7 @@ export function SuspenseCaseView({
       )}
       {!subject.receivedPayment && subject.status !== "CLOSED" && (
         <p className="rounded-xl bg-psp-neutral-soft px-4 py-3 text-sm text-psp-body">
-          This money arrived as a paybill message that couldn&apos;t become a payment (for example
+          This money arrived as a provider callback that couldn&apos;t become a payment (for example
           an amount with cents), so it can only be refunded or written off.
         </p>
       )}
@@ -168,7 +168,7 @@ export function SuspenseCaseView({
                   status={subject.receivedPayment.status}
                 />
               ) : (
-                `Paybill message #${subject.c2bMessageId ?? "—"}`
+                `Provider callback #${subject.c2bMessageId ?? "—"}`
               ),
             ],
             ["Opened", formatDateTime(subject.createdAt)],

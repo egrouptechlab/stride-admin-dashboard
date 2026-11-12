@@ -27,7 +27,8 @@ designing a new one; a new pattern is added there, once, with a test, and then u
 - Cards are shaded, not flat: `card-shade` lifts every card off the canvas; stat tiles and dashboard
   figures take a `tone` (brand for totals, the status tone for counts in a state) that washes the card
   from the top-left and colours the icon disc; headers of a record or workspace wash in the workspace
-  accent. Table header rows and dashboard panel headings are `psp-brand-soft`.
+  accent. Table header rows and dashboard panel headings are `psp-header`, the warm peach
+  of the CREAW tables.
 - Sidebar items carry their icon on a soft tile (solid brand when active), spaced `space-y-1.5`.
 - Brand colour marks identity and primary actions only. Status colours mean status only.
   Red is reserved for failure and destructive actions, never decoration.

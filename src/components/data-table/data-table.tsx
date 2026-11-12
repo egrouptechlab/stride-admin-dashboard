@@ -138,10 +138,10 @@ export function DataTable<T>({
           >
             <thead
               className={cn(
-                "border-b border-psp-brand-line font-semibold max-md:hidden",
+                "border-b border-psp-line font-semibold max-md:hidden",
                 modern
-                  ? "bg-psp-brand-soft text-[13.5px] text-psp-ink-soft"
-                  : "bg-psp-brand-soft text-[13px] text-psp-ink-soft"
+                  ? "bg-psp-header text-[13.5px] text-psp-ink-soft"
+                  : "bg-psp-header text-[13px] text-psp-ink-soft"
               )}
             >
               <tr>
@@ -178,7 +178,7 @@ export function DataTable<T>({
                   (modern ? (
                     <th
                       scope="col"
-                      className="sticky right-0 bg-psp-brand-soft px-3.5 py-3.5 text-center shadow-[-8px_0_12px_-10px_rgba(74,44,24,.25)]"
+                      className="sticky right-0 bg-psp-header px-3.5 py-3.5 text-center shadow-[-8px_0_12px_-10px_rgba(74,44,24,.25)]"
                     >
                       Actions
                     </th>

@@ -218,10 +218,10 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
     },
     {
       id: "COL-03",
-      name: "Paybill messages",
-      summary: "C2B validation and confirmation messages, read-only",
+      name: "Provider callbacks",
+      summary: "C2B validation and confirmation callbacks, read-only",
       opensWith: [P.collectionView],
-      href: "/collections/messages",
+      href: "/collections/callbacks",
     },
     {
       id: "COL-04",

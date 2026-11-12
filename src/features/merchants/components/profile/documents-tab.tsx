@@ -158,7 +158,7 @@ export function DocumentsTab({
         ) : (
           <div className="overflow-x-auto rounded-[14px] border border-psp-line bg-white">
             <table className="w-full min-w-[640px] text-left text-[13.5px]">
-              <thead className="bg-psp-brand-soft text-[12px] uppercase tracking-[.08em] text-psp-ink-soft">
+              <thead className="bg-psp-header text-[12px] uppercase tracking-[.08em] text-psp-ink-soft">
                 <tr>
                   <th scope="col" className="px-4 py-2.5 font-semibold">
                     Subject

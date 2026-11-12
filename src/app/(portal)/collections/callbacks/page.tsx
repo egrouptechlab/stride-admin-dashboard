@@ -18,12 +18,12 @@ export default async function PaybillMessagesPage() {
   ]);
   return (
     <>
-      <PageHeading title="Paybill messages" section="Collections" />
+      <PageHeading title="Provider callbacks" section="Collections" />
       {page && options ? (
         <MessageRegister initial={page} initialQuery={initialQuery} paybills={options.paybills} />
       ) : (
         <AlertBanner tone="warning">
-          Paybill messages could not be loaded. Refresh the page to try again.
+          Provider callbacks could not be loaded. Refresh the page to try again.
         </AlertBanner>
       )}
     </>

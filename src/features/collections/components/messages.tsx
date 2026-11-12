@@ -32,7 +32,7 @@ import { parseReference } from "../reference";
 import { SUSPENSE_REASONS, reasonLabel } from "../suspense";
 import { Card, MerchantName, RecordLink, Status, paymentHref } from "./parts";
 
-export const messageHref = (id: number) => `/collections/messages/${id}`;
+export const messageHref = (id: number) => `/collections/callbacks/${id}`;
 const phone = (digits: string | null, masked: string | null) =>
   digits ? formatPhoneInput(digits, DEFAULT_PHONE_COUNTRY) : (masked ?? "—");
 /** A typed bill ref that is a valid reference code can be looked up on its paybill. */
@@ -167,7 +167,7 @@ export function MessageRegister({
         {
           icon: MessagesSquare,
           value: Object.values(totals).reduce((a, b) => a + b, 0),
-          label: "Messages",
+          label: "Callbacks",
         },
         {
           icon: CircleCheck,
@@ -195,7 +195,7 @@ export function MessageRegister({
         search: {
           value: query.search ?? "",
           onChange: (search) => list.filter({ search }),
-          label: "Search paybill messages",
+          label: "Search provider callbacks",
           placeholder: "Search by receipt or what the customer typed",
         },
         filters: (
@@ -250,7 +250,7 @@ export function MessageRegister({
         <DataTable
           framed={false}
           look="modern"
-          label="Paybill messages"
+          label="Provider callbacks"
           columns={serverSortable(columns, Object.keys(MESSAGE_SORT_FIELDS))}
           sort={query.sort}
           onSortChange={(sort) => list.filter({ sort })}
@@ -276,7 +276,7 @@ export function MessageRegister({
                 label={`${titleCase(row.stage)} ${row.receipt}`}
                 actions={[
                   {
-                    label: "Open message",
+                    label: "Open callback",
                     icon: ExternalLink,
                     onSelect: () => router.push(messageHref(row.id)),
                   },
@@ -300,14 +300,14 @@ export function MessageRegister({
           totalItems={page.totalItems}
           onPageChange={(next) => list.filter({ page: next }, false)}
           onPageSizeChange={(pageSize) => list.filter({ pageSize })}
-          hint="Open a message to see the raw payload"
+          hint="Open a callback to see the raw payload"
         />
       }
     />
   );
 }
 
-/** One paybill message (COL-03): its fields as sent, the raw payload and what it led to. */
+/** One provider callback (COL-03): its fields as sent, the raw payload and what it led to. */
 export function MessageDetailView({
   message,
   canOpenMerchant,
@@ -318,7 +318,7 @@ export function MessageDetailView({
   return (
     <div className="flex flex-col gap-6">
       <section
-        aria-label="Message"
+        aria-label="Callback"
         className="flex flex-wrap items-start justify-between gap-4 rounded-[16px] border border-psp-line bg-white p-5"
         style={{
           borderLeft: "4px solid var(--psp-workspace-collections)",
@@ -343,7 +343,7 @@ export function MessageDetailView({
         />
       </section>
 
-      <Card title="Message" note="As the provider sent it; never edited">
+      <Card title="Callback" note="As the provider sent it; never edited">
         <FieldGrid
           fields={[
             [

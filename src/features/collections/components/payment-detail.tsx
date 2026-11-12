@@ -113,7 +113,7 @@ export function PaymentDetailView({
         </div>
       </Card>
 
-      <Card title="Provider messages" note="Every message for this receipt, oldest first">
+      <Card title="Provider callbacks" note="Every callback for this receipt, oldest first">
         {payment.messages.length ? (
           <ul className="flex flex-col gap-3">
             {payment.messages.map((message) => (
@@ -172,7 +172,7 @@ export function PaymentDetailView({
           </ul>
         ) : (
           <p className="rounded-[14px] border border-psp-line bg-white p-[18px] text-sm text-psp-muted">
-            No paybill messages: this payment was reported by the STK callback only.
+            No provider callbacks: this payment was reported by the STK callback only.
           </p>
         )}
       </Card>

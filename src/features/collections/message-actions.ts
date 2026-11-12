@@ -35,7 +35,7 @@ export async function loadMessagesPageAction(
 ): Promise<{ success: boolean; message: string; data: MessagePage | null }> {
   const session = await requireSession();
   if (!hasPermission(session.grants, PERMISSIONS.collectionView))
-    return { success: false, message: "You can't view paybill messages", data: null };
+    return { success: false, message: "You can't view provider callbacks", data: null };
   const parsed = listQuery.safeParse(query);
   if (!parsed.success) return { success: false, message: "Check the filters", data: null };
   try {
@@ -45,6 +45,6 @@ export async function loadMessagesPageAction(
       data: await (await withSessionApi(createCollectionsApi)).messages(parsed.data),
     };
   } catch {
-    return { success: false, message: "Could not load paybill messages. Try again.", data: null };
+    return { success: false, message: "Could not load provider callbacks. Try again.", data: null };
   }
 }

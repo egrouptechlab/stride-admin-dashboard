@@ -103,8 +103,8 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           icon: ScanSearch,
         },
         {
-          label: "Paybill messages",
-          href: "/collections/messages",
+          label: "Provider callbacks",
+          href: "/collections/callbacks",
           permissions: [PERMISSIONS.collectionView],
           icon: MessageSquareText,
         },

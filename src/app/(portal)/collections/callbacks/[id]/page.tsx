@@ -7,9 +7,9 @@ import { requireSession } from "@/lib/auth/session-server";
 import { collectionsApi } from "@/features/collections/api";
 import { MessageDetailView } from "@/features/collections/components/messages";
 
-export default async function PaybillMessagePage({
+export default async function ProviderCallbackPage({
   params,
-}: PageProps<"/collections/messages/[id]">) {
+}: PageProps<"/collections/callbacks/[id]">) {
   const session = await requireSession();
   if (!hasPermission(session.grants, PERMISSIONS.collectionView)) notFound();
   const id = Number((await params).id);
@@ -20,8 +20,8 @@ export default async function PaybillMessagePage({
   return (
     <>
       <PageHeading
-        title={message?.receipt ?? `Message #${id}`}
-        section="Collections / Paybill messages"
+        title={message?.receipt ?? `Callback #${id}`}
+        section="Collections / Provider callbacks"
       />
       {message ? (
         <MessageDetailView
