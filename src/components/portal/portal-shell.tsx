@@ -76,7 +76,7 @@ export function PortalShell({ session, children }: { session: Session; children:
               </main>
             </div>
             <Dialog open={mobileOpen} onOpenChange={setMobileOpen}>
-              <DialogContent className="left-0 top-0 h-dvh w-[280px] max-w-[90vw] translate-x-0 translate-y-0 gap-0 overflow-y-auto rounded-none p-0 sm:max-w-[280px]">
+              <DialogContent className="left-0 top-0 h-dvh w-[340px] max-w-[88vw] translate-x-0 translate-y-0 gap-0 overflow-y-auto rounded-none p-0 sm:max-w-[340px]">
                 <DialogTitle className="sr-only">Navigation</DialogTitle>
                 <DialogDescription className="sr-only">Portal navigation</DialogDescription>
                 <PortalSidebar {...sidebarProps} onNavigate={() => setMobileOpen(false)} />
