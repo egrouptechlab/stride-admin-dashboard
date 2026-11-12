@@ -111,6 +111,8 @@ export type PayoutSetup =
   | { synced: false }
   | (IdentityCopy & {
       synced: true;
+      /** The payout currency, from the service: limits and fee plans are in it. */
+      currency: string;
       payoutsEnabled: boolean;
       approvalRequired: boolean;
       approvalThreshold: string | null;

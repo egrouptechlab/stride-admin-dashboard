@@ -130,6 +130,7 @@ const payoutSchema = z.union([
   z.object({
     synced: z.literal(true),
     ...identity,
+    currency: z.string(),
     payouts_enabled: z.boolean(),
     approval_required: z.boolean(),
     approval_threshold: amount.nullable(),
@@ -319,6 +320,7 @@ export function createMerchantSetupApi(client: ApiClient, token: string) {
         tradingName: row.trading_name,
         countryCode: row.country_code,
         identityStatus: row.identity_status,
+        currency: row.currency,
         payoutsEnabled: row.payouts_enabled,
         approvalRequired: row.approval_required,
         approvalThreshold: row.approval_threshold === null ? null : whole(row.approval_threshold),

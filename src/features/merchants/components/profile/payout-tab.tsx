@@ -15,8 +15,9 @@ import { SectionTitle } from "@/components/ui/record-parts";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { useActionSubmit } from "@/components/ui/use-action-submit";
 import { useSubmissionKey } from "@/components/ui/use-submission-key";
-import { formatDate } from "@/lib/format";
+
 import { formatMoney } from "@/lib/money";
+import { formatEatDate } from "@/lib/time";
 import { statusLook } from "@/lib/status";
 import type { MerchantProfile } from "../../model";
 import {
@@ -33,7 +34,7 @@ import {
   type PayoutSetup,
   type SettlementAccountView,
 } from "../../setup-model";
-import { ReadinessList } from "./collection-tab";
+import { ReadinessList, featureActive } from "./collection-tab";
 import {
   AddButton,
   AssignFeePlanDialog,
@@ -49,8 +50,6 @@ import {
 } from "./setup-parts";
 
 type Synced = Extract<PayoutSetup, { synced: true }>;
-
-const CURRENCY: Record<string, string> = { KE: "KES", UG: "UGX", TZ: "TZS", RW: "RWF" };
 
 /**
  * Payout setup (spec ONB-08): approvals and limits, the webhook and its retry policy, fee plans
@@ -126,7 +125,7 @@ function PayoutSetupView({
     reset();
     onDone(message);
   };
-  const currency = CURRENCY[setup.countryCode] ?? "KES";
+  const currency = setup.currency;
   const active = setup.identityStatus === "ACTIVE";
   const settlement = setup.settlementAccounts.find(
     (account) => account.isSettlementAccount && account.status === "ACTIVE"
@@ -139,8 +138,8 @@ function PayoutSetupView({
       <ReadinessList
         live={setup.live}
         steps={[
+          ["Payout feature active", featureActive(profile, "PAYOUT")],
           ["Merchant active in identity", active],
-          ["Settlement account verified", Boolean(settlement)],
           ["Payouts enabled", setup.payoutsEnabled],
         ]}
       />
@@ -256,7 +255,7 @@ function PayoutSetupView({
                   </p>
                   {account.lastEnquiry && (
                     <p className="text-psp-muted">
-                      Name enquiry {formatDate(account.lastEnquiry.requestedAt)}:{" "}
+                      Name enquiry {formatEatDate(account.lastEnquiry.requestedAt)}:{" "}
                       {account.lastEnquiry.returnedName
                         ? `${account.lastEnquiry.returnedName}${
                             account.lastEnquiry.matchScore !== null

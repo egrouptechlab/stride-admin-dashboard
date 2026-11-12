@@ -374,12 +374,19 @@ function updateService(
   return envelope(200, { id: service.id }, `Service ${service.service_code} saved`);
 }
 
-const windowInput = z.strictObject({
+const windowFields = {
   fee_plan_id: z.number().int(),
-  fee_paid_by_customer: z.boolean().optional(),
-  destination_type: z.string().nullish(),
   effective_from: iso,
   effective_to: iso.nullish(),
+};
+/** Collection windows say who pays the fee; payout windows name a destination type (contract). */
+const collectionWindowInput = z.strictObject({
+  ...windowFields,
+  fee_paid_by_customer: z.boolean(),
+});
+const payoutWindowInput = z.strictObject({
+  ...windowFields,
+  destination_type: z.string().nullable(),
 });
 const windowEnd = z.strictObject({ effective_to: iso, updated_at: z.string() });
 
@@ -412,9 +419,17 @@ function addWindow(
     | { service: "COLLECTION"; merchantService: MerchantService }
     | { service: "PAYOUT"; currency: string }
 ): ApiEnvelope<unknown> {
-  const parsed = windowInput.safeParse(ctx.request.body);
+  const parsed = (
+    scope.service === "COLLECTION" ? collectionWindowInput : payoutWindowInput
+  ).safeParse(ctx.request.body);
   if (!parsed.success) return problems(parsed.error);
-  const input = parsed.data;
+  const input: {
+    fee_plan_id: number;
+    effective_from: string;
+    effective_to?: string | null;
+    fee_paid_by_customer?: boolean;
+    destination_type?: string | null;
+  } = parsed.data;
   const errors: FieldProblem[] = [];
   const currency = scope.service === "COLLECTION" ? scope.merchantService.currency : scope.currency;
   const plan = ctx.store.fee_plan.find(
@@ -684,6 +699,7 @@ function payoutView(ctx: MockContext, organisation: Organisation) {
     trading_name: organisation.trading_name,
     country_code: organisation.country_code,
     identity_status: effectiveStatus(store, organisation),
+    currency: currencyOf(organisation),
     payouts_enabled: merchant.payouts_enabled,
     approval_required: merchant.approval_required,
     approval_threshold: merchant.approval_threshold,

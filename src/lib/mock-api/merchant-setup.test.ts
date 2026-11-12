@@ -449,6 +449,47 @@ describe("payout setup (ONB-08)", () => {
     expect(on.errorCode).toBe("MERCHANT_NOT_ACTIVE");
   });
 
+  it("says which currency the payout limits and fee plans are in (rule 6: the service owns it)", async () => {
+    expect(((await payout(ACME)) as Payout & { currency: string }).currency).toBe("KES");
+  });
+
+  it("refuses a payout settings edit based on an old version (rule 13)", async () => {
+    const reply = await call(
+      OFFICER,
+      "PATCH",
+      `/merchants/${ACME}/payout`,
+      "/merchants/:id/payout",
+      settings("2020-01-01T00:00:00.000Z")
+    );
+    expect(reply.resultCode).toBe(409);
+    expect(reply.errorCode).toBe("STALE_VERSION");
+  });
+
+  it("takes only the fields the contract lists for each kind of fee plan", async () => {
+    const service = (await collection(ACME)).services[0];
+    const window = {
+      fee_plan_id: 2,
+      effective_from: "2030-01-01T00:00:00.000Z",
+      effective_to: null,
+    };
+    const collectionPlan = await call(
+      SUPERVISOR,
+      "POST",
+      `/merchants/${ACME}/collection/services/${service.id}/fee-plans`,
+      "/merchants/:id/collection/services/:serviceId/fee-plans",
+      { ...window, fee_paid_by_customer: false, destination_type: "BANK_ACCOUNT" }
+    );
+    expect(collectionPlan.errorCode).toBe("UNKNOWN_FIELD");
+    const payoutPlan = await call(
+      PAYOUT_APPROVER,
+      "POST",
+      `/merchants/${ACME}/payout/fee-plans`,
+      "/merchants/:id/payout/fee-plans",
+      { ...window, fee_plan_id: 5, destination_type: "BANK_ACCOUNT", fee_paid_by_customer: true }
+    );
+    expect(payoutPlan.errorCode).toBe("UNKNOWN_FIELD");
+  });
+
   it("lets the payout approver open the merchant to do it", async () => {
     expect((await payout(ACME, PAYOUT_APPROVER)).synced).toBe(true);
   });

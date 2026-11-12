@@ -611,6 +611,7 @@ Payout setup (`GET /merchants/:id/payout`, once synced):
   "trading_name": "Acme Traders",
   "country_code": "KE",
   "identity_status": "ACTIVE",
+  "currency": "KES",
   "payouts_enabled": true,
   "approval_required": true,
   "approval_threshold": "50000",
@@ -677,7 +678,8 @@ Rules:
   needs at least one payment method and an ACTIVE paybill. A service's fee plan windows don't overlap
   (422 `FEE_PLAN_OVERLAP`); `effective_to` is after `effective_from`; the plan's currency matches the
   service's.
-- **Payout (ONB-08):** limits are whole numbers, `per_payout_limit > 0`,
+- **Payout (ONB-08):** `currency` is the merchant's payout currency, which the limits, the
+  threshold and payout fee plans are in (the portal never derives it). Limits are whole numbers, `per_payout_limit > 0`,
   `daily_limit >= per_payout_limit`, `approval_threshold` whole or null (null = every payout needs
   approval when `approval_required`). Payout fee plan windows don't overlap for the same destination
   type. Only a `VERIFIED` beneficiary can be designated (422 `NOT_VERIFIED`); one ACTIVE settlement
