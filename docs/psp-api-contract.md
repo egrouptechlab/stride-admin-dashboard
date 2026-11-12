@@ -414,9 +414,9 @@ Every route needs `psp.merchant.view` unless the table says otherwise.
 
 | Call | Body or query | Permission | Notes |
 | --- | --- | --- | --- |
-| GET `/merchants/options` | — | view | Reference lists: `countries` `[{ code, name }]`, `organisation_types`, `address_types`, `relationships`, `document_types` `{ organisation: [...], person: [...] }`, each `[{ code, name }]` |
-| GET `/merchants` | list params; `stage`, `kyb_status`, `country_code`, `from`, `to`, `search` | view | Newest first |
-| GET `/merchants/board` | `search`, `country_code` | view | `{ stages: [{ stage, total, items }] }`, up to 20 items per stage, newest first |
+| GET `/merchants/options` | — | view | Reference lists: `countries` `[{ code, name }]`, `organisation_types`, `address_types`, `relationships`, `id_types`, `document_types` `{ organisation: [...], person: [...] }`, each `[{ code, name }]` |
+| GET `/merchants` | list params; `stage`, `kyb_status`, `country_code`, `from`, `to`, `search` | view | Newest first; each item a merchant row (below) |
+| GET `/merchants/board` | `search`, `country_code` | view | `{ stages: [{ stage, total, items }] }`, up to 20 merchant rows per stage, newest first |
 | GET `/merchants/:id` | — | view | The profile (below) |
 | POST `/merchants` | organisation fields + `addresses[]` + `people[]` | `psp.merchant.edit` | Capture (ONB-03). 201 with the profile. A known `(country_code, registration_number)` → 422 `DUPLICATE` with `data: { id }` of the existing merchant |
 | PATCH `/merchants/:id` | organisation fields + `updated_at` | `psp.merchant.edit` | 409 `STALE_VERSION` on an old version |
@@ -432,7 +432,29 @@ Every route needs `psp.merchant.view` unless the table says otherwise.
 
 History: `GET /audit-logs?entity_type=organisation&entity_id=:id` with `psp.merchant.view`.
 
-Profile (`GET /merchants/:id`):
+Merchant row (list and board items):
+
+```json
+{
+  "id": 1,
+  "legal_name": "Acme Traders Limited",
+  "trading_name": "Acme Traders",
+  "registration_number": "PVT-2019-001234",
+  "country_code": "KE",
+  "merchant_code": "ACME",
+  "status": "ACTIVE",
+  "kyb_status": "ACTIVE",
+  "stage": "LIVE",
+  "effective_status": "ACTIVE",
+  "features": [{ "feature": "COLLECTION", "status": "ACTIVE" }],
+  "document_count": 3,
+  "created_at": "2026-03-10T09:00:00Z",
+  "updated_at": "2026-03-12T09:00:00Z"
+}
+```
+
+Profile (`GET /merchants/:id`): every field of the merchant row, with `features` in its fuller form,
+plus the following:
 
 ```json
 {
@@ -455,17 +477,18 @@ Profile (`GET /merchants/:id`):
   "stage": "LIVE",
   "effective_status": "ACTIVE",
   "merchant_code": "ACME",
+  "document_count": 3,
   "addresses": [{ "address_type": "REGISTERED", "address_line1": "…", "address_line2": null, "city": "Nairobi", "region": null, "postal_code": "00100", "country_code": "KE" }],
   "people": [{ "link_id": 7, "person_id": 21, "relationship": "DIRECTOR", "position_title": "Managing director", "first_name": "…", "middle_name": null, "last_name": "…", "id_type": "NATIONAL_ID", "id_number": "12345678", "phone_number": "2547…", "email": "…" }],
   "features": [{ "feature": "COLLECTION", "status": "ACTIVE", "status_description": null, "synced": true }],
   "documents": [{ "id": 3, "owner_type": "ORGANISATION", "person_id": null, "owner_name": "Acme Traders", "document_type": "CR12", "document_number": "CR12-2026-001", "mime_type": "application/pdf", "file_size_bytes": 182334, "status": "ACCEPTED", "status_description": null, "uploaded_by": "Brian Otieno", "reviewed_by": "Achieng Odera", "reviewed_at": "…", "created_at": "…", "updated_at": "…" }],
-  "checks": [{ "id": 9, "subject_type": "ORGANISATION", "subject_id": 1, "subject_name": "Acme Traders", "provider": "BUSINESS_REGISTRY", "result": "PASS", "checked_by": null, "created_at": "…" }],
+  "checks": [{ "id": 9, "subject_type": "ORGANISATION", "subject_id": 1, "subject_name": "Acme Traders", "provider": "BUSINESS_REGISTRY", "result": "PASS", "note": null, "checked_by": null, "created_at": "…" }],
   "created_at": "2026-03-10T09:00:00Z",
   "updated_at": "2026-03-12T09:00:00Z"
 }
 ```
 
-Person details (names, ID numbers, phones) show in full to `psp.merchant.view` (spec X-04).
+Checks are newest first; `note` is the manual check's note, `checked_by` the staff member who recorded it (null for provider runs). Person details (names, ID numbers, phones) show in full to `psp.merchant.view` (spec X-04).
 
 Rules:
 
