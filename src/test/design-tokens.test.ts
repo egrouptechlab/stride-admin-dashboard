@@ -16,7 +16,7 @@ const tokens: Record<string, string> = {
   "psp-accent-soft": "#feefe7",
   "psp-accent-line": "#f6cdb8",
   "psp-accent-solid": "#c2410c",
-  "psp-header": "#fbf1ea",
+  "psp-header": "#ece8e1",
   "psp-navy": "#243080",
   "psp-sky": "#58b0f8",
   "psp-ink": "#1b1e24",
@@ -70,6 +70,25 @@ function contrast(a: string, b: string) {
   return (light + 0.05) / (dark + 0.05);
 }
 
+/** OKLab distance ×100 between two `#rrggbb` colours: under ~2 they read as the same tint. */
+function tintDistance(a: string, b: string) {
+  const oklab = (hex: string) => {
+    const [r, g, bl] = [1, 3, 5]
+      .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * bl);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * bl);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * bl);
+    return [
+      0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+      1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+      0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+    ];
+  };
+  const [x, y] = [oklab(a), oklab(b)];
+  return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) * 100;
+}
+
 describe("design tokens", () => {
   const css = readFileSync(join(src, "app/globals.css"), "utf8").toLowerCase();
 
@@ -112,6 +131,21 @@ describe("design tokens", () => {
       expect(contrast("#ffffff", tokens["psp-accent-solid"])).toBeGreaterThanOrEqual(4.5);
       expect(contrast("#ffffff", tokens["psp-accent-strong"])).toBeGreaterThanOrEqual(4.5);
       expect(contrast("#ffffff", tokens["psp-brand"])).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it("keeps table and panel headers apart from the status tints and the orange highlight", () => {
+      const tints = [
+        "psp-accent-soft",
+        "psp-warning-soft",
+        "psp-danger-soft",
+        "psp-success-soft",
+        "psp-brand-soft",
+        "psp-info-soft",
+        "psp-neutral-soft",
+        "psp-canvas",
+      ];
+      for (const tint of tints)
+        expect(tintDistance(tokens["psp-header"], tokens[tint]), tint).toBeGreaterThanOrEqual(2.5);
     });
 
     it("keeps text, surfaces and lines neutral grey rather than blue-grey", () => {

@@ -117,8 +117,9 @@
   --psp-accent-line: #f6cdb8;
   /* Fill for orange buttons: white text on it passes AA. Orange marks the current tab, period and page. */
   --psp-accent-solid: #c2410c;
-  /* Table header rows and dashboard panel headings: the warm peach of the CREAW tables. */
-  --psp-header: #fbf1ea;
+  /* Table header rows and dashboard panel headings: a warm stone from the CREAW neutrals, kept
+     clear of the status tints and the orange highlight (OKLab distance 2.5 or more from each). */
+  --psp-header: #ece8e1;
   --psp-navy: #243080;
   --psp-sky: #58b0f8;
   /* Text, surfaces and lines: neutral grey, so the blue stays meaningful. */

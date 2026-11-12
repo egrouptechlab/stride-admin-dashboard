@@ -61,12 +61,12 @@ const columns: DataColumn<PaybillMessage>[] = [
   },
   {
     id: "typed",
-    header: "Customer typed",
+    header: "Account number",
     cell: (row) =>
       row.billRefRaw ? (
-        <span className="font-mono text-[13px] whitespace-pre">“{row.billRefRaw}”</span>
+        <span className="font-mono text-[13px] whitespace-pre">{row.billRefRaw}</span>
       ) : (
-        <span className="text-psp-muted">nothing</span>
+        <span className="text-psp-muted">None</span>
       ),
   },
   {
@@ -196,7 +196,7 @@ export function MessageRegister({
           value: query.search ?? "",
           onChange: (search) => list.filter({ search }),
           label: "Search provider callbacks",
-          placeholder: "Search by receipt or what the customer typed",
+          placeholder: "Search by receipt or account number",
         },
         filters: (
           <>
@@ -347,10 +347,10 @@ export function MessageDetailView({
         <FieldGrid
           fields={[
             [
-              "Customer typed",
+              "Account number",
               message.billRefRaw ? (
                 <span key="t" className="font-mono whitespace-pre">
-                  “{message.billRefRaw}”
+                  {message.billRefRaw}
                 </span>
               ) : (
                 "Nothing"

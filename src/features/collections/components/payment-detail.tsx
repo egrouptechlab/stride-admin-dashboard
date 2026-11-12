@@ -136,7 +136,7 @@ export function PaymentDetailView({
                 <FieldGrid
                   fields={[
                     [
-                      "Customer typed",
+                      "Account number",
                       message.billRefRaw ? (
                         <span key="b" className="font-mono">
                           {message.billRefRaw}

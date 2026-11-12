@@ -55,7 +55,7 @@ const columns: DataColumn<SuspenseCase>[] = [
   },
   {
     id: "reason",
-    header: "Reason · customer typed",
+    header: "Reason · account number",
     cell: (row) => (
       <span className="flex flex-col">
         <span className="font-semibold">{reasonLabel(row.reasonCode)}</span>
@@ -179,7 +179,7 @@ export function SuspenseQueue({
           value: query.search ?? "",
           onChange: (search) => list.filter({ search }),
           label: "Search suspense cases",
-          placeholder: "Search by receipt or what the customer typed",
+          placeholder: "Search by receipt or account number",
         },
         filters: (
           <>

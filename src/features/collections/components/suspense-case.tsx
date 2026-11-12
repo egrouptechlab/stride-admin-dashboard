@@ -81,10 +81,8 @@ export function SuspenseCaseView({
           </p>
           <p className="text-[13.5px] text-psp-body">
             Paybill {subject.paybill.shortcode} · receipt{" "}
-            <span className="font-mono">{subject.receipt}</span> · customer typed{" "}
-            <span className="font-mono">
-              {subject.billRefRaw ? `“${subject.billRefRaw}”` : "nothing"}
-            </span>
+            <span className="font-mono">{subject.receipt}</span> · account number{" "}
+            <span className="font-mono">{subject.billRefRaw ?? "none"}</span>
           </p>
         </div>
         <div className="flex flex-col items-end gap-2">
@@ -138,7 +136,7 @@ export function SuspenseCaseView({
           fields={[
             ["Reason", reasonLabel(subject.reasonCode)],
             [
-              "Customer typed",
+              "Account number",
               subject.billRefRaw ? (
                 <span key="b" className="font-mono">
                   {subject.billRefRaw}
