@@ -391,7 +391,7 @@ names an organisation; a record of another organisation answers 404. Audit rows 
 
 Added by the feature briefs as they are built, one section per area:
 
-- Onboarding (`ONB-*`): below (ONB-01 to ONB-06; ONB-07 to ONB-10 follow)
+- Onboarding (`ONB-*`): below (ONB-01 to ONB-10)
 - Collections (`COL-*`): brief 02
 - Payouts (`PAY-*`): brief 03
 - Finance (`FIN-*`): brief 04
@@ -494,8 +494,10 @@ Rules:
 
 - **Stage** (ONB-01), derived, never stored: `CAPTURED` (KYB `PENDING`, no documents), `KYB_IN_REVIEW`
   (`PENDING`, at least one document), `KYB_REJECTED`, `APPROVED` (`ACTIVE`, no feature yet),
-  `CONFIGURING` (a feature exists, none live yet), `LIVE` (a feature is ACTIVE, synced and set up in
-  its service; the setup itself comes with ONB-07/08).
+  `CONFIGURING` (a feature exists, none live yet), `LIVE` (a feature is live in its service:
+  collection when the merchant is `ACTIVE` in identity, the feature is ACTIVE and synced, and it has
+  an ACTIVE service and an ACTIVE paybill link; payout when the merchant is `ACTIVE`, the feature is
+  ACTIVE and synced, and `payouts_enabled`).
 - **Effective status** (ONB-02): `CLOSED` if deleted; else the organisation status if not `ACTIVE`;
   else `KYB_PENDING` if KYB is not `ACTIVE`; else `ACTIVE`, or `SUSPENDED` when every feature is.
 - **Capture** (ONB-03): `country_code` from `options`; `(country_code, registration_number)` unique;
@@ -513,20 +515,207 @@ Rules:
   in flight. A new feature is `synced: false` until its service has the merchant (`identity_synced_at`);
   the portal shows "Waiting for sync" until then.
 
+
+### Onboarding setup and access — ONB-07 to ONB-10
+
+Decided 2026-11-12:
+
+- **Setup waits for sync.** The Collection and Payout routes answer `{ "synced": false }` until the
+  feature is switched on and its service has the merchant (`identity_synced_at`); writes before then
+  → 422 `SERVICE_NOT_SYNCED`.
+- **Copied identity fields are read-only** on both tabs (`trading_name`, `country_code`,
+  `identity_status`): sending one → 422 `UNKNOWN_FIELD`.
+- **Merchant roles are per merchant:** identity adds `organisation_id` to `role_assignment`.
+- **API clients:** identity adds `previous_secret_hash`, `previous_secret_expires_at` and
+  `last_used_at` to `api_client`. Rotation keeps the old secret working for 24 hours.
+- **No other new columns:** who invited a user comes from the audit log (`MERCHANT_USER_INVITED`);
+  a user is the merchant's owner when their person is linked as `BENEFICIAL_OWNER`; unlocking clears
+  the sign-in lockout the BFF keeps; services have no name (`merchant_service` has none), so they
+  show by `service_code`.
+- **API client roles:** `MERCHANT_VIEWER` and `MERCHANT_MAKER` only. Integration apps never approve
+  (spec, merchant portal rules) and don't manage users or keys.
+- **Token TTL:** 300 to 86 400 seconds (default 3 600).
+
+Every route needs `psp.merchant.view`; writes need the permission in the table.
+
+| Call | Body | Permission | Notes |
+| --- | --- | --- | --- |
+| GET `/merchants/:id/collection` | — | view | Collection setup (below), or `{ synced: false }` |
+| PATCH `/merchants/:id/collection` | `merchant_code`, `industry_mcc`, `collection_webhook_url`, `updated_at` | `psp.merchant.edit` | ONB-07 rules below |
+| POST `/merchants/:id/collection/services` | `service_code`, `currency`, `is_default`, `notify_customer`, `allows_reversal`, `allows_partial_payment`, `allows_overpayment`, `min_amount`, `max_amount` | `psp.merchant.edit` | Status `ACTIVE` |
+| PATCH `/merchants/:id/collection/services/:serviceId` | the same fields (not `service_code`) + `status` (`ACTIVE` \| `DISABLED`) + `updated_at` | `psp.merchant.edit` | |
+| POST `/merchants/:id/collection/services/:serviceId/fee-plans` | `fee_plan_id`, `fee_paid_by_customer`, `effective_from`, `effective_to?` | `psp.fee.manage` | Windows don't overlap; plan currency = service currency |
+| PATCH `/merchants/:id/collection/services/:serviceId/fee-plans/:assignmentId` | `effective_to`, `updated_at` | `psp.fee.manage` | Ends an open window, so a later plan can follow |
+| POST `/merchants/:id/collection/paybills` | `collection_account_id`, `accept_merchant_prefix`, `accept_generated_ref` | `psp.merchant.edit` | One link per paybill; at least one method |
+| PATCH `/merchants/:id/collection/paybills/:linkId` | `accept_merchant_prefix`, `accept_generated_ref`, `status` (`ACTIVE` \| `DISABLED`), `updated_at` | `psp.merchant.edit` | |
+| GET `/merchants/:id/payout` | — | view | Payout setup (below), or `{ synced: false }` |
+| PATCH `/merchants/:id/payout` | `approval_required`, `approval_threshold`, `per_payout_limit`, `daily_limit`, `payout_webhook_url`, `webhook_retry_policy_id`, `updated_at` | `psp.merchant.edit` | ONB-08 rules below |
+| POST `/merchants/:id/payout/fee-plans` | `destination_type` (null = all), `fee_plan_id`, `effective_from`, `effective_to?` | `psp.payout.fee_manage` | No overlap per destination type |
+| PATCH `/merchants/:id/payout/fee-plans/:assignmentId` | `effective_to`, `updated_at` | `psp.payout.fee_manage` | |
+| POST `/merchants/:id/payout/settlement-accounts` | `destination_type` (`BANK_ACCOUNT` \| `MOBILE_MONEY`), `country_code`, `display_name`, `bank_code` + `account_number`, or `mobile_provider` + `phone_number` | `psp.merchant.edit` | A beneficiary, `UNVERIFIED`; the number comes back masked only. The same destination twice → 422 `DUPLICATE` |
+| POST `/merchants/:id/payout/settlement-accounts/:beneficiaryId/name-enquiry` | — | `psp.merchant.edit` | Asks the provider; `MATCH` → `VERIFIED`, `PARTIAL_MATCH` / `NO_MATCH` → `NAME_MISMATCH`, `ACCOUNT_NOT_FOUND` / `ERROR` → `FAILED` |
+| POST `/merchants/:id/payout/settlement-accounts/:beneficiaryId/designate` | `updated_at` | `psp.merchant.edit` | Makes it the settlement account; replaces the current one of the same country |
+| POST `/merchants/:id/payout/enabled` | `{ enabled, reason?, updated_at }` | `psp.payout.enable` | Switches `payouts_enabled` |
+| GET `/merchants/:id/users` | — | view | `{ items, roles }`: the merchant's users and the merchant roles to offer |
+| POST `/merchants/:id/users` | `first_name`, `middle_name?`, `last_name`, `email`, `phone_number?`, `job_title?`, `roles[]` | `psp.merchant.edit` | Invites: `organisation_user` `INVITED`; a person with the same phone or email is reused |
+| PATCH `/merchants/:id/users/:userId` | `roles[]?`, `job_title?`, `updated_at` | `psp.merchant.edit` | Replaces the user's roles at this merchant |
+| POST `/merchants/:id/users/:userId/status` | `{ action: "SUSPEND" \| "REACTIVATE", reason, updated_at }` | `psp.merchant.edit` | At this merchant only |
+| DELETE `/merchants/:id/users/:userId` | — | `psp.merchant.edit` | Removes the user from this merchant; other merchants untouched |
+| POST `/merchants/:id/users/:userId/unlock` | — | `psp.merchant.edit` | Clears the sign-in lockout |
+| POST `/merchants/:id/users/:userId/password-change` | — | `psp.merchant.edit` | Sets `password_change_required` |
+| GET `/merchants/:id/api-clients` | — | view | `{ items, roles }` |
+| POST `/merchants/:id/api-clients` | `name`, `environment` (`SANDBOX` \| `LIVE`), `allowed_ips[]`, `access_token_ttl_seconds`, `roles[]` | `psp.merchant.edit` | 201 `{ client, client_secret }`: the only time the secret is returned |
+| PATCH `/merchants/:id/api-clients/:clientId` | `name?`, `allowed_ips?`, `access_token_ttl_seconds?`, `roles?`, `updated_at` | `psp.merchant.edit` | |
+| POST `/merchants/:id/api-clients/:clientId/rotate` | `updated_at` | `psp.merchant.edit` | `{ client, client_secret }`; the old secret works until `previous_secret_expires_at` |
+| POST `/merchants/:id/api-clients/:clientId/status` | `{ action: "SUSPEND" \| "REACTIVATE" \| "REVOKE", reason, updated_at }` | `psp.merchant.edit` | `REVOKED` is final |
+
+Collection setup (`GET /merchants/:id/collection`, once synced):
+
+```json
+{
+  "synced": true,
+  "trading_name": "Acme Traders",
+  "country_code": "KE",
+  "identity_status": "ACTIVE",
+  "merchant_code": "ACME",
+  "industry_mcc": "5411",
+  "collection_webhook_url": "https://acme.example/hooks/collection",
+  "updated_at": "2026-03-13T09:00:00Z",
+  "services": [{
+    "id": 1, "service_code": "ACME_SHOP", "currency": "KES", "is_default": true,
+    "notify_customer": true, "allows_reversal": false, "allows_partial_payment": false,
+    "allows_overpayment": false, "min_amount": "10", "max_amount": "250000",
+    "status": "ACTIVE", "status_description": null, "updated_at": "…",
+    "fee_plans": [{ "id": 1, "fee_plan_id": 1, "fee_plan_code": "COL-STD-KES", "fee_plan_name": "Standard collection (KES)",
+      "fee_paid_by_customer": false, "effective_from": "2026-03-13T00:00:00Z", "effective_to": null, "updated_at": "…" }]
+  }],
+  "paybills": [{
+    "id": 1, "collection_account_id": 1, "shortcode": "400200", "name": "Onwards Collections",
+    "provider": "M-Pesa", "accept_merchant_prefix": true, "accept_generated_ref": true,
+    "status": "ACTIVE", "updated_at": "…"
+  }],
+  "live": true,
+  "options": {
+    "currencies": ["KES"],
+    "paybills": [{ "id": 1, "shortcode": "400200", "name": "Onwards Collections", "provider": "M-Pesa", "currency": "KES" }],
+    "fee_plans": [{ "id": 1, "code": "COL-STD-KES", "name": "Standard collection (KES)", "currency": "KES" }]
+  }
+}
+```
+
+Payout setup (`GET /merchants/:id/payout`, once synced):
+
+```json
+{
+  "synced": true,
+  "trading_name": "Acme Traders",
+  "country_code": "KE",
+  "identity_status": "ACTIVE",
+  "payouts_enabled": true,
+  "approval_required": true,
+  "approval_threshold": "50000",
+  "per_payout_limit": "150000",
+  "daily_limit": "1000000",
+  "payout_webhook_url": "https://acme.example/hooks/payout",
+  "webhook_retry_policy_id": 1,
+  "updated_at": "…",
+  "fee_plans": [{ "id": 1, "destination_type": null, "fee_plan_id": 4, "fee_plan_code": "PAY-STD-KES",
+    "fee_plan_name": "Standard payout (KES)", "effective_from": "…", "effective_to": null, "updated_at": "…" }],
+  "settlement_accounts": [{
+    "id": "0193…", "destination_type": "BANK_ACCOUNT", "country_code": "KE", "display_name": "Acme Traders Ltd",
+    "bank_code": "01", "bank_name": "KCB Bank", "mobile_provider": null, "destination_masked": "••••••7812",
+    "verified_name": "ACME TRADERS LTD", "verification_status": "VERIFIED", "verified_at": "…",
+    "is_settlement_account": true, "status": "ACTIVE", "updated_at": "…",
+    "last_enquiry": { "result": "MATCH", "returned_name": "ACME TRADERS LTD", "match_score": 96, "requested_at": "…" }
+  }],
+  "live": true,
+  "options": {
+    "retry_policies": [{ "id": 1, "code": "STANDARD", "max_attempts": 8 }],
+    "fee_plans": [{ "id": 4, "code": "PAY-STD-KES", "name": "Standard payout (KES)", "currency": "KES" }],
+    "destination_types": ["MOBILE_MONEY", "BANK_ACCOUNT", "PESALINK_PHONE", "TILL", "PAYBILL"],
+    "banks": [{ "code": "01", "name": "KCB Bank", "country_code": "KE" }],
+    "mobile_providers": [{ "code": "SAFKE", "name": "M-Pesa", "country_code": "KE" }]
+  }
+}
+```
+
+A merchant user (`GET /merchants/:id/users` items):
+
+```json
+{
+  "id": 3, "user_account_id": 40, "person_id": 101,
+  "first_name": "Mwangi", "middle_name": null, "last_name": "Karanja",
+  "email": "mwangi.karanja@mail.example", "phone_number": "254720100001",
+  "job_title": "Managing director", "status": "ACTIVE", "status_description": null,
+  "account_status": "ACTIVE", "locked": false, "password_change_required": false,
+  "owner": true, "roles": ["MERCHANT_ADMIN", "MERCHANT_CHECKER"],
+  "invited_by": { "id": 3, "name": "Brian Otieno", "at": "…" },
+  "created_at": "…", "updated_at": "…"
+}
+```
+
+`roles` (both lists): `[{ code, name, description }]`, merchant roles only.
+
+An API client (`GET /merchants/:id/api-clients` items; never a hash or secret):
+
+```json
+{
+  "id": 2, "name": "Acme ERP", "environment": "LIVE", "client_id": "live_acme_8f2c41",
+  "allowed_ips": ["196.201.214.0/24"], "access_token_ttl_seconds": 3600,
+  "roles": ["MERCHANT_MAKER"], "status": "ACTIVE", "status_description": null,
+  "previous_secret_expires_at": null, "last_used_at": "2026-11-11T08:15:00Z",
+  "created_at": "…", "updated_at": "…"
+}
+```
+
+Rules:
+
+- **Collection (ONB-07):** `merchant_code` matches `^[A-Z][A-Z0-9]{2,7}$` and is unique across
+  merchants (422 `DUPLICATE`); `industry_mcc` is 4 digits; webhook URLs start with `https://`.
+  `service_code` (`^[A-Z0-9_]{3,40}$`) is unique per merchant; at most one ACTIVE default service
+  (422 on `is_default`); limits are whole numbers with `1 <= min_amount <= max_amount`. A paybill link
+  needs at least one payment method and an ACTIVE paybill. A service's fee plan windows don't overlap
+  (422 `FEE_PLAN_OVERLAP`); `effective_to` is after `effective_from`; the plan's currency matches the
+  service's.
+- **Payout (ONB-08):** limits are whole numbers, `per_payout_limit > 0`,
+  `daily_limit >= per_payout_limit`, `approval_threshold` whole or null (null = every payout needs
+  approval when `approval_required`). Payout fee plan windows don't overlap for the same destination
+  type. Only a `VERIFIED` beneficiary can be designated (422 `NOT_VERIFIED`); one ACTIVE settlement
+  account per country. Payouts can be enabled only when `identity_status` is `ACTIVE`
+  (422 `MERCHANT_NOT_ACTIVE`); disabling needs a reason.
+- **Users (ONB-09):** roles are merchant roles, at least one (a staff role → 422
+  `MERCHANT_ROLE_ONLY`); a person with the same phone or email is reused; inviting someone already a
+  user of this merchant → 422 `DUPLICATE`; removing or suspending acts on this merchant's link and
+  role assignments only. Suspending needs a reason. Writes `MERCHANT_USER_INVITED`,
+  `MERCHANT_USER_ROLES_CHANGED`, `MERCHANT_USER_SUSPENDED`, `MERCHANT_USER_REACTIVATED`,
+  `MERCHANT_USER_REMOVED`, `MERCHANT_USER_UNLOCKED`, `MERCHANT_USER_PASSWORD_CHANGE_REQUIRED`.
+- **API keys (ONB-10):** the secret is generated by identity, returned once, stored as an argon2id
+  hash; a replayed create or rotate (same `Idempotency-Key`) returns the client with
+  `client_secret: null`. LIVE only while the merchant has an ACTIVE feature (422
+  `LIVE_NOT_ALLOWED`). `allowed_ips` are IPv4 or IPv6 CIDR ranges; roles as decided above. A REVOKED
+  client can't be rotated, reactivated or edited. Suspending and revoking need a reason.
+
 ---
 
 ## Permission codes
 
-From the spec's role table. Grants are global (no scoping).
+From the spec's role table. Staff grants are global. Merchant roles are assigned per merchant
+(`role_assignment.organisation_id`, decided 2026-11-12): a merchant user holds the codes of the roles
+assigned at the merchant in use.
+
+`psp.merchant.view` was added to the collections supervisor and the payout approver (decided
+2026-11-12) so they can open the merchant profile for the parts of ONB-07 and ONB-08 the spec gives
+them: collection fee plans (`psp.fee.manage`), payout fee plans (`psp.payout.fee_manage`) and
+enabling payouts (`psp.payout.enable`).
 
 | Role | Audience | Permissions |
 | --- | --- | --- |
 | `PSP_ONBOARDING_OFFICER` | STAFF | `psp.merchant.view`, `psp.merchant.edit`, `psp.kyb.review` |
 | `PSP_ONBOARDING_APPROVER` | STAFF | officer + `psp.kyb.approve`, `psp.feature.manage` |
 | `PSP_COLLECTIONS_AGENT` | STAFF | `psp.collection.view`, `psp.suspense.work`, `psp.webhook.resend` |
-| `PSP_COLLECTIONS_SUPERVISOR` | STAFF | agent + `psp.suspense.resolve`, `psp.provider.manage`, `psp.fee.manage` |
+| `PSP_COLLECTIONS_SUPERVISOR` | STAFF | agent + `psp.suspense.resolve`, `psp.provider.manage`, `psp.fee.manage`, `psp.merchant.view` |
 | `PSP_PAYOUT_OPERATOR` | STAFF | `psp.payout.view`, `psp.payout.upload`, `psp.payout.status_query`, `psp.beneficiary.manage`, `psp.route.manage` |
-| `PSP_PAYOUT_APPROVER` | STAFF | operator + `psp.payout.approve`, `psp.screening.review`, `psp.payout.enable`, `psp.payout.fee_manage` |
+| `PSP_PAYOUT_APPROVER` | STAFF | operator + `psp.payout.approve`, `psp.screening.review`, `psp.payout.enable`, `psp.payout.fee_manage`, `psp.merchant.view` |
 | `PSP_FINANCE_ANALYST` | STAFF | `psp.ledger.view`, `psp.report.view` |
 | `PSP_FINANCE_CONTROLLER` | STAFF | analyst + `psp.ledger.adjust`, `psp.float.fund` |
 | `PSP_AUDITOR` | STAFF | `psp.audit.view` + every `*.view` code (read-only everywhere) |
@@ -560,7 +749,8 @@ Merchant portal questions are listed in the spec → *Open points for the mercha
 6. **KYB columns.** Resolved 2026-11-12: no new columns; see *Onboarding — `/merchants`*. The spec's ONB-05 uses `organisation.kyb_status`, `kyb_approved_by`,
    `kyb_approved_at`, `risk_rating` and `created_by`; `identity.sql` has none of them on
    `organisation` (or `organisation_product`). Needed before brief 01.
-7. **Read-only access across teams.** Several features are "read-only for other teams" (ONB-01,
+7. **Read-only access across teams.** Partly resolved 2026-11-12: the collections supervisor and
+   payout approver hold `psp.merchant.view` (see Permission codes). Several features are "read-only for other teams" (ONB-01,
    COL-01, PAY-01, FIN-01), but the role table gives, for example, a collections agent no
    `psp.merchant.view`. The portal follows the role table; each feature brief lists the extra view
    codes it accepts once this is decided.
