@@ -1,5 +1,6 @@
 import { PERMISSION_NAMES, ROLES, type PermissionCode } from "../auth/catalog";
 import type { MockStore, MockTables, Person, UserAccount } from "@/types/db";
+import { merchantSeed } from "./seed-merchants";
 
 // Demo data for mock mode. Every person, merchant and number here is invented; phone numbers are
 // masked wherever a route returns them. One staff account per PSP role, plus a second onboarding
@@ -160,15 +161,6 @@ export const DEMO_STAFF: readonly StaffSeed[] = [
   },
 ];
 
-const MERCHANTS: readonly [string, string, string | null, string][] = [
-  ["Acme Traders Limited", "Acme Traders", "ACME", "PVT-2019-001234"],
-  ["Baraka Hardware Limited", "Baraka Hardware", "BARAKA", "PVT-2020-004417"],
-  ["Jua Kali Solar Company Limited", "Jua Kali Solar", "JUAKALI", "PVT-2021-008802"],
-  ["Mama Mboga Fresh Limited", "Mama Mboga Fresh", "MBOGA", "PVT-2018-000391"],
-  ["Pwani Water Services Limited", "Pwani Water", "PWANI", "PVT-2022-010550"],
-  ["Tausi Pharmacy Limited", "Tausi Pharmacy", null, "PVT-2026-021178"],
-];
-
 /** "254712345521" → "••••••5521": the mask the services return for phone numbers. */
 export const maskMsisdn = (msisdn: string) => `••••••${msisdn.slice(-4)}`;
 
@@ -249,19 +241,6 @@ function identity(): Pick<
     role_assignment,
     user_channel_access,
   };
-}
-
-function merchants(): MockTables["organisation"] {
-  return MERCHANTS.map(([legal, trading, code, registration], index) => ({
-    ...tracked(index + 1, `2026-0${index + 3}-1${index}T09:00:00.000Z`),
-    legal_name: legal,
-    trading_name: trading,
-    organisation_type: "PRIVATE_COMPANY",
-    registration_number: registration,
-    country_code: "KE",
-    status: code ? "ACTIVE" : "PENDING",
-    merchant_code: code,
-  }));
 }
 
 /** Money and ledger rows for search: a few of each, across merchants and statuses. */
@@ -472,11 +451,17 @@ function auditTrail(): MockTables["audit_log"] {
 }
 
 export function createSeed(): MockStore {
+  const staff = identity();
+  const { files, ...merchants } = merchantSeed();
   return {
-    ...identity(),
-    organisation: merchants(),
-    audit_log: auditTrail(),
+    ...staff,
+    ...merchants,
+    person: [...staff.person, ...merchants.person],
+    audit_log: [...auditTrail(), ...merchants.audit_log],
     ...transactions(),
+    files: new Map(
+      files.map(([url, content]) => [url, { mimeType: "application/pdf", contentBase64: content }])
+    ),
     sessions: new Map(),
     refreshTokens: new Map(),
     loginChallenges: new Map(),

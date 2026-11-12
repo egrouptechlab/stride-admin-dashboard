@@ -19,6 +19,10 @@ export interface Person extends Tracked {
   phone_number: string | null;
   /** Lower case. */
   email: string | null;
+  /** `NATIONAL_ID`, `PASSPORT`, …; null for staff who never gave one. */
+  id_type?: string | null;
+  /** Upper case, no spaces. */
+  id_number?: string | null;
 }
 
 export interface UserAccount extends Tracked {
@@ -72,10 +76,83 @@ export interface Organisation extends Tracked {
   trading_name: string;
   organisation_type: string;
   registration_number: string | null;
+  tax_number: string | null;
+  /** Lower case. */
+  email: string | null;
+  /** E.164 digits without "+". */
+  phone_number: string | null;
+  website: string | null;
   country_code: string;
+  /** `PENDING` until KYB approval makes it `ACTIVE`. */
   status: string;
+  status_description: string | null;
   /** From `psp_collection.merchant.merchant_code`, once collection is set up. */
   merchant_code: string | null;
+}
+
+export interface OrganisationAddress extends Tracked {
+  organisation_id: number;
+  /** `REGISTERED`, `OPERATING` or `POSTAL`; one of each at most. */
+  address_type: string;
+  address_line1: string;
+  address_line2: string | null;
+  city: string;
+  region: string | null;
+  postal_code: string | null;
+  country_code: string;
+}
+
+export interface OrganisationPerson extends Tracked {
+  organisation_id: number;
+  person_id: number;
+  /** `DIRECTOR`, `BENEFICIAL_OWNER`, `SIGNATORY` or `CONTACT`. */
+  relationship: string;
+  position_title: string | null;
+}
+
+/**
+ * `organisation_product`: the merchant's `psp` row carries KYB (`PENDING`, `ACTIVE`, `REJECTED`);
+ * `PSP_COLLECTION` and `PSP_PAYOUT` rows are its features (`ACTIVE`, `SUSPENDED`).
+ */
+export interface OrganisationProduct extends Tracked {
+  organisation_id: number;
+  product_code: "psp" | "PSP_COLLECTION" | "PSP_PAYOUT";
+  product_role: string;
+  status: string;
+  status_description: string | null;
+  /** Feature rows: when the owning service has the merchant (its `identity_synced_at`). */
+  synced_at: string | null;
+  /** Feature rows: set up and usable in its service (ONB-07/08 until those ship). */
+  service_live: boolean;
+}
+
+export interface KycDocument extends Tracked {
+  organisation_id: number;
+  /** Set when the document belongs to one of the merchant's people. */
+  person_id: number | null;
+  document_type: string;
+  document_number: string | null;
+  /** Where the file lives; in the mock, a key into `MockStore.files`. */
+  file_url: string;
+  mime_type: string;
+  file_size_bytes: number;
+  reviewed_at: string | null;
+  /** `UPLOADED`, `ACCEPTED` or `REJECTED`. */
+  status: string;
+  status_description: string | null;
+}
+
+export interface KycCheck extends Tracked {
+  /** Exactly one of the three subjects is set. */
+  kyc_document_id: number | null;
+  person_id: number | null;
+  organisation_id: number | null;
+  /** The provider asked, or `MANUAL`. */
+  provider: string;
+  /** `PASS`, `FAIL`, `REVIEW` or `ERROR`. */
+  result: string;
+  /** The merchant the check was run for (the subject may be a person or document). */
+  merchant_id: number;
 }
 
 export interface AuditLog {
@@ -172,6 +249,11 @@ export interface MockTables {
   role_assignment: RoleAssignment[];
   user_channel_access: UserChannelAccess[];
   organisation: Organisation[];
+  organisation_address: OrganisationAddress[];
+  organisation_person: OrganisationPerson[];
+  organisation_product: OrganisationProduct[];
+  kyc_document: KycDocument[];
+  kyc_check: KycCheck[];
   audit_log: AuditLog[];
   payment_reference: PaymentReferenceRow[];
   payment_request: PaymentRequestRow[];
@@ -234,4 +316,6 @@ export type MockStore = MockTables & {
   passwordHistory: Map<number, string[]>;
   /** Writes by `Idempotency-Key`, for replays (contract → Idempotency). */
   idempotency: Map<string, MockIdempotentWrite>;
+  /** Uploaded document files by `file_url` (the object store, in the mock). */
+  files: Map<string, { mimeType: string; contentBase64: string }>;
 };

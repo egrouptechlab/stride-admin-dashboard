@@ -5,6 +5,7 @@ import { type MockContext } from "./context";
 import { envelope } from "./core";
 import { handleCurrentUser, handleSessionRoutes, SESSION_EXPIRED } from "./routes/auth";
 import { handleAuditLogs } from "./routes/audit-logs";
+import { handleMerchants } from "./routes/merchants";
 import { handleSearch } from "./routes/search";
 import { handleStaff } from "./routes/staff";
 import { getMockStore, resolveMockToken } from "./store";
@@ -14,7 +15,13 @@ import { type ApiEnvelope } from "@/types/api";
 export type MockRoute = (ctx: MockContext) => ApiEnvelope<unknown> | undefined;
 
 /** The signed-in routes, in order. Feature briefs add theirs here. */
-const routes: MockRoute[] = [handleCurrentUser, handleSearch, handleStaff, handleAuditLogs];
+const routes: MockRoute[] = [
+  handleCurrentUser,
+  handleSearch,
+  handleStaff,
+  handleAuditLogs,
+  handleMerchants,
+];
 
 /**
  * In-process stand-in for the portal BFF (docs/psp-api-contract.md). Public auth routes run

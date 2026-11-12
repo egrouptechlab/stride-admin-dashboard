@@ -7,7 +7,7 @@ import { issueMockToken, resetMockStore } from "./store";
 
 const idOf = (username: string) => DEMO_STAFF.findIndex((staff) => staff.username === username) + 1;
 type Page = {
-  items: { id: number; action: string; user_name: string | null }[];
+  items: { id: number; action: string; user_name: string | null; created_at: string }[];
   totalItems: number;
 };
 
@@ -28,9 +28,8 @@ describe("GET /audit-logs (spec X-05)", () => {
   it("lists entries newest first, with the actor's name", async () => {
     const page = (await list("samuel.kariuki")).data as Page;
     expect(page.items[0]).toMatchObject({ action: "LOGIN_SUCCESS", user_name: "Joseph Mwangi" });
-    expect(page.items.map((row) => row.id)).toEqual(
-      [...page.items.map((row) => row.id)].sort((a, b) => b - a)
-    );
+    const times = page.items.map((row) => row.created_at);
+    expect(times).toEqual([...times].sort().reverse());
   });
 
   it("filters by user, action, entity and a UTC time range", async () => {
