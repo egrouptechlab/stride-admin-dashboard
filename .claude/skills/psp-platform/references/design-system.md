@@ -20,9 +20,15 @@ designing a new one; a new pattern is added there, once, with a test, and then u
   moving it to tokens is part of 00).
 - Colour balance follows the logo: ~60% neutral grey (canvas, cards, lines, text; no blue tint),
   ~30% brand blue (`primary`: buttons, links, active nav, focus), ~10% logo orange (`psp-accent`)
-  for identity marks only: the header's orange→blue stripe, the active nav marker, selected tab
-  underlines, eyebrows (`psp-accent-strong` for orange text). Never orange on buttons, alerts or
-  badges, where it would read as a warning or error; no workspace accent is orange.
+  for identity and highlights: the header's orange→blue stripe, the active nav marker, the selected
+  tab, period and page (orange text is `psp-accent-strong`), eyebrows, and the page's main create
+  button (`Button variant="accent"`, filled `psp-accent-solid`). Never orange on alerts or badges,
+  where it would read as a warning; no workspace accent is orange.
+- Cards are shaded, not flat: `card-shade` lifts every card off the canvas; stat tiles and dashboard
+  figures take a `tone` (brand for totals, the status tone for counts in a state) that washes the card
+  from the top-left and colours the icon disc; headers of a record or workspace wash in the workspace
+  accent. Table header rows and dashboard panel headings are `psp-brand-soft`.
+- Sidebar items carry their icon on a soft tile (solid brand when active), spaced `space-y-1.5`.
 - Brand colour marks identity and primary actions only. Status colours mean status only.
   Red is reserved for failure and destructive actions, never decoration.
 - Workspace accents (Onboarding, Collections, Payouts, Finance, Admin) identify *where* you are

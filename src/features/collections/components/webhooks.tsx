@@ -147,6 +147,7 @@ export function WebhookRegister({
           ],
           value: totals[status] ?? 0,
           label: WEBHOOK_LOOKS[status].label,
+          tone: WEBHOOK_LOOKS[status].tone,
           active: query.status === status,
         }))}
         banner={<FormBanner tone="success">{notice}</FormBanner>}
@@ -325,7 +326,11 @@ export function WebhookDetailView({
       <section
         aria-label="Webhook"
         className="flex flex-wrap items-start justify-between gap-4 rounded-[16px] border border-psp-line bg-white p-5"
-        style={{ borderLeft: "4px solid var(--psp-workspace-collections)" }}
+        style={{
+          borderLeft: "4px solid var(--psp-workspace-collections)",
+          backgroundImage:
+            "linear-gradient(135deg, color-mix(in srgb, var(--psp-workspace-collections) 14%, white), white 70%)",
+        }}
       >
         <div className="flex min-w-0 flex-col gap-1">
           <p className="text-[13px] text-psp-body">{webhook.merchantName}</p>

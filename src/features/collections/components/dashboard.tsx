@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { STAT_TONES, type StatTone } from "@/components/data-table/list-stats";
 import { AlertTriangle, ArrowRight, Hourglass, Inbox, Send, Skull } from "lucide-react";
 import { DateRangePicker } from "@/components/portal/date-range-picker";
 import { Money } from "@/components/ui/money";
@@ -33,6 +34,7 @@ function FigureTile({
   value,
   note,
   warn = false,
+  tone = "brand",
 }: {
   href: string;
   icon: typeof Send;
@@ -40,15 +42,23 @@ function FigureTile({
   value: number;
   note?: string;
   warn?: boolean;
+  /** What the figure counts, as on list stat tiles. */
+  tone?: StatTone;
 }) {
   return (
     <Link
       href={href}
-      className="group flex items-center gap-4 rounded-2xl border border-psp-line bg-white px-5 py-4 hover:border-psp-brand-line focus-visible:outline-2 focus-visible:outline-primary"
+      className={cn(
+        "card-shade group flex items-center gap-4 rounded-2xl border border-psp-line bg-linear-to-br to-white to-75% px-5 py-4 transition-shadow hover:border-psp-brand-line hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary",
+        STAT_TONES[tone].card
+      )}
     >
       <span
         aria-hidden="true"
-        className="hidden size-11 shrink-0 items-center justify-center rounded-full bg-psp-brand-soft text-primary sm:flex"
+        className={cn(
+          "hidden size-11 shrink-0 items-center justify-center rounded-full bg-white ring-1 sm:flex",
+          STAT_TONES[tone].icon
+        )}
       >
         <Icon size={20} />
       </span>
@@ -82,7 +92,7 @@ function Panel({ title, note, children }: { title: string; note?: string; childr
   return (
     <section
       aria-label={title}
-      className="flex flex-col gap-3 overflow-hidden rounded-2xl border border-psp-line bg-white p-5"
+      className="card-shade flex flex-col gap-3 overflow-hidden rounded-2xl border border-psp-line bg-white p-5"
     >
       <div className="-mx-5 -mt-5 mb-1 flex flex-wrap items-baseline justify-between gap-2 border-b border-psp-brand-line bg-psp-brand-soft px-5 py-3.5">
         <h3 className="font-heading text-[16px] font-bold text-psp-ink">{title}</h3>
@@ -204,6 +214,7 @@ export function CollectionsDashboardView({
               href="/collections/suspense?status=OPEN"
               icon={Inbox}
               label="Open suspense cases"
+              tone="warning"
               value={data.suspense.open}
               note={
                 data.suspense.pastSla
@@ -216,12 +227,14 @@ export function CollectionsDashboardView({
               href="/collections/payments?posted=no"
               icon={Hourglass}
               label="Not yet posted"
+              tone="warning"
               value={data.unposted.count}
             />
             <FigureTile
               href="/collections/webhooks?status=DEAD"
               icon={Skull}
               label="Dead webhooks"
+              tone="danger"
               value={data.webhooks.dead}
               note={`${data.webhooks.failed} failed, still retrying`}
             />

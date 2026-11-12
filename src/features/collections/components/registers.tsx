@@ -331,18 +331,21 @@ export function RequestRegister({
           icon: CircleCheck,
           value: totals.SUCCESS ?? 0,
           label: "Paid",
+          tone: "success",
           active: query.status === "SUCCESS",
         },
         {
           icon: Hourglass,
           value: totals.PENDING ?? 0,
           label: "Pending",
+          tone: "warning",
           active: query.status === "PENDING",
         },
         {
           icon: CircleX,
           value: sum(totals, ["FAILED", "EXPIRED", "CANCELLED"]),
           label: "Failed or expired",
+          tone: "danger",
         },
       ]}
       tabs={<PaymentsNav current="requests" />}
@@ -447,18 +450,21 @@ export function PaymentRegister({
           icon: CircleCheck,
           value: totals.ALLOCATED ?? 0,
           label: "Allocated",
+          tone: "success",
           active: query.status === "ALLOCATED",
         },
         {
           icon: Inbox,
           value: totals.SUSPENSE ?? 0,
           label: "In suspense",
+          tone: "warning",
           active: query.status === "SUSPENSE",
         },
         {
           icon: Hourglass,
           value: page.unposted ?? 0,
           label: "Not yet posted",
+          tone: "warning",
           active: query.posted === "no",
         },
       ]}

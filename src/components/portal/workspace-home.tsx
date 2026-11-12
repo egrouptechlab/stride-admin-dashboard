@@ -31,12 +31,15 @@ export function WorkspaceHome({
       />
       <section
         aria-labelledby="workspace-intro"
-        className="mb-6 flex items-start gap-4 rounded-[16px] border border-psp-line bg-white p-5"
-        style={{ borderLeft: `4px solid ${workspace.accent}` }}
+        className="card-shade mb-6 flex items-start gap-4 rounded-[16px] border border-psp-line bg-white p-5"
+        style={{
+          borderLeft: `4px solid ${workspace.accent}`,
+          backgroundImage: `linear-gradient(135deg, color-mix(in srgb, ${workspace.accent} 14%, white), white 70%)`,
+        }}
       >
         <span
           aria-hidden="true"
-          className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-psp-surface"
+          className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-white"
           style={{ color: workspace.accent }}
         >
           <workspace.icon size={24} />

@@ -276,7 +276,7 @@ function RolesTab({
           )
         }
       />
-      <section className="overflow-hidden rounded-2xl border border-psp-line bg-white">
+      <section className="card-shade overflow-hidden rounded-2xl border border-psp-line bg-white">
         <DataTable
           framed={false}
           look="modern"
@@ -354,7 +354,7 @@ function CatalogueTab({
           <section
             key={area}
             aria-label={area}
-            className="overflow-hidden rounded-2xl border border-psp-line bg-white"
+            className="card-shade overflow-hidden rounded-2xl border border-psp-line bg-white"
           >
             <h2 className="border-b border-psp-divider bg-psp-neutral-soft px-5 py-3 font-heading text-[15px] font-bold">
               {area}
@@ -457,7 +457,7 @@ function MatrixTab({
         )}
       </div>
       <section
-        className="overflow-x-auto rounded-2xl border border-psp-line bg-white"
+        className="card-shade overflow-x-auto rounded-2xl border border-psp-line bg-white"
         aria-label="Permission matrix"
       >
         <table className="w-full min-w-[720px] border-collapse text-[13.5px]">

@@ -98,8 +98,8 @@ export function ProvidersPage({
         items={[
           { icon: Building, value: providers.length, label: "Providers" },
           { icon: Landmark, value: paybills.length, label: "Paybills" },
-          { icon: CircleCheck, value: live, label: "Taking new pushes" },
-          { icon: Ban, value: paybills.length - live, label: "Not taking pushes" },
+          { icon: CircleCheck, value: live, label: "Taking new pushes", tone: "success" },
+          { icon: Ban, value: paybills.length - live, label: "Not taking pushes", tone: "neutral" },
         ]}
       />
       <FormBanner tone="success">{notice}</FormBanner>
@@ -112,7 +112,7 @@ export function ProvidersPage({
         <section
           key={provider.id}
           aria-label={provider.name}
-          className="overflow-hidden rounded-2xl border border-psp-line bg-white"
+          className="card-shade overflow-hidden rounded-2xl border border-psp-line bg-white"
         >
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-psp-divider px-5 py-4">
             <div className="flex min-w-0 flex-col gap-0.5">

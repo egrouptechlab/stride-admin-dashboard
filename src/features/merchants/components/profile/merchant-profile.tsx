@@ -206,7 +206,11 @@ export function MerchantProfileView({
       <section
         aria-label="Merchant"
         className="flex flex-wrap items-start justify-between gap-4 rounded-[16px] border border-psp-line bg-white p-5"
-        style={{ borderLeft: "4px solid var(--psp-workspace-onboarding)" }}
+        style={{
+          borderLeft: "4px solid var(--psp-workspace-onboarding)",
+          backgroundImage:
+            "linear-gradient(135deg, color-mix(in srgb, var(--psp-workspace-onboarding) 14%, white), white 70%)",
+        }}
       >
         <div className="flex min-w-0 flex-col gap-1">
           <h2 className="font-heading text-[24px] font-bold text-psp-ink">{profile.tradingName}</h2>

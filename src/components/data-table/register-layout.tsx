@@ -30,7 +30,7 @@ export function RegisterLayout({
       {banner}
       {tabs}
       <ListToolbar {...toolbar} />
-      <section className="overflow-hidden rounded-2xl border border-psp-line bg-white">
+      <section className="card-shade overflow-hidden rounded-2xl border border-psp-line bg-white">
         {table}
         {pagination && <div className="border-t border-psp-divider px-5">{pagination}</div>}
       </section>

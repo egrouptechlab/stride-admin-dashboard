@@ -128,24 +128,28 @@ export function SuspenseQueue({
           icon: Inbox,
           value: totals.OPEN ?? 0,
           label: "Open",
+          tone: "warning",
           active: query.status === "OPEN" && !query.overdue,
         },
         {
           icon: UserCheck,
           value: totals.IN_REVIEW ?? 0,
           label: "In review",
+          tone: "warning",
           active: query.status === "IN_REVIEW",
         },
         {
           icon: Undo2,
           value: totals.REFUND_PENDING ?? 0,
           label: "Refund pending",
+          tone: "warning",
           active: query.status === "REFUND_PENDING",
         },
         {
           icon: AlertTriangle,
           value: page.overdueOpen ?? 0,
           label: "Past the SLA",
+          tone: "danger",
           active: Boolean(query.overdue),
         },
       ]}

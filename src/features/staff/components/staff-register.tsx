@@ -136,18 +136,21 @@ export function StaffRegister({
             icon: UserCheck,
             value: page.totals?.ACTIVE ?? 0,
             label: "Active",
+            tone: "success",
             active: query.status === "ACTIVE",
           },
           {
             icon: Mail,
             value: page.totals?.PENDING ?? 0,
             label: "Invited",
+            tone: "warning",
             active: query.status === "PENDING",
           },
           {
             icon: UserX,
             value: page.totals?.SUSPENDED ?? 0,
             label: "Suspended",
+            tone: "danger",
             active: query.status === "SUSPENDED",
           },
         ]}

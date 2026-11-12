@@ -66,7 +66,11 @@ export function SuspenseCaseView({
       <section
         aria-label="Case"
         className="flex flex-wrap items-start justify-between gap-4 rounded-[16px] border border-psp-line bg-white p-5"
-        style={{ borderLeft: "4px solid var(--psp-workspace-collections)" }}
+        style={{
+          borderLeft: "4px solid var(--psp-workspace-collections)",
+          backgroundImage:
+            "linear-gradient(135deg, color-mix(in srgb, var(--psp-workspace-collections) 14%, white), white 70%)",
+        }}
       >
         <div className="flex min-w-0 flex-col gap-1">
           <p className="text-[13px] text-psp-body">

@@ -59,7 +59,7 @@ export function MetricCard({
     </>
   );
   const className = cn(
-    "flex rounded-2xl border border-psp-line bg-white text-psp-ink",
+    "card-shade flex rounded-2xl border border-psp-line bg-white text-psp-ink",
     inline ? "items-center gap-4 p-5" : "flex-col gap-[18px] p-[22px]",
     href && "hover:border-psp-brand-line focus-visible:outline-2 focus-visible:outline-primary"
   );

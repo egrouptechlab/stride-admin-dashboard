@@ -56,19 +56,25 @@ export function PortalSidebar({
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "relative flex items-center gap-3 rounded-[10px] px-3 font-semibold text-psp-ink-soft hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary",
-        nested ? "min-h-8 py-1.5 text-[13.5px]" : "min-h-10 py-2 text-[14.5px]",
+        "group/nav relative flex items-center gap-3 rounded-[10px] px-3 font-semibold text-psp-ink-soft hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary",
+        nested ? "min-h-8 py-1.5 text-[13.5px]" : "min-h-11 py-1.5 pl-2 text-[14.5px]",
         active &&
           "bg-psp-brand-soft text-primary before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-psp-accent",
         collapsed && "justify-center px-2"
       )}
     >
       {!nested && (
-        <item.icon
+        <span
           aria-hidden="true"
-          size={20}
-          className={cn("shrink-0", !active && "text-psp-faint")}
-        />
+          className={cn(
+            "flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors",
+            active
+              ? "bg-primary text-white shadow-[0_2px_6px_-2px_rgba(47,98,192,.6)]"
+              : "bg-psp-neutral-soft text-psp-body group-hover/nav:bg-white group-hover/nav:text-primary"
+          )}
+        >
+          <item.icon size={18} strokeWidth={2} />
+        </span>
       )}
       <span className={collapsed ? "sr-only" : "flex-1 whitespace-nowrap"}>{item.label}</span>
     </Link>
@@ -113,7 +119,10 @@ export function PortalSidebar({
             "mx-3.5 mb-2 flex items-center gap-3 rounded-xl border border-psp-line bg-psp-surface p-2.5",
             collapsed && "mx-2 justify-center p-2"
           )}
-          style={{ borderLeft: `4px solid ${workspace.accent}` }}
+          style={{
+            borderLeft: `4px solid ${workspace.accent}`,
+            backgroundImage: `linear-gradient(135deg, color-mix(in srgb, ${workspace.accent} 14%, white), white 70%)`,
+          }}
         >
           <span
             aria-hidden="true"
@@ -145,7 +154,7 @@ export function PortalSidebar({
               {group.label}
             </h2>
             {collapsed && <div aria-hidden="true" className="mx-2.5 mb-2 h-px bg-psp-divider" />}
-            <ul className="space-y-0.5">
+            <ul className="space-y-1.5">
               {group.items.map((item) => {
                 const open = isOpen(item);
                 const children = !collapsed && open ? item.children : undefined;

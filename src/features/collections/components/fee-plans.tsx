@@ -140,12 +140,14 @@ export function FeePlanRegister({
             icon: CircleCheck,
             value: totals.ACTIVE ?? 0,
             label: "Active",
+            tone: "success",
             active: query.status === "ACTIVE",
           },
           {
             icon: Ban,
             value: totals.DISABLED ?? 0,
             label: "Disabled",
+            tone: "neutral",
             active: query.status === "DISABLED",
           },
         ]}
@@ -513,7 +515,11 @@ export function FeePlanDetailView({
       <section
         aria-label="Plan"
         className="flex flex-wrap items-start justify-between gap-4 rounded-[16px] border border-psp-line bg-white p-5"
-        style={{ borderLeft: "4px solid var(--psp-workspace-collections)" }}
+        style={{
+          borderLeft: "4px solid var(--psp-workspace-collections)",
+          backgroundImage:
+            "linear-gradient(135deg, color-mix(in srgb, var(--psp-workspace-collections) 14%, white), white 70%)",
+        }}
       >
         <div className="flex min-w-0 flex-col gap-1">
           <p className="font-mono text-[13px] text-psp-body">{plan.code}</p>

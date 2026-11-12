@@ -89,6 +89,7 @@ export function AuditRegister({
           icon: ShieldAlert,
           value: page.totals?.failedLogins7Days ?? 0,
           label: "Failed sign-ins (7 days)",
+          tone: "danger",
         },
       ]}
       toolbar={{

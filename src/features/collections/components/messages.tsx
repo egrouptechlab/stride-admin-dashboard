@@ -173,18 +173,21 @@ export function MessageRegister({
           icon: CircleCheck,
           value: totals.ACCEPTED ?? 0,
           label: "Accepted",
+          tone: "success",
           active: query.decision === "ACCEPTED",
         },
         {
           icon: Inbox,
           value: totals.SUSPENSE ?? 0,
           label: "To suspense",
+          tone: "warning",
           active: query.decision === "SUSPENSE",
         },
         {
           icon: CircleX,
           value: totals.REJECTED ?? 0,
           label: "Rejected",
+          tone: "danger",
           active: query.decision === "REJECTED",
         },
       ]}
@@ -317,7 +320,11 @@ export function MessageDetailView({
       <section
         aria-label="Message"
         className="flex flex-wrap items-start justify-between gap-4 rounded-[16px] border border-psp-line bg-white p-5"
-        style={{ borderLeft: "4px solid var(--psp-workspace-collections)" }}
+        style={{
+          borderLeft: "4px solid var(--psp-workspace-collections)",
+          backgroundImage:
+            "linear-gradient(135deg, color-mix(in srgb, var(--psp-workspace-collections) 14%, white), white 70%)",
+        }}
       >
         <div className="flex min-w-0 flex-col gap-1">
           <Identifier value={message.receipt} keep={12} className="text-psp-body" />

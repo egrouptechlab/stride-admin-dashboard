@@ -206,14 +206,22 @@ export function MerchantRegister({
           icon: ShieldQuestion,
           value: totals.KYB_IN_REVIEW ?? 0,
           label: "KYB in review",
+          tone: "warning",
           active: query.stage === "KYB_IN_REVIEW",
         },
         {
           icon: Settings2,
           value: (totals.APPROVED ?? 0) + (totals.CONFIGURING ?? 0),
           label: "Approved, setting up",
+          tone: "warning",
         },
-        { icon: Rocket, value: totals.LIVE ?? 0, label: "Live", active: query.stage === "LIVE" },
+        {
+          icon: Rocket,
+          value: totals.LIVE ?? 0,
+          label: "Live",
+          tone: "success",
+          active: query.stage === "LIVE",
+        },
       ]}
       toolbar={{
         search: {
