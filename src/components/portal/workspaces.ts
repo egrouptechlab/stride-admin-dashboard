@@ -142,12 +142,14 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       name: "Merchants",
       summary: "Every merchant as a table or a board by onboarding stage",
       opensWith: [P.merchantView],
+      href: "/onboarding",
     },
     {
       id: "ONB-03",
       name: "Capture a merchant",
       summary: "Organisation, addresses and people, without duplicates",
       opensWith: [P.merchantEdit],
+      href: "/onboarding/merchants/new",
     },
     {
       id: "ONB-04",

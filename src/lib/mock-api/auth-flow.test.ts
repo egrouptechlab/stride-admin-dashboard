@@ -248,7 +248,7 @@ describe("PSP sign-in rules (spec X-01)", () => {
     await signIn("brian.otieno", "wrong");
     await verify(await challengeFor("brian.otieno"), MOCK_OTP_CODE);
     const actions = getMockStore()
-      .audit_log.filter((row) => row.entity_id === 3)
+      .audit_log.filter((row) => row.entity_type === "user_account" && row.entity_id === 3)
       .map((row) => row.action);
     expect(actions).toEqual(["LOGIN_FAILED", "LOGIN_SUCCESS"]);
   });

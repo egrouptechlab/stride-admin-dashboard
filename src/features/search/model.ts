@@ -48,7 +48,12 @@ export const RESULT_GROUPS: readonly { kind: ResultKind; label: string }[] = [
 ];
 
 /**
- * The page each kind of result opens. Empty until the features exist: brief 01 adds merchants
- * (ONB-02), 02 payments and references (COL-01, COL-02), 03 payouts (PAY-01), 04 entries (FIN-02).
+ * The page each kind of result opens, and the permission that page needs: a result links only for
+ * users who can open it. Brief 02 adds payments and references (COL-01, COL-02), 03 payouts
+ * (PAY-01), 04 entries (FIN-02).
  */
-export const RESULT_PAGES: Partial<Record<ResultKind, (id: string) => string>> = {};
+export const RESULT_PAGES: Partial<
+  Record<ResultKind, { href: (id: string) => string; permission: string }>
+> = {
+  MERCHANT: { href: (id) => `/onboarding/merchants/${id}`, permission: "psp.merchant.view" },
+};

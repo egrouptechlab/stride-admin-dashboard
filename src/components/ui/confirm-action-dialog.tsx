@@ -35,6 +35,7 @@ export function ConfirmActionDialog({
   reason,
   onConfirm,
   onDone,
+  onStale,
 }: {
   open: boolean;
   onClose: () => void;
@@ -50,6 +51,8 @@ export function ConfirmActionDialog({
   reason?: { label: string; placeholder?: string };
   onConfirm: (input: ConfirmInput) => Promise<Result>;
   onDone: (message: string) => void;
+  /** The record changed since it was read (409): reload it while the message explains. */
+  onStale?: () => void;
 }) {
   return (
     <ActionDialog open={open} onClose={onClose} title={title} description={effect}>
@@ -61,6 +64,7 @@ export function ConfirmActionDialog({
           reason={reason}
           onConfirm={onConfirm}
           onDone={onDone}
+          onStale={onStale}
           onClose={onClose}
         />
       )}
@@ -76,6 +80,7 @@ function ConfirmBody({
   reason,
   onConfirm,
   onDone,
+  onStale,
   onClose,
 }: {
   confirmLabel: string;
@@ -84,11 +89,12 @@ function ConfirmBody({
   reason?: { label: string; placeholder?: string };
   onConfirm: (input: ConfirmInput) => Promise<Result>;
   onDone: (message: string) => void;
+  onStale?: () => void;
   onClose: () => void;
 }) {
   const [text, setText] = useState("");
   const submission = useSubmissionKey();
-  const submit = useActionSubmit(onDone);
+  const submit = useActionSubmit(onDone, { onStale });
   const trimmed = text.trim();
   const reasonOk = !reason || (trimmed.length >= REASON_MIN && trimmed.length <= REASON_MAX);
   return (

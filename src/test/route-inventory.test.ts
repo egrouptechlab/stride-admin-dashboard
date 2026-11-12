@@ -18,7 +18,11 @@ const app = join(root, "app");
 // brief adds its pages to its workspace's list here.
 const screenRoutes: Record<string, string[]> = {
   picker: ["(portal)/workspaces/page.tsx"],
-  onboarding: ["(portal)/onboarding/page.tsx"],
+  onboarding: [
+    "(portal)/onboarding/page.tsx",
+    "(portal)/onboarding/merchants/new/page.tsx",
+    "(portal)/onboarding/merchants/[id]/page.tsx",
+  ],
   collections: ["(portal)/collections/page.tsx"],
   payouts: ["(portal)/payouts/page.tsx"],
   finance: ["(portal)/finance/page.tsx"],

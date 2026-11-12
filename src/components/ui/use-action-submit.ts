@@ -1,16 +1,26 @@
 "use client";
 import { useState } from "react";
 
-type Result = { success: boolean; message: string; fieldErrors?: Record<string, string> };
+type Result = {
+  success: boolean;
+  message: string;
+  resultCode?: number;
+  fieldErrors?: Record<string, string>;
+};
 
 /**
  * Busy/error state for a dialog whose submit calls one Server Action: shows
  * the action's message on failure and hands the success message to `onDone`.
  * `fieldErrors` holds messages for single fields, keyed by the form's field names.
+ * `onStale` runs when the record changed since the form read it (409), so the page can load the
+ * fresh version while the message says what happened (spec rule 13).
  * A rejected action (network drop, server error) becomes a generic error, so
  * `busy` always resets.
  */
-export function useActionSubmit(onDone: (message: string) => void) {
+export function useActionSubmit(
+  onDone: (message: string) => void,
+  options: { onStale?: () => void } = {}
+) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -24,6 +34,7 @@ export function useActionSubmit(onDone: (message: string) => void) {
       else {
         setError(response.message);
         setFieldErrors(response.fieldErrors ?? {});
+        if (response.resultCode === 409) options.onStale?.();
       }
     } catch {
       setError("Could not save this change. Please try again.");
