@@ -391,3 +391,53 @@ export const ATTENTION_LOOKS: StatusLooks = {
   STUCK: { label: "Stuck", tone: "danger" },
   RETRYABLE: { label: "Can retry", tone: "info" },
 };
+
+// Screening review (spec PAY-05; contract → Screening review).
+
+export interface ScreeningItem {
+  id: number;
+  screeningType: string;
+  vendor: string;
+  vendorReference: string | null;
+  result: string;
+  checkedAt: string;
+  reviewOutcome: string | null;
+  reviewedBy: string | null;
+  payout: {
+    publicId: string;
+    clientReference: string;
+    merchantId: number;
+    merchantName: string;
+    recipientName: string;
+    destinationMasked: string;
+    amount: string;
+    currency: string;
+    status: string;
+    maker: Principal | null;
+  };
+  /** The payout's other open results: a false positive lets it continue only at 0. */
+  otherOpen: number;
+  canReview: boolean;
+  cannotReviewReason: string | null;
+}
+
+export interface ScreeningQuery {
+  page?: number;
+  pageSize?: number;
+  state: "OPEN" | "CLOSED";
+  screeningType?: string;
+}
+
+export interface ScreeningPage {
+  items: ScreeningItem[];
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  totalPages: number;
+  totals: { OPEN: number; CLOSED: number };
+}
+
+export const REVIEW_OUTCOME_LOOKS: StatusLooks = {
+  FALSE_POSITIVE: { label: "False positive", tone: "success" },
+  CONFIRMED_HIT: { label: "Confirmed hit", tone: "danger" },
+};

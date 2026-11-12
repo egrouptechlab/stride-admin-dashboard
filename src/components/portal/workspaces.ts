@@ -304,7 +304,9 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       id: "PAY-05",
       name: "Screening review",
       summary: "Close sanctions, PEP and fraud hits",
-      opensWith: [P.screeningReview],
+      // Readable by every payout viewer; approvers close results (as the approval queue).
+      opensWith: [P.payoutView],
+      href: "/payouts/screening",
     },
     {
       id: "PAY-06",

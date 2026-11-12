@@ -4,7 +4,8 @@ import type { MockTables, PrincipalType } from "@/types/db";
 // is invented. Merchants: 1 Acme Traders, 2 Baraka Hardware, 4 Mama Mboga Fresh (payout enabled).
 // Staff: 8 mercy.wambui (payout operator), 9 joseph.mwangi and 10 lucy.chebet (payout approvers).
 // Awaiting approval: 502 and 512 (made by the operator; 512 has a PEP screen in review), 515 (a
-// settlement job), batch 2 (made by joseph.mwangi: four eyes) and 514 (Acme's ERP: Acme decides).
+// settlement job), batch 2 (made by joseph.mwangi: four eyes), 514 (Acme's ERP: Acme decides) and
+// 518 (made by joseph.mwangi, with an open sanctions hit and PEP review). Open screening: 512, 513, 518.
 // Merchant principals: 18 jane.wairimu (Acme user), api_clients 1 "Acme ERP" and 3 "Baraka payroll".
 // Raw provider payloads hold full numbers, as providers send them; the BFF masks them on the way out.
 
@@ -646,7 +647,10 @@ const SPECS: PayoutSpec[] = [
     doneAfter: 25,
     route: 6,
     hold: "CAPTURED",
-    screening: [["SANCTIONS", "CLEAR"]],
+    screening: [
+      ["SANCTIONS", "CLEAR"],
+      ["PEP", "REVIEW", "FALSE_POSITIVE", SECOND_APPROVER],
+    ],
     approvals: [[SECOND_APPROVER, "PLATFORM_STAFF", "APPROVED"]],
     attempts: [
       {
@@ -703,6 +707,10 @@ const SPECS: PayoutSpec[] = [
     status: "VALIDATED",
     requester: ["ORGANISATION_APP", ACME_ERP],
     created: hoursAgo(0.25),
+    screening: [
+      ["SANCTIONS", "CLEAR"],
+      ["FRAUD_RULES", "HIT"],
+    ],
   },
   {
     id: 514,
@@ -787,6 +795,29 @@ const SPECS: PayoutSpec[] = [
     created: hoursAgo(5),
     hold: "ACTIVE",
     screening: [["SANCTIONS", "CLEAR"]],
+  },
+  {
+    id: 518,
+    publicId: "0193a2fd-7a8b-7c9d-8e0f-2a3b4c5d6e78",
+    org: 1,
+    ref: "ACME-STAFF-0518",
+    purpose: "SUPPLIER",
+    origin: "MERCHANT_PORTAL",
+    dest: "BANK_ACCOUNT",
+    recipient: "Horizon Imports FZE",
+    masked: "••••6620",
+    bank: 4,
+    amount: "410000",
+    fee: "200",
+    narration: "Container deposit",
+    status: "PENDING_APPROVAL",
+    requester: ["PLATFORM_STAFF", APPROVER],
+    created: hoursAgo(4),
+    hold: "ACTIVE",
+    screening: [
+      ["SANCTIONS", "HIT"],
+      ["PEP", "REVIEW"],
+    ],
   },
 ];
 

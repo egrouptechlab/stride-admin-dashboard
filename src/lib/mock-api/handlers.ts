@@ -8,6 +8,7 @@ import { handleAuditLogs } from "./routes/audit-logs";
 import { handleCollections } from "./routes/collections";
 import { handlePayoutApprovals } from "./routes/payout-approvals";
 import { handlePayoutAttention } from "./routes/payout-attention";
+import { handlePayoutScreening } from "./routes/payout-screening";
 import { handlePayouts } from "./routes/payouts";
 import { handleDashboard } from "./routes/dashboard";
 import { handleFeePlans } from "./routes/fee-plans";
@@ -42,6 +43,7 @@ const routes: MockRoute[] = [
   handleDashboard,
   handleCollections,
   handlePayoutApprovals,
+  handlePayoutScreening,
   // Before the read-only payout routes: status queries and retries are writes.
   handlePayoutAttention,
   handlePayouts,

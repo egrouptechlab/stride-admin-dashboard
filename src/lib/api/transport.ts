@@ -72,6 +72,9 @@ export const API_ROUTE_TEMPLATES = [
   "/payouts/attention",
   "/payouts/:publicId/status-query",
   "/payouts/:publicId/retry",
+  // Screening review (contract → Screening review, PAY-05).
+  "/payouts/screening",
+  "/payouts/screening/:id/review",
   // Collections (contract → Collections — /collections, COL-01 and COL-02).
   "/collections/options",
   "/collections/requests",

@@ -27,7 +27,11 @@ PAY-04 built against contract → *Payouts needing attention* (approved 2026-11-
 `/payouts/attention` with tabs Unknown, Stuck and Can retry (retryable payouts shown here, decided),
 status query run at once and disabled while in flight, retry behind a confirmation with no reason
 (decided). The BFF decides the reason and the stuck threshold; the portal never offers a retry while
-an attempt is live (409 `LIVE_ATTEMPT`). Next: PAY-05 screening review.
+an attempt is live (409 `LIVE_ATTEMPT`).
+PAY-05 built against contract → *Screening review* (approved 2026-11-12): `/payouts/screening` with
+Open and Closed tabs and a check filter; false positive or confirmed hit, each with a required note
+kept on the audit row; never the payout's maker (403 `FOUR_EYES`). A confirmed hit cancels the payout
+and releases its hold. Next: PAY-02 bulk files (raise the file format and template first).
 
 ## Build order
 

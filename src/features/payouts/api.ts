@@ -7,6 +7,9 @@ import { withSessionApi } from "@/lib/api/session-api";
 import type { ApiRouteTemplate } from "@/lib/api/transport";
 import { eatDayToUtcRange } from "@/lib/time";
 import {
+  type ScreeningItem,
+  type ScreeningPage,
+  type ScreeningQuery,
   type AttentionItem,
   type AttentionPage,
   type AttentionQuery,
@@ -287,6 +290,60 @@ function toAttention(item: z.infer<typeof attentionItem>): AttentionItem {
   };
 }
 
+const screeningItem = z.object({
+  id: z.number(),
+  screening_type: z.string(),
+  vendor: z.string(),
+  vendor_reference: z.string().nullable(),
+  result: z.string(),
+  checked_at: z.string(),
+  review_outcome: z.string().nullable(),
+  reviewed_by: z.string().nullable(),
+  payout: z.object({
+    public_id: z.string(),
+    client_reference: z.string(),
+    merchant_id: z.number(),
+    merchant_name: z.string(),
+    recipient_name: z.string(),
+    destination_masked: masked,
+    amount: money,
+    currency: z.string(),
+    status: z.string(),
+    maker: principal,
+  }),
+  other_open: z.number(),
+  can_review: z.boolean(),
+  cannot_review_reason: z.string().nullable(),
+});
+
+function toScreening(item: z.infer<typeof screeningItem>): ScreeningItem {
+  return {
+    id: item.id,
+    screeningType: item.screening_type,
+    vendor: item.vendor,
+    vendorReference: item.vendor_reference,
+    result: item.result,
+    checkedAt: item.checked_at,
+    reviewOutcome: item.review_outcome,
+    reviewedBy: item.reviewed_by,
+    payout: {
+      publicId: item.payout.public_id,
+      clientReference: item.payout.client_reference,
+      merchantId: item.payout.merchant_id,
+      merchantName: item.payout.merchant_name,
+      recipientName: item.payout.recipient_name,
+      destinationMasked: item.payout.destination_masked,
+      amount: item.payout.amount,
+      currency: item.payout.currency,
+      status: item.payout.status,
+      maker: item.payout.maker,
+    },
+    otherOpen: item.other_open,
+    canReview: item.can_review,
+    cannotReviewReason: item.cannot_review_reason,
+  };
+}
+
 /** A write's reply: the envelope as sent, refusals and field errors included. */
 const writeReply = createEnvelopeSchema(z.unknown());
 
@@ -381,6 +438,42 @@ export function createPayoutsApi(client: ApiClient, token: string) {
       );
       if (!data) throw new Error("Not found");
       return { ...data, items: data.items.map(toSummary) };
+    },
+    async screening(query: ScreeningQuery): Promise<ScreeningPage> {
+      const params: Record<string, string | number> = {
+        page: query.page ?? 1,
+        pageSize: query.pageSize ?? 25,
+        state: query.state,
+      };
+      if (query.screeningType) params.screening_type = query.screeningType;
+      const data = await get(
+        "/payouts/screening",
+        "/payouts/screening",
+        createPaginatedSchema(screeningItem).extend({
+          totals: z.object({ OPEN: z.number(), CLOSED: z.number() }),
+        }),
+        params
+      );
+      if (!data) throw new Error("Not found");
+      return { ...data, items: data.items.map(toScreening) };
+    },
+    /** Close one screening result (PAY-05): the reply as the BFF sent it. */
+    review(
+      id: number,
+      body: { outcome: "FALSE_POSITIVE" | "CONFIRMED_HIT"; note: string },
+      idempotencyKey: string
+    ) {
+      return client.request(
+        {
+          method: "POST",
+          path: `/payouts/screening/${id}/review`,
+          routeTemplate: "/payouts/screening/:id/review",
+          token,
+          body,
+          idempotencyKey,
+        },
+        writeReply
+      );
     },
     async attention(query: AttentionQuery): Promise<AttentionPage> {
       const params: Record<string, string | number> = {
@@ -564,4 +657,5 @@ export const payoutsApi = {
   payout: async (publicId: string) => (await api()).payout(publicId),
   approvals: async (query: ApprovalQuery) => (await api()).approvals(query),
   attention: async (query: AttentionQuery) => (await api()).attention(query),
+  screening: async (query: ScreeningQuery) => (await api()).screening(query),
 };

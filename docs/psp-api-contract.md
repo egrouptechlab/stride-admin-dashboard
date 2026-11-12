@@ -1450,6 +1450,66 @@ twice"), 409 `FINAL_FAILURE` on a retry after a final failure, 409 `NOT_RETRYABL
 payout that has ended or was never sent, 409 `NOTHING_TO_QUERY` on a status query with no live
 attempt, 409 `STALE_VERSION`.
 
+### Screening review — `/payouts/screening` (PAY-05)
+
+**Status: approved 2026-11-12.** Decided with it: a note (3–255) is required for both outcomes and
+kept on the audit row; the payout's maker never closes its results (four eyes, as approval). Built on
+`payout_screening` (`ck_screen_review`:
+an outcome needs its reviewer) and the payout's ledger hold. Reading needs `psp.payout.view`;
+closing a result needs `psp.screening.review`. A payout with an open HIT or REVIEW is never
+submitted, and its approval waits (PAY-03).
+
+| Call | Body or query | Permission | Notes |
+| --- | --- | --- | --- |
+| GET `/payouts/screening` | list params; `state` (`OPEN` default, `CLOSED`), `screening_type`, `result` | `psp.payout.view` | HIT and REVIEW results only. OPEN oldest first, CLOSED newest first. `totals: { OPEN, CLOSED }` |
+| POST `/payouts/screening/:id/review` | `{ outcome: "FALSE_POSITIVE" \| "CONFIRMED_HIT", note }` | `psp.screening.review` | Idempotency-Key required |
+
+Item:
+
+```json
+{
+  "id": 14,
+  "screening_type": "PEP",
+  "vendor": "ComplyCheck",
+  "vendor_reference": "CC-512-PEP",
+  "result": "REVIEW",
+  "checked_at": "2026-11-12T07:00:01Z",
+  "review_outcome": null,
+  "reviewed_by": null,
+  "payout": {
+    "public_id": "0193a2f2-…",
+    "client_reference": "MM-SUP-0101",
+    "merchant_id": 4,
+    "merchant_name": "Mama Mboga Fresh",
+    "recipient_name": "Kenya Power",
+    "destination_masked": "••••0042",
+    "amount": "32000",
+    "currency": "KES",
+    "status": "PENDING_APPROVAL",
+    "maker": { "type": "PLATFORM_STAFF", "name": "Mercy Wambui" }
+  },
+  "other_open": 0,
+  "can_review": true,
+  "cannot_review_reason": null
+}
+```
+
+- `other_open` counts the payout's other open HIT or REVIEW results: a false positive lets the
+  payout continue only when it is 0.
+- `can_review` is for the caller: false, with `cannot_review_reason`, when the result is closed, the
+  payout has ended, the caller made the payout ("You made this payout"), or the caller lacks
+  `psp.screening.review`.
+
+Effects (each writes `reviewed_by_principal_id`, `review_outcome` and an audit row with the note):
+
+- **FALSE_POSITIVE**: the result is closed; the payout continues where it was (for example its
+  approval can now go ahead) once no other result is open.
+- **CONFIRMED_HIT**: the result is closed; the payout becomes `CANCELLED` and its hold
+  `payout:<id>` is `RELEASED`.
+
+Refusals: 403 `FOUR_EYES` (the caller made the payout), 409 `ALREADY_REVIEWED`, 409 `PAYOUT_ENDED`
+(the payout is SUCCESS, FAILED, CANCELLED or RETURNED), 422 `NOTE_REQUIRED` on `note` (3–255).
+
 ## Permission codes
 
 From the spec's role table. Staff grants are global. Merchant roles are assigned per merchant
