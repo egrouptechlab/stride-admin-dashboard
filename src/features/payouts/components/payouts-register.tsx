@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
-import { toolbarSelectClass } from "@/components/data-table/list-toolbar";
+import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { RegisterLayout } from "@/components/data-table/register-layout";
 import { RowActions } from "@/components/data-table/row-actions";
 import { serverSortable } from "@/components/data-table/sorting";
@@ -153,25 +153,18 @@ function Select<T extends string | number>({
   onChange: (value: T | undefined) => void;
 }) {
   return (
-    <label>
-      <span className="sr-only">{label}</span>
-      <select
-        className={toolbarSelectClass}
-        value={value ?? ""}
-        onChange={(event) => {
-          const raw = event.target.value;
-          const match = options.find(([key]) => String(key) === raw);
-          onChange(match?.[0]);
-        }}
-      >
-        <option value="">{label}</option>
-        {options.map(([key, text]) => (
-          <option key={key} value={key}>
-            {text}
-          </option>
-        ))}
-      </select>
-    </label>
+    <FilterSelect
+      label={label}
+      value={value ?? ""}
+      onChange={(chosen) => onChange(options.find(([key]) => String(key) === chosen)?.[0])}
+    >
+      <option value="">{label}</option>
+      {options.map(([key, text]) => (
+        <option key={key} value={key}>
+          {text}
+        </option>
+      ))}
+    </FilterSelect>
   );
 }
 
@@ -266,7 +259,7 @@ export function PayoutsRegister({
           value: query.search ?? "",
           onChange: (search) => list.filter({ search }),
           label: "Search payouts",
-          placeholder: "Search by client reference, payout id or receipt",
+          placeholder: "Reference, id or receipt",
         },
         filters: (
           <>

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Ban, Building, CircleCheck, Landmark, PlayCircle } from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
-import { toolbarSelectClass } from "@/components/data-table/list-toolbar";
+import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { Pagination } from "@/components/data-table/pagination";
 import { RegisterLayout } from "@/components/data-table/register-layout";
 import { useClientPaging } from "@/components/data-table/use-client-paging";
@@ -186,43 +186,37 @@ export function ProvidersPage({
               resetPage();
             },
             label: "Search providers and paybills",
-            placeholder: "Search by provider, shortcode or paybill name",
+            placeholder: "Provider or paybill",
           },
           filters: (
             <>
-              <label>
-                <span className="sr-only">Provider</span>
-                <select
-                  className={toolbarSelectClass}
-                  value={providerId}
-                  onChange={(event) => {
-                    setProviderId(event.target.value);
-                    resetPage();
-                  }}
-                >
-                  <option value="">All providers</option>
-                  {providers.map((provider) => (
-                    <option key={provider.id} value={provider.id}>
-                      {provider.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span className="sr-only">New pushes</span>
-                <select
-                  className={toolbarSelectClass}
-                  value={pushes}
-                  onChange={(event) => {
-                    setPushes(event.target.value);
-                    resetPage();
-                  }}
-                >
-                  <option value="">Taking pushes or not</option>
-                  <option value="yes">Taking new pushes</option>
-                  <option value="no">Not taking pushes</option>
-                </select>
-              </label>
+              <FilterSelect
+                label="Provider"
+                value={providerId}
+                onChange={(value) => {
+                  setProviderId(value);
+                  resetPage();
+                }}
+              >
+                <option value="">All providers</option>
+                {providers.map((provider) => (
+                  <option key={provider.id} value={provider.id}>
+                    {provider.name}
+                  </option>
+                ))}
+              </FilterSelect>
+              <FilterSelect
+                label="New pushes"
+                value={pushes}
+                onChange={(value) => {
+                  setPushes(value);
+                  resetPage();
+                }}
+              >
+                <option value="">Taking pushes or not</option>
+                <option value="yes">Taking new pushes</option>
+                <option value="no">Not taking pushes</option>
+              </FilterSelect>
             </>
           ),
         }}

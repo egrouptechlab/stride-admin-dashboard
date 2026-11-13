@@ -72,8 +72,7 @@ export function OtpView({ channels, onVerified, onExpired, onBack }: OtpViewProp
     <>
       <BackToSignIn onClick={onBack} />
       <AuthHeading title="Verify it's you" icon={Smartphone}>
-        This portal moves money and holds account data, so we ask for a second step. Enter the
-        6-digit code we sent to the contact details on your account.
+        Enter the 6-digit code we sent you.
       </AuthHeading>
       <div className="flex flex-col gap-2">
         {channels.maskedPhone && (

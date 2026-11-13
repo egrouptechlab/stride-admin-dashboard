@@ -51,8 +51,8 @@ rate per bucket; top 5 merchants. Dropped the source and provider charts and the
 the paybill table gains the provider. Payments list gains `merchant` and `currency` filters.
 
 STK pushes and money cards (2026-11-13, PR #4; contract → STK pushes and Lists → Money cards):
-`/collections/pushes` lists every push attempt (a tab between requests and received payments, and
-a menu item; `psp.collection.view`), with the payer's full number as on requests (decided with the
+`/collections/pushes` lists every push attempt (its own menu item; the requests / pushes /
+received-payments tab bar was removed 2026-11-13, the menu already links each; `psp.collection.view`), with the payer's full number as on requests (decided with the
 user), provider result codes verbatim, end time and duration. Every list with money (requests,
 payments, suspense, pushes; payouts, bulk files, approvals, attention, screening) shows money cards:
 the BFF's sums over the filtered list, never added up in the browser.

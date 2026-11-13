@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
-import { toolbarSelectClass } from "@/components/data-table/list-toolbar";
+import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { RegisterLayout } from "@/components/data-table/register-layout";
 import { RowActions } from "@/components/data-table/row-actions";
 import { serverSortable } from "@/components/data-table/sorting";
@@ -202,44 +202,38 @@ export function SuspenseQueue({
           value: query.search ?? "",
           onChange: (search) => list.filter({ search }),
           label: "Search suspense cases",
-          placeholder: "Search by receipt or account number",
+          placeholder: "Receipt or account number",
         },
         filters: (
           <>
-            <label>
-              <span className="sr-only">Reason</span>
-              <select
-                value={query.reasonCode ?? ""}
-                onChange={(event) => list.filter({ reasonCode: event.target.value || undefined })}
-                className={toolbarSelectClass}
-              >
-                <option value="">Any reason</option>
-                {Object.entries(SUSPENSE_REASONS).map(([code, label]) => (
-                  <option key={code} value={code}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span className="sr-only">Paybill</span>
-              <select
-                value={query.paybillId ?? ""}
-                onChange={(event) =>
-                  list.filter({
-                    paybillId: event.target.value ? Number(event.target.value) : undefined,
-                  })
-                }
-                className={toolbarSelectClass}
-              >
-                <option value="">All paybills</option>
-                {paybills.map((paybill) => (
-                  <option key={paybill.id} value={paybill.id}>
-                    {paybill.shortcode} · {paybill.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <FilterSelect
+              label="Reason"
+              value={query.reasonCode ?? ""}
+              onChange={(value) => list.filter({ reasonCode: value || undefined })}
+            >
+              <option value="">Any reason</option>
+              {Object.entries(SUSPENSE_REASONS).map(([code, label]) => (
+                <option key={code} value={code}>
+                  {label}
+                </option>
+              ))}
+            </FilterSelect>
+            <FilterSelect
+              label="Paybill"
+              value={query.paybillId ?? ""}
+              onChange={(value) =>
+                list.filter({
+                  paybillId: value ? Number(value) : undefined,
+                })
+              }
+            >
+              <option value="">All paybills</option>
+              {paybills.map((paybill) => (
+                <option key={paybill.id} value={paybill.id}>
+                  {paybill.shortcode} · {paybill.name}
+                </option>
+              ))}
+            </FilterSelect>
             <DateRangePicker
               compact
               clearable

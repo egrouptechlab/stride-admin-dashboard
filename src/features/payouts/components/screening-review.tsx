@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Banknote, ShieldCheck, ShieldX } from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
-import { toolbarSelectClass } from "@/components/data-table/list-toolbar";
+import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { usePagedList } from "@/components/data-table/use-paged-list";
 import { Button } from "@/components/ui/button";
@@ -172,21 +172,18 @@ export function ScreeningReview({
             { value: "CLOSED", label: "Closed", count: page.totals?.CLOSED },
           ]}
         />
-        <label>
-          <span className="sr-only">Check</span>
-          <select
-            className={toolbarSelectClass}
-            value={list.query.screeningType ?? ""}
-            onChange={(event) => list.filter({ screeningType: event.target.value || undefined })}
-          >
-            <option value="">Every check</option>
-            {Object.entries(SCREENING_TYPE_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <FilterSelect
+          label="Check"
+          value={list.query.screeningType ?? ""}
+          onChange={(value) => list.filter({ screeningType: value || undefined })}
+        >
+          <option value="">Every check</option>
+          {Object.entries(SCREENING_TYPE_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </FilterSelect>
         <p className="ml-auto max-w-[480px] text-[13px] text-psp-body">
           A payout with an open result is never sent. Its maker can&apos;t close it.
         </p>

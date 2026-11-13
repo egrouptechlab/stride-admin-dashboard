@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Ban, CircleCheck, ExternalLink, Layers, PlayCircle, Plus, Trash2 } from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
-import { toolbarSelectClass } from "@/components/data-table/list-toolbar";
+import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { RegisterLayout } from "@/components/data-table/register-layout";
 import { RowActions } from "@/components/data-table/row-actions";
@@ -182,37 +182,31 @@ export function PayoutFeePlanRegister({
             value: query.search ?? "",
             onChange: (search) => list.filter({ search }),
             label: "Search payout fee plans",
-            placeholder: "Search by code or name",
+            placeholder: "Code or name",
           },
           filters: (
             <>
-              <label>
-                <span className="sr-only">Status</span>
-                <select
-                  value={query.status ?? ""}
-                  onChange={(event) => list.filter({ status: event.target.value || undefined })}
-                  className={toolbarSelectClass}
-                >
-                  <option value="">Any status</option>
-                  <option value="ACTIVE">Active</option>
-                  <option value="DISABLED">Disabled</option>
-                </select>
-              </label>
-              <label>
-                <span className="sr-only">Currency</span>
-                <select
-                  value={query.currency ?? ""}
-                  onChange={(event) => list.filter({ currency: event.target.value || undefined })}
-                  className={toolbarSelectClass}
-                >
-                  <option value="">Any currency</option>
-                  {currencies.map((currency) => (
-                    <option key={currency} value={currency}>
-                      {currency}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <FilterSelect
+                label="Status"
+                value={query.status ?? ""}
+                onChange={(value) => list.filter({ status: value || undefined })}
+              >
+                <option value="">Any status</option>
+                <option value="ACTIVE">Active</option>
+                <option value="DISABLED">Disabled</option>
+              </FilterSelect>
+              <FilterSelect
+                label="Currency"
+                value={query.currency ?? ""}
+                onChange={(value) => list.filter({ currency: value || undefined })}
+              >
+                <option value="">Any currency</option>
+                {currencies.map((currency) => (
+                  <option key={currency} value={currency}>
+                    {currency}
+                  </option>
+                ))}
+              </FilterSelect>
             </>
           ),
           actions: (

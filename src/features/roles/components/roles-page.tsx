@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { KeyRound, Lock, Pencil, Plus, Shield, ShieldCheck, Trash2, Users } from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { ListStats } from "@/components/data-table/list-stats";
-import { ListToolbar, toolbarSelectClass } from "@/components/data-table/list-toolbar";
+import { FilterSelect, ListToolbar } from "@/components/data-table/list-toolbar";
 import { RowActions } from "@/components/data-table/row-actions";
 import { withSortValues } from "@/components/data-table/sorting";
 import { useClientSort } from "@/components/data-table/use-client-sort";
@@ -251,21 +251,14 @@ function RolesTab({
           value: search,
           onChange: setSearch,
           label: "Search roles",
-          placeholder: "Search by name or code",
+          placeholder: "Name or code",
         }}
         filters={
-          <label>
-            <span className="sr-only">Audience</span>
-            <select
-              value={audience}
-              onChange={(event) => setAudience(event.target.value)}
-              className={toolbarSelectClass}
-            >
-              <option value="">Staff and merchant roles</option>
-              <option value="STAFF">Staff roles</option>
-              <option value="MERCHANT">Merchant roles</option>
-            </select>
-          </label>
+          <FilterSelect label="Audience" value={audience} onChange={(value) => setAudience(value)}>
+            <option value="">Staff and merchant roles</option>
+            <option value="STAFF">Staff roles</option>
+            <option value="MERCHANT">Merchant roles</option>
+          </FilterSelect>
         }
         actions={
           canManage && (
@@ -338,7 +331,7 @@ function CatalogueTab({
           value: search,
           onChange: setSearch,
           label: "Search permissions",
-          placeholder: "Search by name or code",
+          placeholder: "Name or code",
         }}
       />
       {AREAS.map((area) => {

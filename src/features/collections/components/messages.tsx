@@ -2,7 +2,7 @@
 import { useRouter } from "next/navigation";
 import { CircleCheck, CircleX, ExternalLink, Hash, Inbox, MessagesSquare } from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
-import { toolbarSelectClass } from "@/components/data-table/list-toolbar";
+import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { RegisterLayout } from "@/components/data-table/register-layout";
 import { RowActions } from "@/components/data-table/row-actions";
@@ -145,21 +145,14 @@ export function MessageRegister({
     all: string,
     choices: readonly (readonly [string, string])[]
   ) => (
-    <label>
-      <span className="sr-only">{label}</span>
-      <select
-        value={value ?? ""}
-        onChange={(event) => onChange(event.target.value)}
-        className={toolbarSelectClass}
-      >
-        <option value="">{all}</option>
-        {choices.map(([code, name]) => (
-          <option key={code} value={code}>
-            {name}
-          </option>
-        ))}
-      </select>
-    </label>
+    <FilterSelect label={label} value={value ?? ""} onChange={(value) => onChange(value)}>
+      <option value="">{all}</option>
+      {choices.map(([code, name]) => (
+        <option key={code} value={code}>
+          {name}
+        </option>
+      ))}
+    </FilterSelect>
   );
   return (
     <RegisterLayout
@@ -196,7 +189,7 @@ export function MessageRegister({
           value: query.search ?? "",
           onChange: (search) => list.filter({ search }),
           label: "Search provider callbacks",
-          placeholder: "Search by receipt or account number",
+          placeholder: "Receipt or account number",
         },
         filters: (
           <>

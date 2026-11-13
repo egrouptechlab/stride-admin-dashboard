@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
-import { toolbarSelectClass } from "@/components/data-table/list-toolbar";
+import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { RegisterLayout } from "@/components/data-table/register-layout";
 import { RowActions } from "@/components/data-table/row-actions";
 import { serverSortable } from "@/components/data-table/sorting";
@@ -11,7 +11,6 @@ import { usePagedList } from "@/components/data-table/use-paged-list";
 import { DateRangePicker } from "@/components/portal/date-range-picker";
 import { Identifier } from "@/components/ui/identifier";
 import { Money } from "@/components/ui/money";
-import { SegmentedNav } from "@/components/ui/segmented-filter";
 import { titleCase } from "@/lib/format";
 import { DEFAULT_PHONE_COUNTRY, formatPhoneInput } from "@/lib/phone";
 import { formatDateTime } from "@/lib/time";
@@ -55,32 +54,6 @@ import {
 } from "../model";
 import { groupReference, notPostedFor } from "../reference";
 import { paymentHref, requestHref, Status } from "./parts";
-
-/** Payments has two lists (COL-01); each is its own page so a filter link can open either. */
-export function PaymentsNav({ current }: { current: "requests" | "pushes" | "payments" }) {
-  return (
-    <SegmentedNav
-      label="Payments"
-      items={[
-        {
-          href: "/collections/requests",
-          label: "Payment requests",
-          current: current === "requests",
-        },
-        {
-          href: "/collections/pushes",
-          label: "STK pushes",
-          current: current === "pushes",
-        },
-        {
-          href: "/collections/payments",
-          label: "Received payments",
-          current: current === "payments",
-        },
-      ]}
-    />
-  );
-}
 
 /** Any filter on, so the money cards say they follow them. */
 const requestsFiltered = (query: RequestListQuery) =>
@@ -268,21 +241,18 @@ function PaybillFilter({
   onChange: (id: number | undefined) => void;
 }) {
   return (
-    <label>
-      <span className="sr-only">Paybill</span>
-      <select
-        value={value ?? ""}
-        onChange={(event) => onChange(event.target.value ? Number(event.target.value) : undefined)}
-        className={toolbarSelectClass}
-      >
-        <option value="">All paybills</option>
-        {paybills.map((paybill) => (
-          <option key={paybill.id} value={paybill.id}>
-            {paybill.shortcode} · {paybill.name}
-          </option>
-        ))}
-      </select>
-    </label>
+    <FilterSelect
+      label="Paybill"
+      value={value ?? ""}
+      onChange={(value) => onChange(value ? Number(value) : undefined)}
+    >
+      <option value="">All paybills</option>
+      {paybills.map((paybill) => (
+        <option key={paybill.id} value={paybill.id}>
+          {paybill.shortcode} · {paybill.name}
+        </option>
+      ))}
+    </FilterSelect>
   );
 }
 
@@ -298,21 +268,18 @@ function StatusFilter({
   onChange: (value: string | undefined) => void;
 }) {
   return (
-    <label>
-      <span className="sr-only">Status</span>
-      <select
-        value={value ?? ""}
-        onChange={(event) => onChange(event.target.value || undefined)}
-        className={toolbarSelectClass}
-      >
-        <option value="">{label}</option>
-        {Object.entries(looks).map(([code, look]) => (
-          <option key={code} value={code}>
-            {look.label}
-          </option>
-        ))}
-      </select>
-    </label>
+    <FilterSelect
+      label="Status"
+      value={value ?? ""}
+      onChange={(value) => onChange(value || undefined)}
+    >
+      <option value="">{label}</option>
+      {Object.entries(looks).map(([code, look]) => (
+        <option key={code} value={code}>
+          {look.label}
+        </option>
+      ))}
+    </FilterSelect>
   );
 }
 
@@ -392,13 +359,12 @@ export function RequestRegister({
           },
         ],
       }}
-      tabs={<PaymentsNav current="requests" />}
       toolbar={{
         search: {
           value: query.search ?? "",
           onChange: (search) => list.filter({ search }),
           label: "Search payment requests",
-          placeholder: "Search by merchant transaction id or reference code",
+          placeholder: "Transaction id or reference",
         },
         filters: (
           <>
@@ -537,13 +503,12 @@ export function PaymentRegister({
           },
         ],
       }}
-      tabs={<PaymentsNav current="payments" />}
       toolbar={{
         search: {
           value: query.search ?? "",
           onChange: (search) => list.filter({ search }),
           label: "Search received payments",
-          placeholder: "Search by receipt",
+          placeholder: "Receipt",
         },
         filters: (
           <>
@@ -558,22 +523,19 @@ export function PaymentRegister({
               value={query.paybillId}
               onChange={(paybillId) => list.filter({ paybillId })}
             />
-            <label>
-              <span className="sr-only">Source</span>
-              <select
-                value={query.source ?? ""}
-                onChange={(event) =>
-                  list.filter({
-                    source: (event.target.value || undefined) as PaymentListQuery["source"],
-                  })
-                }
-                className={toolbarSelectClass}
-              >
-                <option value="">Any source</option>
-                <option value="PUSH">{SOURCE_LABELS.PUSH}</option>
-                <option value="C2B">{SOURCE_LABELS.C2B}</option>
-              </select>
-            </label>
+            <FilterSelect
+              label="Source"
+              value={query.source ?? ""}
+              onChange={(value) =>
+                list.filter({
+                  source: (value || undefined) as PaymentListQuery["source"],
+                })
+              }
+            >
+              <option value="">Any source</option>
+              <option value="PUSH">{SOURCE_LABELS.PUSH}</option>
+              <option value="C2B">{SOURCE_LABELS.C2B}</option>
+            </FilterSelect>
             {query.merchantId && (
               <button
                 type="button"
@@ -594,22 +556,19 @@ export function PaymentRegister({
                 <X size={14} aria-label="Clear currency filter" />
               </button>
             )}
-            <label>
-              <span className="sr-only">Posted to the ledger</span>
-              <select
-                value={query.posted ?? ""}
-                onChange={(event) =>
-                  list.filter({
-                    posted: (event.target.value || undefined) as PaymentListQuery["posted"],
-                  })
-                }
-                className={toolbarSelectClass}
-              >
-                <option value="">Posted or not</option>
-                <option value="yes">Posted</option>
-                <option value="no">Not yet posted</option>
-              </select>
-            </label>
+            <FilterSelect
+              label="Posted to the ledger"
+              value={query.posted ?? ""}
+              onChange={(value) =>
+                list.filter({
+                  posted: (value || undefined) as PaymentListQuery["posted"],
+                })
+              }
+            >
+              <option value="">Posted or not</option>
+              <option value="yes">Posted</option>
+              <option value="no">Not yet posted</option>
+            </FilterSelect>
             <DateRangePicker
               compact
               clearable
@@ -832,13 +791,12 @@ export function PushRegister({
           },
         ],
       }}
-      tabs={<PaymentsNav current="pushes" />}
       toolbar={{
         search: {
           value: query.search ?? "",
           onChange: (search) => list.filter({ search }),
           label: "Search STK pushes",
-          placeholder: "Search by merchant transaction id or provider request id",
+          placeholder: "Transaction or request id",
         },
         filters: (
           <>
@@ -848,25 +806,22 @@ export function PushRegister({
               label="Any status"
               onChange={(status) => list.filter({ status })}
             />
-            <label>
-              <span className="sr-only">Merchant</span>
-              <select
-                value={query.merchantId ?? ""}
-                onChange={(event) =>
-                  list.filter({
-                    merchantId: event.target.value ? Number(event.target.value) : undefined,
-                  })
-                }
-                className={toolbarSelectClass}
-              >
-                <option value="">All merchants</option>
-                {merchants.map((merchant) => (
-                  <option key={merchant.id} value={merchant.id}>
-                    {merchant.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <FilterSelect
+              label="Merchant"
+              value={query.merchantId ?? ""}
+              onChange={(value) =>
+                list.filter({
+                  merchantId: value ? Number(value) : undefined,
+                })
+              }
+            >
+              <option value="">All merchants</option>
+              {merchants.map((merchant) => (
+                <option key={merchant.id} value={merchant.id}>
+                  {merchant.name}
+                </option>
+              ))}
+            </FilterSelect>
             <PaybillFilter
               paybills={paybills}
               value={query.paybillId}

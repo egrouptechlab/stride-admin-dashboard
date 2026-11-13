@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
-import { toolbarSelectClass } from "@/components/data-table/list-toolbar";
+import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { RegisterLayout } from "@/components/data-table/register-layout";
 import { RowActions } from "@/components/data-table/row-actions";
 import { serverSortable } from "@/components/data-table/sorting";
@@ -178,21 +178,18 @@ export function MerchantRegister({
     all: string,
     choices: readonly (readonly [string, string])[]
   ) => (
-    <label>
-      <span className="sr-only">{label}</span>
-      <select
-        value={value ?? ""}
-        onChange={(event) => onChange(event.target.value || undefined)}
-        className={toolbarSelectClass}
-      >
-        <option value="">{all}</option>
-        {choices.map(([code, name]) => (
-          <option key={code} value={code}>
-            {name}
-          </option>
-        ))}
-      </select>
-    </label>
+    <FilterSelect
+      label={label}
+      value={value ?? ""}
+      onChange={(value) => onChange(value || undefined)}
+    >
+      <option value="">{all}</option>
+      {choices.map(([code, name]) => (
+        <option key={code} value={code}>
+          {name}
+        </option>
+      ))}
+    </FilterSelect>
   );
   return (
     <RegisterLayout
@@ -228,7 +225,7 @@ export function MerchantRegister({
           value: query.search ?? "",
           onChange: (search) => list.filter({ search }),
           label: "Search merchants",
-          placeholder: "Search by name, merchant code or registration number",
+          placeholder: "Name, code or reg. number",
         },
         filters: (
           <>

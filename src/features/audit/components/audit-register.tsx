@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
-import { toolbarSelectClass } from "@/components/data-table/list-toolbar";
+import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { RegisterLayout } from "@/components/data-table/register-layout";
 import { RowActions } from "@/components/data-table/row-actions";
 import { serverSortable } from "@/components/data-table/sorting";
@@ -104,21 +104,18 @@ export function AuditRegister({
                 <X size={14} aria-label="Clear person filter" />
               </Link>
             )}
-            <label>
-              <span className="sr-only">Action</span>
-              <select
-                value={query.action ?? ""}
-                onChange={(event) => list.filter({ action: event.target.value || undefined })}
-                className={toolbarSelectClass}
-              >
-                <option value="">All actions</option>
-                {AUDIT_ACTIONS.map((action) => (
-                  <option key={action} value={action}>
-                    {actionLabel(action)}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <FilterSelect
+              label="Action"
+              value={query.action ?? ""}
+              onChange={(value) => list.filter({ action: value || undefined })}
+            >
+              <option value="">All actions</option>
+              {AUDIT_ACTIONS.map((action) => (
+                <option key={action} value={action}>
+                  {actionLabel(action)}
+                </option>
+              ))}
+            </FilterSelect>
             <DateRangePicker
               compact
               clearable

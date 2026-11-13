@@ -51,6 +51,7 @@ export function SearchableSelect({
   disabled,
   compact = false,
   className,
+  inputClassName,
 }: {
   options: readonly SelectOption[];
   /** Form field name; the value is submitted like a native select's. */
@@ -69,6 +70,8 @@ export function SearchableSelect({
   /** Toolbar-filter styling instead of form-field styling. */
   compact?: boolean;
   className?: string;
+  /** Replaces the input's look, e.g. a list toolbar's filter box. */
+  inputClassName?: string;
 }) {
   const id = useId();
   const items = useMemo<Item[]>(
@@ -107,7 +110,7 @@ export function SearchableSelect({
           aria-label={label}
           placeholder={emptyLabel}
           className={cn(
-            compact ? filterSelectClass : fieldClass,
+            inputClassName ?? (compact ? filterSelectClass : fieldClass),
             "w-full pr-14",
             !compact && "mt-0",
             compact && "placeholder:text-psp-ink-soft"

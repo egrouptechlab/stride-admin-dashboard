@@ -11,7 +11,7 @@ import {
   Upload,
 } from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
-import { toolbarSelectClass } from "@/components/data-table/list-toolbar";
+import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { RegisterLayout } from "@/components/data-table/register-layout";
 import { RowActions } from "@/components/data-table/row-actions";
@@ -169,44 +169,38 @@ export function BatchesRegister({
             value: query.search ?? "",
             onChange: (search) => list.filter({ search }),
             label: "Search bulk files",
-            placeholder: "Search by batch reference or file name",
+            placeholder: "Batch reference or file",
           },
           filters: (
             <>
-              <label>
-                <span className="sr-only">Status</span>
-                <select
-                  className={toolbarSelectClass}
-                  value={query.status ?? ""}
-                  onChange={(event) => list.filter({ status: event.target.value || undefined })}
-                >
-                  <option value="">Any status</option>
-                  {Object.entries(BATCH_LOOKS).map(([value, look]) => (
-                    <option key={value} value={value}>
-                      {look.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span className="sr-only">Merchant</span>
-                <select
-                  className={toolbarSelectClass}
-                  value={query.merchantId ?? ""}
-                  onChange={(event) =>
-                    list.filter({
-                      merchantId: event.target.value ? Number(event.target.value) : undefined,
-                    })
-                  }
-                >
-                  <option value="">All merchants</option>
-                  {options.merchants.map((merchant) => (
-                    <option key={merchant.id} value={merchant.id}>
-                      {merchant.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <FilterSelect
+                label="Status"
+                value={query.status ?? ""}
+                onChange={(value) => list.filter({ status: value || undefined })}
+              >
+                <option value="">Any status</option>
+                {Object.entries(BATCH_LOOKS).map(([value, look]) => (
+                  <option key={value} value={value}>
+                    {look.label}
+                  </option>
+                ))}
+              </FilterSelect>
+              <FilterSelect
+                label="Merchant"
+                value={query.merchantId ?? ""}
+                onChange={(value) =>
+                  list.filter({
+                    merchantId: value ? Number(value) : undefined,
+                  })
+                }
+              >
+                <option value="">All merchants</option>
+                {options.merchants.map((merchant) => (
+                  <option key={merchant.id} value={merchant.id}>
+                    {merchant.name}
+                  </option>
+                ))}
+              </FilterSelect>
               <DateRangePicker
                 compact
                 clearable

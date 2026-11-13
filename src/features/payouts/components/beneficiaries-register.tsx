@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BadgeCheck, Ban, CircleX, Plus, Search, ShieldCheck } from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
-import { toolbarSelectClass } from "@/components/data-table/list-toolbar";
+import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { RegisterLayout } from "@/components/data-table/register-layout";
 import { usePagedList } from "@/components/data-table/use-paged-list";
@@ -181,82 +181,69 @@ export function BeneficiariesRegister({
           },
           filters: (
             <>
-              <label>
-                <span className="sr-only">Merchant</span>
-                <select
-                  className={toolbarSelectClass}
-                  value={list.query.merchantId ?? ""}
-                  onChange={(event) =>
-                    list.filter({
-                      merchantId: event.target.value ? Number(event.target.value) : undefined,
-                    })
-                  }
-                >
-                  <option value="">Every merchant</option>
-                  {merchants.map((merchant) => (
-                    <option key={merchant.id} value={merchant.id}>
-                      {merchant.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span className="sr-only">Destination type</span>
-                <select
-                  className={toolbarSelectClass}
-                  value={list.query.destinationType ?? ""}
-                  onChange={(event) =>
-                    list.filter({
-                      destinationType: (event.target.value || undefined) as
-                        BeneficiaryQuery["destinationType"] | undefined,
-                    })
-                  }
-                >
-                  <option value="">Every destination</option>
-                  {Object.entries(DESTINATION_TYPE_LABELS).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span className="sr-only">Verification status</span>
-                <select
-                  className={toolbarSelectClass}
-                  value={list.query.verificationStatus ?? ""}
-                  onChange={(event) =>
-                    list.filter({
-                      verificationStatus: (event.target.value || undefined) as
-                        BeneficiaryQuery["verificationStatus"] | undefined,
-                    })
-                  }
-                >
-                  <option value="">Every verification status</option>
-                  {Object.entries(VERIFICATION_LOOKS).map(([value, look]) => (
-                    <option key={value} value={value}>
-                      {look.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span className="sr-only">Beneficiary status</span>
-                <select
-                  className={toolbarSelectClass}
-                  value={list.query.status ?? ""}
-                  onChange={(event) =>
-                    list.filter({
-                      status: (event.target.value || undefined) as
-                        BeneficiaryQuery["status"] | undefined,
-                    })
-                  }
-                >
-                  <option value="">Active and disabled</option>
-                  <option value="ACTIVE">Active</option>
-                  <option value="DISABLED">Disabled</option>
-                </select>
-              </label>
+              <FilterSelect
+                label="Merchant"
+                value={list.query.merchantId ?? ""}
+                onChange={(value) =>
+                  list.filter({
+                    merchantId: value ? Number(value) : undefined,
+                  })
+                }
+              >
+                <option value="">Every merchant</option>
+                {merchants.map((merchant) => (
+                  <option key={merchant.id} value={merchant.id}>
+                    {merchant.name}
+                  </option>
+                ))}
+              </FilterSelect>
+              <FilterSelect
+                label="Destination type"
+                value={list.query.destinationType ?? ""}
+                onChange={(value) =>
+                  list.filter({
+                    destinationType: (value || undefined) as
+                      BeneficiaryQuery["destinationType"] | undefined,
+                  })
+                }
+              >
+                <option value="">Every destination</option>
+                {Object.entries(DESTINATION_TYPE_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </FilterSelect>
+              <FilterSelect
+                label="Verification status"
+                value={list.query.verificationStatus ?? ""}
+                onChange={(value) =>
+                  list.filter({
+                    verificationStatus: (value || undefined) as
+                      BeneficiaryQuery["verificationStatus"] | undefined,
+                  })
+                }
+              >
+                <option value="">Every verification status</option>
+                {Object.entries(VERIFICATION_LOOKS).map(([value, look]) => (
+                  <option key={value} value={value}>
+                    {look.label}
+                  </option>
+                ))}
+              </FilterSelect>
+              <FilterSelect
+                label="Beneficiary status"
+                value={list.query.status ?? ""}
+                onChange={(value) =>
+                  list.filter({
+                    status: (value || undefined) as BeneficiaryQuery["status"] | undefined,
+                  })
+                }
+              >
+                <option value="">Active and disabled</option>
+                <option value="ACTIVE">Active</option>
+                <option value="DISABLED">Disabled</option>
+              </FilterSelect>
             </>
           ),
           actions:

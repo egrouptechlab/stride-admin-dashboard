@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { History, Mail, Plus, UserCheck, UserCog, UserX, Users } from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
-import { toolbarSelectClass } from "@/components/data-table/list-toolbar";
+import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { RegisterLayout } from "@/components/data-table/register-layout";
 import { RowActions } from "@/components/data-table/row-actions";
 import { serverSortable } from "@/components/data-table/sorting";
@@ -168,26 +168,23 @@ export function StaffRegister({
             value: query.search ?? "",
             onChange: (search) => list.filter({ search }),
             label: "Search staff",
-            placeholder: "Search by name, username or email",
+            placeholder: "Name, username or email",
           },
           filters: (
-            <label>
-              <span className="sr-only">Role</span>
-              <select
-                value={query.roleCode ?? ""}
-                onChange={(event) => list.filter({ roleCode: event.target.value || undefined })}
-                className={toolbarSelectClass}
-              >
-                <option value="">All roles</option>
-                {roles
-                  .filter((role) => role.audience === "STAFF")
-                  .map((role) => (
-                    <option key={role.code} value={role.code}>
-                      {role.name}
-                    </option>
-                  ))}
-              </select>
-            </label>
+            <FilterSelect
+              label="Role"
+              value={query.roleCode ?? ""}
+              onChange={(value) => list.filter({ roleCode: value || undefined })}
+            >
+              <option value="">All roles</option>
+              {roles
+                .filter((role) => role.audience === "STAFF")
+                .map((role) => (
+                  <option key={role.code} value={role.code}>
+                    {role.name}
+                  </option>
+                ))}
+            </FilterSelect>
           ),
           actions: (
             <Button

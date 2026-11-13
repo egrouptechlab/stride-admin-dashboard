@@ -5,7 +5,7 @@ import { CircleCheck, CircleX, ExternalLink, Hourglass, RotateCw, Skull, X } fro
 import { useRouter } from "next/navigation";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
-import { toolbarSelectClass } from "@/components/data-table/list-toolbar";
+import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { RegisterLayout } from "@/components/data-table/register-layout";
 import { RowActions } from "@/components/data-table/row-actions";
 import { serverSortable } from "@/components/data-table/sorting";
@@ -167,7 +167,7 @@ export function WebhookRegister({
             value: query.search ?? "",
             onChange: (search) => list.filter({ search }),
             label: "Search webhooks",
-            placeholder: "Search by receipt, merchant transaction id or idempotency key",
+            placeholder: "Receipt or transaction id",
           },
           filters: (
             <>
@@ -181,21 +181,18 @@ export function WebhookRegister({
                   <X size={14} aria-label="Clear merchant filter" />
                 </button>
               )}
-              <label>
-                <span className="sr-only">Event</span>
-                <select
-                  value={query.eventType ?? ""}
-                  onChange={(event) => list.filter({ eventType: event.target.value || undefined })}
-                  className={toolbarSelectClass}
-                >
-                  <option value="">Any event</option>
-                  {WEBHOOK_EVENTS.map((code) => (
-                    <option key={code} value={code}>
-                      {titleCase(code)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <FilterSelect
+                label="Event"
+                value={query.eventType ?? ""}
+                onChange={(value) => list.filter({ eventType: value || undefined })}
+              >
+                <option value="">Any event</option>
+                {WEBHOOK_EVENTS.map((code) => (
+                  <option key={code} value={code}>
+                    {titleCase(code)}
+                  </option>
+                ))}
+              </FilterSelect>
               <DateRangePicker
                 compact
                 clearable
