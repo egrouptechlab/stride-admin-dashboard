@@ -90,6 +90,13 @@ export const API_ROUTE_TEMPLATES = [
   "/payouts/funding-accounts/:id/balances",
   "/payouts/funding-accounts/:id/balance-query",
   "/payouts/funding-accounts/:id/threshold",
+  // Routes, funding accounts and banks (contract → Routes, funding accounts and banks, PAY-08).
+  "/payouts/routes",
+  "/payouts/routes/options",
+  "/payouts/routes/preview",
+  "/payouts/routes/:id",
+  "/payouts/funding-accounts/:id/status",
+  "/payouts/providers/:id/status",
   // Collections (contract → Collections — /collections, COL-01 and COL-02).
   "/collections/options",
   "/collections/requests",

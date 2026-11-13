@@ -21,6 +21,13 @@ import {
   type FundingAccount,
   type FundingAccounts,
   type FundingBalanceHistoryItem,
+  type PayoutRoute,
+  type PayoutRouteAccount,
+  type PayoutRoutePage,
+  type PayoutRoutePreview,
+  type PayoutRoutePreviewInput,
+  type PayoutRoutingOptions,
+  type PayoutRouteWriteBody,
   type ScreeningItem,
   type ScreeningPage,
   type ScreeningQuery,
@@ -79,8 +86,64 @@ const fundingAccountsReply = z.object({
   items: z.array(fundingAccount),
   stale_after_seconds: z.number().int().positive(),
 });
-const masked = z.string().regex(/^[^0-9]*(\d[^0-9]*){0,4}$/, "Destinations must be masked");
 const provider = z.object({ id: z.number(), code: z.string(), name: z.string() });
+const routingProvider = provider.extend({
+  provider_type: z.string(),
+  country_code: z.string().regex(/^[A-Z]{2}$/),
+  status: z.string(),
+  version: z.string().min(1),
+});
+const routeAccountSummary = z.object({
+  id: z.number().int().positive(),
+  name: z.string(),
+  provider,
+  account_type: z.string(),
+  identifier_masked: z.string().regex(/^••••••[A-Za-z0-9]{4}$/),
+  currency: z.string().regex(/^[A-Z]{3}$/),
+  status: z.string(),
+});
+const routingAccount = routeAccountSummary.extend({
+  version: z.string().min(1),
+});
+const routeRow = z.object({
+  id: z.number().int().positive(),
+  country_code: z.string().regex(/^[A-Z]{2}$/),
+  destination_type: z.string(),
+  rail: z.string(),
+  destination_provider_id: z.number().int().positive().nullable(),
+  destination_provider: provider.nullable(),
+  payout_account_id: z.number().int().positive(),
+  payout_account: routeAccountSummary,
+  min_amount: money,
+  max_amount: money,
+  priority: z.number().int().nonnegative(),
+  active: z.boolean(),
+  version: z.string().min(1),
+});
+const routeListReply = z.object({ items: z.array(routeRow) });
+const routingOptionsReply = z.object({
+  countries: z.array(z.string().regex(/^[A-Z]{2}$/)),
+  destination_types: z.array(z.string()),
+  rails: z.array(z.string()),
+  providers: z.array(routingProvider),
+  funding_accounts: z.array(routingAccount),
+  banks: z.array(
+    z.object({
+      id: z.number().int().positive(),
+      code: z.string(),
+      name: z.string(),
+      country_code: z.string().regex(/^[A-Z]{2}$/),
+      pesalink_enabled: z.boolean(),
+      eft_enabled: z.boolean(),
+      status: z.string(),
+    })
+  ),
+});
+const routePreviewReply = z.object({
+  route: routeRow.nullable(),
+  funding_account: routeAccountSummary.nullable(),
+});
+const masked = z.string().regex(/^[^0-9]*(\d[^0-9]*){0,4}$/, "Destinations must be masked");
 const principal = z.object({ type: z.string(), name: z.string() }).nullable();
 
 const row = z.object({
@@ -572,6 +635,49 @@ function toScreening(item: z.infer<typeof screeningItem>): ScreeningItem {
 /** A write's reply: the envelope as sent, refusals and field errors included. */
 const writeReply = createEnvelopeSchema(z.unknown());
 
+function toRoutingAccount(item: z.infer<typeof routingAccount>) {
+  return {
+    id: item.id,
+    name: item.name,
+    provider: item.provider,
+    accountType: item.account_type,
+    identifierMasked: item.identifier_masked,
+    currency: item.currency,
+    status: item.status,
+    version: item.version,
+  };
+}
+
+function toRouteAccount(item: z.infer<typeof routeAccountSummary>): PayoutRouteAccount {
+  return {
+    id: item.id,
+    name: item.name,
+    provider: item.provider,
+    accountType: item.account_type,
+    identifierMasked: item.identifier_masked,
+    currency: item.currency,
+    status: item.status,
+  };
+}
+
+function toPayoutRoute(item: z.infer<typeof routeRow>): PayoutRoute {
+  return {
+    id: item.id,
+    countryCode: item.country_code,
+    destinationType: item.destination_type,
+    rail: item.rail,
+    destinationProviderId: item.destination_provider_id,
+    destinationProvider: item.destination_provider,
+    payoutAccountId: item.payout_account_id,
+    payoutAccount: toRouteAccount(item.payout_account),
+    minAmount: item.min_amount,
+    maxAmount: item.max_amount,
+    priority: item.priority,
+    active: item.active,
+    version: item.version,
+  };
+}
+
 function toSummary(item: z.infer<typeof row>): PayoutSummary {
   return {
     publicId: item.public_id,
@@ -695,6 +801,122 @@ export function createPayoutsApi(client: ApiClient, token: string) {
         source: item.source,
         reportedAt: item.reported_at,
       }));
+    },
+    async payoutRoutes(): Promise<PayoutRoutePage> {
+      const data = await get("/payouts/routes", "/payouts/routes", routeListReply);
+      if (!data) throw new Error("Not found");
+      return { items: data.items.map(toPayoutRoute) };
+    },
+    async payoutRoutingOptions(): Promise<PayoutRoutingOptions> {
+      const data = await get(
+        "/payouts/routes/options",
+        "/payouts/routes/options",
+        routingOptionsReply
+      );
+      if (!data) throw new Error("Not found");
+      return {
+        countries: data.countries,
+        destinationTypes: data.destination_types,
+        rails: data.rails,
+        providers: data.providers.map((item) => ({
+          id: item.id,
+          code: item.code,
+          name: item.name,
+          providerType: item.provider_type,
+          countryCode: item.country_code,
+          status: item.status,
+          version: item.version,
+        })),
+        fundingAccounts: data.funding_accounts.map(toRoutingAccount),
+        banks: data.banks.map((item) => ({
+          id: item.id,
+          code: item.code,
+          name: item.name,
+          countryCode: item.country_code,
+          pesalinkEnabled: item.pesalink_enabled,
+          eftEnabled: item.eft_enabled,
+          status: item.status,
+        })),
+      };
+    },
+    async previewPayoutRoute(body: PayoutRoutePreviewInput): Promise<PayoutRoutePreview> {
+      const reply = await client.request(
+        {
+          method: "POST",
+          path: "/payouts/routes/preview",
+          routeTemplate: "/payouts/routes/preview",
+          token,
+          body,
+        },
+        createEnvelopeSchema(routePreviewReply)
+      );
+      if (!reply.success || reply.data === null) throw new Error(reply.message);
+      return {
+        route: reply.data.route ? toPayoutRoute(reply.data.route) : null,
+        fundingAccount: reply.data.funding_account
+          ? toRouteAccount(reply.data.funding_account)
+          : null,
+      };
+    },
+    createPayoutRoute(body: PayoutRouteWriteBody, idempotencyKey: string) {
+      return client.request(
+        {
+          method: "POST",
+          path: "/payouts/routes",
+          routeTemplate: "/payouts/routes",
+          token,
+          body,
+          idempotencyKey,
+        },
+        writeReply
+      );
+    },
+    updatePayoutRoute(id: number, body: PayoutRouteWriteBody, idempotencyKey: string) {
+      return client.request(
+        {
+          method: "PATCH",
+          path: `/payouts/routes/${id}`,
+          routeTemplate: "/payouts/routes/:id",
+          token,
+          body,
+          idempotencyKey,
+        },
+        writeReply
+      );
+    },
+    updateFundingAccountStatus(
+      id: number,
+      body: { status: string; version: string; reason: string },
+      idempotencyKey: string
+    ) {
+      return client.request(
+        {
+          method: "PATCH",
+          path: `/payouts/funding-accounts/${id}/status`,
+          routeTemplate: "/payouts/funding-accounts/:id/status",
+          token,
+          body,
+          idempotencyKey,
+        },
+        writeReply
+      );
+    },
+    updatePayoutProviderStatus(
+      id: number,
+      body: { status: string; version: string; reason: string },
+      idempotencyKey: string
+    ) {
+      return client.request(
+        {
+          method: "PATCH",
+          path: `/payouts/providers/${id}/status`,
+          routeTemplate: "/payouts/providers/:id/status",
+          token,
+          body,
+          idempotencyKey,
+        },
+        writeReply
+      );
     },
     queryFundingAccountBalance(id: number, idempotencyKey: string) {
       return client.request(
@@ -1125,6 +1347,10 @@ const api = () => withSessionApi(createPayoutsApi);
 export const payoutsApi = {
   fundingAccounts: async () => (await api()).fundingAccounts(),
   fundingAccountBalances: async (id: number) => (await api()).fundingAccountBalances(id),
+  payoutRoutes: async () => (await api()).payoutRoutes(),
+  payoutRoutingOptions: async () => (await api()).payoutRoutingOptions(),
+  previewPayoutRoute: async (body: PayoutRoutePreviewInput) =>
+    (await api()).previewPayoutRoute(body),
   options: async () => (await api()).options(),
   payouts: async (query: PayoutListQuery) => (await api()).payouts(query),
   payout: async (publicId: string) => (await api()).payout(publicId),

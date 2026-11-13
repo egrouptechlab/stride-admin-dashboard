@@ -48,6 +48,11 @@ PAY-07 built against contract → _Float_ (approved 2026-11-13; one-hour stale i
 preserved, and an opaque BFF version token): `/payouts/float` lists masked funding accounts, latest
 balances and history. Payout viewers and finance read; `psp.payout.status_query` gates balance
 queries and `psp.route.manage` gates threshold edits. Queries remain pending until a report arrives.
+PAY-08 built on `feature/03-payouts-routes` against the approved contract → _Routes and funding_:
+`/payouts/routes` with service-backed route previews, route editing, provider and funding-account
+status controls, and bank rail capabilities. Provider-specific routes precede catch-all routes, then
+lower priority and route ID; disabled providers and accounts are excluded from previews and new
+payouts, not payouts already submitted. Status changes require a trimmed 3–255 character reason.
 
 ## Build order
 

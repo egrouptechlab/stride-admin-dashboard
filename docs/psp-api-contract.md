@@ -1717,6 +1717,70 @@ Refusals: 403 for a missing permission; 404 for an unknown account; 409 `STALE_V
 current funding-account row; 409 `QUERY_PENDING` while a query is outstanding; 422 for a negative,
 fractional or out-of-range threshold.
 
+### Routes, funding accounts and banks — `/payouts/routes` (PAY-08)
+
+**Status: approved 2026-11-13.** Reading and managing this workspace requires
+`psp.route.manage`. All writes require an `Idempotency-Key`. Route, funding-account and provider
+versions are opaque BFF tokens because the payout schema has no `updated_at` column for these
+records. The BFF never returns a raw funding-account identifier, credential reference, endpoint or
+secret.
+
+| Call | Body | Permission | Notes |
+| --- | --- | --- | --- |
+| GET `/payouts/routes` | — | `psp.route.manage` | All routes, including inactive routes |
+| GET `/payouts/routes/options` | — | `psp.route.manage` | Service-supplied country codes, destination types, rails, destination providers, funding accounts and banks; bank options include `pesalink_enabled` and `eft_enabled` |
+| POST `/payouts/routes` | `{ country_code, destination_type, rail, destination_provider_id, payout_account_id, min_amount, max_amount, priority, active }` | `psp.route.manage` | Idempotency-Key required; amounts are whole-unit strings |
+| PATCH `/payouts/routes/:id` | Same route fields plus `version` | `psp.route.manage` | Idempotency-Key required; returns the new version |
+| POST `/payouts/routes/preview` | `{ country_code, destination_type, destination_provider_id, amount }` | `psp.route.manage` | Service-calculated; no destination phone, account or other raw identifier is sent |
+| PATCH `/payouts/funding-accounts/:id/status` | `{ status: "ACTIVE" \| "DISABLED", reason, version }` | `psp.route.manage` | Idempotency-Key required; reason (3–255) goes to the audit entry |
+| PATCH `/payouts/providers/:id/status` | `{ status: "ACTIVE" \| "DISABLED", reason, version }` | `psp.route.manage` | Idempotency-Key required; reason (3–255) goes to the audit entry |
+
+`GET /payouts/routes` returns `{ items }`. Each route includes its `id`, `country_code`,
+`destination_type`, `rail`, nullable `destination_provider_id` and provider summary,
+`payout_account_id` and a funding-account summary (`id`, `name`, provider, account type,
+`identifier_masked`, currency and status), `min_amount`, `max_amount`, `priority`, `active` and
+`version`. The options endpoint returns status and version for mutable providers and funding
+accounts, and status for banks:
+
+```json
+{
+  "countries": ["KE"],
+  "destination_types": ["MOBILE_MONEY", "BANK_ACCOUNT", "PESALINK_PHONE", "TILL", "PAYBILL"],
+  "rails": ["MOBILE_MONEY", "PESALINK", "BANK_EFT", "RTGS", "B2B"],
+  "providers": [{ "id": 1, "code": "SAFKE", "name": "Safaricom M-Pesa", "provider_type": "MNO", "country_code": "KE", "status": "ACTIVE", "version": "opaque-version" }],
+  "funding_accounts": [{ "id": 1, "name": "M-Pesa B2C account", "provider": { "id": 1, "code": "SAFKE", "name": "Safaricom M-Pesa" }, "account_type": "B2C_SHORTCODE", "identifier_masked": "••••••0100", "currency": "KES", "status": "ACTIVE", "version": "opaque-version" }],
+  "banks": [{ "id": 1, "code": "01", "name": "KCB Bank", "country_code": "KE", "pesalink_enabled": true, "eft_enabled": true, "status": "ACTIVE" }]
+}
+```
+
+Only service-provided reference values are offered. The BFF returns all banks, including disabled
+banks, so their rail capabilities remain visible.
+
+Route preview returns `{ route, funding_account }` when matched and both values are null when no
+route matches. The selected route and funding account come from the payout service; the portal does
+not reproduce route selection. Amounts in route rows and previews remain whole-unit decimal strings.
+
+The service validates the route rail/destination pairing: `MOBILE_MONEY` → `MOBILE_MONEY`,
+`BANK_ACCOUNT` → `PESALINK`, `BANK_EFT` or `RTGS`, `PESALINK_PHONE` → `PESALINK`, and `TILL` or
+`PAYBILL` → `B2B`. `min_amount` is at least 1, both band endpoints are whole units, and
+`max_amount >= min_amount`. Creating or editing an active route requires active referenced
+providers and funding accounts. A later disable leaves the route definition intact but excludes it
+from matching.
+
+Refusals: 403 for missing permission; 404 for an unknown record; 409 `STALE_VERSION` with the
+current record; 422 field errors for unsupported rail/destination pairs or invalid amount bands.
+
+**Decided with approval:**
+
+- Match a provider-specific route before a catch-all route, then choose the lowest numeric priority;
+  if specificity and priority tie, choose the lowest route id. This precedence is implemented by the
+  payout service and returned by preview, never calculated by the portal.
+- Disabling a provider or funding account leaves route definitions intact, but the service excludes
+  routes that reference a disabled resource from preview and new payouts. Already-submitted payouts
+  are unaffected.
+- Require a trimmed 3–255 character reason when changing a provider or funding-account status and
+  store it on the audit entry.
+
 ## Permission codes
 
 From the spec's role table. Staff grants are global. Merchant roles are assigned per merchant

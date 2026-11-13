@@ -923,6 +923,9 @@ export type MockStore = MockTables & {
   idempotency: Map<string, MockIdempotentWrite>;
   /** BFF-issued optimistic-concurrency versions; not columns on `payout_account`. */
   payoutAccountVersions: Map<number, number>;
+  /** BFF-issued optimistic-concurrency versions; not columns on the payout routing tables. */
+  payoutProviderVersions: Map<number, number>;
+  payoutRouteVersions: Map<number, number>;
   /** Provider queries remain pending until the mock receives a report. */
   pendingPayoutBalanceQueries: Map<number, MockPayoutBalanceQuery>;
   /** Uploaded document files by `file_url` (the object store, in the mock). */

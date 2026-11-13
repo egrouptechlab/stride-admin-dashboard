@@ -189,6 +189,12 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           permissions: [PERMISSIONS.payoutView],
           icon: Coins,
         },
+        {
+          label: "Routes and funding",
+          href: "/payouts/routes",
+          permissions: [PERMISSIONS.routeManage],
+          icon: RadioTower,
+        },
       ],
     },
   ],

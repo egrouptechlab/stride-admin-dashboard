@@ -201,6 +201,88 @@ export interface FundingBalanceQuery {
   requestedAt: string;
 }
 
+export interface PayoutRoutingProvider extends ProviderRef {
+  providerType: string;
+  countryCode: string;
+  status: string;
+  version: string;
+}
+
+export interface PayoutRoutingAccount {
+  id: number;
+  name: string;
+  provider: ProviderRef;
+  accountType: string;
+  identifierMasked: string;
+  currency: string;
+  status: string;
+  version: string;
+}
+
+export type PayoutRouteAccount = Omit<PayoutRoutingAccount, "version">;
+
+export interface PayoutRoute {
+  id: number;
+  countryCode: string;
+  destinationType: string;
+  rail: string;
+  destinationProviderId: number | null;
+  destinationProvider: ProviderRef | null;
+  payoutAccountId: number;
+  payoutAccount: PayoutRouteAccount;
+  minAmount: string;
+  maxAmount: string;
+  priority: number;
+  active: boolean;
+  version: string;
+}
+
+export interface PayoutRoutePage {
+  items: PayoutRoute[];
+}
+
+export interface PayoutRoutingOptions {
+  countries: string[];
+  destinationTypes: string[];
+  rails: string[];
+  providers: PayoutRoutingProvider[];
+  fundingAccounts: PayoutRoutingAccount[];
+  banks: {
+    id: number;
+    code: string;
+    name: string;
+    countryCode: string;
+    pesalinkEnabled: boolean;
+    eftEnabled: boolean;
+    status: string;
+  }[];
+}
+
+export interface PayoutRouteWriteBody {
+  country_code: string;
+  destination_type: string;
+  rail: string;
+  destination_provider_id: number | null;
+  payout_account_id: number;
+  min_amount: string;
+  max_amount: string;
+  priority: number;
+  active: boolean;
+  version?: string;
+}
+
+export interface PayoutRoutePreviewInput {
+  country_code: string;
+  destination_type: string;
+  destination_provider_id: number | null;
+  amount: string;
+}
+
+export interface PayoutRoutePreview {
+  route: PayoutRoute | null;
+  fundingAccount: PayoutRouteAccount | null;
+}
+
 export interface BeneficiaryMerchantOption {
   id: number;
   name: string;

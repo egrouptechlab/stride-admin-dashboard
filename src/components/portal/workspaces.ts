@@ -329,6 +329,7 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       name: "Routes and funding",
       summary: "Routes, funding accounts and banks, with a route preview",
       opensWith: [P.routeManage],
+      href: "/payouts/routes",
     },
     {
       id: "PAY-09",

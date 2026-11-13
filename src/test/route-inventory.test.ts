@@ -52,6 +52,7 @@ const screenRoutes: Record<string, string[]> = {
     "(portal)/payouts/beneficiaries/page.tsx",
     "(portal)/payouts/beneficiaries/[publicId]/page.tsx",
     "(portal)/payouts/float/page.tsx",
+    "(portal)/payouts/routes/page.tsx",
   ],
   finance: ["(portal)/finance/page.tsx"],
   admin: [
