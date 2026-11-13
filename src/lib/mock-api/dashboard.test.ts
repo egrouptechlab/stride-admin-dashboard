@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { handleMockRequest } from "./handlers";
 import { DEMO_STAFF } from "./seed";
-import { issueMockToken, resetMockStore } from "./store";
+import { getMockStore, issueMockToken, resetMockStore } from "./store";
 import type { ApiRouteTemplate } from "../api/transport";
 
 const idOf = (username: string) => DEMO_STAFF.findIndex((staff) => staff.username === username) + 1;
@@ -136,25 +136,27 @@ describe("GET /collections/dashboard (COL-08): every figure matches its list", (
   });
 });
 
-type Analytics = Dashboard & {
-  series: {
-    unit: "hour" | "day" | "week";
-    buckets: {
-      start: string;
-      requests: number;
-      paid: number;
-      failed: number;
-      received: { currency: string; count: number; amount: string }[];
-    }[];
-  };
-  received_by_source: { source: string; currency: string; count: number; amount: string }[];
-  received_by_provider: {
-    provider_name: string;
-    currency: string;
-    count: number;
-    amount: string;
-  }[];
+type Money = { currency: string; count: number; amount: string };
+type Rate = { success: number; ended: number; rate_bps: number | null };
+type Figures = {
+  collected: (Money & { fee_amount: string })[];
+  auto_matched: { matched: number; received: number; rate_bps: number | null };
+  push_rate: Rate;
+  time_to_pay_seconds: { count: number; p50: number | null; p95: number | null };
 };
+type Analytics = Dashboard &
+  Figures & {
+    top_merchants: (Money & { merchant_id: number; merchant_name: string })[];
+    series: {
+      unit: "hour" | "day" | "week";
+      buckets: { start: string; received: Money[]; push_rate_bps: number | null }[];
+    };
+    previous: Figures & {
+      from: string;
+      to: string;
+      series: { buckets: { start: string; received: Money[] }[] };
+    };
+  };
 const analytics = async (query: Record<string, string>) =>
   (await get("/collections/dashboard", query)).data as Analytics;
 /** Money per currency, summed from rows of `{ currency, amount }`. */
@@ -163,6 +165,19 @@ const sums = (rows: { currency: string; amount: string }[]) => {
   for (const row of rows) out[row.currency] = (out[row.currency] ?? BigInt(0)) + BigInt(row.amount);
   return out;
 };
+const total = (values: string[]) => values.reduce((sum, value) => sum + BigInt(value), BigInt(0));
+const DAY = 86_400_000;
+const EAT = 3 * 3_600_000;
+/** The last 30 EAT days, today included, as the dashboard sends them. */
+const todayEnd = Math.floor((Date.now() + EAT) / DAY) * DAY - EAT + DAY;
+const LAST_30 = {
+  from: new Date(todayEnd - 30 * DAY).toISOString(),
+  to: new Date(todayEnd).toISOString(),
+};
+const inRange = (at: string, range: { from: string; to: string }) =>
+  Date.parse(at) >= Date.parse(range.from) && Date.parse(at) < Date.parse(range.to);
+const nearestRank = (sorted: number[], percent: number) =>
+  sorted.length ? sorted[Math.ceil((percent / 100) * sorted.length) - 1] : null;
 
 describe("GET /collections/dashboard analytics fields (contract → Analytics fields)", () => {
   it("uses hourly buckets for one EAT day, every hour present, oldest first", async () => {
@@ -198,29 +213,121 @@ describe("GET /collections/dashboard analytics fields (contract → Analytics fi
     ).toBe(7 * 86_400_000);
   });
 
-  it("adds up to the period's figures: requests, paid, failed and money received", async () => {
+  it("sums the money collected per currency, with its fees, as the payments list shows it", async () => {
+    const data = await analytics(LAST_30);
+    expect(data.collected.length).toBeGreaterThan(0);
+    for (const row of data.collected) {
+      const page = (
+        await get("/collections/payments", { ...LAST_30, currency: row.currency, pageSize: "100" })
+      ).data as { items: { amount: string; fee_amount: string }[]; totalItems: number };
+      expect(row.count).toBe(page.totalItems);
+      expect(row.count).toBeLessThanOrEqual(100);
+      expect(BigInt(row.amount)).toBe(total(page.items.map((item) => item.amount)));
+      expect(BigInt(row.fee_amount)).toBe(total(page.items.map((item) => item.fee_amount)));
+    }
+    expect(sums(data.collected)).toEqual(sums(data.received));
+    expect(await totalOf("/collections/payments", { ...LAST_30, currency: "UGX" })).toBe(0);
+  });
+
+  it("rates automatic matching: received payments that never went to suspense", async () => {
     const data = await analytics(PERIOD);
-    const buckets = data.series.buckets;
-    const total = (pick: (bucket: (typeof buckets)[number]) => number) =>
-      buckets.reduce((sum, bucket) => sum + pick(bucket), 0);
-    const status = data.requests.by_status;
-    expect(total((bucket) => bucket.requests)).toBe(data.requests.total);
-    expect(total((bucket) => bucket.paid)).toBe(status.SUCCESS ?? 0);
-    expect(total((bucket) => bucket.failed)).toBe(
-      (status.FAILED ?? 0) + (status.EXPIRED ?? 0) + (status.CANCELLED ?? 0)
+    const store = getMockStore();
+    const received = store.received_payment.filter((row) => inRange(row.received_at, PERIOD));
+    const suspended = new Set(store.suspense_case.map((row) => row.received_payment_id));
+    const matched = received.filter((row) => !suspended.has(row.id)).length;
+    expect(matched).toBeLessThan(received.length);
+    expect(data.auto_matched).toEqual({
+      matched,
+      received: received.length,
+      rate_bps: Math.round((matched * 10000) / received.length),
+    });
+  });
+
+  it("rates every push in the period as the paybill rows do, together", async () => {
+    const data = await analytics(LAST_30);
+    const success = data.push_success.reduce((sum, row) => sum + row.success, 0);
+    const ended = data.push_success.reduce(
+      (sum, row) => sum + row.success + row.failed + row.timed_out + row.cancelled_by_user,
+      0
     );
-    expect(sums(buckets.flatMap((bucket) => bucket.received))).toEqual(sums(data.received));
-    expect(total((bucket) => bucket.received.reduce((sum, item) => sum + item.count, 0))).toBe(
-      data.received.reduce((sum, item) => sum + item.count, 0)
+    expect(data.push_rate).toEqual({
+      success,
+      ended,
+      rate_bps: Math.round((success * 10000) / ended),
+    });
+  });
+
+  it("gives time to pay as nearest-rank p50 and p95 of push sent → payment received", async () => {
+    const data = await analytics(LAST_30);
+    const store = getMockStore();
+    const seconds = store.received_payment
+      .filter((row) => row.push_attempt_id !== null && inRange(row.received_at, LAST_30))
+      .map((row) => {
+        const push = store.push_attempt.find((attempt) => attempt.id === row.push_attempt_id)!;
+        return Math.round((Date.parse(row.received_at) - Date.parse(push.sent_at!)) / 1000);
+      })
+      .sort((a, b) => a - b);
+    expect(seconds.length).toBeGreaterThan(20);
+    expect(data.time_to_pay_seconds).toEqual({
+      count: seconds.length,
+      p50: nearestRank(seconds, 50),
+      p95: nearestRank(seconds, 95),
+    });
+  });
+
+  it("ranks the top five merchants by money collected, each matching its payments list", async () => {
+    const data = await analytics(LAST_30);
+    expect(data.top_merchants.length).toBeGreaterThan(1);
+    for (const currency of new Set(data.top_merchants.map((row) => row.currency))) {
+      const rows = data.top_merchants.filter((row) => row.currency === currency);
+      expect(rows.length).toBeLessThanOrEqual(5);
+      const amounts = rows.map((row) => BigInt(row.amount));
+      expect(amounts).toEqual([...amounts].sort((a, b) => (a < b ? 1 : a > b ? -1 : 0)));
+    }
+    for (const row of data.top_merchants)
+      expect(
+        await totalOf("/collections/payments", {
+          ...LAST_30,
+          merchant_id: String(row.merchant_id),
+          currency: row.currency,
+        })
+      ).toBe(row.count);
+  });
+
+  it("charts money received and the push rate per bucket, adding up to the period", async () => {
+    const data = await analytics(LAST_30);
+    const buckets = data.series.buckets;
+    expect(buckets).toHaveLength(30);
+    expect(sums(buckets.flatMap((bucket) => bucket.received))).toEqual(sums(data.collected));
+    const busy = buckets.filter((bucket) => bucket.push_rate_bps !== null);
+    expect(busy.length).toBeGreaterThan(10);
+    for (const bucket of busy.slice(0, 3)) {
+      const day = {
+        from: bucket.start,
+        to: new Date(Date.parse(bucket.start) + DAY).toISOString(),
+      };
+      expect(bucket.push_rate_bps).toBe((await analytics(day)).push_rate.rate_bps);
+    }
+  });
+
+  it("gives the previous period of equal length, with figures as if asked for it directly", async () => {
+    const data = await analytics(LAST_30);
+    const { previous } = data;
+    expect(previous.to).toBe(LAST_30.from);
+    expect(Date.parse(previous.to) - Date.parse(previous.from)).toBe(30 * DAY);
+    const asked = await analytics({ from: previous.from, to: previous.to });
+    for (const key of ["collected", "auto_matched", "push_rate", "time_to_pay_seconds"] as const)
+      expect(previous[key], key).toEqual(asked[key]);
+    expect(previous.collected.length).toBeGreaterThan(0);
+    expect(previous.series.buckets).toHaveLength(data.series.buckets.length);
+    expect(previous.series.buckets.map((bucket) => bucket.received)).toEqual(
+      asked.series.buckets.map((bucket) => bucket.received)
     );
   });
 
-  it("splits money received by source and by provider, each adding up to the total", async () => {
-    const data = await analytics(PERIOD);
-    expect(data.received_by_source.length).toBeGreaterThan(0);
-    expect(data.received_by_source.every((row) => ["PUSH", "C2B"].includes(row.source))).toBe(true);
-    expect(sums(data.received_by_source)).toEqual(sums(data.received));
-    expect(sums(data.received_by_provider)).toEqual(sums(data.received));
-    expect(data.received_by_provider.every((row) => row.provider_name.length > 0)).toBe(true);
+  it("no longer sends the source and provider splits (revised 2026-11-13)", async () => {
+    const data = (await analytics(PERIOD)) as unknown as Record<string, unknown>;
+    expect(data.received_by_source).toBeUndefined();
+    expect(data.received_by_provider).toBeUndefined();
   });
 });

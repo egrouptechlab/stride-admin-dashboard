@@ -1,10 +1,18 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, type LucideIcon } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  Minus,
+  TrendingDown,
+  TrendingUp,
+  type LucideIcon,
+} from "lucide-react";
 import { STAT_TONES, type StatTone } from "@/components/data-table/list-stats";
 import { DateRangePicker } from "@/components/portal/date-range-picker";
 import { SegmentedFilter } from "@/components/ui/segmented-filter";
+import type { Change } from "@/lib/dashboard-series";
 import { cn } from "@/lib/utils";
 
 /*
@@ -25,6 +33,45 @@ export function shiftDay(day: string, days: number) {
   return new Date(Date.UTC(year, month - 1, date + days)).toISOString().slice(0, 10);
 }
 
+/** "previous day", "previous 7 days": the period a comparison is against. */
+export function previousPeriodLabel(period: DashboardPeriod) {
+  const days =
+    (Date.parse(`${period.toDay}T00:00:00Z`) - Date.parse(`${period.fromDay}T00:00:00Z`)) /
+      86_400_000 +
+    1;
+  return days === 1 ? "previous day" : `previous ${days} days`;
+}
+
+/**
+ * How a figure moved against the previous period. Green when it moved the way the business wants
+ * (`good`), red when it moved the other way; the words carry the meaning, not the colour alone.
+ */
+function ChangeLine({
+  change,
+  good,
+  against,
+}: {
+  change: Change;
+  good: "up" | "down";
+  against: string;
+}) {
+  const Icon =
+    change.direction === "up" ? TrendingUp : change.direction === "down" ? TrendingDown : Minus;
+  const tone =
+    change.direction === "flat"
+      ? "text-psp-muted"
+      : change.direction === good
+        ? "text-psp-success"
+        : "text-psp-danger";
+  return (
+    <span className={cn("flex items-center gap-1 text-[12.5px] font-semibold", tone)}>
+      <Icon size={14} aria-hidden="true" />
+      {change.text}
+      <span className="font-normal text-psp-muted">vs {against}</span>
+    </span>
+  );
+}
+
 const tileClass =
   "card-shade flex items-center gap-4 rounded-2xl border border-psp-line bg-linear-to-br to-white to-75% px-5 py-4";
 
@@ -40,7 +87,16 @@ export function FigureTile({
   note,
   warn = false,
   tone = "brand",
+  change,
+  good = "up",
+  against,
 }: {
+  /** Against the previous period of equal length; null or absent when there is none. */
+  change?: Change | null;
+  /** Which way is better for the business: money and rates up, waiting times down. */
+  good?: "up" | "down";
+  /** The period compared with, e.g. "previous 7 days". */
+  against?: string;
   href?: string;
   icon: LucideIcon;
   label: string;
@@ -77,6 +133,7 @@ export function FigureTile({
             {note}
           </span>
         )}
+        {change && against && <ChangeLine change={change} good={good} against={against} />}
       </span>
     </>
   );

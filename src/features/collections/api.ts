@@ -655,6 +655,8 @@ export function createCollectionsApi(client: ApiClient, token: string) {
     },
     async payments(query: PaymentListQuery): Promise<PaymentPage> {
       const params = common(query, PAYMENT_SORT_FIELDS);
+      if (query.merchantId) params.merchant_id = query.merchantId;
+      if (query.currency) params.currency = query.currency;
       if (query.source) params.source = query.source;
       if (query.posted) params.posted = query.posted === "yes" ? "true" : "false";
       const data = await get(
@@ -1031,6 +1033,34 @@ export function createCollectionsApi(client: ApiClient, token: string) {
       const range = eatDayToUtcRange(fromDay, toDay);
       const paybill = z.object({ id: z.number(), shortcode: z.string() });
       const moneyCount = z.object({ currency: z.string(), count: z.number(), amount: money });
+      const rate = z.number().int().min(0).max(10000).nullable();
+      const figures = z.object({
+        collected: z.array(moneyCount.extend({ fee_amount: money })),
+        auto_matched: z.object({ matched: z.number(), received: z.number(), rate_bps: rate }),
+        push_rate: z.object({ success: z.number(), ended: z.number(), rate_bps: rate }),
+        time_to_pay_seconds: z.object({
+          count: z.number(),
+          p50: z.number().int().nonnegative().nullable(),
+          p95: z.number().int().nonnegative().nullable(),
+        }),
+      });
+      const toFigures = (row: z.infer<typeof figures>) => ({
+        collected: row.collected.map(({ fee_amount, ...money }) => ({
+          ...money,
+          feeAmount: fee_amount,
+        })),
+        autoMatched: {
+          matched: row.auto_matched.matched,
+          received: row.auto_matched.received,
+          rateBps: row.auto_matched.rate_bps,
+        },
+        pushRate: {
+          success: row.push_rate.success,
+          ended: row.push_rate.ended,
+          rateBps: row.push_rate.rate_bps,
+        },
+        timeToPaySeconds: row.time_to_pay_seconds,
+      });
       const data = await get(
         "/collections/dashboard",
         "/collections/dashboard",
@@ -1048,7 +1078,13 @@ export function createCollectionsApi(client: ApiClient, token: string) {
             })
           ),
           received: z.array(
-            z.object({ paybill, currency: z.string(), count: z.number(), amount: money })
+            z.object({
+              paybill,
+              provider_name: z.string(),
+              currency: z.string(),
+              count: z.number(),
+              amount: money,
+            })
           ),
           suspense: z.object({ open: z.number(), in_review: z.number(), past_sla: z.number() }),
           unposted: z.object({
@@ -1076,20 +1112,27 @@ export function createCollectionsApi(client: ApiClient, token: string) {
             ),
           }),
           outbox: z.record(z.string(), z.number()),
+          ...figures.shape,
           series: z.object({
             unit: z.enum(["hour", "day", "week"]),
             buckets: z.array(
               z.object({
                 start: z.string(),
-                requests: z.number(),
-                paid: z.number(),
-                failed: z.number(),
                 received: z.array(moneyCount),
+                push_rate_bps: rate,
               })
             ),
           }),
-          received_by_source: z.array(moneyCount.extend({ source: z.string() })),
-          received_by_provider: z.array(moneyCount.extend({ provider_name: z.string() })),
+          top_merchants: z.array(
+            moneyCount.extend({ merchant_id: z.number(), merchant_name: z.string() })
+          ),
+          previous: figures.extend({
+            from: z.string(),
+            to: z.string(),
+            series: z.object({
+              buckets: z.array(z.object({ start: z.string(), received: z.array(moneyCount) })),
+            }),
+          }),
         }),
         { from: range.from, to: range.to }
       );
@@ -1105,7 +1148,10 @@ export function createCollectionsApi(client: ApiClient, token: string) {
           cancelledByUser: row.cancelled_by_user,
           successRateBps: row.success_rate_bps,
         })),
-        received: data.received,
+        received: data.received.map(({ provider_name, ...row }) => ({
+          ...row,
+          providerName: provider_name,
+        })),
         suspense: {
           open: data.suspense.open,
           inReview: data.suspense.in_review,
@@ -1132,12 +1178,26 @@ export function createCollectionsApi(client: ApiClient, token: string) {
           })),
         },
         outbox: data.outbox,
-        series: data.series,
-        receivedBySource: data.received_by_source,
-        receivedByProvider: data.received_by_provider.map(({ provider_name, ...rest }) => ({
-          providerName: provider_name,
-          ...rest,
+        ...toFigures(data),
+        series: {
+          unit: data.series.unit,
+          buckets: data.series.buckets.map((bucket) => ({
+            start: bucket.start,
+            received: bucket.received,
+            pushRateBps: bucket.push_rate_bps,
+          })),
+        },
+        topMerchants: data.top_merchants.map(({ merchant_id, merchant_name, ...money }) => ({
+          ...money,
+          merchantId: merchant_id,
+          merchantName: merchant_name,
         })),
+        previous: {
+          ...toFigures(data.previous),
+          from: data.previous.from,
+          to: data.previous.to,
+          series: data.previous.series,
+        },
       };
     },
     /** A suspense write (contract → Suspense queue): one submission, one key. */

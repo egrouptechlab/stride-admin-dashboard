@@ -59,6 +59,10 @@ figures count payouts created in the period; approvals, attention, screening, fl
 are the state now. Analytics: paid out and fees per currency, overall success rate, p50/p95 time to
 pay, per-bucket trends, paid by destination type, top five failure codes. Decided with it: GET
 `/payouts` gains `currency` and `failure_code` filters so every count opens a matching list.
+Revised the same day, with COL-08: period tiles (paid out, fees charged, success rate, time to pay)
+each compared with the previous period of equal length; line reports of money paid out (previous
+period dashed) and success rate per bucket; top 5 merchants. Dropped paid-by-destination-type and
+the payout-count bars.
 
 ## Build order
 

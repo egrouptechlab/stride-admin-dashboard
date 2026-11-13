@@ -46,6 +46,11 @@ const paymentQuery = z
   .object({
     ...common,
     sort: sortOf(Object.keys(PAYMENT_SORT_FIELDS) as [keyof typeof PAYMENT_SORT_FIELDS]),
+    merchantId: z.number().int().positive().optional(),
+    currency: z
+      .string()
+      .regex(/^[A-Z]{3}$/)
+      .optional(),
     source: z.enum(["", "PUSH", "C2B"]).optional(),
     posted: z.enum(["", "yes", "no"]).optional(),
   })

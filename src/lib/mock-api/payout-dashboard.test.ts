@@ -62,16 +62,15 @@ type Dashboard = {
   completion_seconds: { count: number; p50: number | null; p95: number | null };
   series: {
     unit: "hour" | "day" | "week";
-    buckets: {
-      start: string;
-      payouts: number;
-      succeeded: number;
-      failed: number;
-      paid: Money[];
-    }[];
+    buckets: { start: string; paid: Money[]; success_rate_bps: number | null }[];
   };
-  paid_by_destination_type: (Money & { destination_type: string })[];
+  top_merchants: (Money & { merchant_id: number; merchant_name: string })[];
   failure_codes: { failure_code: string; count: number }[];
+  previous: Pick<Dashboard, "paid_out" | "success_rate" | "completion_seconds"> & {
+    from: string;
+    to: string;
+    series: { buckets: { start: string; paid: Money[] }[] };
+  };
 };
 type Row = Record<string, unknown>;
 type Page = { items: Row[]; totalItems: number; totals: Record<string, number> };
@@ -149,22 +148,30 @@ describe("GET /payouts/dashboard: period figures match the payouts list (PAY-01)
     }
   });
 
-  it("splits paid money by destination type, adding up to the money paid out", async () => {
+  it("ranks the top five merchants by money paid out, each matching its payouts list", async () => {
     const data = await dashboard();
-    expect(data.paid_by_destination_type.length).toBeGreaterThan(1);
-    for (const row of data.paid_by_destination_type)
-      expect(row.count, row.destination_type).toBe(
-        await countOf({
-          status: "SUCCESS",
-          destination_type: row.destination_type,
-          currency: row.currency,
-        })
-      );
-    for (const paid of data.paid_out) {
-      const rows = data.paid_by_destination_type.filter((row) => row.currency === paid.currency);
-      expect(rows.reduce((total, row) => total + row.count, 0)).toBe(paid.count);
-      expect(sum(rows.map((row) => row.amount))).toBe(paid.amount);
+    expect(data.top_merchants.length).toBeGreaterThan(1);
+    for (const currency of new Set(data.top_merchants.map((row) => row.currency))) {
+      const rows = data.top_merchants.filter((row) => row.currency === currency);
+      expect(rows.length).toBeLessThanOrEqual(5);
+      const amounts = rows.map((row) => BigInt(row.amount));
+      expect(amounts).toEqual([...amounts].sort((x, y) => (x < y ? 1 : x > y ? -1 : 0)));
     }
+    for (const row of data.top_merchants) {
+      const page = await payouts({
+        status: "SUCCESS",
+        merchant_id: String(row.merchant_id),
+        currency: row.currency,
+      });
+      expect(row.count, row.merchant_name).toBe(page.totalItems);
+      expect(row.amount).toBe(sum(page.items.map((item) => String(item.amount))));
+    }
+  });
+
+  it("no longer sends the destination-type split (revised 2026-11-13)", async () => {
+    expect((await dashboard()) as unknown as Record<string, unknown>).not.toHaveProperty(
+      "paid_by_destination_type"
+    );
   });
 
   it("rates the period overall and leaves CANCELLED out of the ended payouts", async () => {
@@ -237,13 +244,6 @@ describe("GET /payouts/dashboard: series (analytics)", () => {
     expect(data.series.buckets).toHaveLength(30);
     expect(data.series.buckets[0].start).toBe(range.from);
     const buckets = data.series.buckets;
-    expect(buckets.reduce((total, bucket) => total + bucket.payouts, 0)).toBe(data.payouts.total);
-    expect(buckets.reduce((total, bucket) => total + bucket.succeeded, 0)).toBe(
-      data.payouts.by_status.SUCCESS
-    );
-    expect(buckets.every((bucket) => bucket.succeeded + bucket.failed <= bucket.payouts)).toBe(
-      true
-    );
     for (const paid of data.paid_out)
       expect(
         sum(
@@ -252,7 +252,33 @@ describe("GET /payouts/dashboard: series (analytics)", () => {
           )
         )
       ).toBe(paid.amount);
-    expect(buckets.filter((bucket) => bucket.payouts > 0).length).toBeGreaterThan(5);
+    const busy = buckets.filter((bucket) => bucket.success_rate_bps !== null);
+    expect(busy.length).toBeGreaterThan(5);
+    for (const bucket of busy.slice(0, 3)) {
+      const day = {
+        from: bucket.start,
+        to: new Date(Date.parse(bucket.start) + DAY).toISOString(),
+      };
+      expect(bucket.success_rate_bps).toBe((await dashboard(day)).success_rate.rate_bps);
+    }
+  });
+
+  it("gives the previous period of equal length, with figures as if asked for it directly", async () => {
+    const today = eatToday();
+    const first = new Date(Date.parse(`${today}T00:00:00.000Z`) - 29 * DAY)
+      .toISOString()
+      .slice(0, 10);
+    const range = eatDayToUtcRange(first, today);
+    const data = await dashboard(range);
+    expect(data.previous.to).toBe(range.from);
+    expect(Date.parse(data.previous.to) - Date.parse(data.previous.from)).toBe(30 * DAY);
+    const asked = await dashboard({ from: data.previous.from, to: data.previous.to });
+    for (const key of ["paid_out", "success_rate", "completion_seconds"] as const)
+      expect(data.previous[key], key).toEqual(asked[key]);
+    expect(data.previous.paid_out.length).toBeGreaterThan(0);
+    expect(data.previous.series.buckets.map((bucket) => bucket.paid)).toEqual(
+      asked.series.buckets.map((bucket) => bucket.paid)
+    );
   });
 
   it("uses hours for one EAT day", async () => {

@@ -39,22 +39,104 @@ export function topCurrency<B>(buckets: readonly B[], money: (bucket: B) => Mone
 }
 
 /**
- * Money per bucket in one currency. `amount` is only the bar's height; every figure shown is
- * `display`, formatted from the exact string.
+ * This period's money per bucket in one currency, beside the previous period's bucket at the same
+ * position. `amount` and `previous` are only the lines' heights; what is shown is `display` and
+ * `previousDisplay`, formatted from the BFF's exact strings.
  */
-export function moneyColumns<B extends { start: string }>(
+export function moneyLineColumns<B extends { start: string }>(
   buckets: readonly B[],
+  previous: readonly B[],
   unit: SeriesUnit,
   currency: string,
   money: (bucket: B) => MoneyCount[]
 ) {
-  return buckets.map((bucket) => {
-    const exact = money(bucket).find((item) => item.currency === currency)?.amount ?? "0";
+  const exact = (bucket: B | undefined) =>
+    (bucket && money(bucket).find((item) => item.currency === currency)?.amount) ?? "0";
+  return buckets.map((bucket, index) => {
+    const now = exact(bucket);
+    const before = exact(previous[index]);
     return {
       label: bucketLabel(bucket.start, unit),
       start: bucket.start,
-      amount: Number(exact),
-      display: formatMoney(exact, currency),
+      amount: Number(now),
+      display: formatMoney(now, currency),
+      previous: Number(before),
+      previousDisplay: formatMoney(before, currency),
     };
   });
+}
+
+/** A rate per bucket as a percentage for the line; null (a gap) where nothing ended. */
+export function rateLineColumns<B extends { start: string }>(
+  buckets: readonly B[],
+  unit: SeriesUnit,
+  bps: (bucket: B) => number | null
+) {
+  return buckets.map((bucket) => {
+    const value = bps(bucket);
+    return {
+      label: bucketLabel(bucket.start, unit),
+      start: bucket.start,
+      rate: value === null ? null : value / 100,
+    };
+  });
+}
+
+/** How a figure moved against the previous period of equal length. */
+export interface Change {
+  direction: "up" | "down" | "flat";
+  text: string;
+}
+
+const MINUS = "\u2212";
+const ZERO = BigInt(0);
+
+/**
+ * Money (or a count) against the previous period, in percent to one decimal, worked out on the
+ * exact whole-unit strings so amounts beyond 2^53 compare correctly. Null without a comparison.
+ */
+export function moneyChange(current: string, previous: string | undefined): Change | null {
+  if (previous === undefined) return null;
+  const now = BigInt(current);
+  const before = BigInt(previous);
+  if (before === ZERO) return now === ZERO ? null : { direction: "up", text: "New this period" };
+  const diff = now - before;
+  const tenths = (diff < ZERO ? -diff : diff) * BigInt(1000);
+  // Half up, in tenths of a percent.
+  const rounded = (tenths + before / BigInt(2)) / before;
+  const text = `${rounded / BigInt(10)}.${rounded % BigInt(10)}%`;
+  if (diff === ZERO) return { direction: "flat", text: "0.0%" };
+  return diff > ZERO
+    ? { direction: "up", text: `+${text}` }
+    : { direction: "down", text: `${MINUS}${text}` };
+}
+
+export const countChange = (current: number, previous: number | undefined) =>
+  moneyChange(String(current), previous === undefined ? undefined : String(previous));
+
+/** A rate against the previous period, in percentage points; null when either has none. */
+export function rateChange(current: number | null, previous: number | null): Change | null {
+  if (current === null || previous === null) return null;
+  const diff = current - previous;
+  const points = `${(Math.abs(diff) / 100).toFixed(1)} pts`;
+  if (diff === 0) return { direction: "flat", text: "0.0 pts" };
+  return diff > 0
+    ? { direction: "up", text: `+${points}` }
+    : { direction: "down", text: `${MINUS}${points}` };
+}
+
+/** Under this many, a rate or percentile is labelled as a small sample. */
+export const SMALL_SAMPLE = 20;
+export const smallSample = (count: number) => count < SMALL_SAMPLE;
+
+/** A duration in the largest sensible units: "41 s", "6 min 20 s", "2 h 5 min". */
+export function formatSeconds(seconds: number | null): string {
+  if (seconds === null) return "—";
+  if (seconds < 60) return `${seconds} s`;
+  if (seconds < 3600) {
+    const rest = seconds % 60;
+    return `${Math.floor(seconds / 60)} min${rest ? ` ${rest} s` : ""}`;
+  }
+  const minutes = Math.floor((seconds % 3600) / 60);
+  return `${Math.floor(seconds / 3600)} h${minutes ? ` ${minutes} min` : ""}`;
 }

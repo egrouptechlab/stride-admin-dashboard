@@ -34,6 +34,7 @@ const PAYMENT_KEYS = new Set([
   "collection_account_id",
   "source",
   "posted",
+  "currency",
   "from",
   "to",
   "search",
@@ -106,6 +107,7 @@ export function handleCollections(ctx: MockContext): ApiEnvelope<unknown> | unde
           filter.equals("status", row.status) &&
           filter.equals("merchant_id", row.organisation_id) &&
           filter.equals("collection_account_id", row.collection_account_id) &&
+          filter.equals("currency", row.currency) &&
           (source === null || sourceOf(row) === source) &&
           (posted === null || (row.ledger_entry_id !== null) === (posted === "true")) &&
           filter.within(row.received_at) &&

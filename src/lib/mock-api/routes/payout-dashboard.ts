@@ -2,29 +2,20 @@ import { PERMISSIONS as P } from "../../auth/catalog";
 import { hasPermission } from "../../auth/grants";
 import { type MockContext } from "../context";
 import { envelope } from "../core";
-import { bucketsFor, moneyRows } from "./dashboard";
+import { bucketsFor, moneyRows, nearestRank, rateBps, topByAmount } from "./dashboard";
 import { approvalQueues } from "./payout-approvals";
 import { attentionRows } from "./payout-attention";
 import { accountView } from "./payout-float";
 import { isOpen } from "./payout-screening";
 import { lastAttempt } from "./payouts";
 import { type ApiEnvelope } from "@/types/api";
-import type { PayoutRow } from "@/types/db";
+import type { MockStore, PayoutRow } from "@/types/db";
 
 // `GET /payouts/dashboard` (contract → Payouts dashboard, PAY-11). The BFF counts, sums and ranks;
 // each count equals what its list shows with the same filters, using the lists' own rules.
 
-/** Payouts that ended unpaid; a bucket's other payouts that haven't succeeded are in flight. */
-const ENDED_UNPAID = new Set(["FAILED", "RETURNED", "CANCELLED"]);
 const FAILURE_CODES_SHOWN = 5;
-
-/** SUCCESS against SUCCESS + FAILED + RETURNED in basis points; null when none has ended. */
-const rateBps = (success: number, ended: number) =>
-  ended ? Math.round((success * 10000) / ended) : null;
-
-/** Nearest rank: the smallest value with at least `percent` of the sorted values at or below it. */
-const nearestRank = (sorted: number[], percent: number) =>
-  sorted.length ? sorted[Math.ceil((percent / 100) * sorted.length) - 1] : null;
+const TOP_MERCHANTS = 5;
 
 const countBy = <T>(rows: T[], key: (row: T) => string) => {
   const counts: Record<string, number> = {};
@@ -35,6 +26,69 @@ const countBy = <T>(rows: T[], key: (row: T) => string) => {
 /** Paid money per key and currency, as contract rows (`amount` exact, as a string). */
 const paidBy = (rows: PayoutRow[], key: (row: PayoutRow) => string) =>
   moneyRows(rows.map((row) => ({ key: key(row), currency: row.currency, amount: row.amount })));
+
+/** Paid money per currency, with the fees charged on it, as contract rows. */
+function paidOut(succeeded: PayoutRow[]) {
+  return paidBy(succeeded, (row) => row.currency).map(({ currency, count, amount }) => ({
+    currency,
+    count,
+    amount,
+    fee_amount: String(
+      succeeded
+        .filter((row) => row.currency === currency)
+        .reduce((total, row) => total + BigInt(row.fee_amount), BigInt(0))
+    ),
+  }));
+}
+
+/** SUCCESS against SUCCESS + FAILED + RETURNED; CANCELLED never reached a provider. */
+function successRate(payouts: PayoutRow[]) {
+  const count = (status: string) => payouts.filter((row) => row.status === status).length;
+  const success = count("SUCCESS");
+  const ended = success + count("FAILED") + count("RETURNED");
+  return { success, ended, rate_bps: rateBps(success, ended) };
+}
+
+/**
+ * The period's business figures (contract → Analytics fields): money paid out, success rate,
+ * completion time and the money and rate per bucket. One function serves this period and the
+ * previous one, so a comparison never mixes two definitions.
+ */
+function periodFigures(store: MockStore, from: number, to: number) {
+  const payouts = store.payout.filter(
+    (row) => Date.parse(row.created_at) >= from && Date.parse(row.created_at) < to
+  );
+  const succeeded = payouts.filter((row) => row.status === "SUCCESS");
+  const seconds = succeeded
+    .filter((row) => row.submitted_at && row.completed_at)
+    .map((row) =>
+      Math.round((Date.parse(row.completed_at!) - Date.parse(row.submitted_at!)) / 1000)
+    )
+    .sort((a, b) => a - b);
+  const { unit, starts, indexOf } = bucketsFor(from, to);
+  const buckets = starts.map(() => [] as PayoutRow[]);
+  for (const row of payouts) buckets[indexOf(Date.parse(row.created_at))].push(row);
+  return {
+    paid_out: paidOut(succeeded),
+    success_rate: successRate(payouts),
+    completion_seconds: {
+      count: seconds.length,
+      p50: nearestRank(seconds, 50),
+      p95: nearestRank(seconds, 95),
+    },
+    series: {
+      unit,
+      buckets: buckets.map((rows, index) => ({
+        start: new Date(starts[index]).toISOString(),
+        paid: paidBy(
+          rows.filter((row) => row.status === "SUCCESS"),
+          (row) => row.currency
+        ).map(({ currency, count, amount }) => ({ currency, count, amount })),
+        success_rate_bps: successRate(rows).rate_bps,
+      })),
+    },
+  };
+}
 
 export function handlePayoutDashboard(ctx: MockContext): ApiEnvelope<unknown> | undefined {
   const { parts, request, store, query, grants } = ctx;
@@ -79,27 +133,6 @@ export function handlePayoutDashboard(ctx: MockContext): ApiEnvelope<unknown> | 
     })
     .sort((a, b) => a.provider.name.localeCompare(b.provider.name));
 
-  const paidOut = moneyRows(
-    succeeded.map((row) => ({ key: row.currency, currency: row.currency, amount: row.amount }))
-  ).map(({ currency, count, amount }) => ({
-    currency,
-    count,
-    amount,
-    fee_amount: String(
-      succeeded
-        .filter((row) => row.currency === currency)
-        .reduce((total, row) => total + BigInt(row.fee_amount), BigInt(0))
-    ),
-  }));
-
-  const ended = (byStatus.SUCCESS ?? 0) + (byStatus.FAILED ?? 0) + (byStatus.RETURNED ?? 0);
-  const seconds = succeeded
-    .filter((row) => row.submitted_at && row.completed_at)
-    .map((row) =>
-      Math.round((Date.parse(row.completed_at!) - Date.parse(row.submitted_at!)) / 1000)
-    )
-    .sort((a, b) => a - b);
-
   const failureCodes = Object.entries(
     countBy(
       payouts.filter(
@@ -112,22 +145,21 @@ export function handlePayoutDashboard(ctx: MockContext): ApiEnvelope<unknown> | 
     .sort((a, b) => b.count - a.count || a.failure_code.localeCompare(b.failure_code))
     .slice(0, FAILURE_CODES_SHOWN);
 
-  const { unit, starts, indexOf } = bucketsFor(from, to);
-  const buckets = starts.map(() => ({
-    payouts: 0,
-    succeeded: 0,
-    failed: 0,
-    paid: [] as PayoutRow[],
+  const topMerchants = topByAmount(
+    paidBy(succeeded, (row) => String(row.organisation_id)),
+    TOP_MERCHANTS
+  ).map(({ key, currency, count, amount }) => ({
+    merchant_id: Number(key),
+    merchant_name:
+      store.organisation.find((org) => org.id === Number(key))?.trading_name ?? "Unknown merchant",
+    currency,
+    count,
+    amount,
   }));
-  for (const row of payouts) {
-    const bucket = buckets[indexOf(Date.parse(row.created_at))];
-    bucket.payouts += 1;
-    if (row.status === "SUCCESS") {
-      bucket.succeeded += 1;
-      bucket.paid.push(row);
-    }
-    if (ENDED_UNPAID.has(row.status)) bucket.failed += 1;
-  }
+
+  const figures = periodFigures(store, from, to);
+  const previousFrom = from - (to - from);
+  const previous = periodFigures(store, previousFrom, from);
 
   // The state now, whatever the period, counted by each queue's own rules.
   const attention: Record<string, number> = { UNKNOWN: 0, STUCK: 0, RETRYABLE: 0 };
@@ -177,34 +209,16 @@ export function handlePayoutDashboard(ctx: MockContext): ApiEnvelope<unknown> | 
         dead: failingCount("DEAD", merchantId),
       })),
     },
-    paid_out: paidOut,
-    success_rate: {
-      success: byStatus.SUCCESS ?? 0,
-      ended,
-      rate_bps: rateBps(byStatus.SUCCESS ?? 0, ended),
-    },
-    completion_seconds: {
-      count: seconds.length,
-      p50: nearestRank(seconds, 50),
-      p95: nearestRank(seconds, 95),
-    },
-    series: {
-      unit,
-      buckets: buckets.map((bucket, index) => ({
-        start: new Date(starts[index]).toISOString(),
-        payouts: bucket.payouts,
-        succeeded: bucket.succeeded,
-        failed: bucket.failed,
-        paid: paidBy(bucket.paid, (row) => row.currency).map(({ currency, count, amount }) => ({
-          currency,
-          count,
-          amount,
-        })),
-      })),
-    },
-    paid_by_destination_type: paidBy(succeeded, (row) => row.destination_type).map(
-      ({ key, ...money }) => ({ destination_type: key, ...money })
-    ),
+    ...figures,
     failure_codes: failureCodes,
+    top_merchants: topMerchants,
+    previous: {
+      from: new Date(previousFrom).toISOString(),
+      to: new Date(from).toISOString(),
+      paid_out: previous.paid_out,
+      success_rate: previous.success_rate,
+      completion_seconds: previous.completion_seconds,
+      series: { buckets: previous.series.buckets.map(({ start, paid }) => ({ start, paid })) },
+    },
   });
 }

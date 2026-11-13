@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
 import {
-  ArrowUpFromLine,
   CircleCheck,
   Landmark,
+  Receipt,
   ShieldAlert,
   Skull,
   Timer,
@@ -16,33 +16,31 @@ import {
   FigureTile,
   Panel,
   PeriodControls,
+  previousPeriodLabel,
   rowLink,
   useDashboardPeriod,
   type DashboardPeriod,
 } from "@/components/dashboard/dashboard-parts";
-import { MoneyTrendChart, StackedTrendChart } from "@/components/dashboard/trend-charts";
+import { MoneyLineChart, RateLineChart } from "@/components/dashboard/trend-charts";
 import { Money } from "@/components/ui/money";
 import { StatusBadge } from "@/components/ui/status-badge";
+import {
+  countChange,
+  formatSeconds,
+  moneyChange,
+  moneyLineColumns,
+  rateChange,
+  rateLineColumns,
+  smallSample,
+  topCurrency,
+} from "@/lib/dashboard-series";
 import { formatUpdated } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 import { statusLook } from "@/lib/status";
 import { cn } from "@/lib/utils";
 import { formatBps } from "@/features/collections/fee-plans";
 import { loadPayoutDashboardAction } from "../dashboard-actions";
-import {
-  formatSeconds,
-  paidColumns,
-  paidCurrency,
-  payoutColumns,
-  smallSample,
-} from "../dashboard-charts";
-import {
-  DESTINATION_TYPE_LABELS,
-  PAYOUT_LOOKS,
-  RAIL_LABELS,
-  labelOf,
-  type PayoutsDashboard,
-} from "../model";
+import { PAYOUT_LOOKS, RAIL_LABELS, labelOf, type PayoutsDashboard } from "../model";
 
 const ATTENTION_REASONS = [
   { reason: "UNKNOWN", label: "Outcome unknown", hint: "Ask the provider for the status" },
@@ -90,6 +88,7 @@ export function PayoutsDashboardView({
   );
   const days = `from=${period.fromDay}&to=${period.toDay}`;
   const list = (filters = "") => `/payouts/list?${filters ? `${filters}&` : ""}${days}`;
+  const against = previousPeriodLabel(period);
 
   return (
     <section
@@ -114,15 +113,23 @@ export function PayoutsDashboardView({
 
       {data && (
         <div className={cn("flex flex-col gap-5 transition-opacity", loading && "opacity-60")}>
-          <PeriodTiles data={data} list={list} />
+          <PeriodTiles data={data} list={list} against={against} />
           <NowTiles data={data} />
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-            <Panel title="Payouts" note={`Per ${data.series.unit}, by outcome now`}>
-              <PayoutTrend series={data.series} />
+            <Panel title="Money paid out" note={`Per ${data.series.unit}, against the ${against}`}>
+              <PaidLine data={data} against={against} />
             </Panel>
-            <Panel title="Money paid out" note={`Per ${data.series.unit}, in the period`}>
-              <PaidTrend series={data.series} />
+            <Panel title="Success rate" note={`Per ${data.series.unit}`}>
+              <RateLineChart
+                columns={rateLineColumns(
+                  data.series.buckets,
+                  data.series.unit,
+                  (bucket) => bucket.successRateBps
+                )}
+                label="Success"
+                caption="Paid against failed and returned; gaps where no payout ended"
+              />
             </Panel>
           </div>
 
@@ -136,8 +143,8 @@ export function PayoutsDashboardView({
             <Panel title="Payouts by rail" note="Rail of the latest attempt">
               <ByRail data={data} list={list} />
             </Panel>
-            <Panel title="Paid by destination type" note="Paid payouts, in the period">
-              <ByDestination data={data} list={list} />
+            <Panel title="Top merchants" note="By money paid out in the period">
+              <TopMerchants data={data} list={list} />
             </Panel>
             <Panel title="Needing attention" note="Now">
               <Attention data={data} />
@@ -166,32 +173,32 @@ export function PayoutsDashboardView({
 
 type Part = { data: PayoutsDashboard; list: (filters?: string) => string };
 
-/** Performance in the period: volume, money, success and speed. */
-function PeriodTiles({ data, list }: Part) {
+/** Performance in the period, each figure against the previous period of equal length. */
+function PeriodTiles({ data, list, against }: Part & { against: string }) {
   const main = data.paidOut[0];
+  const before = main && data.previous.paidOut.find((row) => row.currency === main.currency);
   const others = data.paidOut.length - 1;
   const { completionSeconds: time, successRate: rate } = data;
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <FigureTile
-        href={list()}
-        icon={ArrowUpFromLine}
-        label="Payouts"
-        value={whole.format(data.payouts.total)}
-        note={`${whole.format(data.payouts.byStatus.SUCCESS ?? 0)} paid`}
-      />
-      <FigureTile
         href={main ? list(`status=SUCCESS&currency=${main.currency}`) : list("status=SUCCESS")}
         icon={Wallet}
         label="Paid out"
         value={main ? formatMoney(main.amount, main.currency) : "Nothing yet"}
-        note={
-          main
-            ? `${formatMoney(main.feeAmount, main.currency)} in fees${
-                others ? ` · ${others} more ${others === 1 ? "currency" : "currencies"} below` : ""
-              }`
-            : undefined
-        }
+        note={`${whole.format(main?.count ?? 0)} paid of ${whole.format(data.payouts.total)} created${
+          others ? ` · ${others} more ${others === 1 ? "currency" : "currencies"} below` : ""
+        }`}
+        change={main ? moneyChange(main.amount, before?.amount ?? "0") : null}
+        against={against}
+      />
+      <FigureTile
+        icon={Receipt}
+        label="Fees charged"
+        value={main ? formatMoney(main.feeAmount, main.currency) : "—"}
+        note="On payouts paid in the period"
+        change={main ? moneyChange(main.feeAmount, before?.feeAmount ?? "0") : null}
+        against={against}
       />
       <FigureTile
         href={list("status=SUCCESS")}
@@ -206,6 +213,8 @@ function PeriodTiles({ data, list }: Part) {
                 smallSample(rate.ended) ? " · small sample" : ""
               }`
         }
+        change={rateChange(rate.rateBps, data.previous.successRate.rateBps)}
+        against={against}
       />
       <FigureTile
         icon={Timer}
@@ -218,6 +227,13 @@ function PeriodTiles({ data, list }: Part) {
               }`
             : "No paid payouts in the period"
         }
+        change={
+          time.p50 !== null && data.previous.completionSeconds.p50 !== null
+            ? countChange(time.p50, data.previous.completionSeconds.p50)
+            : null
+        }
+        good="down"
+        against={against}
       />
     </div>
   );
@@ -270,34 +286,25 @@ function NowTiles({ data }: { data: PayoutsDashboard }) {
   );
 }
 
-function PayoutTrend({ series }: { series: PayoutsDashboard["series"] }) {
-  const columns = payoutColumns(series.buckets, series.unit);
-  if (!columns.some((column) => column.succeeded + column.inFlight + column.failed))
-    return <Empty>No payouts in the period.</Empty>;
-  return (
-    <StackedTrendChart
-      columns={columns}
-      keys={[
-        { key: "succeeded", label: "Paid", ink: "text-psp-success" },
-        { key: "inFlight", label: "In flight", ink: "text-psp-info" },
-        { key: "failed", label: "Failed, returned or cancelled", ink: "text-psp-danger" },
-      ]}
-    />
-  );
-}
-
-function PaidTrend({ series }: { series: PayoutsDashboard["series"] }) {
-  const currency = paidCurrency(series.buckets);
+function PaidLine({ data, against }: { data: PayoutsDashboard; against: string }) {
+  const currency = topCurrency(data.series.buckets, (bucket) => bucket.paid);
   if (!currency) return <Empty>Nothing paid out in the period.</Empty>;
   const others = new Set(
-    series.buckets.flatMap((bucket) => bucket.paid.map((item) => item.currency))
+    data.series.buckets.flatMap((bucket) => bucket.paid.map((item) => item.currency))
   );
   others.delete(currency);
   return (
-    <MoneyTrendChart
-      columns={paidColumns(series.buckets, series.unit, currency)}
+    <MoneyLineChart
+      columns={moneyLineColumns(
+        data.series.buckets,
+        data.previous.series.buckets,
+        data.series.unit,
+        currency,
+        (bucket) => bucket.paid
+      )}
       label="Paid out"
-      caption={`${currency} per ${series.unit}${
+      previousLabel={`The ${against}`}
+      caption={`${currency} per ${data.series.unit}${
         others.size ? ` · ${[...others].join(", ")} not charted; see paid out by currency` : ""
       }`}
     />
@@ -397,31 +404,26 @@ function ByRail({ data, list }: Part) {
   );
 }
 
-function ByDestination({ data, list }: Part) {
-  if (!data.paidByDestinationType.length) return <Empty>Nothing paid out in the period.</Empty>;
+function TopMerchants({ data, list }: Part) {
+  if (!data.topMerchants.length) return <Empty>Nothing paid out in the period.</Empty>;
   return (
     <table className="w-full text-[14px]">
       <thead className={tableHead}>
         <tr>
-          <th className="px-2 pb-1.5 font-normal">Destination</th>
+          <th className="px-2 pb-1.5 font-normal">Merchant</th>
           <th className="px-2 pb-1.5 text-right font-normal">Payouts</th>
-          <th className="px-2 pb-1.5 text-right font-normal">Paid</th>
+          <th className="px-2 pb-1.5 text-right font-normal">Paid out</th>
         </tr>
       </thead>
       <tbody>
-        {data.paidByDestinationType.map((row) => (
-          <tr
-            key={`${row.destinationType}-${row.currency}`}
-            className="border-t border-psp-divider"
-          >
+        {data.topMerchants.map((row) => (
+          <tr key={`${row.merchantId}-${row.currency}`} className="border-t border-psp-divider">
             <td className="px-2 py-2">
               <Link
-                href={list(
-                  `status=SUCCESS&destination=${row.destinationType}&currency=${row.currency}`
-                )}
-                className="text-primary hover:underline"
+                href={list(`status=SUCCESS&merchant=${row.merchantId}&currency=${row.currency}`)}
+                className="font-semibold text-primary hover:underline"
               >
-                {labelOf(DESTINATION_TYPE_LABELS, row.destinationType)}
+                {row.merchantName}
               </Link>
             </td>
             <td className="px-2 py-2 text-right tabular-nums">{whole.format(row.count)}</td>

@@ -949,6 +949,16 @@ function listParams(query: PayoutListQuery): Record<string, string | number> {
 const dashboardMoney = z.object({ currency: z.string(), count: z.number().int(), amount: money });
 const instant = z.string().nullable();
 const rate = z.number().int().min(0).max(10000).nullable();
+/** The figures compared with the previous period. */
+const dashboardFigures = z.object({
+  paid_out: z.array(dashboardMoney.extend({ fee_amount: money })),
+  success_rate: z.object({ success: z.number().int(), ended: z.number().int(), rate_bps: rate }),
+  completion_seconds: z.object({
+    count: z.number().int(),
+    p50: z.number().int().nonnegative().nullable(),
+    p95: z.number().int().nonnegative().nullable(),
+  }),
+});
 const dashboardSchema = z.object({
   payouts: z.object({
     total: z.number().int(),
@@ -997,27 +1007,24 @@ const dashboardSchema = z.object({
       })
     ),
   }),
-  paid_out: z.array(dashboardMoney.extend({ fee_amount: money })),
-  success_rate: z.object({ success: z.number().int(), ended: z.number().int(), rate_bps: rate }),
-  completion_seconds: z.object({
-    count: z.number().int(),
-    p50: z.number().int().nonnegative().nullable(),
-    p95: z.number().int().nonnegative().nullable(),
-  }),
+  ...dashboardFigures.shape,
+  failure_codes: z.array(z.object({ failure_code: z.string(), count: z.number().int() })),
+  top_merchants: z.array(
+    dashboardMoney.extend({ merchant_id: z.number(), merchant_name: z.string() })
+  ),
   series: z.object({
     unit: z.enum(["hour", "day", "week"]),
     buckets: z.array(
-      z.object({
-        start: z.string(),
-        payouts: z.number().int(),
-        succeeded: z.number().int(),
-        failed: z.number().int(),
-        paid: z.array(dashboardMoney),
-      })
+      z.object({ start: z.string(), paid: z.array(dashboardMoney), success_rate_bps: rate })
     ),
   }),
-  paid_by_destination_type: z.array(dashboardMoney.extend({ destination_type: z.string() })),
-  failure_codes: z.array(z.object({ failure_code: z.string(), count: z.number().int() })),
+  previous: dashboardFigures.extend({
+    from: z.string(),
+    to: z.string(),
+    series: z.object({
+      buckets: z.array(z.object({ start: z.string(), paid: z.array(dashboardMoney) })),
+    }),
+  }),
 });
 
 /** The BFF's dashboard as the view model; nothing is added up here. */
@@ -1026,6 +1033,15 @@ export function toPayoutsDashboard(data: z.infer<typeof dashboardSchema>): Payou
     currency,
     count,
     amount,
+  });
+  const toFigures = (row: z.infer<typeof dashboardFigures>) => ({
+    paidOut: row.paid_out.map((item) => ({ ...money(item), feeAmount: item.fee_amount })),
+    successRate: {
+      success: row.success_rate.success,
+      ended: row.success_rate.ended,
+      rateBps: row.success_rate.rate_bps,
+    },
+    completionSeconds: row.completion_seconds,
   });
   const queue = (row: { count: number; oldest_waiting_since: string | null }) => ({
     count: row.count,
@@ -1068,31 +1084,35 @@ export function toPayoutsDashboard(data: z.infer<typeof dashboardSchema>): Payou
         dead: row.dead,
       })),
     },
-    paidOut: data.paid_out.map((row) => ({ ...money(row), feeAmount: row.fee_amount })),
-    successRate: {
-      success: data.success_rate.success,
-      ended: data.success_rate.ended,
-      rateBps: data.success_rate.rate_bps,
-    },
-    completionSeconds: data.completion_seconds,
-    series: {
-      unit: data.series.unit,
-      buckets: data.series.buckets.map((bucket) => ({
-        start: bucket.start,
-        payouts: bucket.payouts,
-        succeeded: bucket.succeeded,
-        failed: bucket.failed,
-        paid: bucket.paid.map(money),
-      })),
-    },
-    paidByDestinationType: data.paid_by_destination_type.map((row) => ({
-      ...money(row),
-      destinationType: row.destination_type,
-    })),
+    ...toFigures(data),
     failureCodes: data.failure_codes.map((row) => ({
       failureCode: row.failure_code,
       count: row.count,
     })),
+    topMerchants: data.top_merchants.map((row) => ({
+      ...money(row),
+      merchantId: row.merchant_id,
+      merchantName: row.merchant_name,
+    })),
+    series: {
+      unit: data.series.unit,
+      buckets: data.series.buckets.map((bucket) => ({
+        start: bucket.start,
+        paid: bucket.paid.map(money),
+        successRateBps: bucket.success_rate_bps,
+      })),
+    },
+    previous: {
+      ...toFigures(data.previous),
+      from: data.previous.from,
+      to: data.previous.to,
+      series: {
+        buckets: data.previous.series.buckets.map((bucket) => ({
+          start: bucket.start,
+          paid: bucket.paid.map(money),
+        })),
+      },
+    },
   };
 }
 

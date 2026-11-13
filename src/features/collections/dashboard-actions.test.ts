@@ -46,7 +46,16 @@ describe("collections dashboard action (COL-08)", () => {
         bucket.received.every((item) => /^\d+$/.test(item.amount))
       )
     ).toBe(true);
-    expect(reply.data?.receivedBySource[0]).toMatchObject({ source: expect.any(String) });
-    expect(reply.data?.receivedByProvider[0]).toMatchObject({ providerName: expect.any(String) });
+    const data = reply.data!;
+    expect(
+      data.collected.every((row) => /^\d+$/.test(row.amount) && /^\d+$/.test(row.feeAmount))
+    ).toBe(true);
+    expect(data.pushRate.ended).toBeGreaterThanOrEqual(data.pushRate.success);
+    expect(data.autoMatched.received).toBeGreaterThanOrEqual(data.autoMatched.matched);
+    expect(data.timeToPaySeconds.count).toBeGreaterThan(0);
+    expect(data.topMerchants[0]).toMatchObject({ merchantName: expect.any(String) });
+    expect(data.series.buckets.every((bucket) => "pushRateBps" in bucket)).toBe(true);
+    expect(data.previous.series.buckets).toHaveLength(30);
+    expect(data.previous.collected.every((row) => /^\d+$/.test(row.amount))).toBe(true);
   });
 });

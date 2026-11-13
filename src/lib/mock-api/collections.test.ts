@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { handleMockRequest } from "./handlers";
 import { DEMO_STAFF } from "./seed";
-import { issueMockToken, resetMockStore } from "./store";
+import { getMockStore, issueMockToken, resetMockStore } from "./store";
 import type { ApiRouteTemplate } from "../api/transport";
 
 const tokenFor = (username: string) =>
@@ -258,8 +258,12 @@ describe("sorting and totals for the stat tiles (CREAW lists)", () => {
       totals: Record<string, number>;
       totalItems: number;
     };
-    expect(reply.totals).toMatchObject({ SUCCESS: 2, PENDING: 1, FAILED: 1, EXPIRED: 1 });
-    expect(reply.totalItems).toBe(1);
+    const everyStatus: Record<string, number> = {};
+    for (const row of getMockStore().payment_request)
+      everyStatus[row.status] = (everyStatus[row.status] ?? 0) + 1;
+    expect(Object.keys(everyStatus).length).toBeGreaterThan(1);
+    expect(reply.totals).toEqual(everyStatus);
+    expect(reply.totalItems).toBe(everyStatus.PENDING);
   });
 
   it("counts received payments by status and those not yet posted", async () => {

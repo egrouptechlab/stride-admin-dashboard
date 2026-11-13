@@ -859,8 +859,8 @@ const HISTORY_SENDERS: Record<number, Pick<PayoutSpec, "purpose" | "origin" | "r
 };
 
 /**
- * Finished payouts over the last four weeks, so the dashboard's trends, rates and completion
- * times (PAY-11) have a history. Dated from now, so they stay in the default periods.
+ * Finished payouts over the last eight weeks, so the dashboard's trends, rates, completion
+ * times and previous-period comparison (PAY-11) have a history. Dated from now, so they stay in the default periods.
  * [id, days ago, merchant, route, recipient, last digits, amount, fee, status, seconds to finish,
  * failure].
  */
@@ -944,6 +944,42 @@ function historySpecs(): PayoutSpec[] {
     [616, 24, 2, 1, "Wanjiru Kamau", "1188", "18000", "30", "SUCCESS", 900],
     [617, 26, 4, 3, "Mama Mboga Fresh Ltd", "7731", "205000", "120", "SUCCESS", 210],
     [618, 27, 1, 1, "Juma Hardware", "5520", "52000", "60", "CANCELLED", 3600],
+    [619, 31, 2, 1, "Wanjiru Kamau", "1188", "18000", "30", "SUCCESS", 40],
+    [620, 33, 1, 6, "Mwangaza Stores", "4410", "36000", "45", "SUCCESS", 66],
+    [621, 35, 4, 3, "Mama Mboga Fresh Ltd", "7731", "187000", "120", "SUCCESS", 140],
+    [
+      622,
+      38,
+      2,
+      2,
+      "Achieng Atieno",
+      "9021",
+      "9000",
+      "25",
+      "FAILED",
+      80,
+      ["LIMIT_EXCEEDED", "The recipient's wallet limit would be exceeded"],
+    ],
+    [623, 40, 1, 1, "Juma Hardware", "5520", "58000", "60", "SUCCESS", 95],
+    [624, 42, 2, 1, "Odhiambo Otieno", "7140", "15000", "30", "SUCCESS", 30],
+    [625, 45, 1, 3, "Unga Millers Ltd", "2290", "142000", "90", "SUCCESS", 260],
+    [626, 47, 4, 3, "Mama Mboga Fresh Ltd", "7731", "176000", "120", "SUCCESS", 190],
+    [
+      627,
+      50,
+      2,
+      1,
+      "Kibet Langat",
+      "3302",
+      "15000",
+      "30",
+      "FAILED",
+      55,
+      ["INVALID_ACCOUNT", "The recipient is not registered for M-Pesa"],
+    ],
+    [628, 53, 1, 4, "Pwani Packaging Ltd", "6603", "455000", "250", "SUCCESS", 1700],
+    [629, 55, 2, 1, "Wanjiru Kamau", "1188", "18000", "30", "SUCCESS", 48],
+    [630, 57, 1, 1, "Kariuki Hardware Supplies", "9900", "31000", "45", "SUCCESS", 70],
   ];
   return rows.map(([id, days, org, route, recipient, last, amount, fee, status, done, failure]) => {
     const attempt: AttemptSpec | undefined =

@@ -924,7 +924,7 @@ export function rowErrorsCsv(errors: readonly BatchRowError[]): string {
 export type ApprovalQueueName = "STAFF" | "MERCHANT";
 export type AttentionReason = "UNKNOWN" | "STUCK" | "RETRYABLE";
 
-export interface PayoutsDashboard {
+export interface PayoutsDashboard extends PayoutsFigures {
   /** Payouts created in the period, by status now; rail is the live or last attempt's. */
   payouts: {
     total: number;
@@ -949,25 +949,34 @@ export interface PayoutsDashboard {
     dead: number;
     byMerchant: { merchantId: number; merchantName: string; failed: number; dead: number }[];
   };
-  /** SUCCESS payouts per currency: what recipients got, and the fees merchants paid. */
-  paidOut: (SeriesMoney & { feeAmount: string })[];
-  successRate: SuccessRate;
-  /** Submitted → completed for SUCCESS payouts, nearest-rank percentiles. */
-  completionSeconds: { count: number; p50: number | null; p95: number | null };
+  failureCodes: { failureCode: string; count: number }[];
+  /** The five merchants paying out most in each currency. */
+  topMerchants: (SeriesMoney & { merchantId: number; merchantName: string })[];
   series: {
     unit: SeriesUnit;
     buckets: {
       /** The bucket's first instant (UTC). */
       start: string;
-      payouts: number;
-      succeeded: number;
-      /** Ended unpaid: FAILED, RETURNED or CANCELLED. */
-      failed: number;
       paid: SeriesMoney[];
+      /** Success for payouts created in the bucket; null when none ended there. */
+      successRateBps: number | null;
     }[];
   };
-  paidByDestinationType: (SeriesMoney & { destinationType: string })[];
-  failureCodes: { failureCode: string; count: number }[];
+  /** The period of equal length just before this one, for the comparison and dashed line. */
+  previous: PayoutsFigures & {
+    from: string;
+    to: string;
+    series: { buckets: { start: string; paid: SeriesMoney[] }[] };
+  };
+}
+
+/** The figures compared with the previous period (contract → Analytics fields). */
+export interface PayoutsFigures {
+  /** SUCCESS payouts per currency: what recipients got, and the fees merchants paid. */
+  paidOut: (SeriesMoney & { feeAmount: string })[];
+  successRate: SuccessRate;
+  /** Submitted → completed for SUCCESS payouts, nearest-rank percentiles. */
+  completionSeconds: { count: number; p50: number | null; p95: number | null };
 }
 
 export interface SuccessRate {
