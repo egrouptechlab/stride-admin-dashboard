@@ -65,6 +65,24 @@ const waitingSince = (store: MockStore, subject: Subject) =>
     ? (subject.row.funds_reserved_at ?? subject.row.created_at)
     : subject.row.created_at;
 
+/**
+ * Each queue's size and its oldest item's wait, as the queue lists them (PAY-03), for the
+ * payouts dashboard (PAY-11).
+ */
+export function approvalQueues(store: MockStore) {
+  const all = pending(store).sort(
+    (a, b) => waitingSince(store, a).localeCompare(waitingSince(store, b)) || a.row.id - b.row.id
+  );
+  const queue = (name: "STAFF" | "MERCHANT") => {
+    const items = all.filter((subject) => queueOf(subject) === name);
+    return {
+      count: items.length,
+      oldest_waiting_since: items[0] ? waitingSince(store, items[0]) : null,
+    };
+  };
+  return { STAFF: queue("STAFF"), MERCHANT: queue("MERCHANT") };
+}
+
 function screeningOf(store: MockStore, subject: Subject) {
   const ids = new Set(payoutsOf(subject).map((row) => row.id));
   return store.payout_screening.filter((row) => ids.has(row.payout_id));

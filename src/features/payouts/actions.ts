@@ -46,6 +46,14 @@ const listQuery = z
     purpose: oneOf(PURPOSE_LABELS),
     providerId: id,
     batchId: id,
+    currency: z
+      .string()
+      .regex(/^[A-Z]{3}$/)
+      .optional(),
+    failureCode: z
+      .string()
+      .regex(/^[A-Z0-9_]{1,40}$/)
+      .optional(),
     search: z.string().max(120).optional(),
     fromDay: day.optional(),
     toDay: day.optional(),

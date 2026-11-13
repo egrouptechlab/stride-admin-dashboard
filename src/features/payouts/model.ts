@@ -1,4 +1,5 @@
 import type { SortState } from "@/components/data-table/sorting";
+import type { MoneyCount as SeriesMoney, SeriesUnit } from "@/lib/dashboard-series";
 import type { StatusLooks } from "@/lib/status";
 import type { DestinationType } from "./beneficiaries";
 
@@ -465,6 +466,10 @@ export interface PayoutListQuery {
   purpose?: "" | keyof typeof PURPOSE_LABELS;
   providerId?: number;
   batchId?: number;
+  /** ISO code; added with PAY-11 so per-currency figures open a matching list. */
+  currency?: string;
+  /** Exact `failure_code`; added with PAY-11. */
+  failureCode?: string;
   search?: string;
   /** EAT calendar days, `YYYY-MM-DD`, both inclusive. */
   fromDay?: string;
@@ -911,4 +916,63 @@ export function rowErrorsCsv(errors: readonly BatchRowError[]): string {
     "row,field,code,message",
     ...errors.map((e) => [e.row, e.field, e.code, e.message].map(quote).join(",")),
   ].join("\n");
+}
+
+// Payouts dashboard (PAY-11; contract → Payouts dashboard). Every figure comes from the BFF; the
+// portal adds nothing up, and each count opens the list that shows it.
+
+export type ApprovalQueueName = "STAFF" | "MERCHANT";
+export type AttentionReason = "UNKNOWN" | "STUCK" | "RETRYABLE";
+
+export interface PayoutsDashboard {
+  /** Payouts created in the period, by status now; rail is the live or last attempt's. */
+  payouts: {
+    total: number;
+    byStatus: Record<string, number>;
+    byRail: { rail: string; count: number }[];
+  };
+  providerSuccess: {
+    provider: ProviderRef;
+    success: number;
+    failed: number;
+    returned: number;
+    unknown: number;
+    /** SUCCESS against SUCCESS + FAILED + RETURNED; null when none has ended. */
+    successRateBps: number | null;
+  }[];
+  approvals: Record<ApprovalQueueName, { count: number; oldestWaitingSince: string | null }>;
+  attention: Record<AttentionReason, number>;
+  screening: { open: number; hit: number; review: number; oldestCheckedAt: string | null };
+  float: { accounts: number; belowThreshold: number; stale: number };
+  webhooks: {
+    failed: number;
+    dead: number;
+    byMerchant: { merchantId: number; merchantName: string; failed: number; dead: number }[];
+  };
+  /** SUCCESS payouts per currency: what recipients got, and the fees merchants paid. */
+  paidOut: (SeriesMoney & { feeAmount: string })[];
+  successRate: SuccessRate;
+  /** Submitted → completed for SUCCESS payouts, nearest-rank percentiles. */
+  completionSeconds: { count: number; p50: number | null; p95: number | null };
+  series: {
+    unit: SeriesUnit;
+    buckets: {
+      /** The bucket's first instant (UTC). */
+      start: string;
+      payouts: number;
+      succeeded: number;
+      /** Ended unpaid: FAILED, RETURNED or CANCELLED. */
+      failed: number;
+      paid: SeriesMoney[];
+    }[];
+  };
+  paidByDestinationType: (SeriesMoney & { destinationType: string })[];
+  failureCodes: { failureCode: string; count: number }[];
+}
+
+export interface SuccessRate {
+  success: number;
+  /** SUCCESS + FAILED + RETURNED; CANCELLED never reached a provider. */
+  ended: number;
+  rateBps: number | null;
 }

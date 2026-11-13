@@ -1,4 +1,5 @@
 /** View models for collections (spec COL-01, COL-02), shared by server and client. */
+import type { MoneyCount } from "@/lib/dashboard-series";
 import type { SortState } from "@/components/data-table/sorting";
 import type { StatusLooks } from "@/lib/status";
 
@@ -625,9 +626,4 @@ export interface CollectionsDashboard {
   receivedByProvider: (MoneyCount & { providerName: string })[];
 }
 
-/** A count of payments and their sum in one currency, money as a whole-unit string. */
-export interface MoneyCount {
-  currency: string;
-  count: number;
-  amount: string;
-}
+export type { MoneyCount } from "@/lib/dashboard-series";

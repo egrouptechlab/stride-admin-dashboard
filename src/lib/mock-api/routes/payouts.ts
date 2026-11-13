@@ -21,6 +21,8 @@ const LIST_KEYS = new Set([
   "purpose",
   "provider_id",
   "batch_id",
+  "currency",
+  "failure_code",
   "from",
   "to",
   "search",
@@ -103,6 +105,8 @@ export function handlePayouts(ctx: MockContext): ApiEnvelope<unknown> | undefine
           filter.equals("purpose", row.purpose) &&
           filter.equals("provider_id", attempt?.payment_provider_id ?? "") &&
           filter.equals("batch_id", row.payout_batch_id ?? "") &&
+          filter.equals("currency", row.currency) &&
+          filter.equals("failure_code", row.failure_code ?? "") &&
           filter.within(row.created_at) &&
           (!search || matches(store, row, search))
         );
@@ -152,7 +156,8 @@ const attemptsOf = (store: MockStore, payoutId: number) =>
     .filter((attempt) => attempt.payout_id === payoutId)
     .sort((a, b) => a.attempt_no - b.attempt_no);
 
-const lastAttempt = (store: MockStore, payoutId: number): PayoutAttemptRow | undefined =>
+/** The live or last attempt: its rail and provider are the payout's (contract → Payouts row). */
+export const lastAttempt = (store: MockStore, payoutId: number): PayoutAttemptRow | undefined =>
   attemptsOf(store, payoutId).at(-1);
 
 function providerRef(store: MockStore, id: number) {

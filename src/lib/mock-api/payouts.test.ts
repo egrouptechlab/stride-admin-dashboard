@@ -125,6 +125,17 @@ describe("GET /payouts (PAY-01 list)", () => {
     expect(inBatch.every((row) => (row.batch as { id: number }).id === batch.id)).toBe(true);
   });
 
+  it("filters by currency and failure code, for the dashboard's figures (PAY-11)", async () => {
+    const kes = await list({ currency: "KES", pageSize: 100 });
+    expect(kes.totalItems).toBe((await list()).totalItems);
+    expect(kes.items.every((row) => row.currency === "KES")).toBe(true);
+    expect((await list({ currency: "UGX" })).totalItems).toBe(0);
+    const invalid = await list({ failure_code: "INVALID_ACCOUNT", pageSize: 100 });
+    expect(invalid.totalItems).toBeGreaterThan(0);
+    expect(invalid.items.every((row) => row.failure_code === "INVALID_ACCOUNT")).toBe(true);
+    expect((await list({ failure_code: "NO_SUCH_CODE" })).totalItems).toBe(0);
+  });
+
   it("finds a payout by client reference, payout id or provider receipt", async () => {
     const paid = await byReference("PAYROLL-NOV-014");
     expect(paid).toMatchObject({ client_reference: "PAYROLL-NOV-014", status: "SUCCESS" });

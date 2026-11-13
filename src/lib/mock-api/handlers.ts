@@ -8,6 +8,7 @@ import { handleAuditLogs } from "./routes/audit-logs";
 import { handleCollections } from "./routes/collections";
 import { handlePayoutApprovals } from "./routes/payout-approvals";
 import { handlePayoutAttention } from "./routes/payout-attention";
+import { handlePayoutDashboard } from "./routes/payout-dashboard";
 import { handlePayoutScreening } from "./routes/payout-screening";
 import { handlePayoutBatches } from "./routes/payout-batches";
 import { handlePayoutBeneficiaries } from "./routes/payout-beneficiaries";
@@ -48,6 +49,7 @@ const routes: MockRoute[] = [
   handleFeePlans,
   handleDashboard,
   handleCollections,
+  handlePayoutDashboard,
   handlePayoutApprovals,
   handlePayoutScreening,
   handlePayoutBatches,

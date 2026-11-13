@@ -3,7 +3,6 @@ import Link from "next/link";
 import {
   Bar,
   BarChart,
-  CartesianGrid,
   Cell,
   LabelList,
   Pie,
@@ -13,6 +12,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { ChartTip, MoneyTrendChart, StackedTrendChart } from "@/components/dashboard/trend-charts";
 import { formatMoney } from "@/lib/money";
 import { statusLook } from "@/lib/status";
 import { cn } from "@/lib/utils";
@@ -25,13 +25,6 @@ import { REQUEST_LOOKS, SOURCE_LABELS, type CollectionsDashboard, type MoneyCoun
  * Status colours appear only where the series is a status; plain magnitudes are brand blue.
  */
 
-const HEIGHT = 220;
-/** Server render and first paint use this size, so there is no zero-size warning or layout jump. */
-const INITIAL = { width: 560, height: HEIGHT };
-const axisTick = { className: "fill-psp-muted text-[11.5px]" };
-/** Thin marks with a 2px surface gap between stacked segments (dataviz → marks). */
-const barMarks = "[&_.recharts-rectangle]:stroke-white [&_.recharts-rectangle]:stroke-2";
-
 const STATUS_INK: Record<string, string> = {
   SUCCESS: "text-psp-success",
   PENDING: "text-psp-warning",
@@ -40,101 +33,22 @@ const STATUS_INK: Record<string, string> = {
   CANCELLED: "text-psp-line-strong",
 };
 
-const compact = new Intl.NumberFormat("en-GB", { notation: "compact", maximumFractionDigits: 1 });
-
-/** The hover card every chart shares: the bucket or row name, then each value with its key. */
-function TipCard({
-  title,
-  rows,
-}: {
-  title: string;
-  rows: { label: string; value: string; ink: string }[];
-}) {
-  return (
-    <div className="rounded-xl border border-psp-line bg-white px-3 py-2 text-[12.5px] shadow-lg">
-      <p className="mb-1 font-semibold text-psp-ink">{title}</p>
-      {rows.map((row) => (
-        <p key={row.label} className="flex items-center gap-2 text-psp-body">
-          <span aria-hidden="true" className={cn("size-2 rounded-full bg-current", row.ink)} />
-          {row.label}
-          <span className="ml-auto pl-3 font-semibold tabular-nums text-psp-ink">{row.value}</span>
-        </p>
-      ))}
-    </div>
-  );
-}
-
-/** A legend in HTML: a swatch and a label per series, text in ink tokens (never the series colour). */
-function Legend({ items }: { items: { label: string; ink: string }[] }) {
-  return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-psp-body">
-      {items.map((item) => (
-        <li key={item.label} className="flex items-center gap-1.5">
-          <span aria-hidden="true" className={cn("size-2.5 rounded-sm bg-current", item.ink)} />
-          {item.label}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 /** Money received per hour, day or week, in the period's main currency. */
 export function MoneyTrend({ series }: { series: CollectionsDashboard["series"] }) {
   const currency = chartCurrency(series.buckets);
   if (!currency) return <p className="text-sm text-psp-muted">No money received in the period.</p>;
-  const columns = moneyColumns(series.buckets, series.unit, currency);
   const others = new Set(
     series.buckets.flatMap((bucket) => bucket.received.map((item) => item.currency))
   );
   others.delete(currency);
   return (
-    <figure className="flex flex-col gap-2">
-      <div style={{ height: HEIGHT }}>
-        <ResponsiveContainer width="100%" height="100%" initialDimension={INITIAL}>
-          <BarChart data={columns} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
-            <CartesianGrid vertical={false} className="[&_line]:stroke-psp-divider" />
-            <XAxis
-              dataKey="label"
-              tick={axisTick}
-              tickLine={false}
-              axisLine={false}
-              minTickGap={12}
-            />
-            <YAxis
-              tick={axisTick}
-              tickLine={false}
-              axisLine={false}
-              width={44}
-              tickFormatter={(value: number) => compact.format(value)}
-            />
-            <Tooltip
-              cursor={{ className: "fill-psp-canvas" }}
-              content={({ active, payload }) => {
-                const row = active && payload?.[0]?.payload;
-                return row ? (
-                  <TipCard
-                    title={row.label}
-                    rows={[{ label: "Received", value: row.display, ink: "text-psp-brand" }]}
-                  />
-                ) : null;
-              }}
-            />
-            <Bar
-              dataKey="amount"
-              name="Received"
-              fill="currentColor"
-              className="text-psp-brand"
-              radius={[4, 4, 0, 0]}
-              maxBarSize={28}
-            />
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-      <figcaption className="text-[12.5px] text-psp-muted">
-        {currency} per {series.unit}
-        {others.size > 0 && ` · ${[...others].join(", ")} not charted; see the paybill table`}
-      </figcaption>
-    </figure>
+    <MoneyTrendChart
+      columns={moneyColumns(series.buckets, series.unit, currency)}
+      label="Received"
+      caption={`${currency} per ${series.unit}${
+        others.size > 0 ? ` · ${[...others].join(", ")} not charted; see the paybill table` : ""
+      }`}
+    />
   );
 }
 
@@ -143,64 +57,15 @@ export function RequestTrend({ series }: { series: CollectionsDashboard["series"
   const columns = requestColumns(series.buckets, series.unit);
   if (!columns.some((column) => column.paid + column.pending + column.failed))
     return <p className="text-sm text-psp-muted">No payment requests in the period.</p>;
-  const keys = [
-    { key: "paid", label: "Paid", ink: "text-psp-success" },
-    { key: "pending", label: "Pending", ink: "text-psp-warning" },
-    { key: "failed", label: "Failed, expired or cancelled", ink: "text-psp-danger" },
-  ] as const;
   return (
-    <figure className="flex flex-col gap-2">
-      <Legend items={keys.map(({ label, ink }) => ({ label, ink }))} />
-      <div style={{ height: HEIGHT }}>
-        <ResponsiveContainer width="100%" height="100%" initialDimension={INITIAL}>
-          <BarChart data={columns} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
-            <CartesianGrid vertical={false} className="[&_line]:stroke-psp-divider" />
-            <XAxis
-              dataKey="label"
-              tick={axisTick}
-              tickLine={false}
-              axisLine={false}
-              minTickGap={12}
-            />
-            <YAxis
-              tick={axisTick}
-              tickLine={false}
-              axisLine={false}
-              width={32}
-              allowDecimals={false}
-            />
-            <Tooltip
-              cursor={{ className: "fill-psp-canvas" }}
-              content={({ active, payload }) => {
-                const row = active && payload?.[0]?.payload;
-                return row ? (
-                  <TipCard
-                    title={row.label}
-                    rows={keys.map(({ key, label, ink }) => ({
-                      label,
-                      ink,
-                      value: String(row[key]),
-                    }))}
-                  />
-                ) : null;
-              }}
-            />
-            {keys.map(({ key, label, ink }, index) => (
-              <Bar
-                key={key}
-                dataKey={key}
-                name={label}
-                stackId="requests"
-                fill="currentColor"
-                className={cn(ink, barMarks)}
-                radius={index === keys.length - 1 ? [4, 4, 0, 0] : 0}
-                maxBarSize={28}
-              />
-            ))}
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-    </figure>
+    <StackedTrendChart
+      columns={columns}
+      keys={[
+        { key: "paid", label: "Paid", ink: "text-psp-success" },
+        { key: "pending", label: "Pending", ink: "text-psp-warning" },
+        { key: "failed", label: "Failed, expired or cancelled", ink: "text-psp-danger" },
+      ]}
+    />
   );
 }
 
@@ -251,7 +116,7 @@ export function StatusRing({
               content={({ active, payload }) => {
                 const slice = active && payload?.[0]?.payload;
                 return slice ? (
-                  <TipCard
+                  <ChartTip
                     title={slice.look.label}
                     rows={[
                       {
@@ -349,7 +214,7 @@ export function MoneySplit({
               content={({ active, payload }) => {
                 const row = active && payload?.[0]?.payload;
                 return row ? (
-                  <TipCard
+                  <ChartTip
                     title={row.name}
                     rows={[
                       { label: "Received", value: row.display, ink: "text-psp-brand" },

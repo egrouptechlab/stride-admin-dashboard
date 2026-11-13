@@ -108,6 +108,8 @@ export const API_ROUTE_TEMPLATES = [
   "/payouts/webhooks/:id/resend",
   "/payouts/merchants/:merchantId/webhooks/dead",
   "/payouts/merchants/:merchantId/webhooks/resend-dead",
+  // Payouts dashboard (contract → Payouts dashboard, PAY-11).
+  "/payouts/dashboard",
   // Collections (contract → Collections — /collections, COL-01 and COL-02).
   "/collections/options",
   "/collections/requests",

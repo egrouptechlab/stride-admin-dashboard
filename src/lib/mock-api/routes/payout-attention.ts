@@ -45,6 +45,17 @@ function reasonOf(store: MockStore, payout: PayoutRow, now: number): Reason | nu
     : null;
 }
 
+/** Payouts needing attention, each with its reason and last attempt (PAY-04; PAY-11 counts them). */
+export function attentionRows(store: MockStore, now: number) {
+  return store.payout
+    .map((payout) => {
+      const reason = reasonOf(store, payout, now);
+      const attempt = attemptsOf(store, payout.id).at(-1);
+      return reason && attempt ? { payout, reason, attempt } : null;
+    })
+    .filter((row): row is NonNullable<typeof row> => row !== null);
+}
+
 const lastCheck = (store: MockStore, attempt: PayoutAttemptRow) =>
   store.payout_attempt_event
     .filter((row) => row.payout_attempt_id === attempt.id && row.source === "STATUS_QUERY")
@@ -92,13 +103,7 @@ export function handlePayoutAttention(ctx: MockContext): ApiEnvelope<unknown> | 
     )
       return envelope(422);
     const now = Date.now();
-    const all = store.payout
-      .map((payout) => {
-        const reason = reasonOf(store, payout, now);
-        const attempt = attemptsOf(store, payout.id).at(-1);
-        return reason && attempt ? { payout, reason, attempt } : null;
-      })
-      .filter((row): row is NonNullable<typeof row> => row !== null);
+    const all = attentionRows(store, now);
     const provider = query.get("provider_id");
     const rows = all
       .filter(

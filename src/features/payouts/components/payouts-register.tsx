@@ -7,6 +7,7 @@ import {
   ExternalLink,
   FileQuestionMark,
   Hourglass,
+  X,
 } from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
@@ -256,6 +257,25 @@ export function PayoutsRegister({
               options={entries(ORIGIN_LABELS)}
               onChange={(originSystem) => list.filter({ originSystem })}
             />
+            {options.currencies.length > 1 && (
+              <Select
+                label="Any currency"
+                value={query.currency}
+                options={options.currencies.map((currency) => [currency, currency] as const)}
+                onChange={(currency) => list.filter({ currency })}
+              />
+            )}
+            {query.failureCode && (
+              <button
+                type="button"
+                onClick={() => list.filter({ failureCode: undefined })}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-psp-line bg-white px-3 text-[13px] text-psp-ink-soft hover:bg-psp-surface"
+                aria-label={`Remove the failure code filter ${query.failureCode}`}
+              >
+                Failure code <span className="font-mono">{query.failureCode}</span>
+                <X size={14} aria-hidden="true" />
+              </button>
+            )}
             <DateRangePicker
               compact
               clearable
@@ -290,6 +310,8 @@ export function PayoutsRegister({
             query.purpose ||
             query.providerId ||
             query.batchId ||
+            query.currency ||
+            query.failureCode ||
             query.search ||
             query.fromDay
           )}

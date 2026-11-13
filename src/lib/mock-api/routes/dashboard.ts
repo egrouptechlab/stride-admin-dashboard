@@ -19,7 +19,7 @@ const ENDED_UNPAID = new Set(["FAILED", "EXPIRED", "CANCELLED"]);
  * The period's buckets (contract → Analytics fields): hours for one EAT day, days up to 92 days,
  * weeks from Monday (EAT) beyond. Every bucket is present, oldest first.
  */
-function bucketsFor(from: number, to: number) {
+export function bucketsFor(from: number, to: number) {
   const span = to - from;
   const unit = span <= DAY ? "hour" : span <= 92 * DAY ? "day" : "week";
   const step = unit === "hour" ? HOUR : unit === "day" ? DAY : 7 * DAY;
@@ -35,7 +35,7 @@ function bucketsFor(from: number, to: number) {
 }
 
 /** Money per currency for a list of payments, as contract rows. */
-function moneyRows<K extends string>(
+export function moneyRows<K extends string>(
   rows: { key: K; currency: string; amount: string }[]
 ): { key: K; currency: string; count: number; amount: string }[] {
   const totals = new Map<string, { key: K; currency: string; count: number; amount: bigint }>();

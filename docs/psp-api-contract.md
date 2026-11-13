@@ -1210,7 +1210,7 @@ Payouts are addressed by `public_id` (rule 9); everything else by `id`. Destinat
 | Call | Query | Notes |
 | --- | --- | --- |
 | GET `/payouts/options` | — | For filters: `merchants: [{ id, name }]` with payouts, `providers: [{ id, code, name }]`, `currencies`; for uploads (PAY-02): `upload_merchants: [{ id, name, currency }]`, the merchants whose payouts are enabled; for beneficiaries (PAY-06): `beneficiary_merchants: [{ id, name, country_code }]` (merchants with the payout feature), `banks: [{ code, name, country_code }]` (active banks enabled for PesaLink or EFT) and `mobile_providers: [{ code, name, country_code }]` (active MNO providers) |
-| GET `/payouts` | list params; `status`, `merchant_id`, `rail`, `destination_type`, `origin_system`, `purpose`, `provider_id` (the attempt's provider), `batch_id`, `from`, `to` (on `created_at`), `search` (`client_reference`, `public_id` or provider receipt) | Newest first. `sort`: `created_at`, `amount`, `status`. `totals` per status beside `items`, over the whole list |
+| GET `/payouts` | list params; `status`, `merchant_id`, `rail`, `destination_type`, `origin_system`, `purpose`, `provider_id` (the attempt's provider), `batch_id`, `currency`, `failure_code` (both added for PAY-11), `from`, `to` (on `created_at`), `search` (`client_reference`, `public_id` or provider receipt) | Newest first. `sort`: `created_at`, `amount`, `status`. `totals` per status beside `items`, over the whole list |
 | GET `/payouts/:publicId` | — | Payout detail (below) |
 
 Payout row:
@@ -1845,6 +1845,114 @@ All writes require an `Idempotency-Key` and are audited. Single resend requires 
 for a zero count, and returns 409 `COUNT_CHANGED` if the merchant's DEAD count changed after the
 confirmation. A missing idempotency key returns 422 `IDEMPOTENCY_KEY_REQUIRED`. The list is
 server-paged and filtered; dates are UTC instants corresponding to EAT calendar-day filters.
+
+### Payouts dashboard — `/payouts/dashboard` (PAY-11)
+
+**Status: approved 2026-11-13.** Shown at the top of the Payouts home, opening on today (EAT),
+as COL-08 is on the Collections home. Read-only, `psp.payout.view` (the payout team, and collections
+and finance read-only). Every figure is counted, summed or ranked by the BFF; the portal never adds
+figures up. Each count links to the list that shows the same count with the same filters.
+
+GET `/payouts/dashboard?from=…&to=…` (ISO instants, `to` exclusive; the portal sends EAT days):
+
+```json
+{
+  "payouts": {
+    "total": 24,
+    "by_status": { "SUCCESS": 15, "FAILED": 2, "RETURNED": 1, "PENDING_APPROVAL": 3, "SUBMITTED": 2, "UNKNOWN": 1 },
+    "by_rail": [{ "rail": "MOBILE_MONEY", "count": 17 }, { "rail": "PESALINK", "count": 3 }]
+  },
+  "provider_success": [
+    { "provider": { "id": 1, "code": "SAFKE", "name": "Safaricom M-Pesa" },
+      "success": 12, "failed": 1, "returned": 1, "unknown": 1, "success_rate_bps": 8571 }
+  ],
+  "approvals": {
+    "STAFF": { "count": 4, "oldest_waiting_since": "2026-11-13T05:10:00Z" },
+    "MERCHANT": { "count": 2, "oldest_waiting_since": "2026-11-13T07:00:00Z" }
+  },
+  "attention": { "UNKNOWN": 1, "STUCK": 1, "RETRYABLE": 1 },
+  "screening": { "open": 2, "hit": 1, "review": 1, "oldest_checked_at": "2026-11-13T06:00:00Z" },
+  "float": { "accounts": 5, "below_threshold": 1, "stale": 1 },
+  "webhooks": {
+    "failed": 1,
+    "dead": 2,
+    "by_merchant": [{ "merchant_id": 2, "merchant_name": "Baraka Hardware", "failed": 1, "dead": 1 }]
+  }
+}
+```
+
+- **Period figures** (`payouts`, `provider_success`) count payouts **created** in the period, by
+  their status now, as the PAY-01 list filters `from`/`to` on `created_at`.
+- `by_rail` and `provider_success` use the rail and provider of the payout's live or last attempt,
+  as the PAY-01 row does; a payout with no attempt yet counts in `total` and `by_status` only.
+- `success_rate_bps` is SUCCESS against SUCCESS + FAILED + RETURNED, in basis points; `unknown` is
+  shown but not in the rate (not ended); null when none has ended.
+- **State now**, whatever the period: `approvals` (PENDING_APPROVAL items per queue as PAY-03 lists
+  them, a batch's payouts counted as their batch; `oldest_waiting_since` null when empty),
+  `attention` (totals per reason as PAY-04), `screening` (OPEN HIT and REVIEW results as PAY-05, split
+  by result), `float` (funding accounts as PAY-07 lists them, with its `below_threshold` and `stale` flags) and
+  `webhooks` (payout webhooks FAILED or DEAD, as PAY-10).
+
+#### Analytics fields (approved 2026-11-13)
+
+Added to the same response so the dashboard can chart the period and show its statistics. All
+counted, summed and ranked by the BFF; the portal only draws them.
+
+```json
+{
+  "paid_out": [{ "currency": "KES", "count": 15, "amount": "412000", "fee_amount": "1450" }],
+  "success_rate": { "success": 15, "ended": 18, "rate_bps": 8333 },
+  "completion_seconds": { "count": 15, "p50": 41, "p95": 380 },
+  "series": {
+    "unit": "day",
+    "buckets": [
+      { "start": "2026-11-12T21:00:00Z", "payouts": 5, "succeeded": 3, "failed": 1,
+        "paid": [{ "currency": "KES", "count": 3, "amount": "52000" }] }
+    ]
+  },
+  "paid_by_destination_type": [
+    { "destination_type": "MOBILE_MONEY", "currency": "KES", "count": 12, "amount": "98000" }
+  ],
+  "failure_codes": [{ "failure_code": "INVALID_ACCOUNT", "count": 2 }]
+}
+```
+
+- `paid_out`: payouts created in the period and now SUCCESS, per currency. `amount` is what
+  recipients received, `fee_amount` the fees charged to merchants (whole-unit strings).
+- `success_rate`: the same rule as a provider's, over every payout created in the period
+  (`ended` = SUCCESS + FAILED + RETURNED; CANCELLED never reached a provider). `rate_bps` null when
+  `ended` is 0.
+- `completion_seconds`: for those SUCCESS payouts, `completed_at − submitted_at` in whole seconds;
+  `p50` and `p95` by nearest rank, both null when `count` is 0. The portal labels a sample under
+  20 as small.
+- `series`: `unit` and buckets exactly as COL-08's (`hour` for one EAT day, `day` up to 92 days,
+  `week` beyond, weeks from Monday EAT; every bucket present, oldest first). In a bucket, `payouts`
+  counts payouts created in it, `succeeded` those now SUCCESS, `failed` those now FAILED, RETURNED or
+  CANCELLED (the rest are still in flight); `paid` sums the SUCCESS ones per currency.
+- `paid_by_destination_type`: the SUCCESS payouts by destination type and currency. Their totals
+  equal `paid_out`.
+- `failure_codes`: FAILED and RETURNED payouts by `failure_code`, most first, up to 5.
+
+#### Links
+
+| Figure | Opens |
+| --- | --- |
+| `payouts.total`, `by_status`, `by_rail` | PAY-01 list with the period, plus `status` or `rail` |
+| A provider, and its success / failed / returned / unknown | PAY-01 list with the period and `provider_id`, plus `status` |
+| `paid_out`, `success_rate.success` | PAY-01 list, period, `status=SUCCESS` (and `currency`) |
+| `paid_by_destination_type` row | PAY-01 list, period, `status=SUCCESS`, `destination_type` (and `currency`) |
+| `failure_codes` row | PAY-01 list, period, `failure_code` |
+| `approvals` per queue | PAY-03 queue (`queue`) |
+| `attention` per reason | PAY-04 (`reason`) |
+| `screening.open` | PAY-05, `state=OPEN` |
+| `float` | PAY-07 (every account, flagged) |
+| `webhooks`, per merchant | PAY-10 list by `status` (and `merchant_id`) |
+
+`series` and `completion_seconds` describe the period and have no list of their own.
+
+Decided with it: GET `/payouts` (PAY-01) gains `currency` (exact, on `currency_code`) and
+`failure_code` (exact) filters, so the per-currency and failure-code figures open a list with the
+same count.
 
 ## Permission codes
 

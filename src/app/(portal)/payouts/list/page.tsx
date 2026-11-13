@@ -14,7 +14,7 @@ import {
   RAIL_LABELS,
   type PayoutListQuery,
 } from "@/features/payouts/model";
-import { dayParam, enumParam, idParam } from "@/lib/url-params";
+import { dayParam, enumParam, idParam, textParam } from "@/lib/url-params";
 
 const keysOf = <T extends Record<string, string>>(labels: T) =>
   Object.keys(labels) as (keyof T & string)[];
@@ -35,6 +35,8 @@ export default async function PayoutsListPage({ searchParams }: PageProps<"/payo
     purpose: enumParam(params.purpose, keysOf(PURPOSE_LABELS)),
     providerId: idParam(params.provider),
     batchId: idParam(params.batch),
+    currency: textParam(params.currency, 3)?.match(/^[A-Z]{3}$/)?.[0],
+    failureCode: textParam(params.failure, 40)?.match(/^[A-Z0-9_]+$/)?.[0],
     fromDay: dayParam(params.from),
     toDay: dayParam(params.to),
   };

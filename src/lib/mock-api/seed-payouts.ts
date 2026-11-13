@@ -843,6 +843,167 @@ const SPECS: PayoutSpec[] = [
 ];
 
 /** The payout tables, built from the specs above. */
+/** Each history route's destination: type, the provider paid into, or the bank. */
+const HISTORY_ROUTES: Record<number, Pick<PayoutSpec, "dest" | "destProvider" | "bank">> = {
+  1: { dest: "MOBILE_MONEY", destProvider: 1 },
+  2: { dest: "MOBILE_MONEY", destProvider: 2 },
+  3: { dest: "BANK_ACCOUNT", bank: 2 },
+  4: { dest: "BANK_ACCOUNT", bank: 4 },
+  6: { dest: "TILL", destProvider: 1 },
+};
+/** Who sends each history merchant's payouts. */
+const HISTORY_SENDERS: Record<number, Pick<PayoutSpec, "purpose" | "origin" | "requester">> = {
+  1: { purpose: "SUPPLIER", origin: "MERCHANT_API", requester: ["ORGANISATION_APP", ACME_ERP] },
+  2: { purpose: "SALARY", origin: "MERCHANT_API", requester: ["ORGANISATION_APP", BARAKA_PAYROLL] },
+  4: { purpose: "SETTLEMENT", origin: "SETTLEMENT_JOB" },
+};
+
+/**
+ * Finished payouts over the last four weeks, so the dashboard's trends, rates and completion
+ * times (PAY-11) have a history. Dated from now, so they stay in the default periods.
+ * [id, days ago, merchant, route, recipient, last digits, amount, fee, status, seconds to finish,
+ * failure].
+ */
+function historySpecs(): PayoutSpec[] {
+  const rows: [
+    number,
+    number,
+    number,
+    number,
+    string,
+    string,
+    string,
+    string,
+    string,
+    number,
+    [string, string]?,
+  ][] = [
+    [601, 1, 2, 1, "Wanjiru Kamau", "1188", "18000", "30", "SUCCESS", 34],
+    [602, 2, 1, 6, "Mwangaza Stores", "4410", "42000", "45", "SUCCESS", 52],
+    [
+      603,
+      3,
+      2,
+      1,
+      "Kibet Langat",
+      "3302",
+      "15000",
+      "30",
+      "FAILED",
+      61,
+      ["INVALID_ACCOUNT", "The recipient is not registered for M-Pesa"],
+    ],
+    [604, 4, 4, 3, "Mama Mboga Fresh Ltd", "7731", "230000", "120", "SUCCESS", 95],
+    [605, 5, 2, 2, "Achieng Atieno", "9021", "9000", "25", "SUCCESS", 41],
+    [606, 6, 1, 1, "Juma Hardware", "5520", "64000", "60", "SUCCESS", 120],
+    [607, 8, 1, 3, "Unga Millers Ltd", "2290", "155000", "90", "SUCCESS", 240],
+    [608, 9, 2, 1, "Odhiambo Otieno", "7140", "15000", "30", "SUCCESS", 25],
+    [609, 11, 1, 4, "Pwani Packaging Ltd", "6603", "480000", "250", "SUCCESS", 1500],
+    [
+      610,
+      12,
+      2,
+      2,
+      "Nekesa Wafula",
+      "8811",
+      "11000",
+      "25",
+      "FAILED",
+      75,
+      ["LIMIT_EXCEEDED", "The recipient's wallet limit would be exceeded"],
+    ],
+    [611, 14, 4, 3, "Mama Mboga Fresh Ltd", "7731", "198000", "120", "SUCCESS", 180],
+    [612, 16, 1, 1, "Kariuki Hardware Supplies", "9900", "38000", "45", "SUCCESS", 60],
+    [
+      613,
+      18,
+      2,
+      1,
+      "Chebet Ruto",
+      "4471",
+      "15000",
+      "30",
+      "RETURNED",
+      86_400,
+      ["REVERSED", "Reversed by the provider: the recipient's account was closed"],
+    ],
+    [614, 20, 1, 6, "Mwangaza Stores", "4410", "27000", "40", "SUCCESS", 75],
+    [
+      615,
+      22,
+      1,
+      3,
+      "Unga Millers Ltd",
+      "2290",
+      "99000",
+      "90",
+      "FAILED",
+      420,
+      ["INVALID_ACCOUNT", "The account number doesn't exist at the bank"],
+    ],
+    [616, 24, 2, 1, "Wanjiru Kamau", "1188", "18000", "30", "SUCCESS", 900],
+    [617, 26, 4, 3, "Mama Mboga Fresh Ltd", "7731", "205000", "120", "SUCCESS", 210],
+    [618, 27, 1, 1, "Juma Hardware", "5520", "52000", "60", "CANCELLED", 3600],
+  ];
+  return rows.map(([id, days, org, route, recipient, last, amount, fee, status, done, failure]) => {
+    const attempt: AttemptSpec | undefined =
+      status === "CANCELLED"
+        ? undefined
+        : status === "FAILED"
+          ? {
+              status: "FAILED",
+              code: failure![0] === "LIMIT_EXCEEDED" ? "2040" : "2001",
+              desc: failure![1],
+              final: true,
+              events: [
+                [null, "CREATED", "SYSTEM", null, 3],
+                ["CREATED", "SUBMITTED", "API", null, 3],
+                [
+                  "SUBMITTED",
+                  "FAILED",
+                  "CALLBACK",
+                  failure![0] === "LIMIT_EXCEEDED" ? "2040" : "2001",
+                  done,
+                ],
+              ],
+            }
+          : {
+              status: "SUCCESS",
+              receipt: `SKH${id}Q${days}X`,
+              code: "0",
+              desc: ok,
+              returnedName: recipient.toUpperCase(),
+              events: [
+                [null, "CREATED", "SYSTEM", null, 3],
+                ["CREATED", "SUBMITTED", "API", null, 3],
+                ["SUBMITTED", "SUCCESS", "CALLBACK", "0", status === "RETURNED" ? 45 : done],
+              ],
+            };
+    return {
+      id,
+      publicId: `0193a4${(id - 600).toString(16).padStart(2, "0")}-6a7b-7c8d-9e0f-${id.toString(16).padStart(12, "0")}`,
+      org,
+      ref: `HIST-${id}`,
+      ...HISTORY_SENDERS[org],
+      ...HISTORY_ROUTES[route],
+      recipient,
+      masked: `••••••${last}`,
+      amount,
+      fee,
+      status,
+      failure,
+      created: hoursAgo(24 * days + (id % 7) + 1),
+      doneAfter: done,
+      route: attempt ? route : undefined,
+      attempts: attempt ? [attempt] : undefined,
+      hold: status === "SUCCESS" ? "CAPTURED" : "RELEASED",
+      ...(status === "CANCELLED" && {
+        approvals: [[ACME_USER, "ORGANISATION_USER", "REJECTED", "Paid by cheque instead"]],
+      }),
+    } satisfies PayoutSpec;
+  });
+}
+
 export function payoutSeed(): PayoutTables {
   const tables: PayoutTables = {
     payout: [],
@@ -923,7 +1084,7 @@ export function payoutSeed(): PayoutTables {
     payout_webhook_attempt: [],
   };
 
-  for (const spec of SPECS) {
+  for (const spec of [...SPECS, ...historySpecs()]) {
     const done = spec.doneAfter === undefined ? null : later(spec.created, spec.doneAfter);
     const reserved = spec.hold ? later(spec.created, 2) : null;
     const submitted = spec.attempts?.length ? later(spec.created, 3) : null;
