@@ -780,6 +780,8 @@ export interface LedgerHoldRow {
   status: string;
   created_at: string;
   closed_at: string | null;
+  /** Ops are alerted when a hold outlives this; null or absent for none. */
+  expires_at?: string | null;
 }
 
 /** `psp_payout.merchant_webhook`. */
@@ -812,14 +814,48 @@ export interface PayoutWebhookAttemptRow {
   attempted_at: string;
 }
 
-/** `psp_ledger.ledger_entry`, summarised. */
+/** `psp_ledger.ledger_account`: `balance` on the normal side, maintained as entries post. */
+export interface LedgerAccountRow {
+  id: number;
+  account_type: string;
+  owner_type: "MERCHANT" | "COLLECTION_ACCOUNT" | "PAYOUT_ACCOUNT" | "PLATFORM";
+  owner_id: number | null;
+  currency: string;
+  name: string;
+  balance: string;
+  allow_negative: boolean;
+  version: number;
+  status: "ACTIVE" | "FROZEN" | "CLOSED";
+  created_at: string;
+  updated_at: string;
+}
+
+/** `psp_ledger.ledger_entry`. */
 export interface LedgerEntryRow {
   ledger_entry_id: number;
   entry_type: string;
+  source_system: "COLLECTION" | "PAYOUT" | "LEDGER" | "OPS";
+  source_reference: string;
+  idempotency_key: string;
   description: string;
+  /** `total_amount`: the sum of debits (= the sum of credits). */
   amount: string;
   currency: string;
+  effective_date: string;
+  /** A service name, or `staff:<user id>` for an ops user. */
+  created_by: string;
+  reverses_entry_id: number | null;
   created_at: string;
+}
+
+/** `psp_ledger.ledger_entry_line`: one side of an entry on one account. */
+export interface LedgerEntryLineRow {
+  id: number;
+  ledger_entry_id: number;
+  ledger_account_id: number;
+  debit: string;
+  credit: string;
+  balance_after: string;
 }
 
 export interface MockTables {
@@ -877,6 +913,8 @@ export interface MockTables {
   payout_webhook: PayoutWebhookRow[];
   payout_webhook_attempt: PayoutWebhookAttemptRow[];
   ledger_entry: LedgerEntryRow[];
+  ledger_account: LedgerAccountRow[];
+  ledger_entry_line: LedgerEntryLineRow[];
 }
 
 /** A password that passed and is waiting for its one-time code. */

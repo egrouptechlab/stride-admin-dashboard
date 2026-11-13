@@ -59,7 +59,15 @@ const screenRoutes: Record<string, string[]> = {
     "(portal)/payouts/webhooks/page.tsx",
     "(portal)/payouts/webhooks/[id]/page.tsx",
   ],
-  finance: ["(portal)/finance/page.tsx"],
+  finance: [
+    "(portal)/finance/page.tsx",
+    "(portal)/finance/accounts/page.tsx",
+    "(portal)/finance/accounts/[id]/page.tsx",
+    "(portal)/finance/balances/page.tsx",
+    "(portal)/finance/controls/page.tsx",
+    "(portal)/finance/entries/[id]/page.tsx",
+    "(portal)/finance/holds/page.tsx",
+  ],
   admin: [
     "(portal)/admin/page.tsx",
     "(portal)/admin/staff/page.tsx",

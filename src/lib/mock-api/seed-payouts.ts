@@ -1172,6 +1172,7 @@ export function payoutSeed(): PayoutTables {
         status: spec.hold,
         created_at: reserved!,
         closed_at: spec.hold === "ACTIVE" ? null : done,
+        expires_at: later(reserved!, 86_400),
       });
 
     for (const [type, result, outcome, reviewer] of spec.screening ?? [])

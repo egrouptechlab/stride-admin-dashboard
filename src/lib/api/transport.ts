@@ -108,6 +108,15 @@ export const API_ROUTE_TEMPLATES = [
   "/payouts/webhooks/:id/resend",
   "/payouts/merchants/:merchantId/webhooks/dead",
   "/payouts/merchants/:merchantId/webhooks/resend-dead",
+  // Ledger (contract → Ledger, FIN-01, FIN-02, FIN-03, FIN-05).
+  "/ledger/health",
+  "/ledger/controls",
+  "/ledger/accounts",
+  "/ledger/accounts/:id/statement",
+  "/ledger/entries/:id",
+  "/ledger/merchant-balances",
+  "/ledger/merchant-balances/:merchantId/:currency/status",
+  "/ledger/holds",
   // Payouts dashboard (contract → Payouts dashboard, PAY-11).
   "/payouts/dashboard",
   // STK pushes (contract → STK pushes).

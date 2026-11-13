@@ -16,9 +16,10 @@ const ids = (grants: EffectiveGrant[]) => openWorkspaces(grants).map((workspace)
 describe("workspaces", () => {
   it("open for the team whose view permission the user holds", () => {
     expect(ids(grantsOf("PSP_ONBOARDING_OFFICER"))).toEqual(["onboarding"]);
-    // Collections and finance also read payouts (spec PAY-01; decided 2026-11-12).
-    expect(ids(grantsOf("PSP_COLLECTIONS_AGENT"))).toEqual(["collections", "payouts"]);
-    expect(ids(grantsOf("PSP_PAYOUT_OPERATOR"))).toEqual(["payouts"]);
+    // Collections and finance also read payouts (spec PAY-01; decided 2026-11-12), and payout
+    // viewers read Finance's balances and holds (spec FIN-01, FIN-05; decided 2026-11-13).
+    expect(ids(grantsOf("PSP_COLLECTIONS_AGENT"))).toEqual(["collections", "payouts", "finance"]);
+    expect(ids(grantsOf("PSP_PAYOUT_OPERATOR"))).toEqual(["payouts", "finance"]);
     expect(ids(grantsOf("PSP_FINANCE_CONTROLLER"))).toEqual(["payouts", "finance"]);
     expect(ids(grantsOf("PSP_ADMIN"))).toEqual(["admin"]);
   });
@@ -28,8 +29,9 @@ describe("workspaces", () => {
       "onboarding",
       "collections",
       "payouts",
+      "finance",
     ]);
-    expect(ids(grantsOf("PSP_PAYOUT_APPROVER"))).toEqual(["onboarding", "payouts"]);
+    expect(ids(grantsOf("PSP_PAYOUT_APPROVER"))).toEqual(["onboarding", "payouts", "finance"]);
   });
 
   it("open every workspace to the auditor, and several to a user with several roles", () => {
@@ -104,7 +106,20 @@ describe("featuresFor", () => {
   });
 
   it("is empty for a workspace the user can't open", () => {
-    expect(featureIds("finance", grantsOf("PSP_COLLECTIONS_AGENT"))).toEqual([]);
+    expect(featureIds("finance", grantsOf("PSP_ONBOARDING_OFFICER"))).toEqual([]);
+  });
+
+  it("shows payout viewers only Finance's balances and holds, linked (decided 2026-11-13)", () => {
+    expect(featureIds("finance", grantsOf("PSP_PAYOUT_OPERATOR"))).toEqual(["FIN-01", "FIN-05"]);
+    const built = featuresFor("finance", grantsOf("PSP_FINANCE_ANALYST"));
+    expect(
+      Object.fromEntries(built.filter((feature) => feature.href).map((f) => [f.id, f.href]))
+    ).toEqual({
+      "FIN-03": "/finance/controls",
+      "FIN-01": "/finance/balances",
+      "FIN-02": "/finance/accounts",
+      "FIN-05": "/finance/holds",
+    });
   });
 });
 

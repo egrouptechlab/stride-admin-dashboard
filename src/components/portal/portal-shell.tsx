@@ -2,6 +2,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import type { Session } from "@/lib/auth/session";
+import type { LedgerHealth } from "@/features/finance/model";
 import { cn } from "@/lib/utils";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { PortalSidebar } from "./portal-sidebar";
@@ -12,7 +13,16 @@ import { saveLastWorkspace } from "./last-workspace";
 import { PortalNavigationProvider } from "./portal-navigation";
 import { isSidebarShortcut } from "./sidebar-shortcut";
 
-export function PortalShell({ session, children }: { session: Session; children: ReactNode }) {
+export function PortalShell({
+  session,
+  ledger = null,
+  children,
+}: {
+  session: Session;
+  /** The ledger light (FIN-03); null when it couldn't be read. */
+  ledger?: LedgerHealth | null;
+  children: ReactNode;
+}) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false),
     [mobileOpen, setMobileOpen] = useState(false);
@@ -65,6 +75,7 @@ export function PortalShell({ session, children }: { session: Session; children:
                 onOpenMobile={() => setMobileOpen(true)}
                 grants={session.grants}
                 withSidebar={withSidebar}
+                ledger={ledger}
               />
               {pending && (
                 <div

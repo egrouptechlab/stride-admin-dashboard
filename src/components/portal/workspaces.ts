@@ -31,6 +31,12 @@ export interface Workspace {
    * decided 2026-11-12): it opens for them, but doesn't decide where they land after sign-in.
    */
   readByOtherTeams?: true;
+  /**
+   * Permissions that open the workspace read-only for another team, for a few of its features
+   * (Finance's balances and holds for payout viewers, decided 2026-11-13). They never decide
+   * where a user lands.
+   */
+  readsWith?: readonly string[];
   icon: LucideIcon;
   /** CSS colour of its accent: where you are, never status. */
   accent: string;
@@ -94,6 +100,7 @@ export const WORKSPACES: readonly Workspace[] = [
       "Work from the ledger: balances, statements, controls, reconciliation and adjustments.",
     href: "/finance",
     opensWith: [P.ledgerView, P.reportView],
+    readsWith: [P.payoutView],
     actsWith: [P.ledgerAdjust, P.floatFund],
     icon: BookOpenCheck,
     accent: "var(--psp-workspace-finance)",
@@ -112,9 +119,15 @@ export const WORKSPACES: readonly Workspace[] = [
   },
 ];
 
+/** Every permission that opens a workspace: its own team's and other teams' read-only ones. */
+export const openingPermissions = (workspace: Workspace) => [
+  ...workspace.opensWith,
+  ...(workspace.readsWith ?? []),
+];
+
 /** The workspaces these grants open, in the picker's order. */
 export function openWorkspaces(grants: readonly EffectiveGrant[]): Workspace[] {
-  return WORKSPACES.filter((workspace) => hasAnyPermission(grants, workspace.opensWith));
+  return WORKSPACES.filter((workspace) => hasAnyPermission(grants, openingPermissions(workspace)));
 }
 
 export const workspaceById = (id: string) => WORKSPACES.find((workspace) => workspace.id === id);
@@ -128,7 +141,9 @@ export const workspaceById = (id: string) => WORKSPACES.find((workspace) => work
 export function landingPath(grants: readonly EffectiveGrant[]): string {
   const open = openWorkspaces(grants);
   const own = open.filter(
-    (workspace) => !workspace.readByOtherTeams || hasAnyPermission(grants, workspace.actsWith)
+    (workspace) =>
+      hasAnyPermission(grants, workspace.opensWith) &&
+      (!workspace.readByOtherTeams || hasAnyPermission(grants, workspace.actsWith))
   );
   if (own.length === 1) return own[0].href;
   return open.length === 1 ? open[0].href : "/workspaces";
@@ -352,18 +367,21 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       name: "Ledger controls",
       summary: "Trial balance and integrity checks, as a status light",
       opensWith: [P.ledgerView],
+      href: "/finance/controls",
     },
     {
       id: "FIN-01",
       name: "Merchant balances",
       summary: "Available, reserved and holds; freeze or unfreeze",
-      opensWith: [P.ledgerView],
+      opensWith: [P.ledgerView, P.payoutView],
+      href: "/finance/balances",
     },
     {
       id: "FIN-02",
       name: "Statements and entries",
       summary: "Account statements and every entry's lines",
       opensWith: [P.ledgerView],
+      href: "/finance/accounts",
     },
     {
       id: "FIN-04",
@@ -375,7 +393,8 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       id: "FIN-05",
       name: "Holds",
       summary: "Active holds by age, chased through their payouts",
-      opensWith: [P.ledgerView],
+      opensWith: [P.ledgerView, P.payoutView],
+      href: "/finance/holds",
     },
     {
       id: "FIN-06",
@@ -427,7 +446,7 @@ export function featuresFor(
   grants: readonly EffectiveGrant[]
 ): WorkspaceFeature[] {
   const workspace = workspaceById(workspaceId);
-  if (!workspace || !hasAnyPermission(grants, workspace.opensWith)) return [];
+  if (!workspace || !hasAnyPermission(grants, openingPermissions(workspace))) return [];
   return WORKSPACE_FEATURES[workspace.id].filter((feature) =>
     hasAnyPermission(grants, feature.opensWith)
   );
@@ -445,7 +464,7 @@ export function workspaceAccess(
   if (!workspace) return { roles: [], viewOnly: true };
   const held = ROLES.filter((role) => roleNames.includes(role.name));
   const opening = held.filter((role) =>
-    role.permissions.some((code) => workspace.opensWith.includes(code))
+    role.permissions.some((code) => openingPermissions(workspace).includes(code))
   );
   const acts = opening.some((role) =>
     role.permissions.some((code) => workspace.actsWith.includes(code))

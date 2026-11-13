@@ -4,6 +4,7 @@ import type { MockStore, MockTables, Person, UserAccount } from "@/types/db";
 import { merchantSeed } from "./seed-merchants";
 import { collectionSeed } from "./seed-collections";
 import { addSetupSeed } from "./seed-setup";
+import { addLedgerSeed } from "./seed-ledger";
 
 // Demo data for mock mode. Every person, merchant and number here is invented; phone numbers are
 // masked wherever a route returns them. One staff account per PSP role, plus a second onboarding
@@ -256,30 +257,6 @@ function identity(): Pick<
   };
 }
 
-/** Ledger rows for search (collections and payouts come from their own seed files). */
-function transactions(): Pick<MockTables, "ledger_entry"> {
-  return {
-    ledger_entry: [
-      {
-        ledger_entry_id: 70412,
-        entry_type: "COLLECTION",
-        description: "Received payment SJK3L9XQ2P",
-        amount: "12500",
-        currency: "KES",
-        created_at: "2026-11-10T07:13:06.000Z",
-      },
-      {
-        ledger_entry_id: 70433,
-        entry_type: "PAYOUT",
-        description: "Payout PAYROLL-NOV-014",
-        amount: "25000",
-        currency: "KES",
-        created_at: "2026-11-10T13:00:41.000Z",
-      },
-    ],
-  };
-}
-
 function auditTrail(): MockTables["audit_log"] {
   const row = (
     id: number,
@@ -346,7 +323,9 @@ export function createSeed(): MockStore {
     ...merchants,
     person: [...staff.person, ...merchants.person],
     audit_log: [...auditTrail(), ...merchants.audit_log],
-    ...transactions(),
+    ledger_entry: [],
+    ledger_account: [],
+    ledger_entry_line: [],
     ...payoutSeed(),
     ...collectionSeed(),
     organisation_user: [],
@@ -365,6 +344,7 @@ export function createSeed(): MockStore {
     name_enquiry: [],
   };
   addSetupSeed(tables);
+  addLedgerSeed(tables);
   return {
     ...tables,
     files: new Map(

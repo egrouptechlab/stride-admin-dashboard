@@ -12,6 +12,8 @@ import { Button } from "@/components/ui/button";
 import { UserMenu } from "./user-menu";
 import { openWorkspaces } from "./workspaces";
 import { SIDEBAR_SHORTCUT_LABEL } from "./sidebar-shortcut";
+import { LedgerLight } from "./ledger-light";
+import type { LedgerHealth } from "@/features/finance/model";
 
 /** The workspaces the user can open, for the profile: "Payouts, Finance", or "—". */
 function scopeOf(grants: readonly EffectiveGrant[]) {
@@ -32,6 +34,7 @@ export function PortalHeader({
   onOpenMobile,
   grants,
   withSidebar = true,
+  ledger = null,
 }: {
   user: SessionUser;
   grants: readonly EffectiveGrant[];
@@ -40,6 +43,8 @@ export function PortalHeader({
   onOpenMobile: () => void;
   /** False on pages without a sidebar (the workspace picker): the logo takes the toggles' place. */
   withSidebar?: boolean;
+  /** The ledger light (FIN-03), for every signed-in staff member. */
+  ledger?: LedgerHealth | null;
 }) {
   const title = useHeaderTitle();
   // Ctrl+B on the server; the browser's own name for it once hydrated (⌘B on a Mac).
@@ -106,6 +111,9 @@ export function PortalHeader({
       )}
       <p className="min-w-0 flex-1 truncate font-heading text-xl font-bold lg:text-2xl">{title}</p>
       <div className="flex items-center gap-3">
+        {ledger && (
+          <LedgerLight health={ledger} canOpen={hasPermission(grants, PERMISSIONS.ledgerView)} />
+        )}
         <UserMenu
           user={user}
           canManageUsers={hasPermission(grants, PERMISSIONS.staffManage)}

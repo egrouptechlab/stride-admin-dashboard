@@ -1,31 +1,35 @@
 import {
-  BellRing,
-  BadgePercent,
   BadgeCheck,
+  BadgePercent,
   BanknoteArrowDown,
   BanknoteArrowUp,
+  BellRing,
+  BookOpen,
   ClipboardCheck,
   Coins,
-  FileSpreadsheet,
-  TriangleAlert,
-  ShieldAlert,
   FileQuestionMark,
+  FileSpreadsheet,
   LayoutDashboard,
+  Lock,
   MessageSquareText,
   Plus,
   RadioTower,
+  Scale,
   ScanSearch,
   ScrollText,
+  ShieldAlert,
   ShieldUser,
   SmartphoneNfc,
   Store,
+  TriangleAlert,
   UserCog,
+  Wallet,
   Webhook,
   type LucideIcon,
 } from "lucide-react";
 import { PERMISSIONS } from "@/lib/auth/catalog";
 import { hasAnyPermission, type EffectiveGrant } from "@/lib/auth/grants";
-import { WORKSPACES, type Workspace, type WorkspaceId } from "./workspaces";
+import { openingPermissions, WORKSPACES, type Workspace, type WorkspaceId } from "./workspaces";
 
 export interface NavigationItem {
   label: string;
@@ -217,7 +221,38 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
       ],
     },
   ],
-  finance: [{ label: "Finance", items: [overview("finance")] }],
+  finance: [
+    {
+      label: "Finance",
+      items: [
+        overview("finance"),
+        {
+          label: "Ledger controls",
+          href: "/finance/controls",
+          permissions: [PERMISSIONS.ledgerView],
+          icon: Scale,
+        },
+        {
+          label: "Merchant balances",
+          href: "/finance/balances",
+          permissions: [PERMISSIONS.ledgerView, PERMISSIONS.payoutView],
+          icon: Wallet,
+        },
+        {
+          label: "Ledger accounts",
+          href: "/finance/accounts",
+          permissions: [PERMISSIONS.ledgerView],
+          icon: BookOpen,
+        },
+        {
+          label: "Holds",
+          href: "/finance/holds",
+          permissions: [PERMISSIONS.ledgerView, PERMISSIONS.payoutView],
+          icon: Lock,
+        },
+      ],
+    },
+  ],
   admin: [
     {
       label: "Administration",
@@ -251,7 +286,7 @@ function overview(id: WorkspaceId): NavigationItem {
   return {
     label: "Overview",
     href: workspace.href,
-    permissions: workspace.opensWith,
+    permissions: openingPermissions(workspace),
     icon: LayoutDashboard,
   };
 }
