@@ -1809,6 +1809,43 @@ max_fee | null }`; money is whole-unit strings. The COL-07 whole-money, percenta
 and non-overlap rules apply. Refusals include 403 for missing permission, 409 `STALE_VERSION`, and
 422 field errors, `NO_BAND`, or `PLAN_IN_USE` with the blocking assignment windows.
 
+### Payout webhooks — `/payouts/webhooks` (PAY-10)
+
+**Status: approved 2026-11-13.** Reading requires `psp.payout.view`, the PAY-01 viewer permission.
+Individual resends require `psp.payout.webhook_resend` (payout operator and approver); bulk resends
+require `psp.payout.webhook_bulk_resend` (payout approver only). Collections and finance may read
+these rows through their existing read-only PAY-01 access. Events come from
+`psp_payout.merchant_webhook.event_type`: `PAYOUT_SUCCESS`, `PAYOUT_FAILED`, `PAYOUT_RETURNED`,
+`BATCH_COMPLETED`, and `PAYOUT_PENDING_APPROVAL`.
+
+| Call | Body or query | Permission | Notes |
+| --- | --- | --- | --- |
+| GET `/payouts/webhooks` | list params; `status`, `event_type`, `merchant_id`, `from`, `to`, `search` (payout client reference, batch reference or idempotency key) | `psp.payout.view` | Newest first; `sort` on `created_at`, `attempt_count`, `next_attempt_at`; beside `items`, `totals` per status |
+| GET `/payouts/webhooks/:id` | — | `psp.payout.view` | The row plus masked `payload` (as sent, read-only) and `attempts` `[{ attempt_no, http_status, response_ms, error_message, attempted_at }]`, oldest first |
+| POST `/payouts/webhooks/:id/resend` | `{ version }` | `psp.payout.webhook_resend` | FAILED or DEAD only → PENDING, `next_attempt_at` now; keep the same `idempotency_key` and `payload` |
+| GET `/payouts/merchants/:merchantId/webhooks/dead` | — | `psp.payout.webhook_bulk_resend` | `{ count, webhook_url }` from the merchant's current `payout_webhook_url` |
+| POST `/payouts/merchants/:merchantId/webhooks/resend-dead` | `{ expected_count }` | `psp.payout.webhook_bulk_resend` | Every DEAD webhook for the merchant → PENDING; 409 `COUNT_CHANGED` with the new count if it differs from `expected_count` |
+
+Webhook rows include `id`, `merchant_id`, `merchant_name`, current `webhook_url`, `event_type`,
+`idempotency_key`, `subject` (`PAYOUT` or `PAYOUT_BATCH`, with public id and reference label),
+`status`, nullable `status_description` (the latest attempt's service error), `next_attempt_at`,
+`attempt_count`, `last_attempt`, `created_at`, and an opaque `version`.
+`last_attempt` is null before the first attempt, otherwise
+`{ attempt_no, http_status, response_ms, error_message, attempted_at }`.
+The payout service owns and changes `version`; the portal does not derive it from `created_at` or
+`attempt_count`. The BFF issues and changes the opaque token; the detail also includes `payload` and
+all `attempts`. The BFF masks or omits every
+phone, account, and destination number in the payload. Attempt rows use the payout schema's
+`attempted_at`; the portal displays it in EAT.
+
+All writes require an `Idempotency-Key` and are audited. Single resend requires the current opaque
+`version`; a mismatch returns 409 `STALE_VERSION` with the fresh row. Both resend calls refuse with
+422 `NO_WEBHOOK_URL` when the merchant has no payout webhook URL. Single resend refuses with 422
+`NOT_RESENDABLE` unless status is FAILED or DEAD. Bulk resend refuses with 422 `NOTHING_TO_RESEND`
+for a zero count, and returns 409 `COUNT_CHANGED` if the merchant's DEAD count changed after the
+confirmation. A missing idempotency key returns 422 `IDEMPOTENCY_KEY_REQUIRED`. The list is
+server-paged and filtered; dates are UTC instants corresponding to EAT calendar-day filters.
+
 ## Permission codes
 
 From the spec's role table. Staff grants are global. Merchant roles are assigned per merchant
@@ -1817,6 +1854,10 @@ assigned at the merchant in use.
 
 `psp.webhook.bulk_resend` was added to the collections supervisor (decided 2026-11-12) so that only
 supervisors resend every DEAD webhook of a merchant at once (COL-05).
+
+`psp.payout.webhook_resend` is held by payout operators and approvers for one FAILED or DEAD payout
+webhook; `psp.payout.webhook_bulk_resend` is held by payout approvers for a merchant's DEAD payout
+webhooks (PAY-10, decided 2026-11-13).
 
 `psp.merchant.view` was added to the collections supervisor and the payout approver (decided
 2026-11-12) so they can open the merchant profile for the parts of ONB-07 and ONB-08 the spec gives
@@ -1829,8 +1870,8 @@ enabling payouts (`psp.payout.enable`).
 | `PSP_ONBOARDING_APPROVER` | STAFF | officer + `psp.kyb.approve`, `psp.feature.manage` |
 | `PSP_COLLECTIONS_AGENT` | STAFF | `psp.collection.view`, `psp.suspense.work`, `psp.webhook.resend`, `psp.payout.view` (read-only, decided 2026-11-12) |
 | `PSP_COLLECTIONS_SUPERVISOR` | STAFF | agent + `psp.suspense.resolve`, `psp.provider.manage`, `psp.fee.manage`, `psp.merchant.view`, `psp.webhook.bulk_resend` |
-| `PSP_PAYOUT_OPERATOR` | STAFF | `psp.payout.view`, `psp.payout.upload`, `psp.payout.status_query`, `psp.beneficiary.manage`, `psp.route.manage` |
-| `PSP_PAYOUT_APPROVER` | STAFF | operator + `psp.payout.approve`, `psp.screening.review`, `psp.payout.enable`, `psp.payout.fee_manage`, `psp.merchant.view` |
+| `PSP_PAYOUT_OPERATOR` | STAFF | `psp.payout.view`, `psp.payout.upload`, `psp.payout.status_query`, `psp.beneficiary.manage`, `psp.route.manage`, `psp.payout.webhook_resend` |
+| `PSP_PAYOUT_APPROVER` | STAFF | operator + `psp.payout.approve`, `psp.screening.review`, `psp.payout.enable`, `psp.payout.fee_manage`, `psp.payout.webhook_bulk_resend`, `psp.merchant.view` |
 | `PSP_FINANCE_ANALYST` | STAFF | `psp.ledger.view`, `psp.report.view`, `psp.payout.view` (read-only, decided 2026-11-12) |
 | `PSP_FINANCE_CONTROLLER` | STAFF | analyst + `psp.ledger.adjust`, `psp.float.fund` |
 | `PSP_AUDITOR` | STAFF | `psp.audit.view` + every `*.view` code (read-only everywhere) |

@@ -102,6 +102,12 @@ export const API_ROUTE_TEMPLATES = [
   "/payouts/fee-plans/:id",
   "/payouts/fee-plans/:id/status",
   "/payouts/fee-plans/:id/preview",
+  // Payout webhooks (contract → Payout webhooks, PAY-10).
+  "/payouts/webhooks",
+  "/payouts/webhooks/:id",
+  "/payouts/webhooks/:id/resend",
+  "/payouts/merchants/:merchantId/webhooks/dead",
+  "/payouts/merchants/:merchantId/webhooks/resend-dead",
   // Collections (contract → Collections — /collections, COL-01 and COL-02).
   "/collections/options",
   "/collections/requests",

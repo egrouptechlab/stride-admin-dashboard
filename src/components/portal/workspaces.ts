@@ -343,6 +343,7 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       name: "Payout webhooks",
       summary: "Payout event deliveries; resend failed or dead ones",
       opensWith: [P.payoutView],
+      href: "/payouts/webhooks",
     },
   ],
   finance: [

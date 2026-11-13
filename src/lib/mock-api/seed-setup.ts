@@ -242,7 +242,7 @@ const COLLECTION: [
 /** Payout merchants: [organisation, feature day, approval threshold, approval required, webhook]. */
 const PAYOUT: [number, string, string | null, boolean, string | null][] = [
   [1, "2026-03-13", "50000", true, "https://acme.example/hooks/payout"],
-  [2, "2026-04-15", null, true, null],
+  [2, "2026-04-15", null, true, "https://baraka.example/hooks/payout"],
   [4, "2026-06-17", null, false, null],
 ];
 

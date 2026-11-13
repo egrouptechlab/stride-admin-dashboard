@@ -29,10 +29,18 @@ import {
   type PayoutRoutingOptions,
   type PayoutRouteWriteBody,
   PAYOUT_FEE_PLAN_SORT_FIELDS,
+  PAYOUT_WEBHOOK_EVENTS,
+  PAYOUT_WEBHOOK_SORT_FIELDS,
   type PayoutFeePlan,
   type PayoutFeePlanDetail,
   type PayoutFeePlanListQuery,
   type PayoutFeePlanPage,
+  type DeadPayoutWebhookSummary,
+  type PayoutWebhook,
+  type PayoutWebhookAttempt,
+  type PayoutWebhookDetail,
+  type PayoutWebhookListQuery,
+  type PayoutWebhookPage,
   type PayoutFeePreview,
   type ScreeningItem,
   type ScreeningPage,
@@ -178,6 +186,79 @@ const payoutFeePreview = z.object({
   currency: z.string().regex(/^[A-Z]{3}$/),
   rounding_mode: z.enum(["HALF_UP", "UP", "DOWN"]),
   band: z.object({ min_amount: money, max_amount: money.nullable() }),
+});
+const webhookAttempt = z.object({
+  attempt_no: z.number().int().positive(),
+  http_status: z.number().int().nullable(),
+  response_ms: z.number().int().nonnegative().nullable(),
+  error_message: z.string().nullable(),
+  attempted_at: z.string(),
+});
+const webhookSubject = z
+  .object({
+    type: z.enum(["PAYOUT", "PAYOUT_BATCH"]),
+    public_id: z.string(),
+    label: z.string(),
+  })
+  .nullable();
+const payloadMaskedValue = z.string().regex(/^[^0-9]*(?:\d[^0-9]*){0,4}$/);
+const payoutWebhookPayload = z.record(z.string(), z.unknown()).superRefine((payload, context) => {
+  const inspect = (value: unknown, path: (string | number)[] = []) => {
+    if (Array.isArray(value)) {
+      value.forEach((entry, index) => inspect(entry, [...path, index]));
+      return;
+    }
+    if (!value || typeof value !== "object") return;
+    for (const [key, nested] of Object.entries(value)) {
+      const fieldPath = [...path, key];
+      if (/(?:_enc|_hash|secret|token)$/i.test(key))
+        context.addIssue({
+          code: "custom",
+          path: fieldPath,
+          message: "Webhook payload must not contain secrets or encrypted fields",
+        });
+      if (/(?:phone|msisdn|account|destination|number)/i.test(key)) {
+        const valid =
+          nested === null ||
+          (typeof nested === "string" && payloadMaskedValue.safeParse(nested).success);
+        if (!valid)
+          context.addIssue({
+            code: "custom",
+            path: fieldPath,
+            message: "Webhook destination and number fields must stay masked",
+          });
+      }
+      inspect(nested, fieldPath);
+    }
+  };
+  inspect(payload);
+});
+const payoutWebhookRow = z.object({
+  id: z.number().int().positive(),
+  merchant_id: z.number().int().positive(),
+  merchant_name: z.string(),
+  webhook_url: z.string().url().nullable(),
+  event_type: z.enum(PAYOUT_WEBHOOK_EVENTS),
+  idempotency_key: z.string().min(1),
+  subject: webhookSubject,
+  status: z.enum(["PENDING", "DELIVERED", "FAILED", "DEAD"]),
+  status_description: z.string().nullable(),
+  next_attempt_at: z.string().nullable(),
+  attempt_count: z.number().int().nonnegative(),
+  last_attempt: webhookAttempt.nullable(),
+  created_at: z.string(),
+  version: z.string().min(1),
+});
+const payoutWebhookDetail = payoutWebhookRow.extend({
+  payload: payoutWebhookPayload,
+  attempts: z.array(webhookAttempt),
+});
+const payoutWebhookPage = createPaginatedSchema(payoutWebhookRow).extend({
+  totals: z.record(z.string(), z.number().int().nonnegative()),
+});
+const deadPayoutWebhookSummary = z.object({
+  count: z.number().int().nonnegative(),
+  webhook_url: z.string().url().nullable(),
 });
 const masked = z.string().regex(/^[^0-9]*(\d[^0-9]*){0,4}$/, "Destinations must be masked");
 const principal = z.object({ type: z.string(), name: z.string() }).nullable();
@@ -738,6 +819,69 @@ function toPayoutFeePlan(item: z.infer<typeof payoutFeePlan>): PayoutFeePlan {
   };
 }
 
+function toPayoutWebhookAttempt(item: z.infer<typeof webhookAttempt>): PayoutWebhookAttempt {
+  return {
+    attemptNo: item.attempt_no,
+    httpStatus: item.http_status,
+    responseMs: item.response_ms,
+    errorMessage: item.error_message,
+    attemptedAt: item.attempted_at,
+  };
+}
+
+function toPayoutWebhook(item: z.infer<typeof payoutWebhookRow>): PayoutWebhook {
+  return {
+    id: item.id,
+    merchantId: item.merchant_id,
+    merchantName: item.merchant_name,
+    webhookUrl: item.webhook_url,
+    eventType: item.event_type,
+    idempotencyKey: item.idempotency_key,
+    subject: item.subject && {
+      type: item.subject.type,
+      publicId: item.subject.public_id,
+      label: item.subject.label,
+    },
+    status: item.status,
+    statusDescription: item.status_description,
+    nextAttemptAt: item.next_attempt_at,
+    attemptCount: item.attempt_count,
+    lastAttempt: item.last_attempt ? toPayoutWebhookAttempt(item.last_attempt) : null,
+    createdAt: item.created_at,
+    version: item.version,
+  };
+}
+
+function toPayoutWebhookDetail(item: z.infer<typeof payoutWebhookDetail>): PayoutWebhookDetail {
+  return {
+    ...toPayoutWebhook(item),
+    payload: item.payload,
+    attempts: item.attempts.map(toPayoutWebhookAttempt),
+  };
+}
+
+function payoutWebhookListParams(query: PayoutWebhookListQuery): Record<string, string | number> {
+  const params: Record<string, string | number> = {
+    page: query.page ?? 1,
+    pageSize: query.pageSize ?? 25,
+  };
+  const filters: [string, string | number | undefined][] = [
+    ["status", query.status],
+    ["event_type", query.eventType],
+    ["merchant_id", query.merchantId],
+    ["search", query.search?.trim()],
+  ];
+  for (const [key, value] of filters) if (value) params[key] = value;
+  const sort = sortParam(query.sort, PAYOUT_WEBHOOK_SORT_FIELDS);
+  if (sort) params.sort = sort;
+  if (query.fromDay || query.toDay) {
+    const range = eatDayToUtcRange(query.fromDay ?? query.toDay!, query.toDay ?? query.fromDay);
+    params.from = range.from;
+    params.to = range.to;
+  }
+  return params;
+}
+
 function toSummary(item: z.infer<typeof row>): PayoutSummary {
   return {
     publicId: item.public_id,
@@ -1030,6 +1174,58 @@ export function createPayoutsApi(client: ApiClient, token: string) {
             scheduled: use.scheduled,
           })),
         }
+      );
+    },
+    async payoutWebhooks(query: PayoutWebhookListQuery): Promise<PayoutWebhookPage> {
+      const data = await get(
+        "/payouts/webhooks",
+        "/payouts/webhooks",
+        payoutWebhookPage,
+        payoutWebhookListParams(query)
+      );
+      if (!data) throw new Error("Not found");
+      return { ...data, items: data.items.map(toPayoutWebhook) };
+    },
+    async payoutWebhook(id: number): Promise<PayoutWebhookDetail | null> {
+      const item = await get(
+        `/payouts/webhooks/${id}`,
+        "/payouts/webhooks/:id",
+        payoutWebhookDetail
+      );
+      return item ? toPayoutWebhookDetail(item) : null;
+    },
+    async deadPayoutWebhooks(merchantId: number): Promise<DeadPayoutWebhookSummary | null> {
+      const item = await get(
+        `/payouts/merchants/${merchantId}/webhooks/dead`,
+        "/payouts/merchants/:merchantId/webhooks/dead",
+        deadPayoutWebhookSummary
+      );
+      return item && { count: item.count, webhookUrl: item.webhook_url };
+    },
+    resendPayoutWebhook(id: number, version: string, idempotencyKey: string) {
+      return client.request(
+        {
+          method: "POST",
+          path: `/payouts/webhooks/${id}/resend`,
+          routeTemplate: "/payouts/webhooks/:id/resend",
+          token,
+          body: { version },
+          idempotencyKey,
+        },
+        writeReply
+      );
+    },
+    resendDeadPayoutWebhooks(merchantId: number, expectedCount: number, idempotencyKey: string) {
+      return client.request(
+        {
+          method: "POST",
+          path: `/payouts/merchants/${merchantId}/webhooks/resend-dead`,
+          routeTemplate: "/payouts/merchants/:merchantId/webhooks/resend-dead",
+          token,
+          body: { expected_count: expectedCount },
+          idempotencyKey,
+        },
+        writeReply
       );
     },
     createPayoutFeePlan(body: Record<string, unknown>, idempotencyKey: string) {
@@ -1535,6 +1731,9 @@ export const payoutsApi = {
     (await api()).previewPayoutRoute(body),
   payoutFeePlans: async (query: PayoutFeePlanListQuery) => (await api()).payoutFeePlans(query),
   payoutFeePlan: async (id: number) => (await api()).payoutFeePlan(id),
+  payoutWebhooks: async (query: PayoutWebhookListQuery) => (await api()).payoutWebhooks(query),
+  payoutWebhook: async (id: number) => (await api()).payoutWebhook(id),
+  deadPayoutWebhooks: async (merchantId: number) => (await api()).deadPayoutWebhooks(merchantId),
   options: async () => (await api()).options(),
   payouts: async (query: PayoutListQuery) => (await api()).payouts(query),
   payout: async (publicId: string) => (await api()).payout(publicId),

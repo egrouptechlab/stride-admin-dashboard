@@ -201,6 +201,12 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           permissions: [PERMISSIONS.payoutFeeManage],
           icon: BadgePercent,
         },
+        {
+          label: "Payout webhooks",
+          href: "/payouts/webhooks",
+          permissions: [PERMISSIONS.payoutView],
+          icon: Webhook,
+        },
       ],
     },
   ],

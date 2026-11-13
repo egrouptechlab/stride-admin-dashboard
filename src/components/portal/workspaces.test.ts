@@ -90,6 +90,8 @@ describe("featuresFor", () => {
     expect(featureIds("payouts", grantsOf("PSP_FINANCE_ANALYST"))).toContain("PAY-07");
     expect(featureIds("payouts", grantsOf("PSP_PAYOUT_OPERATOR"))).toContain("PAY-08");
     expect(featureIds("payouts", grantsOf("PSP_FINANCE_ANALYST"))).not.toContain("PAY-08");
+    expect(featureIds("payouts", grantsOf("PSP_PAYOUT_OPERATOR"))).toContain("PAY-10");
+    expect(featureIds("payouts", grantsOf("PSP_FINANCE_ANALYST"))).toContain("PAY-10");
     expect(featureIds("payouts", grantsOf("PSP_PAYOUT_APPROVER"))).toContain("PAY-09");
     expect(featureIds("payouts", grantsOf("PSP_PAYOUT_OPERATOR"))).not.toContain("PAY-09");
     expect(
@@ -133,6 +135,12 @@ describe("navigation", () => {
     expect(
       hrefs(navigationFor(navigationContext("/payouts"), grantsOf("PSP_FINANCE_ANALYST")))
     ).toContain("/payouts/float");
+    expect(
+      hrefs(navigationFor(navigationContext("/payouts"), grantsOf("PSP_PAYOUT_OPERATOR")))
+    ).toContain("/payouts/webhooks");
+    expect(
+      hrefs(navigationFor(navigationContext("/payouts"), grantsOf("PSP_FINANCE_ANALYST")))
+    ).toContain("/payouts/webhooks");
     expect(
       hrefs(navigationFor(navigationContext("/payouts"), grantsOf("PSP_PAYOUT_OPERATOR")))
     ).toContain("/payouts/routes");

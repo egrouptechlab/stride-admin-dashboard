@@ -25,6 +25,7 @@ type PayoutTables = Pick<
   | "payout_screening"
   | "ledger_hold"
   | "payout_webhook"
+  | "payout_webhook_attempt"
 >;
 
 const OPERATOR = 8;
@@ -891,6 +892,26 @@ export function payoutSeed(): PayoutTables {
         validation_errors: [],
         rejected_by: null,
       },
+      {
+        id: 3,
+        public_id: "0193a310-1b2c-7d3e-8f4a-5b6c7d8e9f01",
+        organisation_id: 1,
+        client_batch_reference: "ACME-EMPTY-CLOSEOUT",
+        source: "FILE_UPLOAD",
+        file_name: "acme-closeout.csv",
+        file_sha256: null,
+        currency: "KES",
+        item_count: 0,
+        total_amount: "0",
+        status: "COMPLETED",
+        created_by_principal_type: "PLATFORM_STAFF",
+        created_by_principal_id: OPERATOR,
+        created_at: "2026-11-09T08:00:00.000Z",
+        updated_at: "2026-11-09T08:01:00.000Z",
+        completed_at: "2026-11-09T08:01:00.000Z",
+        validation_errors: [],
+        rejected_by: null,
+      },
     ],
     payout_attempt: [],
     payout_attempt_event: [],
@@ -899,6 +920,7 @@ export function payoutSeed(): PayoutTables {
     payout_screening: [],
     ledger_hold: [],
     payout_webhook: [],
+    payout_webhook_attempt: [],
   };
 
   for (const spec of SPECS) {
@@ -1039,20 +1061,83 @@ export function payoutSeed(): PayoutTables {
         });
     });
 
-    for (const [event, status, attempts] of spec.webhooks ?? [])
+    for (const [event, status, attempts] of spec.webhooks ?? []) {
+      const webhookId = tables.payout_webhook.length + 31;
+      const createdAt = later(updated, 1);
       tables.payout_webhook.push({
-        id: tables.payout_webhook.length + 31,
+        id: webhookId,
         organisation_id: spec.org,
         event_type: event,
+        idempotency_key: `payout-${spec.id}-${event.toLowerCase()}`,
         payout_id: spec.id,
         payout_batch_id: null,
+        payload: {
+          event_type: event,
+          payout: {
+            public_id: spec.publicId,
+            client_reference: spec.ref,
+            status: spec.status,
+            amount: spec.amount,
+            currency: "KES",
+            destination_masked: spec.masked,
+          },
+        },
         status,
         attempt_count: attempts,
         next_attempt_at: status === "FAILED" ? later(updated, 1800) : null,
         delivered_at: status === "DELIVERED" ? later(updated, 2) : null,
-        created_at: later(updated, 1),
+        created_at: createdAt,
+        version: crypto.randomUUID(),
       });
+      for (let attemptNo = 1; attemptNo <= attempts; attemptNo++)
+        tables.payout_webhook_attempt.push({
+          id: tables.payout_webhook_attempt.length + 1,
+          webhook_id: webhookId,
+          attempt_no: attemptNo,
+          http_status: status === "DELIVERED" ? 200 : 503,
+          response_ms: 1240,
+          error_message: status === "DELIVERED" ? null : "Service Unavailable",
+          attempted_at: later(createdAt, attemptNo * 60),
+        });
+    }
   }
+  const completedBatch = tables.payout_batch.find((batch) => batch.id === 3)!;
+  const webhookId = tables.payout_webhook.length + 31;
+  const createdAt = later(completedBatch.completed_at!, 1);
+  tables.payout_webhook.push({
+    id: webhookId,
+    organisation_id: completedBatch.organisation_id,
+    event_type: "BATCH_COMPLETED",
+    idempotency_key: `payout-batch-${completedBatch.id}-completed`,
+    payout_id: null,
+    payout_batch_id: completedBatch.id,
+    payload: {
+      event_type: "BATCH_COMPLETED",
+      payout_batch: {
+        public_id: completedBatch.public_id,
+        client_batch_reference: completedBatch.client_batch_reference,
+        status: completedBatch.status,
+        item_count: completedBatch.item_count,
+        total_amount: completedBatch.total_amount,
+        currency: completedBatch.currency,
+      },
+    },
+    status: "DELIVERED",
+    attempt_count: 1,
+    next_attempt_at: null,
+    delivered_at: later(createdAt, 60),
+    created_at: createdAt,
+    version: crypto.randomUUID(),
+  });
+  tables.payout_webhook_attempt.push({
+    id: tables.payout_webhook_attempt.length + 1,
+    webhook_id: webhookId,
+    attempt_no: 1,
+    http_status: 200,
+    response_ms: 840,
+    error_message: null,
+    attempted_at: later(createdAt, 60),
+  });
   return tables;
 }
 

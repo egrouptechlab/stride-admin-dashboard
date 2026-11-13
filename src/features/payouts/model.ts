@@ -343,6 +343,82 @@ export interface PayoutFeePlanListQuery {
 
 export const PAYOUT_FEE_PLAN_SORT_FIELDS = { plan: "code", created: "created_at" } as const;
 
+// Payout webhooks (PAY-10).
+
+export interface PayoutWebhookAttempt {
+  attemptNo: number;
+  httpStatus: number | null;
+  responseMs: number | null;
+  errorMessage: string | null;
+  attemptedAt: string;
+}
+
+export interface PayoutWebhook {
+  id: number;
+  merchantId: number;
+  merchantName: string;
+  webhookUrl: string | null;
+  eventType: string;
+  idempotencyKey: string;
+  subject: {
+    type: "PAYOUT" | "PAYOUT_BATCH";
+    publicId: string;
+    label: string;
+  } | null;
+  status: string;
+  statusDescription: string | null;
+  nextAttemptAt: string | null;
+  attemptCount: number;
+  lastAttempt: PayoutWebhookAttempt | null;
+  createdAt: string;
+  version: string;
+}
+
+export interface PayoutWebhookDetail extends PayoutWebhook {
+  payload: Record<string, unknown>;
+  attempts: PayoutWebhookAttempt[];
+}
+
+export interface PayoutWebhookPage {
+  items: PayoutWebhook[];
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  totalPages: number;
+  totals: Record<string, number>;
+}
+
+export interface PayoutWebhookListQuery {
+  page?: number;
+  pageSize?: number;
+  sort?: SortState;
+  status?: string;
+  eventType?: string;
+  merchantId?: number;
+  search?: string;
+  fromDay?: string;
+  toDay?: string;
+}
+
+export const PAYOUT_WEBHOOK_EVENTS = [
+  "PAYOUT_SUCCESS",
+  "PAYOUT_FAILED",
+  "PAYOUT_RETURNED",
+  "BATCH_COMPLETED",
+  "PAYOUT_PENDING_APPROVAL",
+] as const;
+
+export const PAYOUT_WEBHOOK_SORT_FIELDS = {
+  attempts: "attempt_count",
+  created: "created_at",
+  nextAttempt: "next_attempt_at",
+} as const;
+
+export interface DeadPayoutWebhookSummary {
+  count: number;
+  webhookUrl: string | null;
+}
+
 export interface PayoutFeePreview {
   amount: string;
   fee: string;

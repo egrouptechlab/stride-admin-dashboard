@@ -787,13 +787,29 @@ export interface PayoutWebhookRow {
   id: number;
   organisation_id: number;
   event_type: string;
+  idempotency_key: string;
   payout_id: number | null;
   payout_batch_id: number | null;
+  /** Safe mock payload; the BFF masks or omits every destination/number field. */
+  payload: Record<string, unknown>;
   status: string;
   attempt_count: number;
   next_attempt_at: string | null;
   delivered_at: string | null;
   created_at: string;
+  /** Opaque BFF token; not a payout-schema column. */
+  version: string;
+}
+
+/** `psp_payout.merchant_webhook_attempt`. */
+export interface PayoutWebhookAttemptRow {
+  id: number;
+  webhook_id: number;
+  attempt_no: number;
+  http_status: number | null;
+  response_ms: number | null;
+  error_message: string | null;
+  attempted_at: string;
 }
 
 /** `psp_ledger.ledger_entry`, summarised. */
@@ -859,6 +875,7 @@ export interface MockTables {
   payout_screening: PayoutScreeningRow[];
   ledger_hold: LedgerHoldRow[];
   payout_webhook: PayoutWebhookRow[];
+  payout_webhook_attempt: PayoutWebhookAttemptRow[];
   ledger_entry: LedgerEntryRow[];
 }
 
