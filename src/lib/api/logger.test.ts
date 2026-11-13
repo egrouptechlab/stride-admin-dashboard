@@ -19,6 +19,10 @@ describe("logApiOperation", () => {
         salary: 200,
         amount: 300,
         notes: "private",
+        reason: "private reason",
+        account_number: "123456789",
+        destination: "254722334455",
+        business_account_ref: "ACME-77",
         nested: [{ phone_number: "0712345678", safe: "visible" }],
       },
     });
@@ -30,7 +34,7 @@ describe("logApiOperation", () => {
     expect(serialized).not.toContain("0700000000");
     expect(serialized).not.toContain("token-value");
     expect(serialized).not.toContain("private");
-    expect(serialized.match(/\[REDACTED\]/g)).toHaveLength(8);
+    expect(serialized.match(/\[REDACTED\]/g)).toHaveLength(12);
   });
 
   it.each([

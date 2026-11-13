@@ -1,5 +1,6 @@
 import type { MockTables } from "@/types/db";
 import { eatDayToUtcRange } from "../time";
+import { addBeneficiarySeed } from "./seed-payouts";
 
 // Collection and payout setup, merchant users and API clients for the seeded merchants (spec
 // ONB-07 to ONB-10). Every name, number and URL is invented. Merchants (seed-merchants.ts):
@@ -346,8 +347,13 @@ export function addSetupSeed(tables: MockTables): void {
       verified_name: verifiedName,
       verification_status: "VERIFIED",
       verified_at: created,
+      business_shortcode: null,
+      business_account_ref: null,
       is_settlement_account: true,
       status: "ACTIVE",
+      status_description: null,
+      created_by_principal_type: "PLATFORM_STAFF",
+      created_by_principal_id: OFFICER,
       created_at: created,
       updated_at: created,
     });
@@ -509,4 +515,5 @@ export function addSetupSeed(tables: MockTables): void {
     status_description: null,
   });
   assign({ api_client_id: 3 }, "MERCHANT_MAKER");
+  addBeneficiarySeed(tables);
 }

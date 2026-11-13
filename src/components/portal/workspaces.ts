@@ -314,7 +314,8 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       id: "PAY-06",
       name: "Beneficiaries",
       summary: "Destinations, name enquiries and verification",
-      opensWith: [P.beneficiaryManage],
+      opensWith: [P.payoutView],
+      href: "/payouts/beneficiaries",
     },
     {
       id: "PAY-07",

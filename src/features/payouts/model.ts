@@ -1,5 +1,6 @@
 import type { SortState } from "@/components/data-table/sorting";
 import type { StatusLooks } from "@/lib/status";
+import type { DestinationType } from "./beneficiaries";
 
 // Payouts (spec PAY-01; contract → Payouts). Money is whole-unit strings; destinations only masked.
 
@@ -141,6 +142,34 @@ export interface PayoutOptions {
   currencies: string[];
   /** Merchants whose payouts are enabled: where a bulk file can be uploaded (PAY-02). */
   uploadMerchants: { id: number; name: string; currency: string }[];
+  beneficiaryMerchants: BeneficiaryMerchantOption[];
+  banks: BeneficiaryInstitutionOption[];
+  mobileProviders: BeneficiaryInstitutionOption[];
+}
+
+export interface BeneficiaryMerchantOption {
+  id: number;
+  name: string;
+  countryCode: string;
+}
+
+export interface BeneficiaryCreateBody {
+  merchant_id: number;
+  country_code: string;
+  destination_type: DestinationType;
+  display_name: string;
+  phone_number?: string;
+  mobile_provider?: string;
+  bank_code?: string;
+  account_number?: string;
+  business_shortcode?: string;
+  business_account_ref?: string;
+}
+
+export interface BeneficiaryInstitutionOption {
+  code: string;
+  name: string;
+  countryCode: string;
 }
 
 export interface PayoutListQuery {
@@ -347,6 +376,72 @@ export const VERIFICATION_LOOKS: StatusLooks = {
   NAME_MISMATCH: { label: "Name mismatch", tone: "danger" },
   FAILED: { label: "Check failed", tone: "danger" },
 };
+
+export const BENEFICIARY_STATUS_LOOKS: StatusLooks = {
+  ACTIVE: { label: "Active", tone: "success" },
+  DISABLED: { label: "Disabled", tone: "neutral" },
+};
+
+export interface BeneficiaryEnquiry {
+  id: number;
+  provider: string;
+  result: string;
+  returnedName: string | null;
+  matchScore: number | null;
+  requestedAt: string;
+}
+
+export interface BeneficiarySummary {
+  publicId: string;
+  merchantId: number;
+  merchantName: string;
+  destinationType: string;
+  countryCode: string;
+  displayName: string;
+  destinationMasked: string;
+  institution: { code: string; name: string } | null;
+  verifiedName: string | null;
+  verificationStatus: string;
+  verifiedAt: string | null;
+  isSettlementAccount: boolean;
+  status: string;
+  statusDescription: string | null;
+  createdBy: Principal | null;
+  lastEnquiry: Omit<BeneficiaryEnquiry, "id" | "provider"> | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BeneficiaryDetail extends BeneficiarySummary {
+  enquiries: BeneficiaryEnquiry[];
+  payouts: { count: number; lastAt: string | null };
+}
+
+export interface BeneficiaryQuery {
+  page?: number;
+  pageSize?: number;
+  sort?: SortState;
+  search?: string;
+  merchantId?: number;
+  destinationType?: "" | DestinationType;
+  verificationStatus?: "" | "UNVERIFIED" | "VERIFIED" | "NAME_MISMATCH" | "FAILED";
+  status?: "" | "ACTIVE" | "DISABLED";
+}
+
+export interface BeneficiaryPage {
+  items: BeneficiarySummary[];
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  totalPages: number;
+  totals: Record<string, number>;
+}
+
+export const BENEFICIARY_SORT_FIELDS = {
+  displayName: "display_name",
+  createdAt: "created_at",
+  updatedAt: "updated_at",
+} as const;
 
 // Payouts needing attention (spec PAY-04; contract → Payouts needing attention).
 

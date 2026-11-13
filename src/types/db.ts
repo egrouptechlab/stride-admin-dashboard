@@ -303,6 +303,9 @@ export interface BeneficiaryRow {
   destination_masked: string;
   bank_code: string | null;
   mobile_provider: string | null;
+  /** Till or paybill: the business shortcode, and the paybill's account reference. */
+  business_shortcode: string | null;
+  business_account_ref: string | null;
   verified_name: string | null;
   /** `UNVERIFIED`, `VERIFIED`, `NAME_MISMATCH` or `FAILED`. */
   verification_status: string;
@@ -310,6 +313,10 @@ export interface BeneficiaryRow {
   is_settlement_account: boolean;
   /** `ACTIVE` or `DISABLED`. */
   status: string;
+  /** Why it was disabled, when it was (PAY-06). */
+  status_description: string | null;
+  created_by_principal_type: PrincipalType | null;
+  created_by_principal_id: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -583,6 +590,7 @@ export interface BankRow {
   country_code: string;
   bank_code: string;
   name: string;
+  account_number_pattern: string | null;
   pesalink_enabled: boolean;
   eft_enabled: boolean;
   status: string;

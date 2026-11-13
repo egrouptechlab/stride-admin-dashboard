@@ -46,6 +46,8 @@ export interface ProfileAccess {
   collectionFees: boolean;
   /** psp.payout.fee_manage: payout fee plans (the payout approver). */
   payoutFees: boolean;
+  /** psp.payout.view: opens the beneficiary register from the merchant profile. */
+  payoutView: boolean;
   /** psp.payout.enable: switching payouts on or off (the payout approver). */
   enablePayouts: boolean;
   /** The signed-in staff member, for the KYB maker-checker hint. */
@@ -173,6 +175,7 @@ export function MerchantProfileView({
           setup={setup.payout}
           canEdit={can.edit}
           canManageFees={can.payoutFees}
+          canViewBeneficiaries={can.payoutView}
           canEnable={can.enablePayouts}
           syncSlow={syncSlow}
           onDone={done}

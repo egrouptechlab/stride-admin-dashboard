@@ -1209,7 +1209,7 @@ Payouts are addressed by `public_id` (rule 9); everything else by `id`. Destinat
 
 | Call | Query | Notes |
 | --- | --- | --- |
-| GET `/payouts/options` | — | For filters: `merchants: [{ id, name }]` with payouts, `providers: [{ id, code, name }]`, `currencies`; for uploads (PAY-02): `upload_merchants: [{ id, name, currency }]`, the merchants whose payouts are enabled |
+| GET `/payouts/options` | — | For filters: `merchants: [{ id, name }]` with payouts, `providers: [{ id, code, name }]`, `currencies`; for uploads (PAY-02): `upload_merchants: [{ id, name, currency }]`, the merchants whose payouts are enabled; for beneficiaries (PAY-06): `beneficiary_merchants: [{ id, name, country_code }]` (merchants with the payout feature), `banks: [{ code, name, country_code }]` (active banks enabled for PesaLink or EFT) and `mobile_providers: [{ code, name, country_code }]` (active MNO providers) |
 | GET `/payouts` | list params; `status`, `merchant_id`, `rail`, `destination_type`, `origin_system`, `purpose`, `provider_id` (the attempt's provider), `batch_id`, `from`, `to` (on `created_at`), `search` (`client_reference`, `public_id` or provider receipt) | Newest first. `sort`: `created_at`, `amount`, `status`. `totals` per status beside `items`, over the whole list |
 | GET `/payouts/:publicId` | — | Payout detail (below) |
 
@@ -1603,6 +1603,70 @@ client_batch_reference } }` so the portal links to it; 422 `FILE_TOO_LARGE` (5 M
 `TOO_MANY_ROWS` (5,000), `NOT_CSV`, `BAD_HEADER` (columns differ from the template), `EMPTY_FILE`,
 `PAYOUTS_DISABLED` (the merchant can't pay out); 409 `TOO_LATE` on a cancel once processing, 409
 `STALE_VERSION`.
+
+### Beneficiaries — `/payouts/beneficiaries` (PAY-06)
+
+**Status: approved 2026-11-13.** Decided with it: the payout team adds beneficiaries here (saved
+unverified, the number sent once); the merchant's active settlement account can't be disabled until
+another is designated; the screen is Payouts → Beneficiaries (every merchant, with a filter), linked
+from the merchant profile's Payout tab. Built on `beneficiary` (`ck_ben_fields`: the
+fields each destination type needs; `destination_fingerprint`: one row per destination per
+merchant; `ck_ben_settlement_verified`), `name_enquiry`, `bank` and `payment_provider`. Reading needs
+`psp.payout.view`; adding, name enquiries and status changes need `psp.beneficiary.manage`. Numbers
+only ever come back masked (`destination_masked`); the full number is sent once, when adding.
+
+| Call | Body or query | Permission | Notes |
+| --- | --- | --- | --- |
+| GET `/payouts/beneficiaries` | list params; `merchant_id`, `destination_type`, `verification_status`, `status`, `search` (display name or verified name) | `psp.payout.view` | Newest first; `sort`: `display_name`, `created_at`, `updated_at`. `totals` per `verification_status` beside `items`, plus `disabled` |
+| GET `/payouts/beneficiaries/:publicId` | — | `psp.payout.view` | The row plus `enquiries` (newest first) and `payouts: { count, last_at }` |
+| POST `/payouts/beneficiaries` | `{ merchant_id, destination_type, country_code, display_name, phone_number?, mobile_provider?, bank_code?, account_number?, business_shortcode?, business_account_ref? }` | `psp.beneficiary.manage` | Saved `UNVERIFIED`, `created_by` the caller. Idempotency-Key required |
+| POST `/payouts/beneficiaries/:publicId/name-enquiry` | `{ updated_at }` | `psp.beneficiary.manage` | Asks the provider now. Idempotency-Key required |
+| POST `/payouts/beneficiaries/:publicId/status` | `{ status: "ACTIVE" \| "DISABLED", reason, updated_at }` | `psp.beneficiary.manage` | Reason (3–255) both ways; audited. Idempotency-Key required |
+
+Row:
+
+```json
+{
+  "public_id": "0193a3c1-…",
+  "merchant_id": 1,
+  "merchant_name": "Acme Traders",
+  "destination_type": "BANK_ACCOUNT",
+  "country_code": "KE",
+  "display_name": "Acme Traders Ltd",
+  "destination_masked": "••••••7812",
+  "institution": { "code": "01", "name": "KCB Bank" },
+  "verified_name": "ACME TRADERS LTD",
+  "verification_status": "VERIFIED",
+  "verified_at": "…",
+  "is_settlement_account": true,
+  "status": "ACTIVE",
+  "status_description": null,
+  "created_by": { "type": "PLATFORM_STAFF", "name": "Brian Otieno" },
+  "last_enquiry": { "result": "MATCH", "returned_name": "ACME TRADERS LTD", "match_score": 96, "requested_at": "…" },
+  "created_at": "…",
+  "updated_at": "…"
+}
+```
+
+- `institution` is the bank for bank accounts, the mobile provider for mobile money, null for a
+  PesaLink phone, till or paybill. `destination_masked` shows the last four digits of the phone or
+  account number, or the shortcode (and account reference) for a till or paybill.
+- Fields by type (`ck_ben_fields`), checked by the BFF: mobile money needs `phone_number` and
+  `mobile_provider`; PesaLink phone needs `phone_number`; bank account needs `bank_code` (a bank with
+  PesaLink or EFT enabled) and `account_number` (the bank's pattern); till needs `business_shortcode`;
+  paybill needs `business_shortcode` and `business_account_ref`.
+- The same destination twice for a merchant → 422 `DUPLICATE` with `data: { existing: { public_id,
+  display_name } }`.
+- Name enquiry: `MATCH` → `VERIFIED`, `PARTIAL_MATCH` or `NO_MATCH` → `NAME_MISMATCH`,
+  `ACCOUNT_NOT_FOUND` or `ERROR` → `FAILED`; `verified_name` and `verified_at` follow a MATCH. Each
+  call adds a `name_enquiry` row with `returned_name`, `match_score` and `result` as the provider
+  gave them. Tills and paybills have no name enquiry (422 `NOT_SUPPORTED`).
+- Disable: a disabled beneficiary can't be paid to; payouts already in flight finish. The merchant's
+  active settlement account can't be disabled (422 `SETTLEMENT_ACCOUNT`): designate another first
+  (ONB-08). Re-enable keeps the verification as it was.
+
+Refusals: 409 `STALE_VERSION`, 422 `DUPLICATE`, `NOT_SUPPORTED`, `SETTLEMENT_ACCOUNT`,
+`PAYOUTS_DISABLED` (the merchant has no payout feature), field errors on the destination fields.
 
 ## Permission codes
 

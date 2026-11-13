@@ -11,7 +11,7 @@ export interface ApiOperationEvent {
 }
 
 const sensitiveKey =
-  /password|token|id_number|phone|salary|amount|notes|authorization|secret|cookie/i;
+  /password|token|id_number|phone|salary|amount|notes|reason|account|destination|authorization|secret|cookie/i;
 const approvedTemplates: ReadonlySet<string> = new Set(API_ROUTE_TEMPLATES);
 
 function safeRouteTemplate(value: unknown): ApiRouteTemplate | "[invalid-route-template]" {

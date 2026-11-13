@@ -86,6 +86,7 @@ describe("featuresFor", () => {
     // decided 2026-11-12).
     expect(featureIds("payouts", grantsOf("PSP_PAYOUT_OPERATOR"))).toContain("PAY-03");
     expect(featureIds("payouts", grantsOf("PSP_PAYOUT_APPROVER"))).toContain("PAY-03");
+    expect(featureIds("payouts", grantsOf("PSP_FINANCE_ANALYST"))).toContain("PAY-06");
     expect(featureIds("finance", grantsOf("PSP_FINANCE_ANALYST"))).not.toContain("FIN-06");
     expect(featureIds("onboarding", grantsOf("PSP_ONBOARDING_OFFICER"))).not.toContain("ONB-05");
   });
@@ -116,6 +117,9 @@ describe("navigation", () => {
       groups.flatMap((group) => group.items.map((item) => item.href));
     expect(hrefs(admin)).toContain("/admin");
     expect(hrefs(auditor)).toContain("/admin");
+    expect(
+      hrefs(navigationFor(navigationContext("/payouts"), grantsOf("PSP_FINANCE_ANALYST")))
+    ).toContain("/payouts/beneficiaries");
     expect(navigationFor(navigationContext("/admin"), grantsOf("PSP_COLLECTIONS_AGENT"))).toEqual(
       []
     );

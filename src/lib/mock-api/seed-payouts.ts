@@ -63,6 +63,7 @@ const BANKS: MockTables["bank"] = [
   country_code: "KE",
   bank_code: code as string,
   name: name as string,
+  account_number_pattern: null,
   pesalink_enabled: pesalink as boolean,
   eft_enabled: eft as boolean,
   status: "ACTIVE",
@@ -1033,4 +1034,164 @@ export function payoutSeed(): PayoutTables {
       });
   }
   return tables;
+}
+
+/**
+ * Beneficiaries beyond the two settlement accounts (seed-setup.ts): every destination type and
+ * verification state, with their name-enquiry history (PAY-06). Appended once the settlement
+ * accounts exist, so ids follow on. The `destination` stand-in follows the mock's enquiry rule:
+ * a number ending 0000 is not found, 1111 is another name, anything else matches.
+ */
+export function addBeneficiarySeed(tables: Pick<MockTables, "beneficiary" | "name_enquiry">): void {
+  const at = (hours: number) => hoursAgo(hours);
+  type Spec = {
+    org: number;
+    type: string;
+    name: string;
+    destination: string;
+    masked: string;
+    bank?: string;
+    provider?: string;
+    shortcode?: string;
+    accountRef?: string;
+    verification: string;
+    verifiedName?: string;
+    settlement?: boolean;
+    status?: "ACTIVE" | "DISABLED";
+    why?: string;
+    by: [PrincipalType, number];
+    created: number;
+    /** [provider, result, returned name, score, hours ago] */
+    enquiries?: [string, string, string | null, number | null, number][];
+  };
+  const specs: Spec[] = [
+    {
+      org: 2,
+      type: "BANK_ACCOUNT",
+      name: "Baraka Hardware Ltd",
+      destination: "1100998877",
+      masked: "••••••8877",
+      bank: "01",
+      verification: "VERIFIED",
+      verifiedName: "BARAKA HARDWARE LTD",
+      settlement: true,
+      by: ["PLATFORM_STAFF", 3],
+      created: 24 * 200,
+      enquiries: [["PESALINK", "MATCH", "BARAKA HARDWARE LTD", 94, 24 * 200]],
+    },
+    {
+      org: 2,
+      type: "MOBILE_MONEY",
+      name: "Otieno Wekesa",
+      destination: "254722334455",
+      masked: "••••••4455",
+      provider: "SAFKE",
+      verification: "VERIFIED",
+      verifiedName: "OTIENO WEKESA",
+      by: ["ORGANISATION_APP", BARAKA_PAYROLL],
+      created: 24 * 40,
+      enquiries: [["SAFKE", "MATCH", "OTIENO WEKESA", 98, 24 * 40]],
+    },
+    {
+      org: 1,
+      type: "PAYBILL",
+      name: "Kenya Power",
+      destination: "888880:0042117",
+      masked: "888880 · ••••2117",
+      shortcode: "888880",
+      accountRef: "0042117",
+      verification: "UNVERIFIED",
+      by: ["ORGANISATION_USER", ACME_USER],
+      created: 24 * 30,
+    },
+    {
+      org: 1,
+      type: "TILL",
+      name: "Kahawa Corner Cafe",
+      destination: "5512345",
+      masked: "5512345",
+      shortcode: "5512345",
+      verification: "UNVERIFIED",
+      by: ["PLATFORM_STAFF", OPERATOR],
+      created: 24 * 12,
+    },
+    {
+      org: 4,
+      type: "MOBILE_MONEY",
+      name: "Samuel Kiptoo",
+      destination: "254100221111",
+      masked: "••••••1111",
+      provider: "AIRTELKE",
+      verification: "NAME_MISMATCH",
+      by: ["PLATFORM_STAFF", OPERATOR],
+      created: 24 * 5,
+      enquiries: [
+        ["AIRTELKE", "ERROR", null, null, 24 * 5],
+        ["AIRTELKE", "PARTIAL_MATCH", "A N OTHER", 41, 24 * 4],
+      ],
+    },
+    {
+      org: 1,
+      type: "PESALINK_PHONE",
+      name: "Peter Njoroge",
+      destination: "254722998877",
+      masked: "••••••8877",
+      verification: "UNVERIFIED",
+      by: ["ORGANISATION_APP", ACME_ERP],
+      created: 3,
+    },
+    {
+      org: 1,
+      type: "BANK_ACCOUNT",
+      name: "Horizon Imports FZE",
+      destination: "7788990000",
+      masked: "••••••0000",
+      bank: "07",
+      verification: "FAILED",
+      status: "DISABLED",
+      why: "Confirmed sanctions hit on 12 Nov",
+      by: ["PLATFORM_STAFF", APPROVER],
+      created: 24 * 2,
+      enquiries: [["PESALINK", "ACCOUNT_NOT_FOUND", null, null, 24 * 2]],
+    },
+  ];
+  for (const spec of specs) {
+    const id = tables.beneficiary.length + 1;
+    const created = at(spec.created);
+    const verified = spec.enquiries?.find((row) => row[1] === "MATCH");
+    tables.beneficiary.push({
+      id,
+      public_id: `0193a3c1-7c00-7a10-8000-0000000000${String(id).padStart(2, "0")}`,
+      merchant_id: spec.org,
+      destination_type: spec.type,
+      country_code: "KE",
+      display_name: spec.name,
+      destination: spec.destination,
+      destination_masked: spec.masked,
+      bank_code: spec.bank ?? null,
+      mobile_provider: spec.provider ?? null,
+      business_shortcode: spec.shortcode ?? null,
+      business_account_ref: spec.accountRef ?? null,
+      verified_name: spec.verifiedName ?? null,
+      verification_status: spec.verification,
+      verified_at: verified ? at(verified[4]) : null,
+      is_settlement_account: spec.settlement ?? false,
+      status: spec.status ?? "ACTIVE",
+      status_description: spec.why ?? null,
+      created_by_principal_type: spec.by[0],
+      created_by_principal_id: spec.by[1],
+      created_at: created,
+      updated_at: spec.enquiries?.length ? at(spec.enquiries.at(-1)![4]) : created,
+    });
+    for (const [provider, result, returned, score, hours] of spec.enquiries ?? [])
+      tables.name_enquiry.push({
+        id: tables.name_enquiry.length + 1,
+        beneficiary_id: id,
+        provider,
+        returned_name: returned,
+        match_score: score,
+        result,
+        requested_at: at(hours),
+      });
+  }
 }

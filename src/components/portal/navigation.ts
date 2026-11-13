@@ -1,5 +1,6 @@
 import {
   BadgePercent,
+  BadgeCheck,
   BanknoteArrowDown,
   BanknoteArrowUp,
   ClipboardCheck,
@@ -174,6 +175,12 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           href: "/payouts/screening",
           permissions: [PERMISSIONS.payoutView],
           icon: ShieldAlert,
+        },
+        {
+          label: "Beneficiaries",
+          href: "/payouts/beneficiaries",
+          permissions: [PERMISSIONS.payoutView],
+          icon: BadgeCheck,
         },
       ],
     },

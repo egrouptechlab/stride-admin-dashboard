@@ -12,6 +12,12 @@ import {
   type BatchPage,
   type BatchSummary,
   BATCH_SORT_FIELDS,
+  BENEFICIARY_SORT_FIELDS,
+  type BeneficiaryCreateBody,
+  type BeneficiaryDetail,
+  type BeneficiaryPage,
+  type BeneficiaryQuery,
+  type BeneficiarySummary,
   type ScreeningItem,
   type ScreeningPage,
   type ScreeningQuery,
@@ -177,7 +183,69 @@ const options = z.object({
   providers: z.array(provider),
   currencies: z.array(z.string()),
   upload_merchants: z.array(z.object({ id: z.number(), name: z.string(), currency: z.string() })),
+  beneficiary_merchants: z.array(
+    z.object({ id: z.number(), name: z.string(), country_code: z.string() })
+  ),
+  banks: z.array(z.object({ code: z.string(), name: z.string(), country_code: z.string() })),
+  mobile_providers: z.array(
+    z.object({ code: z.string(), name: z.string(), country_code: z.string() })
+  ),
 });
+
+const beneficiaryEnquiry = z.object({
+  id: z.number(),
+  provider: z.string(),
+  result: z.string(),
+  returned_name: z.string().nullable(),
+  match_score: z.number().nullable(),
+  requested_at: z.string(),
+});
+const beneficiaryRowShape = z.object({
+  public_id: z.string(),
+  merchant_id: z.number(),
+  merchant_name: z.string(),
+  destination_type: z.string(),
+  country_code: z.string(),
+  display_name: z.string(),
+  destination_masked: z.string(),
+  institution: z.object({ code: z.string(), name: z.string() }).nullable(),
+  verified_name: z.string().nullable(),
+  verification_status: z.string(),
+  verified_at: z.string().nullable(),
+  is_settlement_account: z.boolean(),
+  status: z.string(),
+  status_description: z.string().nullable(),
+  created_by: principal,
+  last_enquiry: beneficiaryEnquiry.omit({ id: true, provider: true }).nullable(),
+  created_at: z.string(),
+  updated_at: z.string(),
+});
+function validateBeneficiaryMask(
+  item: z.infer<typeof beneficiaryRowShape>,
+  context: z.RefinementCtx
+) {
+  const mask = item.destination_masked;
+  const valid = ["MOBILE_MONEY", "BANK_ACCOUNT", "PESALINK_PHONE"].includes(item.destination_type)
+    ? mask.replace(/\D/g, "").length === 4
+    : item.destination_type === "TILL"
+      ? /^\d{5,7}$/.test(mask)
+      : item.destination_type === "PAYBILL"
+        ? /^\d{5,7} · ••••.{0,4}$/.test(mask)
+        : false;
+  if (!valid)
+    context.addIssue({
+      code: "custom",
+      path: ["destination_masked"],
+      message: "Destination values must stay masked",
+    });
+}
+const beneficiaryRow = beneficiaryRowShape.superRefine(validateBeneficiaryMask);
+const beneficiaryDetail = beneficiaryRowShape
+  .extend({
+    enquiries: z.array(beneficiaryEnquiry),
+    payouts: z.object({ count: z.number(), last_at: z.string().nullable() }),
+  })
+  .superRefine(validateBeneficiaryMask);
 
 const moneyCount = z.object({ count: z.number(), amount: money });
 const batchRow = z.object({
@@ -226,6 +294,53 @@ function toBatch(item: z.infer<typeof batchRow>): BatchSummary {
     createdAt: item.created_at,
     updatedAt: item.updated_at,
     completedAt: item.completed_at,
+  };
+}
+
+function toBeneficiary(item: z.infer<typeof beneficiaryRow>): BeneficiarySummary {
+  return {
+    publicId: item.public_id,
+    merchantId: item.merchant_id,
+    merchantName: item.merchant_name,
+    destinationType: item.destination_type,
+    countryCode: item.country_code,
+    displayName: item.display_name,
+    destinationMasked: item.destination_masked,
+    institution: item.institution,
+    verifiedName: item.verified_name,
+    verificationStatus: item.verification_status,
+    verifiedAt: item.verified_at,
+    isSettlementAccount: item.is_settlement_account,
+    status: item.status,
+    statusDescription: item.status_description,
+    createdBy: item.created_by,
+    lastEnquiry: item.last_enquiry && {
+      result: item.last_enquiry.result,
+      returnedName: item.last_enquiry.returned_name,
+      matchScore: item.last_enquiry.match_score,
+      requestedAt: item.last_enquiry.requested_at,
+    },
+    createdAt: item.created_at,
+    updatedAt: item.updated_at,
+  };
+}
+
+export function mapBeneficiaryResponse(input: unknown): BeneficiarySummary {
+  return toBeneficiary(beneficiaryRow.parse(input));
+}
+
+function toBeneficiaryDetail(item: z.infer<typeof beneficiaryDetail>): BeneficiaryDetail {
+  return {
+    ...toBeneficiary(item),
+    enquiries: item.enquiries.map((enquiry) => ({
+      id: enquiry.id,
+      provider: enquiry.provider,
+      result: enquiry.result,
+      returnedName: enquiry.returned_name,
+      matchScore: enquiry.match_score,
+      requestedAt: enquiry.requested_at,
+    })),
+    payouts: { count: item.payouts.count, lastAt: item.payouts.last_at },
   };
 }
 
@@ -503,6 +618,21 @@ export function createPayoutsApi(client: ApiClient, token: string) {
         providers: data.providers,
         currencies: data.currencies,
         uploadMerchants: data.upload_merchants,
+        beneficiaryMerchants: data.beneficiary_merchants.map((merchant) => ({
+          id: merchant.id,
+          name: merchant.name,
+          countryCode: merchant.country_code,
+        })),
+        banks: data.banks.map((bank) => ({
+          code: bank.code,
+          name: bank.name,
+          countryCode: bank.country_code,
+        })),
+        mobileProviders: data.mobile_providers.map((item) => ({
+          code: item.code,
+          name: item.name,
+          countryCode: item.country_code,
+        })),
       };
     },
     async payouts(query: PayoutListQuery): Promise<PayoutPage> {
@@ -514,6 +644,84 @@ export function createPayoutsApi(client: ApiClient, token: string) {
       );
       if (!data) throw new Error("Not found");
       return { ...data, items: data.items.map(toSummary) };
+    },
+    async beneficiaries(query: BeneficiaryQuery): Promise<BeneficiaryPage> {
+      const params: Record<string, string | number> = {
+        page: query.page ?? 1,
+        pageSize: query.pageSize ?? 25,
+      };
+      if (query.search?.trim()) params.search = query.search.trim();
+      if (query.merchantId) params.merchant_id = query.merchantId;
+      if (query.destinationType) params.destination_type = query.destinationType;
+      if (query.verificationStatus) params.verification_status = query.verificationStatus;
+      if (query.status) params.status = query.status;
+      const sort = sortParam(query.sort, BENEFICIARY_SORT_FIELDS);
+      if (sort) params.sort = sort;
+      const data = await get(
+        "/payouts/beneficiaries",
+        "/payouts/beneficiaries",
+        createPaginatedSchema(beneficiaryRow).extend({
+          totals: z.record(z.string(), z.number()),
+        }),
+        params
+      );
+      if (!data) throw new Error("Not found");
+      return { ...data, items: data.items.map(toBeneficiary) };
+    },
+    async beneficiary(publicId: string): Promise<BeneficiaryDetail | null> {
+      const item = await get(
+        `/payouts/beneficiaries/${encodeURIComponent(publicId)}`,
+        "/payouts/beneficiaries/:publicId",
+        beneficiaryDetail
+      );
+      return item ? toBeneficiaryDetail(item) : null;
+    },
+    addBeneficiary(body: BeneficiaryCreateBody, idempotencyKey: string) {
+      return client.request(
+        {
+          method: "POST",
+          path: "/payouts/beneficiaries",
+          routeTemplate: "/payouts/beneficiaries",
+          token,
+          body,
+          idempotencyKey,
+        },
+        writeReply
+      );
+    },
+    runBeneficiaryNameEnquiry(
+      publicId: string,
+      body: { updated_at: string },
+      idempotencyKey: string
+    ) {
+      return client.request(
+        {
+          method: "POST",
+          path: `/payouts/beneficiaries/${encodeURIComponent(publicId)}/name-enquiry`,
+          routeTemplate: "/payouts/beneficiaries/:publicId/name-enquiry",
+          token,
+          body,
+          idempotencyKey,
+        },
+        writeReply
+      );
+    },
+    setBeneficiaryStatus(
+      publicId: string,
+      body: { status: "ACTIVE" | "DISABLED"; reason: string; updated_at: string },
+      idempotencyKey: string
+    ) {
+      return client.request(
+        {
+          method: "POST",
+          path: `/payouts/beneficiaries/${encodeURIComponent(publicId)}/status`,
+          routeTemplate: "/payouts/beneficiaries/:publicId/status",
+          token,
+          body,
+          idempotencyKey,
+        },
+        writeReply
+      );
     },
     async batches(query: BatchListQuery): Promise<BatchPage> {
       const params: Record<string, string | number> = {
@@ -802,6 +1010,8 @@ export const payoutsApi = {
   options: async () => (await api()).options(),
   payouts: async (query: PayoutListQuery) => (await api()).payouts(query),
   payout: async (publicId: string) => (await api()).payout(publicId),
+  beneficiaries: async (query: BeneficiaryQuery) => (await api()).beneficiaries(query),
+  beneficiary: async (publicId: string) => (await api()).beneficiary(publicId),
   approvals: async (query: ApprovalQuery) => (await api()).approvals(query),
   attention: async (query: AttentionQuery) => (await api()).attention(query),
   screening: async (query: ScreeningQuery) => (await api()).screening(query),

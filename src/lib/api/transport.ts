@@ -80,6 +80,11 @@ export const API_ROUTE_TEMPLATES = [
   "/payouts/batches",
   "/payouts/batches/:publicId",
   "/payouts/batches/:publicId/cancel",
+  // Beneficiaries (contract → Beneficiaries, PAY-06).
+  "/payouts/beneficiaries",
+  "/payouts/beneficiaries/:publicId",
+  "/payouts/beneficiaries/:publicId/name-enquiry",
+  "/payouts/beneficiaries/:publicId/status",
   // Collections (contract → Collections — /collections, COL-01 and COL-02).
   "/collections/options",
   "/collections/requests",
