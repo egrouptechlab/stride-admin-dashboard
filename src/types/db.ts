@@ -233,6 +233,7 @@ export interface FeePlanRow {
   code: string;
   name: string;
   currency: string;
+  rounding_mode?: "HALF_UP" | "UP" | "DOWN";
   status: string;
   status_description: string | null;
   created_at: string;
@@ -303,6 +304,9 @@ export interface BeneficiaryRow {
   destination_masked: string;
   bank_code: string | null;
   mobile_provider: string | null;
+  /** Till or paybill: the business shortcode, and the paybill's account reference. */
+  business_shortcode: string | null;
+  business_account_ref: string | null;
   verified_name: string | null;
   /** `UNVERIFIED`, `VERIFIED`, `NAME_MISMATCH` or `FAILED`. */
   verification_status: string;
@@ -310,6 +314,10 @@ export interface BeneficiaryRow {
   is_settlement_account: boolean;
   /** `ACTIVE` or `DISABLED`. */
   status: string;
+  /** Why it was disabled, when it was (PAY-06). */
+  status_description: string | null;
+  created_by_principal_type: PrincipalType | null;
+  created_by_principal_id: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -583,6 +591,7 @@ export interface BankRow {
   country_code: string;
   bank_code: string;
   name: string;
+  account_number_pattern: string | null;
   pesalink_enabled: boolean;
   eft_enabled: boolean;
   status: string;
@@ -598,6 +607,15 @@ export interface PayoutAccountRow {
   currency: string;
   low_balance_threshold: string;
   status: string;
+}
+
+/** `psp_payout.payout_account_balance`: provider-reported funding-account history. */
+export interface PayoutAccountBalanceRow {
+  id: number;
+  payout_account_id: number;
+  available_balance: string;
+  source: string;
+  reported_at: string;
 }
 
 /** `psp_payout.payout_route`. */
@@ -769,13 +787,29 @@ export interface PayoutWebhookRow {
   id: number;
   organisation_id: number;
   event_type: string;
+  idempotency_key: string;
   payout_id: number | null;
   payout_batch_id: number | null;
+  /** Safe mock payload; the BFF masks or omits every destination/number field. */
+  payload: Record<string, unknown>;
   status: string;
   attempt_count: number;
   next_attempt_at: string | null;
   delivered_at: string | null;
   created_at: string;
+  /** Opaque BFF token; not a payout-schema column. */
+  version: string;
+}
+
+/** `psp_payout.merchant_webhook_attempt`. */
+export interface PayoutWebhookAttemptRow {
+  id: number;
+  webhook_id: number;
+  attempt_no: number;
+  http_status: number | null;
+  response_ms: number | null;
+  error_message: string | null;
+  attempted_at: string;
 }
 
 /** `psp_ledger.ledger_entry`, summarised. */
@@ -831,6 +865,7 @@ export interface MockTables {
   payout_provider: PayoutProviderRow[];
   bank: BankRow[];
   payout_account: PayoutAccountRow[];
+  payout_account_balance: PayoutAccountBalanceRow[];
   payout_route: PayoutRouteRow[];
   payout_batch: PayoutBatchRow[];
   payout_attempt: PayoutAttemptRow[];
@@ -840,6 +875,7 @@ export interface MockTables {
   payout_screening: PayoutScreeningRow[];
   ledger_hold: LedgerHoldRow[];
   payout_webhook: PayoutWebhookRow[];
+  payout_webhook_attempt: PayoutWebhookAttemptRow[];
   ledger_entry: LedgerEntryRow[];
 }
 
@@ -876,6 +912,12 @@ export interface MockIdempotentWrite {
   at: number;
 }
 
+export interface MockPayoutBalanceQuery {
+  request_id: string;
+  requested_at: string;
+  requested_by: number;
+}
+
 export type MockStore = MockTables & {
   sessions: Map<string, MockAccessToken>;
   refreshTokens: Map<string, MockRefreshToken>;
@@ -897,6 +939,13 @@ export type MockStore = MockTables & {
   passwordHistory: Map<number, string[]>;
   /** Writes by `Idempotency-Key`, for replays (contract → Idempotency). */
   idempotency: Map<string, MockIdempotentWrite>;
+  /** BFF-issued optimistic-concurrency versions; not columns on `payout_account`. */
+  payoutAccountVersions: Map<number, number>;
+  /** BFF-issued optimistic-concurrency versions; not columns on the payout routing tables. */
+  payoutProviderVersions: Map<number, number>;
+  payoutRouteVersions: Map<number, number>;
+  /** Provider queries remain pending until the mock receives a report. */
+  pendingPayoutBalanceQueries: Map<number, MockPayoutBalanceQuery>;
   /** Uploaded document files by `file_url` (the object store, in the mock). */
   files: Map<string, { mimeType: string; contentBase64: string }>;
 };

@@ -80,6 +80,34 @@ export const API_ROUTE_TEMPLATES = [
   "/payouts/batches",
   "/payouts/batches/:publicId",
   "/payouts/batches/:publicId/cancel",
+  // Beneficiaries (contract → Beneficiaries, PAY-06).
+  "/payouts/beneficiaries",
+  "/payouts/beneficiaries/:publicId",
+  "/payouts/beneficiaries/:publicId/name-enquiry",
+  "/payouts/beneficiaries/:publicId/status",
+  // Float (contract → Float, PAY-07).
+  "/payouts/funding-accounts",
+  "/payouts/funding-accounts/:id/balances",
+  "/payouts/funding-accounts/:id/balance-query",
+  "/payouts/funding-accounts/:id/threshold",
+  // Routes, funding accounts and banks (contract → Routes, funding accounts and banks, PAY-08).
+  "/payouts/routes",
+  "/payouts/routes/options",
+  "/payouts/routes/preview",
+  "/payouts/routes/:id",
+  "/payouts/funding-accounts/:id/status",
+  "/payouts/providers/:id/status",
+  // Payout fee plans (contract → Payout fee plans, PAY-09).
+  "/payouts/fee-plans",
+  "/payouts/fee-plans/:id",
+  "/payouts/fee-plans/:id/status",
+  "/payouts/fee-plans/:id/preview",
+  // Payout webhooks (contract → Payout webhooks, PAY-10).
+  "/payouts/webhooks",
+  "/payouts/webhooks/:id",
+  "/payouts/webhooks/:id/resend",
+  "/payouts/merchants/:merchantId/webhooks/dead",
+  "/payouts/merchants/:merchantId/webhooks/resend-dead",
   // Collections (contract → Collections — /collections, COL-01 and COL-02).
   "/collections/options",
   "/collections/requests",

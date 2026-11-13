@@ -886,8 +886,13 @@ function addSettlementAccount(ctx: MockContext, organisation: Organisation): Api
     verified_name: null,
     verification_status: "UNVERIFIED",
     verified_at: null,
+    business_shortcode: null,
+    business_account_ref: null,
     is_settlement_account: false,
     status: "ACTIVE",
+    status_description: null,
+    created_by_principal_type: "PLATFORM_STAFF",
+    created_by_principal_id: ctx.userId,
     created_at: now,
     updated_at: now,
   };

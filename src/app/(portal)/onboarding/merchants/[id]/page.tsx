@@ -50,6 +50,7 @@ export default async function MerchantProfilePage({
             features: can(PERMISSIONS.featureManage),
             collectionFees: can(PERMISSIONS.feeManage),
             payoutFees: can(PERMISSIONS.payoutFeeManage),
+            payoutView: can(PERMISSIONS.payoutView),
             enablePayouts: can(PERMISSIONS.payoutEnable),
             selfId: session.user.id,
           }}

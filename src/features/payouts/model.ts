@@ -1,5 +1,6 @@
 import type { SortState } from "@/components/data-table/sorting";
 import type { StatusLooks } from "@/lib/status";
+import type { DestinationType } from "./beneficiaries";
 
 // Payouts (spec PAY-01; contract → Payouts). Money is whole-unit strings; destinations only masked.
 
@@ -141,6 +142,315 @@ export interface PayoutOptions {
   currencies: string[];
   /** Merchants whose payouts are enabled: where a bulk file can be uploaded (PAY-02). */
   uploadMerchants: { id: number; name: string; currency: string }[];
+  beneficiaryMerchants: BeneficiaryMerchantOption[];
+  banks: BeneficiaryInstitutionOption[];
+  mobileProviders: BeneficiaryInstitutionOption[];
+}
+
+export interface FundingAccount {
+  id: number;
+  name: string;
+  providerCode: string;
+  providerName: string;
+  accountType: FundingAccountType;
+  identifierMasked: string;
+  currency: string;
+  lowBalanceThreshold: string;
+  version: string;
+  availableBalance: string | null;
+  balanceSource: BalanceSource | null;
+  reportedAt: string | null;
+  belowThreshold: boolean | null;
+  stale: boolean;
+  pendingBalanceQuery: {
+    requestId: string;
+    status: "PENDING";
+    requestedAt: string;
+  } | null;
+}
+
+export const FUNDING_ACCOUNT_TYPE_LABELS = {
+  B2C_SHORTCODE: "B2C shortcode",
+  BANK_ACCOUNT: "Bank account",
+  AGGREGATOR_WALLET: "Aggregator wallet",
+} as const;
+export type FundingAccountType = keyof typeof FUNDING_ACCOUNT_TYPE_LABELS;
+
+export const BALANCE_SOURCE_LABELS = {
+  BALANCE_QUERY: "Balance query",
+  RESULT_CALLBACK: "Result callback",
+  STATEMENT: "Statement",
+  MANUAL: "Manual report",
+} as const;
+export type BalanceSource = keyof typeof BALANCE_SOURCE_LABELS;
+
+export interface FundingAccounts {
+  accounts: FundingAccount[];
+  staleAfterSeconds: number;
+}
+
+export interface FundingBalanceHistoryItem {
+  availableBalance: string;
+  source: BalanceSource;
+  reportedAt: string;
+}
+
+export interface FundingBalanceQuery {
+  requestId: string;
+  status: "PENDING";
+  requestedAt: string;
+}
+
+export interface PayoutRoutingProvider extends ProviderRef {
+  providerType: string;
+  countryCode: string;
+  status: string;
+  version: string;
+}
+
+export interface PayoutRoutingAccount {
+  id: number;
+  name: string;
+  provider: ProviderRef;
+  accountType: string;
+  identifierMasked: string;
+  currency: string;
+  status: string;
+  version: string;
+}
+
+export type PayoutRouteAccount = Omit<PayoutRoutingAccount, "version">;
+
+export interface PayoutRoute {
+  id: number;
+  countryCode: string;
+  destinationType: string;
+  rail: string;
+  destinationProviderId: number | null;
+  destinationProvider: ProviderRef | null;
+  payoutAccountId: number;
+  payoutAccount: PayoutRouteAccount;
+  minAmount: string;
+  maxAmount: string;
+  priority: number;
+  active: boolean;
+  version: string;
+}
+
+export interface PayoutRoutePage {
+  items: PayoutRoute[];
+}
+
+export interface PayoutRoutingOptions {
+  countries: string[];
+  destinationTypes: string[];
+  rails: string[];
+  providers: PayoutRoutingProvider[];
+  fundingAccounts: PayoutRoutingAccount[];
+  banks: {
+    id: number;
+    code: string;
+    name: string;
+    countryCode: string;
+    pesalinkEnabled: boolean;
+    eftEnabled: boolean;
+    status: string;
+  }[];
+}
+
+export interface PayoutRouteWriteBody {
+  country_code: string;
+  destination_type: string;
+  rail: string;
+  destination_provider_id: number | null;
+  payout_account_id: number;
+  min_amount: string;
+  max_amount: string;
+  priority: number;
+  active: boolean;
+  version?: string;
+}
+
+export interface PayoutRoutePreviewInput {
+  country_code: string;
+  destination_type: string;
+  destination_provider_id: number | null;
+  amount: string;
+}
+
+export interface PayoutRoutePreview {
+  route: PayoutRoute | null;
+  fundingAccount: PayoutRouteAccount | null;
+}
+
+export type PayoutFeeRoundingMode = "HALF_UP" | "UP" | "DOWN";
+
+export interface PayoutFeePlanBand {
+  minAmount: string;
+  maxAmount: string | null;
+  fixedFee: string;
+  percentBps: number;
+  minFee: string;
+  maxFee: string | null;
+}
+
+export interface PayoutFeePlan {
+  id: number;
+  code: string;
+  name: string;
+  currency: string;
+  roundingMode: PayoutFeeRoundingMode;
+  status: string;
+  statusDescription: string | null;
+  bands: PayoutFeePlanBand[];
+  currentUsage: number;
+  scheduledUsage: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PayoutFeePlanUsage {
+  merchantId: number;
+  merchantName: string;
+  destinationType: string | null;
+  effectiveFrom: string;
+  effectiveTo: string | null;
+  current: boolean;
+  scheduled: boolean;
+}
+
+export interface PayoutFeePlanDetail extends PayoutFeePlan {
+  usage: PayoutFeePlanUsage[];
+}
+
+export interface PayoutFeePlanPage {
+  items: PayoutFeePlan[];
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  totalPages: number;
+  totals: Record<string, number>;
+}
+
+export interface PayoutFeePlanListQuery {
+  page?: number;
+  pageSize?: number;
+  sort?: SortState;
+  status?: string;
+  currency?: string;
+  search?: string;
+}
+
+export const PAYOUT_FEE_PLAN_SORT_FIELDS = { plan: "code", created: "created_at" } as const;
+
+// Payout webhooks (PAY-10).
+
+export interface PayoutWebhookAttempt {
+  attemptNo: number;
+  httpStatus: number | null;
+  responseMs: number | null;
+  errorMessage: string | null;
+  attemptedAt: string;
+}
+
+export interface PayoutWebhook {
+  id: number;
+  merchantId: number;
+  merchantName: string;
+  webhookUrl: string | null;
+  eventType: string;
+  idempotencyKey: string;
+  subject: {
+    type: "PAYOUT" | "PAYOUT_BATCH";
+    publicId: string;
+    label: string;
+  } | null;
+  status: string;
+  statusDescription: string | null;
+  nextAttemptAt: string | null;
+  attemptCount: number;
+  lastAttempt: PayoutWebhookAttempt | null;
+  createdAt: string;
+  version: string;
+}
+
+export interface PayoutWebhookDetail extends PayoutWebhook {
+  payload: Record<string, unknown>;
+  attempts: PayoutWebhookAttempt[];
+}
+
+export interface PayoutWebhookPage {
+  items: PayoutWebhook[];
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  totalPages: number;
+  totals: Record<string, number>;
+}
+
+export interface PayoutWebhookListQuery {
+  page?: number;
+  pageSize?: number;
+  sort?: SortState;
+  status?: string;
+  eventType?: string;
+  merchantId?: number;
+  search?: string;
+  fromDay?: string;
+  toDay?: string;
+}
+
+export const PAYOUT_WEBHOOK_EVENTS = [
+  "PAYOUT_SUCCESS",
+  "PAYOUT_FAILED",
+  "PAYOUT_RETURNED",
+  "BATCH_COMPLETED",
+  "PAYOUT_PENDING_APPROVAL",
+] as const;
+
+export const PAYOUT_WEBHOOK_SORT_FIELDS = {
+  attempts: "attempt_count",
+  created: "created_at",
+  nextAttempt: "next_attempt_at",
+} as const;
+
+export interface DeadPayoutWebhookSummary {
+  count: number;
+  webhookUrl: string | null;
+}
+
+export interface PayoutFeePreview {
+  amount: string;
+  fee: string;
+  totalDebit: string;
+  currency: string;
+  roundingMode: PayoutFeeRoundingMode;
+  band: { minAmount: string; maxAmount: string | null };
+}
+
+export interface BeneficiaryMerchantOption {
+  id: number;
+  name: string;
+  countryCode: string;
+}
+
+export interface BeneficiaryCreateBody {
+  merchant_id: number;
+  country_code: string;
+  destination_type: DestinationType;
+  display_name: string;
+  phone_number?: string;
+  mobile_provider?: string;
+  bank_code?: string;
+  account_number?: string;
+  business_shortcode?: string;
+  business_account_ref?: string;
+}
+
+export interface BeneficiaryInstitutionOption {
+  code: string;
+  name: string;
+  countryCode: string;
 }
 
 export interface PayoutListQuery {
@@ -347,6 +657,72 @@ export const VERIFICATION_LOOKS: StatusLooks = {
   NAME_MISMATCH: { label: "Name mismatch", tone: "danger" },
   FAILED: { label: "Check failed", tone: "danger" },
 };
+
+export const BENEFICIARY_STATUS_LOOKS: StatusLooks = {
+  ACTIVE: { label: "Active", tone: "success" },
+  DISABLED: { label: "Disabled", tone: "neutral" },
+};
+
+export interface BeneficiaryEnquiry {
+  id: number;
+  provider: string;
+  result: string;
+  returnedName: string | null;
+  matchScore: number | null;
+  requestedAt: string;
+}
+
+export interface BeneficiarySummary {
+  publicId: string;
+  merchantId: number;
+  merchantName: string;
+  destinationType: string;
+  countryCode: string;
+  displayName: string;
+  destinationMasked: string;
+  institution: { code: string; name: string } | null;
+  verifiedName: string | null;
+  verificationStatus: string;
+  verifiedAt: string | null;
+  isSettlementAccount: boolean;
+  status: string;
+  statusDescription: string | null;
+  createdBy: Principal | null;
+  lastEnquiry: Omit<BeneficiaryEnquiry, "id" | "provider"> | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BeneficiaryDetail extends BeneficiarySummary {
+  enquiries: BeneficiaryEnquiry[];
+  payouts: { count: number; lastAt: string | null };
+}
+
+export interface BeneficiaryQuery {
+  page?: number;
+  pageSize?: number;
+  sort?: SortState;
+  search?: string;
+  merchantId?: number;
+  destinationType?: "" | DestinationType;
+  verificationStatus?: "" | "UNVERIFIED" | "VERIFIED" | "NAME_MISMATCH" | "FAILED";
+  status?: "" | "ACTIVE" | "DISABLED";
+}
+
+export interface BeneficiaryPage {
+  items: BeneficiarySummary[];
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  totalPages: number;
+  totals: Record<string, number>;
+}
+
+export const BENEFICIARY_SORT_FIELDS = {
+  displayName: "display_name",
+  createdAt: "created_at",
+  updatedAt: "updated_at",
+} as const;
 
 // Payouts needing attention (spec PAY-04; contract → Payouts needing attention).
 

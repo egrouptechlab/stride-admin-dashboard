@@ -27,6 +27,8 @@ export const PERMISSIONS = {
   screeningReview: "psp.screening.review",
   payoutEnable: "psp.payout.enable",
   payoutFeeManage: "psp.payout.fee_manage",
+  payoutWebhookResend: "psp.payout.webhook_resend",
+  payoutWebhookBulkResend: "psp.payout.webhook_bulk_resend",
   ledgerView: "psp.ledger.view",
   reportView: "psp.report.view",
   ledgerAdjust: "psp.ledger.adjust",
@@ -73,6 +75,7 @@ const payoutOperator = [
   P.payoutStatusQuery,
   P.beneficiaryManage,
   P.routeManage,
+  P.payoutWebhookResend,
 ] as const;
 const financeAnalyst = [P.ledgerView, P.reportView, P.payoutView] as const;
 const merchantViewer = [
@@ -123,20 +126,23 @@ export const ROLES: readonly RoleDefinition[] = [
     code: "PSP_PAYOUT_OPERATOR",
     name: "Payout operator",
     audience: "STAFF",
-    description: "Follows payouts and batches, uploads files, runs status queries, manages routes",
+    description:
+      "Follows payouts and batches, uploads files, runs status queries, manages routes and resends individual payout webhooks",
     permissions: payoutOperator,
   },
   {
     code: "PSP_PAYOUT_APPROVER",
     name: "Payout approver",
     audience: "STAFF",
-    description: "Operator rights, plus approvals, screening reviews and enabling payouts",
+    description:
+      "Operator rights, plus approvals, screening reviews, enabling payouts and bulk webhook resends",
     permissions: [
       ...payoutOperator,
       P.payoutApprove,
       P.screeningReview,
       P.payoutEnable,
       P.payoutFeeManage,
+      P.payoutWebhookBulkResend,
       // Merchant view to enable payouts and assign payout fee plans on the profile (ONB-08).
       P.merchantView,
     ],
@@ -241,6 +247,8 @@ export const PERMISSION_NAMES: Readonly<Record<PermissionCode, string>> = {
   "psp.screening.review": "Review screening hits",
   "psp.payout.enable": "Enable payouts for a merchant",
   "psp.payout.fee_manage": "Manage payout fee plans",
+  "psp.payout.webhook_resend": "Resend one failed or dead payout webhook",
+  "psp.payout.webhook_bulk_resend": "Resend all dead payout webhooks for a merchant",
   "psp.ledger.view": "View balances and the ledger",
   "psp.report.view": "View finance reports",
   "psp.ledger.adjust": "Post adjustments and reversals",

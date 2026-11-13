@@ -378,5 +378,9 @@ export function createSeed(): MockStore {
     passwords: new Map(),
     passwordHistory: new Map(),
     idempotency: new Map(),
+    payoutAccountVersions: new Map(tables.payout_account.map((account) => [account.id, 1])),
+    payoutProviderVersions: new Map(tables.payout_provider.map((provider) => [provider.id, 1])),
+    payoutRouteVersions: new Map(tables.payout_route.map((route) => [route.id, 1])),
+    pendingPayoutBalanceQueries: new Map(),
   };
 }

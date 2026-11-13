@@ -15,6 +15,7 @@ type PayoutTables = Pick<
   | "payout_provider"
   | "bank"
   | "payout_account"
+  | "payout_account_balance"
   | "payout_route"
   | "payout_batch"
   | "payout_attempt"
@@ -24,6 +25,7 @@ type PayoutTables = Pick<
   | "payout_screening"
   | "ledger_hold"
   | "payout_webhook"
+  | "payout_webhook_attempt"
 >;
 
 const OPERATOR = 8;
@@ -37,6 +39,8 @@ const later = (iso: string, seconds: number) =>
   new Date(Date.parse(iso) + seconds * 1000).toISOString();
 const hoursAgo = (hours: number) =>
   new Date(Math.floor((Date.now() - hours * 3_600_000) / 1000) * 1000).toISOString();
+const minutesAgo = (minutes: number) =>
+  new Date(Math.floor((Date.now() - minutes * 60_000) / 1000) * 1000).toISOString();
 
 const PROVIDERS: MockTables["payout_provider"] = [
   [1, "SAFKE", "Safaricom M-Pesa", "MNO", 3600],
@@ -63,17 +67,18 @@ const BANKS: MockTables["bank"] = [
   country_code: "KE",
   bank_code: code as string,
   name: name as string,
+  account_number_pattern: null,
   pesalink_enabled: pesalink as boolean,
   eft_enabled: eft as boolean,
   status: "ACTIVE",
 }));
 
 const ACCOUNTS: MockTables["payout_account"] = [
-  [1, 1, "B2C_SHORTCODE", "600100", "M-Pesa B2C 600100", "500000"],
-  [2, 2, "B2C_SHORTCODE", "700200", "Airtel Money B2C 700200", "200000"],
-  [3, 3, "BANK_ACCOUNT", "1100223344", "PesaLink float (KCB)", "1000000"],
-  [4, 4, "BANK_ACCOUNT", "1100556677", "KCB EFT float", "2000000"],
-  [5, 1, "B2C_SHORTCODE", "600300", "M-Pesa B2B 600300", "300000"],
+  [1, 1, "B2C_SHORTCODE", "600100", "M-Pesa B2C account", "500000"],
+  [2, 2, "B2C_SHORTCODE", "700200", "Airtel Money B2C account", "200000"],
+  [3, 3, "BANK_ACCOUNT", "1100223344", "PesaLink float account (KCB)", "1000000"],
+  [4, 4, "BANK_ACCOUNT", "1100556677", "KCB EFT float account", "2000000"],
+  [5, 1, "B2C_SHORTCODE", "600300", "M-Pesa B2B account", "300000"],
 ].map(([id, provider, type, identifier, name, threshold]) => ({
   id: id as number,
   payment_provider_id: provider as number,
@@ -83,6 +88,22 @@ const ACCOUNTS: MockTables["payout_account"] = [
   currency: "KES",
   low_balance_threshold: threshold as string,
   status: "ACTIVE",
+}));
+
+const ACCOUNT_BALANCES: MockTables["payout_account_balance"] = [
+  [1, 1, "450000.25", "BALANCE_QUERY", minutesAgo(5)],
+  [2, 1, "470000.50", "STATEMENT", hoursAgo(2)],
+  [3, 2, "225000.00", "RESULT_CALLBACK", minutesAgo(15)],
+  [4, 3, "999999.99", "MANUAL", minutesAgo(65)],
+  [5, 4, "2100456.78", "STATEMENT", minutesAgo(30)],
+  [6, 5, "275000.25", "RESULT_CALLBACK", minutesAgo(10)],
+  [7, 5, "320000.00", "BALANCE_QUERY", hoursAgo(2)],
+].map(([id, accountId, balance, source, reportedAt]) => ({
+  id: id as number,
+  payout_account_id: accountId as number,
+  available_balance: balance as string,
+  source: source as string,
+  reported_at: reportedAt as string,
 }));
 
 const ROUTES: MockTables["payout_route"] = [
@@ -828,6 +849,7 @@ export function payoutSeed(): PayoutTables {
     payout_provider: structuredClone(PROVIDERS),
     bank: structuredClone(BANKS),
     payout_account: structuredClone(ACCOUNTS),
+    payout_account_balance: structuredClone(ACCOUNT_BALANCES),
     payout_route: structuredClone(ROUTES),
     payout_batch: [
       {
@@ -870,6 +892,26 @@ export function payoutSeed(): PayoutTables {
         validation_errors: [],
         rejected_by: null,
       },
+      {
+        id: 3,
+        public_id: "0193a310-1b2c-7d3e-8f4a-5b6c7d8e9f01",
+        organisation_id: 1,
+        client_batch_reference: "ACME-EMPTY-CLOSEOUT",
+        source: "FILE_UPLOAD",
+        file_name: "acme-closeout.csv",
+        file_sha256: null,
+        currency: "KES",
+        item_count: 0,
+        total_amount: "0",
+        status: "COMPLETED",
+        created_by_principal_type: "PLATFORM_STAFF",
+        created_by_principal_id: OPERATOR,
+        created_at: "2026-11-09T08:00:00.000Z",
+        updated_at: "2026-11-09T08:01:00.000Z",
+        completed_at: "2026-11-09T08:01:00.000Z",
+        validation_errors: [],
+        rejected_by: null,
+      },
     ],
     payout_attempt: [],
     payout_attempt_event: [],
@@ -878,6 +920,7 @@ export function payoutSeed(): PayoutTables {
     payout_screening: [],
     ledger_hold: [],
     payout_webhook: [],
+    payout_webhook_attempt: [],
   };
 
   for (const spec of SPECS) {
@@ -1018,19 +1061,242 @@ export function payoutSeed(): PayoutTables {
         });
     });
 
-    for (const [event, status, attempts] of spec.webhooks ?? [])
+    for (const [event, status, attempts] of spec.webhooks ?? []) {
+      const webhookId = tables.payout_webhook.length + 31;
+      const createdAt = later(updated, 1);
       tables.payout_webhook.push({
-        id: tables.payout_webhook.length + 31,
+        id: webhookId,
         organisation_id: spec.org,
         event_type: event,
+        idempotency_key: `payout-${spec.id}-${event.toLowerCase()}`,
         payout_id: spec.id,
         payout_batch_id: null,
+        payload: {
+          event_type: event,
+          payout: {
+            public_id: spec.publicId,
+            client_reference: spec.ref,
+            status: spec.status,
+            amount: spec.amount,
+            currency: "KES",
+            destination_masked: spec.masked,
+          },
+        },
         status,
         attempt_count: attempts,
         next_attempt_at: status === "FAILED" ? later(updated, 1800) : null,
         delivered_at: status === "DELIVERED" ? later(updated, 2) : null,
-        created_at: later(updated, 1),
+        created_at: createdAt,
+        version: crypto.randomUUID(),
+      });
+      for (let attemptNo = 1; attemptNo <= attempts; attemptNo++)
+        tables.payout_webhook_attempt.push({
+          id: tables.payout_webhook_attempt.length + 1,
+          webhook_id: webhookId,
+          attempt_no: attemptNo,
+          http_status: status === "DELIVERED" ? 200 : 503,
+          response_ms: 1240,
+          error_message: status === "DELIVERED" ? null : "Service Unavailable",
+          attempted_at: later(createdAt, attemptNo * 60),
+        });
+    }
+  }
+  const completedBatch = tables.payout_batch.find((batch) => batch.id === 3)!;
+  const webhookId = tables.payout_webhook.length + 31;
+  const createdAt = later(completedBatch.completed_at!, 1);
+  tables.payout_webhook.push({
+    id: webhookId,
+    organisation_id: completedBatch.organisation_id,
+    event_type: "BATCH_COMPLETED",
+    idempotency_key: `payout-batch-${completedBatch.id}-completed`,
+    payout_id: null,
+    payout_batch_id: completedBatch.id,
+    payload: {
+      event_type: "BATCH_COMPLETED",
+      payout_batch: {
+        public_id: completedBatch.public_id,
+        client_batch_reference: completedBatch.client_batch_reference,
+        status: completedBatch.status,
+        item_count: completedBatch.item_count,
+        total_amount: completedBatch.total_amount,
+        currency: completedBatch.currency,
+      },
+    },
+    status: "DELIVERED",
+    attempt_count: 1,
+    next_attempt_at: null,
+    delivered_at: later(createdAt, 60),
+    created_at: createdAt,
+    version: crypto.randomUUID(),
+  });
+  tables.payout_webhook_attempt.push({
+    id: tables.payout_webhook_attempt.length + 1,
+    webhook_id: webhookId,
+    attempt_no: 1,
+    http_status: 200,
+    response_ms: 840,
+    error_message: null,
+    attempted_at: later(createdAt, 60),
+  });
+  return tables;
+}
+
+/**
+ * Beneficiaries beyond the two settlement accounts (seed-setup.ts): every destination type and
+ * verification state, with their name-enquiry history (PAY-06). Appended once the settlement
+ * accounts exist, so ids follow on. The `destination` stand-in follows the mock's enquiry rule:
+ * a number ending 0000 is not found, 1111 is another name, anything else matches.
+ */
+export function addBeneficiarySeed(tables: Pick<MockTables, "beneficiary" | "name_enquiry">): void {
+  const at = (hours: number) => hoursAgo(hours);
+  type Spec = {
+    org: number;
+    type: string;
+    name: string;
+    destination: string;
+    masked: string;
+    bank?: string;
+    provider?: string;
+    shortcode?: string;
+    accountRef?: string;
+    verification: string;
+    verifiedName?: string;
+    settlement?: boolean;
+    status?: "ACTIVE" | "DISABLED";
+    why?: string;
+    by: [PrincipalType, number];
+    created: number;
+    /** [provider, result, returned name, score, hours ago] */
+    enquiries?: [string, string, string | null, number | null, number][];
+  };
+  const specs: Spec[] = [
+    {
+      org: 2,
+      type: "BANK_ACCOUNT",
+      name: "Baraka Hardware Ltd",
+      destination: "1100998877",
+      masked: "••••••8877",
+      bank: "01",
+      verification: "VERIFIED",
+      verifiedName: "BARAKA HARDWARE LTD",
+      settlement: true,
+      by: ["PLATFORM_STAFF", 3],
+      created: 24 * 200,
+      enquiries: [["PESALINK", "MATCH", "BARAKA HARDWARE LTD", 94, 24 * 200]],
+    },
+    {
+      org: 2,
+      type: "MOBILE_MONEY",
+      name: "Otieno Wekesa",
+      destination: "254722334455",
+      masked: "••••••4455",
+      provider: "SAFKE",
+      verification: "VERIFIED",
+      verifiedName: "OTIENO WEKESA",
+      by: ["ORGANISATION_APP", BARAKA_PAYROLL],
+      created: 24 * 40,
+      enquiries: [["SAFKE", "MATCH", "OTIENO WEKESA", 98, 24 * 40]],
+    },
+    {
+      org: 1,
+      type: "PAYBILL",
+      name: "Kenya Power",
+      destination: "888880:0042117",
+      masked: "888880 · ••••2117",
+      shortcode: "888880",
+      accountRef: "0042117",
+      verification: "UNVERIFIED",
+      by: ["ORGANISATION_USER", ACME_USER],
+      created: 24 * 30,
+    },
+    {
+      org: 1,
+      type: "TILL",
+      name: "Kahawa Corner Cafe",
+      destination: "5512345",
+      masked: "5512345",
+      shortcode: "5512345",
+      verification: "UNVERIFIED",
+      by: ["PLATFORM_STAFF", OPERATOR],
+      created: 24 * 12,
+    },
+    {
+      org: 4,
+      type: "MOBILE_MONEY",
+      name: "Samuel Kiptoo",
+      destination: "254100221111",
+      masked: "••••••1111",
+      provider: "AIRTELKE",
+      verification: "NAME_MISMATCH",
+      by: ["PLATFORM_STAFF", OPERATOR],
+      created: 24 * 5,
+      enquiries: [
+        ["AIRTELKE", "ERROR", null, null, 24 * 5],
+        ["AIRTELKE", "PARTIAL_MATCH", "A N OTHER", 41, 24 * 4],
+      ],
+    },
+    {
+      org: 1,
+      type: "PESALINK_PHONE",
+      name: "Peter Njoroge",
+      destination: "254722998877",
+      masked: "••••••8877",
+      verification: "UNVERIFIED",
+      by: ["ORGANISATION_APP", ACME_ERP],
+      created: 3,
+    },
+    {
+      org: 1,
+      type: "BANK_ACCOUNT",
+      name: "Horizon Imports FZE",
+      destination: "7788990000",
+      masked: "••••••0000",
+      bank: "07",
+      verification: "FAILED",
+      status: "DISABLED",
+      why: "Confirmed sanctions hit on 12 Nov",
+      by: ["PLATFORM_STAFF", APPROVER],
+      created: 24 * 2,
+      enquiries: [["PESALINK", "ACCOUNT_NOT_FOUND", null, null, 24 * 2]],
+    },
+  ];
+  for (const spec of specs) {
+    const id = tables.beneficiary.length + 1;
+    const created = at(spec.created);
+    const verified = spec.enquiries?.find((row) => row[1] === "MATCH");
+    tables.beneficiary.push({
+      id,
+      public_id: `0193a3c1-7c00-7a10-8000-0000000000${String(id).padStart(2, "0")}`,
+      merchant_id: spec.org,
+      destination_type: spec.type,
+      country_code: "KE",
+      display_name: spec.name,
+      destination: spec.destination,
+      destination_masked: spec.masked,
+      bank_code: spec.bank ?? null,
+      mobile_provider: spec.provider ?? null,
+      business_shortcode: spec.shortcode ?? null,
+      business_account_ref: spec.accountRef ?? null,
+      verified_name: spec.verifiedName ?? null,
+      verification_status: spec.verification,
+      verified_at: verified ? at(verified[4]) : null,
+      is_settlement_account: spec.settlement ?? false,
+      status: spec.status ?? "ACTIVE",
+      status_description: spec.why ?? null,
+      created_by_principal_type: spec.by[0],
+      created_by_principal_id: spec.by[1],
+      created_at: created,
+      updated_at: spec.enquiries?.length ? at(spec.enquiries.at(-1)![4]) : created,
+    });
+    for (const [provider, result, returned, score, hours] of spec.enquiries ?? [])
+      tables.name_enquiry.push({
+        id: tables.name_enquiry.length + 1,
+        beneficiary_id: id,
+        provider,
+        returned_name: returned,
+        match_score: score,
+        result,
+        requested_at: at(hours),
       });
   }
-  return tables;
 }

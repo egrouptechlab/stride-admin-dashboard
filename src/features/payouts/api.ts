@@ -12,6 +12,36 @@ import {
   type BatchPage,
   type BatchSummary,
   BATCH_SORT_FIELDS,
+  BENEFICIARY_SORT_FIELDS,
+  type BeneficiaryCreateBody,
+  type BeneficiaryDetail,
+  type BeneficiaryPage,
+  type BeneficiaryQuery,
+  type BeneficiarySummary,
+  type FundingAccount,
+  type FundingAccounts,
+  type FundingBalanceHistoryItem,
+  type PayoutRoute,
+  type PayoutRouteAccount,
+  type PayoutRoutePage,
+  type PayoutRoutePreview,
+  type PayoutRoutePreviewInput,
+  type PayoutRoutingOptions,
+  type PayoutRouteWriteBody,
+  PAYOUT_FEE_PLAN_SORT_FIELDS,
+  PAYOUT_WEBHOOK_EVENTS,
+  PAYOUT_WEBHOOK_SORT_FIELDS,
+  type PayoutFeePlan,
+  type PayoutFeePlanDetail,
+  type PayoutFeePlanListQuery,
+  type PayoutFeePlanPage,
+  type DeadPayoutWebhookSummary,
+  type PayoutWebhook,
+  type PayoutWebhookAttempt,
+  type PayoutWebhookDetail,
+  type PayoutWebhookListQuery,
+  type PayoutWebhookPage,
+  type PayoutFeePreview,
   type ScreeningItem,
   type ScreeningPage,
   type ScreeningQuery,
@@ -29,13 +59,208 @@ import {
   type PayoutSummary,
 } from "./model";
 
-// Typed client for `/payouts` (contract → Payouts, PAY-01). Read-only.
+// Typed client for payout reads and writes (PAY-01 … PAY-07).
 
 /** Whole-unit decimal strings (contract → Money): kept as strings, never parsed to numbers. */
 const money = z.string().regex(/^\d+$/);
 /** A destination as the BFF must send it: masked, so a raw number fails the parse instead of showing. */
-const masked = z.string().regex(/^[^0-9]*(\d[^0-9]*){0,4}$/, "Destinations must be masked");
+const providerBalance = z.string().regex(/^-?\d+(?:\.\d{1,2})?$/);
+const fundingAccount = z.object({
+  id: z.number().int().positive(),
+  name: z.string(),
+  provider: z.object({ id: z.number(), code: z.string(), name: z.string() }),
+  account_type: z.enum(["B2C_SHORTCODE", "BANK_ACCOUNT", "AGGREGATOR_WALLET"]),
+  identifier_masked: z.string().regex(/^••••••[A-Za-z0-9]{4}$/),
+  currency: z.string().regex(/^[A-Z]{3}$/),
+  low_balance_threshold: z.string().regex(/^\d+(?:\.00)?$/),
+  version: z.string().min(1),
+  available_balance: providerBalance.nullable(),
+  source: z.enum(["BALANCE_QUERY", "RESULT_CALLBACK", "STATEMENT", "MANUAL"]).nullable(),
+  reported_at: z.string().nullable(),
+  below_threshold: z.boolean().nullable(),
+  stale: z.boolean(),
+  pending_balance_query: z
+    .object({
+      request_id: z.string(),
+      status: z.literal("PENDING"),
+      requested_at: z.string(),
+    })
+    .nullable(),
+});
+const fundingBalanceHistory = z.object({
+  items: z.array(
+    z.object({
+      available_balance: providerBalance,
+      source: z.enum(["BALANCE_QUERY", "RESULT_CALLBACK", "STATEMENT", "MANUAL"]),
+      reported_at: z.string(),
+    })
+  ),
+});
+const fundingAccountsReply = z.object({
+  items: z.array(fundingAccount),
+  stale_after_seconds: z.number().int().positive(),
+});
 const provider = z.object({ id: z.number(), code: z.string(), name: z.string() });
+const routingProvider = provider.extend({
+  provider_type: z.string(),
+  country_code: z.string().regex(/^[A-Z]{2}$/),
+  status: z.string(),
+  version: z.string().min(1),
+});
+const routeAccountSummary = z.object({
+  id: z.number().int().positive(),
+  name: z.string(),
+  provider,
+  account_type: z.string(),
+  identifier_masked: z.string().regex(/^••••••[A-Za-z0-9]{4}$/),
+  currency: z.string().regex(/^[A-Z]{3}$/),
+  status: z.string(),
+});
+const routingAccount = routeAccountSummary.extend({
+  version: z.string().min(1),
+});
+const routeRow = z.object({
+  id: z.number().int().positive(),
+  country_code: z.string().regex(/^[A-Z]{2}$/),
+  destination_type: z.string(),
+  rail: z.string(),
+  destination_provider_id: z.number().int().positive().nullable(),
+  destination_provider: provider.nullable(),
+  payout_account_id: z.number().int().positive(),
+  payout_account: routeAccountSummary,
+  min_amount: money,
+  max_amount: money,
+  priority: z.number().int().nonnegative(),
+  active: z.boolean(),
+  version: z.string().min(1),
+});
+const routeListReply = z.object({ items: z.array(routeRow) });
+const routingOptionsReply = z.object({
+  countries: z.array(z.string().regex(/^[A-Z]{2}$/)),
+  destination_types: z.array(z.string()),
+  rails: z.array(z.string()),
+  providers: z.array(routingProvider),
+  funding_accounts: z.array(routingAccount),
+  banks: z.array(
+    z.object({
+      id: z.number().int().positive(),
+      code: z.string(),
+      name: z.string(),
+      country_code: z.string().regex(/^[A-Z]{2}$/),
+      pesalink_enabled: z.boolean(),
+      eft_enabled: z.boolean(),
+      status: z.string(),
+    })
+  ),
+});
+const routePreviewReply = z.object({
+  route: routeRow.nullable(),
+  funding_account: routeAccountSummary.nullable(),
+});
+const payoutFeePlanBand = z.object({
+  min_amount: money,
+  max_amount: money.nullable(),
+  fixed_fee: money,
+  percent_bps: z.number().int().min(0).max(10000),
+  min_fee: money,
+  max_fee: money.nullable(),
+});
+const payoutFeePlan = z.object({
+  id: z.number().int().positive(),
+  code: z.string(),
+  name: z.string(),
+  currency: z.string().regex(/^[A-Z]{3}$/),
+  rounding_mode: z.enum(["HALF_UP", "UP", "DOWN"]),
+  status: z.string(),
+  status_description: z.string().nullable(),
+  bands: z.array(payoutFeePlanBand),
+  current_usage: z.number().int().nonnegative(),
+  scheduled_usage: z.number().int().nonnegative(),
+  created_at: z.string(),
+  updated_at: z.string(),
+});
+const payoutFeePreview = z.object({
+  amount: money,
+  fee: money,
+  total_debit: money,
+  currency: z.string().regex(/^[A-Z]{3}$/),
+  rounding_mode: z.enum(["HALF_UP", "UP", "DOWN"]),
+  band: z.object({ min_amount: money, max_amount: money.nullable() }),
+});
+const webhookAttempt = z.object({
+  attempt_no: z.number().int().positive(),
+  http_status: z.number().int().nullable(),
+  response_ms: z.number().int().nonnegative().nullable(),
+  error_message: z.string().nullable(),
+  attempted_at: z.string(),
+});
+const webhookSubject = z
+  .object({
+    type: z.enum(["PAYOUT", "PAYOUT_BATCH"]),
+    public_id: z.string(),
+    label: z.string(),
+  })
+  .nullable();
+const payloadMaskedValue = z.string().regex(/^[^0-9]*(?:\d[^0-9]*){0,4}$/);
+const payoutWebhookPayload = z.record(z.string(), z.unknown()).superRefine((payload, context) => {
+  const inspect = (value: unknown, path: (string | number)[] = []) => {
+    if (Array.isArray(value)) {
+      value.forEach((entry, index) => inspect(entry, [...path, index]));
+      return;
+    }
+    if (!value || typeof value !== "object") return;
+    for (const [key, nested] of Object.entries(value)) {
+      const fieldPath = [...path, key];
+      if (/(?:_enc|_hash|secret|token)$/i.test(key))
+        context.addIssue({
+          code: "custom",
+          path: fieldPath,
+          message: "Webhook payload must not contain secrets or encrypted fields",
+        });
+      if (/(?:phone|msisdn|account|destination|number)/i.test(key)) {
+        const valid =
+          nested === null ||
+          (typeof nested === "string" && payloadMaskedValue.safeParse(nested).success);
+        if (!valid)
+          context.addIssue({
+            code: "custom",
+            path: fieldPath,
+            message: "Webhook destination and number fields must stay masked",
+          });
+      }
+      inspect(nested, fieldPath);
+    }
+  };
+  inspect(payload);
+});
+const payoutWebhookRow = z.object({
+  id: z.number().int().positive(),
+  merchant_id: z.number().int().positive(),
+  merchant_name: z.string(),
+  webhook_url: z.string().url().nullable(),
+  event_type: z.enum(PAYOUT_WEBHOOK_EVENTS),
+  idempotency_key: z.string().min(1),
+  subject: webhookSubject,
+  status: z.enum(["PENDING", "DELIVERED", "FAILED", "DEAD"]),
+  status_description: z.string().nullable(),
+  next_attempt_at: z.string().nullable(),
+  attempt_count: z.number().int().nonnegative(),
+  last_attempt: webhookAttempt.nullable(),
+  created_at: z.string(),
+  version: z.string().min(1),
+});
+const payoutWebhookDetail = payoutWebhookRow.extend({
+  payload: payoutWebhookPayload,
+  attempts: z.array(webhookAttempt),
+});
+const payoutWebhookPage = createPaginatedSchema(payoutWebhookRow).extend({
+  totals: z.record(z.string(), z.number().int().nonnegative()),
+});
+const deadPayoutWebhookSummary = z.object({
+  count: z.number().int().nonnegative(),
+  webhook_url: z.string().url().nullable(),
+});
+const masked = z.string().regex(/^[^0-9]*(\d[^0-9]*){0,4}$/, "Destinations must be masked");
 const principal = z.object({ type: z.string(), name: z.string() }).nullable();
 
 const row = z.object({
@@ -177,7 +402,69 @@ const options = z.object({
   providers: z.array(provider),
   currencies: z.array(z.string()),
   upload_merchants: z.array(z.object({ id: z.number(), name: z.string(), currency: z.string() })),
+  beneficiary_merchants: z.array(
+    z.object({ id: z.number(), name: z.string(), country_code: z.string() })
+  ),
+  banks: z.array(z.object({ code: z.string(), name: z.string(), country_code: z.string() })),
+  mobile_providers: z.array(
+    z.object({ code: z.string(), name: z.string(), country_code: z.string() })
+  ),
 });
+
+const beneficiaryEnquiry = z.object({
+  id: z.number(),
+  provider: z.string(),
+  result: z.string(),
+  returned_name: z.string().nullable(),
+  match_score: z.number().nullable(),
+  requested_at: z.string(),
+});
+const beneficiaryRowShape = z.object({
+  public_id: z.string(),
+  merchant_id: z.number(),
+  merchant_name: z.string(),
+  destination_type: z.string(),
+  country_code: z.string(),
+  display_name: z.string(),
+  destination_masked: z.string(),
+  institution: z.object({ code: z.string(), name: z.string() }).nullable(),
+  verified_name: z.string().nullable(),
+  verification_status: z.string(),
+  verified_at: z.string().nullable(),
+  is_settlement_account: z.boolean(),
+  status: z.string(),
+  status_description: z.string().nullable(),
+  created_by: principal,
+  last_enquiry: beneficiaryEnquiry.omit({ id: true, provider: true }).nullable(),
+  created_at: z.string(),
+  updated_at: z.string(),
+});
+function validateBeneficiaryMask(
+  item: z.infer<typeof beneficiaryRowShape>,
+  context: z.RefinementCtx
+) {
+  const mask = item.destination_masked;
+  const valid = ["MOBILE_MONEY", "BANK_ACCOUNT", "PESALINK_PHONE"].includes(item.destination_type)
+    ? mask.replace(/\D/g, "").length === 4
+    : item.destination_type === "TILL"
+      ? /^\d{5,7}$/.test(mask)
+      : item.destination_type === "PAYBILL"
+        ? /^\d{5,7} · ••••.{0,4}$/.test(mask)
+        : false;
+  if (!valid)
+    context.addIssue({
+      code: "custom",
+      path: ["destination_masked"],
+      message: "Destination values must stay masked",
+    });
+}
+const beneficiaryRow = beneficiaryRowShape.superRefine(validateBeneficiaryMask);
+const beneficiaryDetail = beneficiaryRowShape
+  .extend({
+    enquiries: z.array(beneficiaryEnquiry),
+    payouts: z.object({ count: z.number(), last_at: z.string().nullable() }),
+  })
+  .superRefine(validateBeneficiaryMask);
 
 const moneyCount = z.object({ count: z.number(), amount: money });
 const batchRow = z.object({
@@ -226,6 +513,53 @@ function toBatch(item: z.infer<typeof batchRow>): BatchSummary {
     createdAt: item.created_at,
     updatedAt: item.updated_at,
     completedAt: item.completed_at,
+  };
+}
+
+function toBeneficiary(item: z.infer<typeof beneficiaryRow>): BeneficiarySummary {
+  return {
+    publicId: item.public_id,
+    merchantId: item.merchant_id,
+    merchantName: item.merchant_name,
+    destinationType: item.destination_type,
+    countryCode: item.country_code,
+    displayName: item.display_name,
+    destinationMasked: item.destination_masked,
+    institution: item.institution,
+    verifiedName: item.verified_name,
+    verificationStatus: item.verification_status,
+    verifiedAt: item.verified_at,
+    isSettlementAccount: item.is_settlement_account,
+    status: item.status,
+    statusDescription: item.status_description,
+    createdBy: item.created_by,
+    lastEnquiry: item.last_enquiry && {
+      result: item.last_enquiry.result,
+      returnedName: item.last_enquiry.returned_name,
+      matchScore: item.last_enquiry.match_score,
+      requestedAt: item.last_enquiry.requested_at,
+    },
+    createdAt: item.created_at,
+    updatedAt: item.updated_at,
+  };
+}
+
+export function mapBeneficiaryResponse(input: unknown): BeneficiarySummary {
+  return toBeneficiary(beneficiaryRow.parse(input));
+}
+
+function toBeneficiaryDetail(item: z.infer<typeof beneficiaryDetail>): BeneficiaryDetail {
+  return {
+    ...toBeneficiary(item),
+    enquiries: item.enquiries.map((enquiry) => ({
+      id: enquiry.id,
+      provider: enquiry.provider,
+      result: enquiry.result,
+      returnedName: enquiry.returned_name,
+      matchScore: enquiry.match_score,
+      requestedAt: enquiry.requested_at,
+    })),
+    payouts: { count: item.payouts.count, lastAt: item.payouts.last_at },
   };
 }
 
@@ -418,6 +752,136 @@ function toScreening(item: z.infer<typeof screeningItem>): ScreeningItem {
 /** A write's reply: the envelope as sent, refusals and field errors included. */
 const writeReply = createEnvelopeSchema(z.unknown());
 
+function toRoutingAccount(item: z.infer<typeof routingAccount>) {
+  return {
+    id: item.id,
+    name: item.name,
+    provider: item.provider,
+    accountType: item.account_type,
+    identifierMasked: item.identifier_masked,
+    currency: item.currency,
+    status: item.status,
+    version: item.version,
+  };
+}
+
+function toRouteAccount(item: z.infer<typeof routeAccountSummary>): PayoutRouteAccount {
+  return {
+    id: item.id,
+    name: item.name,
+    provider: item.provider,
+    accountType: item.account_type,
+    identifierMasked: item.identifier_masked,
+    currency: item.currency,
+    status: item.status,
+  };
+}
+
+function toPayoutRoute(item: z.infer<typeof routeRow>): PayoutRoute {
+  return {
+    id: item.id,
+    countryCode: item.country_code,
+    destinationType: item.destination_type,
+    rail: item.rail,
+    destinationProviderId: item.destination_provider_id,
+    destinationProvider: item.destination_provider,
+    payoutAccountId: item.payout_account_id,
+    payoutAccount: toRouteAccount(item.payout_account),
+    minAmount: item.min_amount,
+    maxAmount: item.max_amount,
+    priority: item.priority,
+    active: item.active,
+    version: item.version,
+  };
+}
+
+function toPayoutFeePlan(item: z.infer<typeof payoutFeePlan>): PayoutFeePlan {
+  return {
+    id: item.id,
+    code: item.code,
+    name: item.name,
+    currency: item.currency,
+    roundingMode: item.rounding_mode,
+    status: item.status,
+    statusDescription: item.status_description,
+    bands: item.bands.map((band) => ({
+      minAmount: band.min_amount,
+      maxAmount: band.max_amount,
+      fixedFee: band.fixed_fee,
+      percentBps: band.percent_bps,
+      minFee: band.min_fee,
+      maxFee: band.max_fee,
+    })),
+    currentUsage: item.current_usage,
+    scheduledUsage: item.scheduled_usage,
+    createdAt: item.created_at,
+    updatedAt: item.updated_at,
+  };
+}
+
+function toPayoutWebhookAttempt(item: z.infer<typeof webhookAttempt>): PayoutWebhookAttempt {
+  return {
+    attemptNo: item.attempt_no,
+    httpStatus: item.http_status,
+    responseMs: item.response_ms,
+    errorMessage: item.error_message,
+    attemptedAt: item.attempted_at,
+  };
+}
+
+function toPayoutWebhook(item: z.infer<typeof payoutWebhookRow>): PayoutWebhook {
+  return {
+    id: item.id,
+    merchantId: item.merchant_id,
+    merchantName: item.merchant_name,
+    webhookUrl: item.webhook_url,
+    eventType: item.event_type,
+    idempotencyKey: item.idempotency_key,
+    subject: item.subject && {
+      type: item.subject.type,
+      publicId: item.subject.public_id,
+      label: item.subject.label,
+    },
+    status: item.status,
+    statusDescription: item.status_description,
+    nextAttemptAt: item.next_attempt_at,
+    attemptCount: item.attempt_count,
+    lastAttempt: item.last_attempt ? toPayoutWebhookAttempt(item.last_attempt) : null,
+    createdAt: item.created_at,
+    version: item.version,
+  };
+}
+
+function toPayoutWebhookDetail(item: z.infer<typeof payoutWebhookDetail>): PayoutWebhookDetail {
+  return {
+    ...toPayoutWebhook(item),
+    payload: item.payload,
+    attempts: item.attempts.map(toPayoutWebhookAttempt),
+  };
+}
+
+function payoutWebhookListParams(query: PayoutWebhookListQuery): Record<string, string | number> {
+  const params: Record<string, string | number> = {
+    page: query.page ?? 1,
+    pageSize: query.pageSize ?? 25,
+  };
+  const filters: [string, string | number | undefined][] = [
+    ["status", query.status],
+    ["event_type", query.eventType],
+    ["merchant_id", query.merchantId],
+    ["search", query.search?.trim()],
+  ];
+  for (const [key, value] of filters) if (value) params[key] = value;
+  const sort = sortParam(query.sort, PAYOUT_WEBHOOK_SORT_FIELDS);
+  if (sort) params.sort = sort;
+  if (query.fromDay || query.toDay) {
+    const range = eatDayToUtcRange(query.fromDay ?? query.toDay!, query.toDay ?? query.fromDay);
+    params.from = range.from;
+    params.to = range.to;
+  }
+  return params;
+}
+
 function toSummary(item: z.infer<typeof row>): PayoutSummary {
   return {
     publicId: item.public_id,
@@ -495,6 +959,373 @@ export function createPayoutsApi(client: ApiClient, token: string) {
   }
 
   return {
+    async fundingAccounts(): Promise<FundingAccounts> {
+      const data = await get(
+        "/payouts/funding-accounts",
+        "/payouts/funding-accounts",
+        fundingAccountsReply
+      );
+      if (!data) throw new Error("Not found");
+      return {
+        accounts: data.items.map((item): FundingAccount => ({
+          id: item.id,
+          name: item.name,
+          providerCode: item.provider.code,
+          providerName: item.provider.name,
+          accountType: item.account_type,
+          identifierMasked: item.identifier_masked,
+          currency: item.currency,
+          lowBalanceThreshold: item.low_balance_threshold,
+          version: item.version,
+          availableBalance: item.available_balance,
+          balanceSource: item.source,
+          reportedAt: item.reported_at,
+          belowThreshold: item.below_threshold,
+          stale: item.stale,
+          pendingBalanceQuery: item.pending_balance_query
+            ? {
+                requestId: item.pending_balance_query.request_id,
+                status: item.pending_balance_query.status,
+                requestedAt: item.pending_balance_query.requested_at,
+              }
+            : null,
+        })),
+        staleAfterSeconds: data.stale_after_seconds,
+      };
+    },
+    async fundingAccountBalances(id: number): Promise<FundingBalanceHistoryItem[]> {
+      const data = await get(
+        `/payouts/funding-accounts/${id}/balances`,
+        "/payouts/funding-accounts/:id/balances",
+        fundingBalanceHistory
+      );
+      if (!data) throw new Error("Not found");
+      return data.items.map((item) => ({
+        availableBalance: item.available_balance,
+        source: item.source,
+        reportedAt: item.reported_at,
+      }));
+    },
+    async payoutRoutes(): Promise<PayoutRoutePage> {
+      const data = await get("/payouts/routes", "/payouts/routes", routeListReply);
+      if (!data) throw new Error("Not found");
+      return { items: data.items.map(toPayoutRoute) };
+    },
+    async payoutRoutingOptions(): Promise<PayoutRoutingOptions> {
+      const data = await get(
+        "/payouts/routes/options",
+        "/payouts/routes/options",
+        routingOptionsReply
+      );
+      if (!data) throw new Error("Not found");
+      return {
+        countries: data.countries,
+        destinationTypes: data.destination_types,
+        rails: data.rails,
+        providers: data.providers.map((item) => ({
+          id: item.id,
+          code: item.code,
+          name: item.name,
+          providerType: item.provider_type,
+          countryCode: item.country_code,
+          status: item.status,
+          version: item.version,
+        })),
+        fundingAccounts: data.funding_accounts.map(toRoutingAccount),
+        banks: data.banks.map((item) => ({
+          id: item.id,
+          code: item.code,
+          name: item.name,
+          countryCode: item.country_code,
+          pesalinkEnabled: item.pesalink_enabled,
+          eftEnabled: item.eft_enabled,
+          status: item.status,
+        })),
+      };
+    },
+    async previewPayoutRoute(body: PayoutRoutePreviewInput): Promise<PayoutRoutePreview> {
+      const reply = await client.request(
+        {
+          method: "POST",
+          path: "/payouts/routes/preview",
+          routeTemplate: "/payouts/routes/preview",
+          token,
+          body,
+        },
+        createEnvelopeSchema(routePreviewReply)
+      );
+      if (!reply.success || reply.data === null) throw new Error(reply.message);
+      return {
+        route: reply.data.route ? toPayoutRoute(reply.data.route) : null,
+        fundingAccount: reply.data.funding_account
+          ? toRouteAccount(reply.data.funding_account)
+          : null,
+      };
+    },
+    createPayoutRoute(body: PayoutRouteWriteBody, idempotencyKey: string) {
+      return client.request(
+        {
+          method: "POST",
+          path: "/payouts/routes",
+          routeTemplate: "/payouts/routes",
+          token,
+          body,
+          idempotencyKey,
+        },
+        writeReply
+      );
+    },
+    updatePayoutRoute(id: number, body: PayoutRouteWriteBody, idempotencyKey: string) {
+      return client.request(
+        {
+          method: "PATCH",
+          path: `/payouts/routes/${id}`,
+          routeTemplate: "/payouts/routes/:id",
+          token,
+          body,
+          idempotencyKey,
+        },
+        writeReply
+      );
+    },
+    updateFundingAccountStatus(
+      id: number,
+      body: { status: string; version: string; reason: string },
+      idempotencyKey: string
+    ) {
+      return client.request(
+        {
+          method: "PATCH",
+          path: `/payouts/funding-accounts/${id}/status`,
+          routeTemplate: "/payouts/funding-accounts/:id/status",
+          token,
+          body,
+          idempotencyKey,
+        },
+        writeReply
+      );
+    },
+    updatePayoutProviderStatus(
+      id: number,
+      body: { status: string; version: string; reason: string },
+      idempotencyKey: string
+    ) {
+      return client.request(
+        {
+          method: "PATCH",
+          path: `/payouts/providers/${id}/status`,
+          routeTemplate: "/payouts/providers/:id/status",
+          token,
+          body,
+          idempotencyKey,
+        },
+        writeReply
+      );
+    },
+    async payoutFeePlans(query: PayoutFeePlanListQuery): Promise<PayoutFeePlanPage> {
+      const params: Record<string, string | number> = {
+        page: query.page ?? 1,
+        pageSize: query.pageSize ?? 25,
+      };
+      if (query.status) params.status = query.status;
+      if (query.currency) params.currency = query.currency;
+      if (query.search?.trim()) params.search = query.search.trim();
+      const sort = sortParam(query.sort, PAYOUT_FEE_PLAN_SORT_FIELDS);
+      if (sort) params.sort = sort;
+      const data = await get(
+        "/payouts/fee-plans",
+        "/payouts/fee-plans",
+        createPaginatedSchema(payoutFeePlan).extend({
+          totals: z.record(z.string(), z.number()),
+        }),
+        params
+      );
+      if (!data) throw new Error("Not found");
+      return { ...data, items: data.items.map(toPayoutFeePlan) };
+    },
+    async payoutFeePlan(id: number): Promise<PayoutFeePlanDetail | null> {
+      const item = await get(
+        `/payouts/fee-plans/${id}`,
+        "/payouts/fee-plans/:id",
+        payoutFeePlan.extend({
+          usage: z.array(
+            z.object({
+              merchant_id: z.number(),
+              merchant_name: z.string(),
+              destination_type: z.string().nullable(),
+              effective_from: z.string(),
+              effective_to: z.string().nullable(),
+              current: z.boolean(),
+              scheduled: z.boolean(),
+            })
+          ),
+        })
+      );
+      return (
+        item && {
+          ...toPayoutFeePlan(item),
+          usage: item.usage.map((use) => ({
+            merchantId: use.merchant_id,
+            merchantName: use.merchant_name,
+            destinationType: use.destination_type,
+            effectiveFrom: use.effective_from,
+            effectiveTo: use.effective_to,
+            current: use.current,
+            scheduled: use.scheduled,
+          })),
+        }
+      );
+    },
+    async payoutWebhooks(query: PayoutWebhookListQuery): Promise<PayoutWebhookPage> {
+      const data = await get(
+        "/payouts/webhooks",
+        "/payouts/webhooks",
+        payoutWebhookPage,
+        payoutWebhookListParams(query)
+      );
+      if (!data) throw new Error("Not found");
+      return { ...data, items: data.items.map(toPayoutWebhook) };
+    },
+    async payoutWebhook(id: number): Promise<PayoutWebhookDetail | null> {
+      const item = await get(
+        `/payouts/webhooks/${id}`,
+        "/payouts/webhooks/:id",
+        payoutWebhookDetail
+      );
+      return item ? toPayoutWebhookDetail(item) : null;
+    },
+    async deadPayoutWebhooks(merchantId: number): Promise<DeadPayoutWebhookSummary | null> {
+      const item = await get(
+        `/payouts/merchants/${merchantId}/webhooks/dead`,
+        "/payouts/merchants/:merchantId/webhooks/dead",
+        deadPayoutWebhookSummary
+      );
+      return item && { count: item.count, webhookUrl: item.webhook_url };
+    },
+    resendPayoutWebhook(id: number, version: string, idempotencyKey: string) {
+      return client.request(
+        {
+          method: "POST",
+          path: `/payouts/webhooks/${id}/resend`,
+          routeTemplate: "/payouts/webhooks/:id/resend",
+          token,
+          body: { version },
+          idempotencyKey,
+        },
+        writeReply
+      );
+    },
+    resendDeadPayoutWebhooks(merchantId: number, expectedCount: number, idempotencyKey: string) {
+      return client.request(
+        {
+          method: "POST",
+          path: `/payouts/merchants/${merchantId}/webhooks/resend-dead`,
+          routeTemplate: "/payouts/merchants/:merchantId/webhooks/resend-dead",
+          token,
+          body: { expected_count: expectedCount },
+          idempotencyKey,
+        },
+        writeReply
+      );
+    },
+    createPayoutFeePlan(body: Record<string, unknown>, idempotencyKey: string) {
+      return client.request(
+        {
+          method: "POST",
+          path: "/payouts/fee-plans",
+          routeTemplate: "/payouts/fee-plans",
+          token,
+          body,
+          idempotencyKey,
+        },
+        writeReply
+      );
+    },
+    setPayoutFeePlanStatus(
+      id: number,
+      body: { status: "ACTIVE" | "DISABLED"; reason: string; updated_at: string },
+      idempotencyKey: string
+    ) {
+      return client.request(
+        {
+          method: "POST",
+          path: `/payouts/fee-plans/${id}/status`,
+          routeTemplate: "/payouts/fee-plans/:id/status",
+          token,
+          body,
+          idempotencyKey,
+        },
+        writeReply
+      );
+    },
+    async previewPayoutFeePlan(
+      id: number,
+      amount: string
+    ): Promise<
+      | { ok: true; preview: PayoutFeePreview }
+      | { ok: false; message: string; errorCode: string | null }
+    > {
+      const reply = (await client.request(
+        {
+          method: "POST",
+          path: `/payouts/fee-plans/${id}/preview`,
+          routeTemplate: "/payouts/fee-plans/:id/preview",
+          token,
+          body: { amount },
+          idempotencyKey: crypto.randomUUID(),
+        },
+        createEnvelopeSchema(z.unknown())
+      )) as {
+        success: boolean;
+        message: string;
+        data: unknown;
+        errorCode?: string | null;
+      };
+      if (!reply.success)
+        return { ok: false, message: reply.message, errorCode: reply.errorCode ?? null };
+      const data = payoutFeePreview.parse(reply.data);
+      return {
+        ok: true,
+        preview: {
+          amount: data.amount,
+          fee: data.fee,
+          totalDebit: data.total_debit,
+          currency: data.currency,
+          roundingMode: data.rounding_mode,
+          band: { minAmount: data.band.min_amount, maxAmount: data.band.max_amount },
+        },
+      };
+    },
+    queryFundingAccountBalance(id: number, idempotencyKey: string) {
+      return client.request(
+        {
+          method: "POST",
+          path: `/payouts/funding-accounts/${id}/balance-query`,
+          routeTemplate: "/payouts/funding-accounts/:id/balance-query",
+          token,
+          body: {},
+          idempotencyKey,
+        },
+        writeReply
+      );
+    },
+    setFundingAccountThreshold(
+      id: number,
+      body: { low_balance_threshold: string; version: string },
+      idempotencyKey: string
+    ) {
+      return client.request(
+        {
+          method: "PATCH",
+          path: `/payouts/funding-accounts/${id}/threshold`,
+          routeTemplate: "/payouts/funding-accounts/:id/threshold",
+          token,
+          body,
+          idempotencyKey,
+        },
+        writeReply
+      );
+    },
     async options(): Promise<PayoutOptions> {
       const data = await get("/payouts/options", "/payouts/options", options);
       if (!data) throw new Error("Not found");
@@ -503,6 +1334,21 @@ export function createPayoutsApi(client: ApiClient, token: string) {
         providers: data.providers,
         currencies: data.currencies,
         uploadMerchants: data.upload_merchants,
+        beneficiaryMerchants: data.beneficiary_merchants.map((merchant) => ({
+          id: merchant.id,
+          name: merchant.name,
+          countryCode: merchant.country_code,
+        })),
+        banks: data.banks.map((bank) => ({
+          code: bank.code,
+          name: bank.name,
+          countryCode: bank.country_code,
+        })),
+        mobileProviders: data.mobile_providers.map((item) => ({
+          code: item.code,
+          name: item.name,
+          countryCode: item.country_code,
+        })),
       };
     },
     async payouts(query: PayoutListQuery): Promise<PayoutPage> {
@@ -514,6 +1360,84 @@ export function createPayoutsApi(client: ApiClient, token: string) {
       );
       if (!data) throw new Error("Not found");
       return { ...data, items: data.items.map(toSummary) };
+    },
+    async beneficiaries(query: BeneficiaryQuery): Promise<BeneficiaryPage> {
+      const params: Record<string, string | number> = {
+        page: query.page ?? 1,
+        pageSize: query.pageSize ?? 25,
+      };
+      if (query.search?.trim()) params.search = query.search.trim();
+      if (query.merchantId) params.merchant_id = query.merchantId;
+      if (query.destinationType) params.destination_type = query.destinationType;
+      if (query.verificationStatus) params.verification_status = query.verificationStatus;
+      if (query.status) params.status = query.status;
+      const sort = sortParam(query.sort, BENEFICIARY_SORT_FIELDS);
+      if (sort) params.sort = sort;
+      const data = await get(
+        "/payouts/beneficiaries",
+        "/payouts/beneficiaries",
+        createPaginatedSchema(beneficiaryRow).extend({
+          totals: z.record(z.string(), z.number()),
+        }),
+        params
+      );
+      if (!data) throw new Error("Not found");
+      return { ...data, items: data.items.map(toBeneficiary) };
+    },
+    async beneficiary(publicId: string): Promise<BeneficiaryDetail | null> {
+      const item = await get(
+        `/payouts/beneficiaries/${encodeURIComponent(publicId)}`,
+        "/payouts/beneficiaries/:publicId",
+        beneficiaryDetail
+      );
+      return item ? toBeneficiaryDetail(item) : null;
+    },
+    addBeneficiary(body: BeneficiaryCreateBody, idempotencyKey: string) {
+      return client.request(
+        {
+          method: "POST",
+          path: "/payouts/beneficiaries",
+          routeTemplate: "/payouts/beneficiaries",
+          token,
+          body,
+          idempotencyKey,
+        },
+        writeReply
+      );
+    },
+    runBeneficiaryNameEnquiry(
+      publicId: string,
+      body: { updated_at: string },
+      idempotencyKey: string
+    ) {
+      return client.request(
+        {
+          method: "POST",
+          path: `/payouts/beneficiaries/${encodeURIComponent(publicId)}/name-enquiry`,
+          routeTemplate: "/payouts/beneficiaries/:publicId/name-enquiry",
+          token,
+          body,
+          idempotencyKey,
+        },
+        writeReply
+      );
+    },
+    setBeneficiaryStatus(
+      publicId: string,
+      body: { status: "ACTIVE" | "DISABLED"; reason: string; updated_at: string },
+      idempotencyKey: string
+    ) {
+      return client.request(
+        {
+          method: "POST",
+          path: `/payouts/beneficiaries/${encodeURIComponent(publicId)}/status`,
+          routeTemplate: "/payouts/beneficiaries/:publicId/status",
+          token,
+          body,
+          idempotencyKey,
+        },
+        writeReply
+      );
     },
     async batches(query: BatchListQuery): Promise<BatchPage> {
       const params: Record<string, string | number> = {
@@ -799,9 +1723,22 @@ const api = () => withSessionApi(createPayoutsApi);
 
 /** Server-side reads for the payout pages. */
 export const payoutsApi = {
+  fundingAccounts: async () => (await api()).fundingAccounts(),
+  fundingAccountBalances: async (id: number) => (await api()).fundingAccountBalances(id),
+  payoutRoutes: async () => (await api()).payoutRoutes(),
+  payoutRoutingOptions: async () => (await api()).payoutRoutingOptions(),
+  previewPayoutRoute: async (body: PayoutRoutePreviewInput) =>
+    (await api()).previewPayoutRoute(body),
+  payoutFeePlans: async (query: PayoutFeePlanListQuery) => (await api()).payoutFeePlans(query),
+  payoutFeePlan: async (id: number) => (await api()).payoutFeePlan(id),
+  payoutWebhooks: async (query: PayoutWebhookListQuery) => (await api()).payoutWebhooks(query),
+  payoutWebhook: async (id: number) => (await api()).payoutWebhook(id),
+  deadPayoutWebhooks: async (merchantId: number) => (await api()).deadPayoutWebhooks(merchantId),
   options: async () => (await api()).options(),
   payouts: async (query: PayoutListQuery) => (await api()).payouts(query),
   payout: async (publicId: string) => (await api()).payout(publicId),
+  beneficiaries: async (query: BeneficiaryQuery) => (await api()).beneficiaries(query),
+  beneficiary: async (publicId: string) => (await api()).beneficiary(publicId),
   approvals: async (query: ApprovalQuery) => (await api()).approvals(query),
   attention: async (query: AttentionQuery) => (await api()).attention(query),
   screening: async (query: ScreeningQuery) => (await api()).screening(query),

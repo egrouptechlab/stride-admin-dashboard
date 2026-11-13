@@ -361,7 +361,7 @@ describe("payout setup (ONB-08)", () => {
     expect(added.resultCode).toBe(201);
     expect(JSON.stringify(added)).not.toContain("0123456789012");
     const fresh = (await payout(ACME)).settlement_accounts.find(
-      (row) => !row.is_settlement_account
+      (row) => row.destination_masked === "••••••9012"
     )!;
     expect(fresh.destination_masked).toMatch(/9012$/);
     expect(fresh.verification_status).toBe("UNVERIFIED");
@@ -403,7 +403,7 @@ describe("payout setup (ONB-08)", () => {
       account_number: "0123456780000",
     });
     const row = (await payout(ACME)).settlement_accounts.find(
-      (account) => !account.is_settlement_account
+      (account) => account.destination_masked === "••••••0000"
     )!;
     await call(
       OFFICER,

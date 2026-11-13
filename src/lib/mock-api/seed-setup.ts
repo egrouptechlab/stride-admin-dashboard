@@ -1,5 +1,6 @@
 import type { MockTables } from "@/types/db";
 import { eatDayToUtcRange } from "../time";
+import { addBeneficiarySeed } from "./seed-payouts";
 
 // Collection and payout setup, merchant users and API clients for the seeded merchants (spec
 // ONB-07 to ONB-10). Every name, number and URL is invented. Merchants (seed-merchants.ts):
@@ -118,12 +119,15 @@ const band = (
   max_fee: maxFee,
 });
 
-/** Collection plans' bands: standard 1.5% (min 5, max 200); low-value free to 1,000; UGX 2%. */
+/** Collection bands and payout plans' bands (standard KES, bank KES, standard UGX). */
 export const FEE_PLAN_TIERS: MockTables["fee_plan_tier"] = [
   band(1, 1, "1", null, "0", 150, "5", "200"),
   band(2, 2, "1", "1000", "0", 0, "0", null),
   band(3, 2, "1001", "10000", "10", 100, "10", "50"),
   band(4, 3, "1", null, "0", 200, "500", "20000"),
+  band(5, 4, "1", null, "0", 150, "5", "200"),
+  band(6, 5, "1", null, "0", 250, "10", "500"),
+  band(7, 6, "1", null, "0", 200, "500", "20000"),
 ];
 
 export const FEE_PLANS: MockTables["fee_plan"] = [
@@ -166,6 +170,7 @@ export const FEE_PLANS: MockTables["fee_plan"] = [
     code: "PAY-STD-KES",
     name: "Standard payout (KES)",
     currency: "KES",
+    rounding_mode: "HALF_UP",
     status: "ACTIVE",
     status_description: null,
     created_at: "2026-03-01T09:00:00.000Z",
@@ -177,6 +182,7 @@ export const FEE_PLANS: MockTables["fee_plan"] = [
     code: "PAY-BANK-KES",
     name: "Bank payouts (KES)",
     currency: "KES",
+    rounding_mode: "UP",
     status: "ACTIVE",
     status_description: null,
     created_at: "2026-03-01T09:00:00.000Z",
@@ -188,6 +194,7 @@ export const FEE_PLANS: MockTables["fee_plan"] = [
     code: "PAY-STD-UGX",
     name: "Standard payout (UGX)",
     currency: "UGX",
+    rounding_mode: "DOWN",
     status: "ACTIVE",
     status_description: null,
     created_at: "2026-03-01T09:00:00.000Z",
@@ -235,7 +242,7 @@ const COLLECTION: [
 /** Payout merchants: [organisation, feature day, approval threshold, approval required, webhook]. */
 const PAYOUT: [number, string, string | null, boolean, string | null][] = [
   [1, "2026-03-13", "50000", true, "https://acme.example/hooks/payout"],
-  [2, "2026-04-15", null, true, null],
+  [2, "2026-04-15", null, true, "https://baraka.example/hooks/payout"],
   [4, "2026-06-17", null, false, null],
 ];
 
@@ -346,8 +353,13 @@ export function addSetupSeed(tables: MockTables): void {
       verified_name: verifiedName,
       verification_status: "VERIFIED",
       verified_at: created,
+      business_shortcode: null,
+      business_account_ref: null,
       is_settlement_account: true,
       status: "ACTIVE",
+      status_description: null,
+      created_by_principal_type: "PLATFORM_STAFF",
+      created_by_principal_id: OFFICER,
       created_at: created,
       updated_at: created,
     });
@@ -509,4 +521,5 @@ export function addSetupSeed(tables: MockTables): void {
     status_description: null,
   });
   assign({ api_client_id: 3 }, "MERCHANT_MAKER");
+  addBeneficiarySeed(tables);
 }

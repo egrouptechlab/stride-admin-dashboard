@@ -52,8 +52,8 @@ Every portal user is a staff member: `user_account.user_type = 'STAFF'`, logging
 | `PSP_ONBOARDING_APPROVER` | Onboarding | Everything the officer can, plus approve or reject KYB and switch PSP features on or off |
 | `PSP_COLLECTIONS_AGENT` | Collections | Search and view collections, work suspense cases, resend webhooks |
 | `PSP_COLLECTIONS_SUPERVISOR` | Collections | Agent rights, plus resolve suspense cases, disable providers and paybills, manage fee plans |
-| `PSP_PAYOUT_OPERATOR` | Payout | View payouts and batches, upload batch files, run status queries, manage beneficiaries and routes |
-| `PSP_PAYOUT_APPROVER` | Payout | Approve or reject payouts and batches, close screening hits, enable payouts for a merchant |
+| `PSP_PAYOUT_OPERATOR` | Payout | View payouts and batches, upload batch files, run status queries, manage beneficiaries and routes, resend one failed or dead payout webhook |
+| `PSP_PAYOUT_APPROVER` | Payout | Approve or reject payouts and batches, close screening hits, enable payouts for a merchant; inherits operator rights and can bulk-resend dead payout webhooks |
 | `PSP_FINANCE_ANALYST` | Finance | View balances, statements, controls, reconciliations and reports |
 | `PSP_FINANCE_CONTROLLER` | Finance | Analyst rights, plus post adjustments and reversals and record float funding |
 | `PSP_AUDITOR` | Any | Read-only access to every screen, including the audit log |
@@ -68,6 +68,8 @@ Permission codes follow `psp.<area>.<action>`. The portal checks a permission on
 | `psp.collection.view`, `psp.suspense.work`, `psp.webhook.resend` | Collections agent, supervisor |
 | `psp.suspense.resolve`, `psp.provider.manage`, `psp.fee.manage` | Collections supervisor |
 | `psp.payout.view`, `psp.payout.upload`, `psp.payout.status_query`, `psp.beneficiary.manage`, `psp.route.manage` | Payout operator, approver |
+| `psp.payout.webhook_resend` | Payout operator, approver |
+| `psp.payout.webhook_bulk_resend` | Payout approver |
 | `psp.payout.approve`, `psp.screening.review`, `psp.payout.enable, psp.payout.fee_manage` | Payout approver |
 | `psp.ledger.view`, `psp.report.view` | Finance analyst, controller |
 | `psp.ledger.adjust`, `psp.float.fund` | Finance controller |
@@ -368,9 +370,10 @@ A payout moves through: RECEIVED → VALIDATED → FUNDS\_RESERVED → (PENDING\
 
 ### PAY-10 Payout webhooks
 
-- **Users:** payout operator.
+- **Users:** payout operator; payout approver may also bulk-resend. Read-only PAY-01 viewers can inspect them.
 - **Data:** `psp_payout.merchant_webhook`, `merchant_webhook_attempt`.
-- **Actions and rules:** as COL-05, for events PAYOUT\_SUCCESS, PAYOUT\_FAILED, PAYOUT\_RETURNED, BATCH\_COMPLETED and PAYOUT\_PENDING\_APPROVAL.
+- **Actions:** view and inspect attempts for `PAYOUT_SUCCESS`, `PAYOUT_FAILED`, `PAYOUT_RETURNED`, `BATCH_COMPLETED` and `PAYOUT_PENDING_APPROVAL`; payout operators and approvers can resend one FAILED or DEAD webhook; only approvers can bulk-resend DEAD webhooks for one merchant.
+- **Rules:** as COL-05: keep the original payload and idempotency key, show the merchant's current payout webhook URL, and queue resends as PENDING. Individual resend requires an opaque service version; bulk resend confirms the expected count. Payout-specific permissions are `psp.payout.webhook_resend` and `psp.payout.webhook_bulk_resend`.
 
 ### PAY-11 Payout dashboard
 

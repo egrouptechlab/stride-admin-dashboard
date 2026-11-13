@@ -49,6 +49,32 @@ export function handlePayouts(ctx: MockContext): ApiEnvelope<unknown> | undefine
         code: row.provider_code,
         name: row.name,
       })),
+      banks: store.bank
+        .filter((row) => row.status === "ACTIVE" && (row.pesalink_enabled || row.eft_enabled))
+        .map((row) => ({
+          code: row.bank_code,
+          name: row.name,
+          country_code: row.country_code,
+        })),
+      mobile_providers: store.payout_provider
+        .filter((row) => row.status === "ACTIVE" && row.provider_type === "MNO")
+        .map((row) => ({
+          code: row.provider_code,
+          name: row.name,
+          country_code: row.country_code,
+        })),
+      beneficiary_merchants: store.payout_merchant
+        .map((row) => {
+          const organisation = store.organisation.find((org) => org.id === row.merchant_id);
+          if (!organisation)
+            throw new Error(`Payout merchant ${row.merchant_id} has no organisation`);
+          return {
+            id: row.merchant_id,
+            name: organisation.trading_name,
+            country_code: organisation.country_code,
+          };
+        })
+        .sort((a, b) => a.name.localeCompare(b.name)),
       currencies: [...new Set(store.payout.map((row) => row.currency))].sort(),
       upload_merchants: store.payout_merchant
         .filter((row) => row.payouts_enabled)

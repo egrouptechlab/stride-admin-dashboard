@@ -1209,7 +1209,7 @@ Payouts are addressed by `public_id` (rule 9); everything else by `id`. Destinat
 
 | Call | Query | Notes |
 | --- | --- | --- |
-| GET `/payouts/options` | — | For filters: `merchants: [{ id, name }]` with payouts, `providers: [{ id, code, name }]`, `currencies`; for uploads (PAY-02): `upload_merchants: [{ id, name, currency }]`, the merchants whose payouts are enabled |
+| GET `/payouts/options` | — | For filters: `merchants: [{ id, name }]` with payouts, `providers: [{ id, code, name }]`, `currencies`; for uploads (PAY-02): `upload_merchants: [{ id, name, currency }]`, the merchants whose payouts are enabled; for beneficiaries (PAY-06): `beneficiary_merchants: [{ id, name, country_code }]` (merchants with the payout feature), `banks: [{ code, name, country_code }]` (active banks enabled for PesaLink or EFT) and `mobile_providers: [{ code, name, country_code }]` (active MNO providers) |
 | GET `/payouts` | list params; `status`, `merchant_id`, `rail`, `destination_type`, `origin_system`, `purpose`, `provider_id` (the attempt's provider), `batch_id`, `from`, `to` (on `created_at`), `search` (`client_reference`, `public_id` or provider receipt) | Newest first. `sort`: `created_at`, `amount`, `status`. `totals` per status beside `items`, over the whole list |
 | GET `/payouts/:publicId` | — | Payout detail (below) |
 
@@ -1604,6 +1604,248 @@ client_batch_reference } }` so the portal links to it; 422 `FILE_TOO_LARGE` (5 M
 `PAYOUTS_DISABLED` (the merchant can't pay out); 409 `TOO_LATE` on a cancel once processing, 409
 `STALE_VERSION`.
 
+### Beneficiaries — `/payouts/beneficiaries` (PAY-06)
+
+**Status: approved 2026-11-13.** Decided with it: the payout team adds beneficiaries here (saved
+unverified, the number sent once); the merchant's active settlement account can't be disabled until
+another is designated; the screen is Payouts → Beneficiaries (every merchant, with a filter), linked
+from the merchant profile's Payout tab. Built on `beneficiary` (`ck_ben_fields`: the
+fields each destination type needs; `destination_fingerprint`: one row per destination per
+merchant; `ck_ben_settlement_verified`), `name_enquiry`, `bank` and `payment_provider`. Reading needs
+`psp.payout.view`; adding, name enquiries and status changes need `psp.beneficiary.manage`. Numbers
+only ever come back masked (`destination_masked`); the full number is sent once, when adding.
+
+| Call | Body or query | Permission | Notes |
+| --- | --- | --- | --- |
+| GET `/payouts/beneficiaries` | list params; `merchant_id`, `destination_type`, `verification_status`, `status`, `search` (display name or verified name) | `psp.payout.view` | Newest first; `sort`: `display_name`, `created_at`, `updated_at`. `totals` per `verification_status` beside `items`, plus `disabled` |
+| GET `/payouts/beneficiaries/:publicId` | — | `psp.payout.view` | The row plus `enquiries` (newest first) and `payouts: { count, last_at }` |
+| POST `/payouts/beneficiaries` | `{ merchant_id, destination_type, country_code, display_name, phone_number?, mobile_provider?, bank_code?, account_number?, business_shortcode?, business_account_ref? }` | `psp.beneficiary.manage` | Saved `UNVERIFIED`, `created_by` the caller. Idempotency-Key required |
+| POST `/payouts/beneficiaries/:publicId/name-enquiry` | `{ updated_at }` | `psp.beneficiary.manage` | Asks the provider now. Idempotency-Key required |
+| POST `/payouts/beneficiaries/:publicId/status` | `{ status: "ACTIVE" \| "DISABLED", reason, updated_at }` | `psp.beneficiary.manage` | Reason (3–255) both ways; audited. Idempotency-Key required |
+
+Row:
+
+```json
+{
+  "public_id": "0193a3c1-…",
+  "merchant_id": 1,
+  "merchant_name": "Acme Traders",
+  "destination_type": "BANK_ACCOUNT",
+  "country_code": "KE",
+  "display_name": "Acme Traders Ltd",
+  "destination_masked": "••••••7812",
+  "institution": { "code": "01", "name": "KCB Bank" },
+  "verified_name": "ACME TRADERS LTD",
+  "verification_status": "VERIFIED",
+  "verified_at": "…",
+  "is_settlement_account": true,
+  "status": "ACTIVE",
+  "status_description": null,
+  "created_by": { "type": "PLATFORM_STAFF", "name": "Brian Otieno" },
+  "last_enquiry": { "result": "MATCH", "returned_name": "ACME TRADERS LTD", "match_score": 96, "requested_at": "…" },
+  "created_at": "…",
+  "updated_at": "…"
+}
+```
+
+- `institution` is the bank for bank accounts, the mobile provider for mobile money, null for a
+  PesaLink phone, till or paybill. `destination_masked` shows the last four digits of the phone or
+  account number, or the shortcode (and account reference) for a till or paybill.
+- Fields by type (`ck_ben_fields`), checked by the BFF: mobile money needs `phone_number` and
+  `mobile_provider`; PesaLink phone needs `phone_number`; bank account needs `bank_code` (a bank with
+  PesaLink or EFT enabled) and `account_number` (the bank's pattern); till needs `business_shortcode`;
+  paybill needs `business_shortcode` and `business_account_ref`.
+- The same destination twice for a merchant → 422 `DUPLICATE` with `data: { existing: { public_id,
+  display_name } }`.
+- Name enquiry: `MATCH` → `VERIFIED`, `PARTIAL_MATCH` or `NO_MATCH` → `NAME_MISMATCH`,
+  `ACCOUNT_NOT_FOUND` or `ERROR` → `FAILED`; `verified_name` and `verified_at` follow a MATCH. Each
+  call adds a `name_enquiry` row with `returned_name`, `match_score` and `result` as the provider
+  gave them. Tills and paybills have no name enquiry (422 `NOT_SUPPORTED`).
+- Disable: a disabled beneficiary can't be paid to; payouts already in flight finish. The merchant's
+  active settlement account can't be disabled (422 `SETTLEMENT_ACCOUNT`): designate another first
+  (ONB-08). Re-enable keeps the verification as it was.
+
+Refusals: 409 `STALE_VERSION`, 422 `DUPLICATE`, `NOT_SUPPORTED`, `SETTLEMENT_ACCOUNT`,
+`PAYOUTS_DISABLED` (the merchant has no payout feature), field errors on the destination fields.
+
+### Float — `/payouts/funding-accounts` (PAY-07)
+
+**Status: approved.** Reading needs `psp.payout.view` (including finance, read-only); requesting a
+provider balance needs `psp.payout.status_query`; changing the low-balance threshold needs
+`psp.route.manage`. The payout BFF returns only masked funding-account identifiers and safe display
+names; it never returns the raw `payout_account.identifier` or credential references.
+
+The configured stale interval is one hour. Balances remain decimal strings exactly as reported by
+the provider (`payout_account_balance.available_balance` may contain cents); thresholds are
+non-negative whole-unit strings. The BFF returns `below_threshold` and `stale` flags, where
+`below_threshold` is null until a balance has been reported. `stale_after_seconds` is 3600.
+
+| Call | Body | Permission | Notes |
+| --- | --- | --- | --- |
+| GET `/payouts/funding-accounts` | — | `psp.payout.view` | All accounts, latest report, flags, version and any pending query |
+| GET `/payouts/funding-accounts/:id/balances` | — | `psp.payout.view` | Balance history newest first; exact provider-reported decimals |
+| POST `/payouts/funding-accounts/:id/balance-query` | `{}` | `psp.payout.status_query` | Idempotency-Key required; returns a pending request, not a balance |
+| PATCH `/payouts/funding-accounts/:id/threshold` | `{ low_balance_threshold, version }` | `psp.route.manage` | Idempotency-Key required; `version` is an opaque BFF token and changes on successful edits |
+
+Funding-account row:
+
+```json
+{
+  "id": 1,
+  "name": "M-Pesa B2C account",
+  "provider": { "id": 1, "code": "SAFKE", "name": "Safaricom M-Pesa" },
+  "account_type": "B2C_SHORTCODE",
+  "identifier_masked": "••••••0100",
+  "currency": "KES",
+  "low_balance_threshold": "500000.00",
+  "version": "opaque-version",
+  "available_balance": "450000.25",
+  "source": "BALANCE_QUERY",
+  "reported_at": "2026-11-13T10:00:00.000Z",
+  "below_threshold": true,
+  "stale": false,
+  "pending_balance_query": null
+}
+```
+
+Balance history rows contain `available_balance`, `source` (`BALANCE_QUERY`, `RESULT_CALLBACK`,
+`STATEMENT` or `MANUAL`) and `reported_at`. A missing report has null balance/source/time, is stale,
+and does not claim to be below threshold. A balance query stays `PENDING` until a provider report
+arrives; neither the portal nor the mock fabricates a report.
+
+Refusals: 403 for a missing permission; 404 for an unknown account; 409 `STALE_VERSION` with the
+current funding-account row; 409 `QUERY_PENDING` while a query is outstanding; 422 for a negative,
+fractional or out-of-range threshold.
+
+### Routes, funding accounts and banks — `/payouts/routes` (PAY-08)
+
+**Status: approved 2026-11-13.** Reading and managing this workspace requires
+`psp.route.manage`. All writes require an `Idempotency-Key`. Route, funding-account and provider
+versions are opaque BFF tokens because the payout schema has no `updated_at` column for these
+records. The BFF never returns a raw funding-account identifier, credential reference, endpoint or
+secret.
+
+| Call | Body | Permission | Notes |
+| --- | --- | --- | --- |
+| GET `/payouts/routes` | — | `psp.route.manage` | All routes, including inactive routes |
+| GET `/payouts/routes/options` | — | `psp.route.manage` | Service-supplied country codes, destination types, rails, destination providers, funding accounts and banks; bank options include `pesalink_enabled` and `eft_enabled` |
+| POST `/payouts/routes` | `{ country_code, destination_type, rail, destination_provider_id, payout_account_id, min_amount, max_amount, priority, active }` | `psp.route.manage` | Idempotency-Key required; amounts are whole-unit strings |
+| PATCH `/payouts/routes/:id` | Same route fields plus `version` | `psp.route.manage` | Idempotency-Key required; returns the new version |
+| POST `/payouts/routes/preview` | `{ country_code, destination_type, destination_provider_id, amount }` | `psp.route.manage` | Service-calculated; no destination phone, account or other raw identifier is sent |
+| PATCH `/payouts/funding-accounts/:id/status` | `{ status: "ACTIVE" \| "DISABLED", reason, version }` | `psp.route.manage` | Idempotency-Key required; reason (3–255) goes to the audit entry |
+| PATCH `/payouts/providers/:id/status` | `{ status: "ACTIVE" \| "DISABLED", reason, version }` | `psp.route.manage` | Idempotency-Key required; reason (3–255) goes to the audit entry |
+
+`GET /payouts/routes` returns `{ items }`. Each route includes its `id`, `country_code`,
+`destination_type`, `rail`, nullable `destination_provider_id` and provider summary,
+`payout_account_id` and a funding-account summary (`id`, `name`, provider, account type,
+`identifier_masked`, currency and status), `min_amount`, `max_amount`, `priority`, `active` and
+`version`. The options endpoint returns status and version for mutable providers and funding
+accounts, and status for banks:
+
+```json
+{
+  "countries": ["KE"],
+  "destination_types": ["MOBILE_MONEY", "BANK_ACCOUNT", "PESALINK_PHONE", "TILL", "PAYBILL"],
+  "rails": ["MOBILE_MONEY", "PESALINK", "BANK_EFT", "RTGS", "B2B"],
+  "providers": [{ "id": 1, "code": "SAFKE", "name": "Safaricom M-Pesa", "provider_type": "MNO", "country_code": "KE", "status": "ACTIVE", "version": "opaque-version" }],
+  "funding_accounts": [{ "id": 1, "name": "M-Pesa B2C account", "provider": { "id": 1, "code": "SAFKE", "name": "Safaricom M-Pesa" }, "account_type": "B2C_SHORTCODE", "identifier_masked": "••••••0100", "currency": "KES", "status": "ACTIVE", "version": "opaque-version" }],
+  "banks": [{ "id": 1, "code": "01", "name": "KCB Bank", "country_code": "KE", "pesalink_enabled": true, "eft_enabled": true, "status": "ACTIVE" }]
+}
+```
+
+Only service-provided reference values are offered. The BFF returns all banks, including disabled
+banks, so their rail capabilities remain visible.
+
+Route preview returns `{ route, funding_account }` when matched and both values are null when no
+route matches. The selected route and funding account come from the payout service; the portal does
+not reproduce route selection. Amounts in route rows and previews remain whole-unit decimal strings.
+
+The service validates the route rail/destination pairing: `MOBILE_MONEY` → `MOBILE_MONEY`,
+`BANK_ACCOUNT` → `PESALINK`, `BANK_EFT` or `RTGS`, `PESALINK_PHONE` → `PESALINK`, and `TILL` or
+`PAYBILL` → `B2B`. `min_amount` is at least 1, both band endpoints are whole units, and
+`max_amount >= min_amount`. Creating or editing an active route requires active referenced
+providers and funding accounts. A later disable leaves the route definition intact but excludes it
+from matching.
+
+Refusals: 403 for missing permission; 404 for an unknown record; 409 `STALE_VERSION` with the
+current record; 422 field errors for unsupported rail/destination pairs or invalid amount bands.
+
+**Decided with approval:**
+
+- Match a provider-specific route before a catch-all route, then choose the lowest numeric priority;
+  if specificity and priority tie, choose the lowest route id. This precedence is implemented by the
+  payout service and returned by preview, never calculated by the portal.
+- Disabling a provider or funding account leaves route definitions intact, but the service excludes
+  routes that reference a disabled resource from preview and new payouts. Already-submitted payouts
+  are unaffected.
+- Require a trimmed 3–255 character reason when changing a provider or funding-account status and
+  store it on the audit entry.
+
+### Payout fee plans — `/payouts/fee-plans` (PAY-09)
+
+**Status: approved 2026-11-13.** Reading, previewing and managing plans require
+`psp.payout.fee_manage`. Plans and bands are fixed once created; to change pricing, create a new plan
+and use the existing merchant-profile assignment flow. The payout service calculates fees and
+returns the preview. All writes require an `Idempotency-Key`; status changes include `updated_at`.
+
+| Call | Body or query | Permission | Notes |
+| --- | --- | --- | --- |
+| GET `/payouts/fee-plans` | list params; `status`, `currency`, `search` (code or name); `sort` on `code`, `created_at` | `psp.payout.fee_manage` | Each plan with bands, `rounding_mode`, `current_usage`, `scheduled_usage`; `totals` per status |
+| GET `/payouts/fee-plans/:id` | — | `psp.payout.fee_manage` | The plan, bands, and assignment `usage` |
+| POST `/payouts/fee-plans` | `{ code, name, currency, rounding_mode, bands: [band] }` | `psp.payout.fee_manage` | `rounding_mode`: `HALF_UP`, `UP`, or `DOWN`; unique code; at least one band |
+| POST `/payouts/fee-plans/:id/status` | `{ status: "ACTIVE" \| "DISABLED", reason, updated_at }` | `psp.payout.fee_manage` | Disable refused with 422 `PLAN_IN_USE` while a current or scheduled assignment uses the plan; returns `data.windows` |
+| POST `/payouts/fee-plans/:id/preview` | `{ amount }` | `psp.payout.fee_manage` | `{ amount, fee, total_debit, currency, rounding_mode, band }`, calculated by payout service; 422 `NO_BAND` when no band covers the amount |
+
+`GET /payouts/fee-plans` returns `{ items, page, pageSize, totalItems, totals }`. Usage rows contain
+`merchant_id`, `merchant_name`, `destination_type` (null = all destinations), `effective_from`,
+`effective_to`, `current`, and `scheduled`. Fee plans are assigned using the existing
+`POST /merchants/:id/payout/fee-plans` and
+`PATCH /merchants/:id/payout/fee-plans/:assignmentId` routes documented under ONB-08; exact
+destination assignments take precedence over a catch-all. Fees are charged to the merchant on top
+of the payout amount: `total_debit = amount + fee`.
+
+Bands use the COL-07 shape `{ min_amount, max_amount | null, fixed_fee, percent_bps, min_fee,
+max_fee | null }`; money is whole-unit strings. The COL-07 whole-money, percentage, minimum/maximum
+and non-overlap rules apply. Refusals include 403 for missing permission, 409 `STALE_VERSION`, and
+422 field errors, `NO_BAND`, or `PLAN_IN_USE` with the blocking assignment windows.
+
+### Payout webhooks — `/payouts/webhooks` (PAY-10)
+
+**Status: approved 2026-11-13.** Reading requires `psp.payout.view`, the PAY-01 viewer permission.
+Individual resends require `psp.payout.webhook_resend` (payout operator and approver); bulk resends
+require `psp.payout.webhook_bulk_resend` (payout approver only). Collections and finance may read
+these rows through their existing read-only PAY-01 access. Events come from
+`psp_payout.merchant_webhook.event_type`: `PAYOUT_SUCCESS`, `PAYOUT_FAILED`, `PAYOUT_RETURNED`,
+`BATCH_COMPLETED`, and `PAYOUT_PENDING_APPROVAL`.
+
+| Call | Body or query | Permission | Notes |
+| --- | --- | --- | --- |
+| GET `/payouts/webhooks` | list params; `status`, `event_type`, `merchant_id`, `from`, `to`, `search` (payout client reference, batch reference or idempotency key) | `psp.payout.view` | Newest first; `sort` on `created_at`, `attempt_count`, `next_attempt_at`; beside `items`, `totals` per status |
+| GET `/payouts/webhooks/:id` | — | `psp.payout.view` | The row plus masked `payload` (as sent, read-only) and `attempts` `[{ attempt_no, http_status, response_ms, error_message, attempted_at }]`, oldest first |
+| POST `/payouts/webhooks/:id/resend` | `{ version }` | `psp.payout.webhook_resend` | FAILED or DEAD only → PENDING, `next_attempt_at` now; keep the same `idempotency_key` and `payload` |
+| GET `/payouts/merchants/:merchantId/webhooks/dead` | — | `psp.payout.webhook_bulk_resend` | `{ count, webhook_url }` from the merchant's current `payout_webhook_url` |
+| POST `/payouts/merchants/:merchantId/webhooks/resend-dead` | `{ expected_count }` | `psp.payout.webhook_bulk_resend` | Every DEAD webhook for the merchant → PENDING; 409 `COUNT_CHANGED` with the new count if it differs from `expected_count` |
+
+Webhook rows include `id`, `merchant_id`, `merchant_name`, current `webhook_url`, `event_type`,
+`idempotency_key`, `subject` (`PAYOUT` or `PAYOUT_BATCH`, with public id and reference label),
+`status`, nullable `status_description` (the latest attempt's service error), `next_attempt_at`,
+`attempt_count`, `last_attempt`, `created_at`, and an opaque `version`.
+`last_attempt` is null before the first attempt, otherwise
+`{ attempt_no, http_status, response_ms, error_message, attempted_at }`.
+The payout service owns and changes `version`; the portal does not derive it from `created_at` or
+`attempt_count`. The BFF issues and changes the opaque token; the detail also includes `payload` and
+all `attempts`. The BFF masks or omits every
+phone, account, and destination number in the payload. Attempt rows use the payout schema's
+`attempted_at`; the portal displays it in EAT.
+
+All writes require an `Idempotency-Key` and are audited. Single resend requires the current opaque
+`version`; a mismatch returns 409 `STALE_VERSION` with the fresh row. Both resend calls refuse with
+422 `NO_WEBHOOK_URL` when the merchant has no payout webhook URL. Single resend refuses with 422
+`NOT_RESENDABLE` unless status is FAILED or DEAD. Bulk resend refuses with 422 `NOTHING_TO_RESEND`
+for a zero count, and returns 409 `COUNT_CHANGED` if the merchant's DEAD count changed after the
+confirmation. A missing idempotency key returns 422 `IDEMPOTENCY_KEY_REQUIRED`. The list is
+server-paged and filtered; dates are UTC instants corresponding to EAT calendar-day filters.
+
 ## Permission codes
 
 From the spec's role table. Staff grants are global. Merchant roles are assigned per merchant
@@ -1612,6 +1854,10 @@ assigned at the merchant in use.
 
 `psp.webhook.bulk_resend` was added to the collections supervisor (decided 2026-11-12) so that only
 supervisors resend every DEAD webhook of a merchant at once (COL-05).
+
+`psp.payout.webhook_resend` is held by payout operators and approvers for one FAILED or DEAD payout
+webhook; `psp.payout.webhook_bulk_resend` is held by payout approvers for a merchant's DEAD payout
+webhooks (PAY-10, decided 2026-11-13).
 
 `psp.merchant.view` was added to the collections supervisor and the payout approver (decided
 2026-11-12) so they can open the merchant profile for the parts of ONB-07 and ONB-08 the spec gives
@@ -1624,8 +1870,8 @@ enabling payouts (`psp.payout.enable`).
 | `PSP_ONBOARDING_APPROVER` | STAFF | officer + `psp.kyb.approve`, `psp.feature.manage` |
 | `PSP_COLLECTIONS_AGENT` | STAFF | `psp.collection.view`, `psp.suspense.work`, `psp.webhook.resend`, `psp.payout.view` (read-only, decided 2026-11-12) |
 | `PSP_COLLECTIONS_SUPERVISOR` | STAFF | agent + `psp.suspense.resolve`, `psp.provider.manage`, `psp.fee.manage`, `psp.merchant.view`, `psp.webhook.bulk_resend` |
-| `PSP_PAYOUT_OPERATOR` | STAFF | `psp.payout.view`, `psp.payout.upload`, `psp.payout.status_query`, `psp.beneficiary.manage`, `psp.route.manage` |
-| `PSP_PAYOUT_APPROVER` | STAFF | operator + `psp.payout.approve`, `psp.screening.review`, `psp.payout.enable`, `psp.payout.fee_manage`, `psp.merchant.view` |
+| `PSP_PAYOUT_OPERATOR` | STAFF | `psp.payout.view`, `psp.payout.upload`, `psp.payout.status_query`, `psp.beneficiary.manage`, `psp.route.manage`, `psp.payout.webhook_resend` |
+| `PSP_PAYOUT_APPROVER` | STAFF | operator + `psp.payout.approve`, `psp.screening.review`, `psp.payout.enable`, `psp.payout.fee_manage`, `psp.payout.webhook_bulk_resend`, `psp.merchant.view` |
 | `PSP_FINANCE_ANALYST` | STAFF | `psp.ledger.view`, `psp.report.view`, `psp.payout.view` (read-only, decided 2026-11-12) |
 | `PSP_FINANCE_CONTROLLER` | STAFF | analyst + `psp.ledger.adjust`, `psp.float.fund` |
 | `PSP_AUDITOR` | STAFF | `psp.audit.view` + every `*.view` code (read-only everywhere) |
