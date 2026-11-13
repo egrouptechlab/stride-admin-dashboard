@@ -2062,6 +2062,196 @@ Decided with it: GET `/payouts` (PAY-01) gains `currency` (exact, on `currency_c
 `failure_code` (exact) filters, so the per-currency and failure-code figures open a list with the
 same count.
 
+### Ledger — `/ledger` (FIN-01, FIN-02, FIN-03, FIN-05)
+
+**Status: approved 2026-11-13.** Phase 1 of brief 04: read the books, and freeze or unfreeze a
+merchant's accounts. Built on `psp_ledger` (`docs/sql/ledger_schema.sql`). The ledger is the book of
+record: every balance here comes from it, never from collection or payout figures.
+
+Decided with it (2026-11-13):
+- Merchant balances and holds are readable with `psp.ledger.view` **or** `psp.payout.view` (the
+  spec's "payout team view").
+- The controller (`psp.ledger.adjust`) freezes and unfreezes, with a reason; no second person.
+- Every signed-in staff member sees the ledger light; only `psp.ledger.view` opens the controls.
+
+Money and balances are whole-unit decimal strings. A balance is on the account's normal side and may
+be negative only where `allow_negative` is true (`-?\d+`). Times are UTC; `effective_date` is a date.
+
+| Call | Query or body | Permission | Notes |
+| --- | --- | --- | --- |
+| GET `/ledger/health` | — | any signed-in staff account | `{ healthy, breaks, checked_at }` for the header light |
+| GET `/ledger/controls` | — | `psp.ledger.view` | FIN-03 (below) |
+| GET `/ledger/accounts` | list params; `account_type`, `owner_type`, `currency`, `status`, `search` (name or owner name) | `psp.ledger.view` | Account rows (below), by name. `sort`: `name`, `balance` |
+| GET `/ledger/accounts/:id/statement` | `from`, `to` (EAT days sent as instants, `to` exclusive), `page`, `pageSize` | `psp.ledger.view` | FIN-02 statement (below); lines oldest first |
+| GET `/ledger/entries/:id` | — | `psp.ledger.view` | FIN-02 entry detail (below) |
+| GET `/ledger/merchant-balances` | list params; `merchant_id`, `currency`, `status`, `search` (merchant name) | `psp.ledger.view` or `psp.payout.view` | FIN-01 rows (below). `sort`: `merchant_name`, `available`, `total`. `totals` per status (whole list); `money: { available, reserved }` (filtered) |
+| POST `/ledger/merchant-balances/:merchantId/:currency/status` | `{ action: "FREEZE" \| "UNFREEZE", reason, available_version, reserved_version }` | `psp.ledger.adjust` | Both accounts change together. Idempotency-Key required |
+| GET `/ledger/holds` | list params; `status` (`ACTIVE` default, `CAPTURED`, `RELEASED`), `merchant_id`, `currency`, `expired` (`true`), `from`, `to` (on `created_at`) | `psp.ledger.view` or `psp.payout.view` | FIN-05 rows (below). ACTIVE oldest first, others newest first; `sort`: `created_at`, `amount`. `totals` per status; `money: { held }` (filtered) |
+
+#### Controls (FIN-03)
+
+```json
+{
+  "healthy": false,
+  "checked_at": "2026-11-13T09:00:00Z",
+  "trial_balance": [
+    { "currency": "KES", "debit_normal": "4820150", "credit_normal": "4820150", "difference": "0" }
+  ],
+  "unbalanced_entries": [
+    { "ledger_entry_id": 70490, "entry_type": "ADJUSTMENT", "currency": "KES", "total_debit": "1500", "total_credit": "1000", "created_at": "2026-11-12T10:00:00Z" }
+  ],
+  "balance_mismatches": [
+    { "ledger_account_id": 31, "name": "Acme Traders available (KES)", "account_type": "MERCHANT_AVAILABLE", "currency": "KES", "stored_balance": "182500", "lines_balance": "182000", "difference": "500" }
+  ]
+}
+```
+
+- `trial_balance`: per currency, the sum of debit-normal account balances against the sum of
+  credit-normal ones. `difference` = debit_normal − credit_normal.
+- `healthy` is true when every `difference` is "0" and both lists are empty. `breaks` (health) is
+  the number of non-zero differences plus the rows in both lists.
+
+#### Account row
+
+```json
+{
+  "id": 31,
+  "name": "Acme Traders available (KES)",
+  "account_type": "MERCHANT_AVAILABLE",
+  "owner_type": "MERCHANT",
+  "owner": { "id": 1, "name": "Acme Traders" },
+  "currency": "KES",
+  "normal_side": "CREDIT",
+  "balance": "182500",
+  "allow_negative": false,
+  "status": "ACTIVE",
+  "version": 14,
+  "updated_at": "2026-11-12T10:00:00Z"
+}
+```
+
+`owner` is null for PLATFORM accounts; for a paybill or funding account it names it (shortcode or
+account name).
+
+#### Statement (FIN-02)
+
+```json
+{
+  "account": { "id": 31, "name": "Acme Traders available (KES)", "...": "the account row" },
+  "from": "2026-10-31T21:00:00Z",
+  "to": "2026-11-13T21:00:00Z",
+  "opening_balance": "120000",
+  "closing_balance": "182500",
+  "items": [
+    {
+      "line_id": 9001,
+      "entry_id": 70412,
+      "entry_type": "PAYMENT_RECEIVED",
+      "effective_date": "2026-11-10",
+      "created_at": "2026-11-10T07:13:06Z",
+      "source_system": "COLLECTION",
+      "source_reference": "received_payment:8812",
+      "source": { "kind": "RECEIVED_PAYMENT", "public_id": "0193a2b5-…" },
+      "description": "Received payment SJK3L9XQ2P",
+      "debit": "0",
+      "credit": "12350",
+      "balance_after": "132350"
+    }
+  ],
+  "page": 1, "pageSize": 50, "totalItems": 9, "totalPages": 1
+}
+```
+
+- Lines are the account's, with `created_at` in the range, oldest first (statement order).
+- `opening_balance` is the `balance_after` of the last line before `from` ("0" if none);
+  `closing_balance` that of the last line before `to` (the opening balance if none). Both come from
+  the BFF whatever page is shown; the portal never sums lines.
+- When the range ends after now, `closing_balance` equals the account's stored `balance`.
+- `source` resolves `source_reference` for linking: `RECEIVED_PAYMENT` (`received_payment:<id>`) or
+  `PAYOUT` (`payout:<id>`) with the record's `public_id`; null for anything else (shown as text).
+
+#### Entry detail (FIN-02)
+
+```json
+{
+  "id": 70412,
+  "entry_type": "PAYMENT_RECEIVED",
+  "source_system": "COLLECTION",
+  "source_reference": "received_payment:8812",
+  "source": { "kind": "RECEIVED_PAYMENT", "public_id": "0193a2b5-…" },
+  "idempotency_key": "collection:received_payment:8812",
+  "currency": "KES",
+  "total_amount": "12500",
+  "description": "Received payment SJK3L9XQ2P",
+  "effective_date": "2026-11-10",
+  "created_by": { "kind": "SERVICE", "name": "collection-service" },
+  "created_at": "2026-11-10T07:13:06Z",
+  "reverses_entry_id": null,
+  "reversed_by_entry_id": null,
+  "lines": [
+    { "line_id": 9000, "account": { "id": 3, "name": "Paybill 400200 clearing (KES)", "account_type": "COLLECTION_CLEARING" }, "debit": "12500", "credit": "0", "balance_after": "512500" },
+    { "line_id": 9001, "account": { "id": 31, "name": "Acme Traders available (KES)", "account_type": "MERCHANT_AVAILABLE" }, "debit": "0", "credit": "12350", "balance_after": "132350" },
+    { "line_id": 9002, "account": { "id": 7, "name": "Fee revenue (KES)", "account_type": "FEE_REVENUE" }, "debit": "0", "credit": "150", "balance_after": "48150" }
+  ]
+}
+```
+
+`created_by` is `{ kind: "SERVICE", name }` for a service, `{ kind: "STAFF", id, name }` for an ops
+user. `reverses_entry_id` and `reversed_by_entry_id` link a reversal both ways.
+
+#### Merchant balance row (FIN-01)
+
+```json
+{
+  "merchant_id": 1,
+  "merchant_name": "Acme Traders",
+  "currency": "KES",
+  "available": "182500",
+  "reserved": "25050",
+  "total": "207550",
+  "status": "ACTIVE",
+  "available_account": { "id": 31, "version": 14 },
+  "reserved_account": { "id": 32, "version": 6 },
+  "active_holds": { "count": 2, "amount": "25050" },
+  "updated_at": "2026-11-12T10:00:00Z"
+}
+```
+
+- `total` = available + reserved, from the BFF.
+- `status` is FROZEN when either account is FROZEN, CLOSED when both are, otherwise ACTIVE.
+
+Freeze or unfreeze rules (FIN-01):
+- Reason required, 3–255 characters (422 `VALIDATION` on `reason`).
+- Both versions must be current (409 `STALE_VERSION` with the fresh row).
+- FREEZE on a frozen row or UNFREEZE on an active one → 409 `NOTHING_TO_CHANGE`.
+- A CLOSED account → 422 `ACCOUNT_CLOSED`.
+- Audited as `LEDGER_ACCOUNTS_FROZEN` / `LEDGER_ACCOUNTS_UNFROZEN` with the reason.
+- While frozen, the ledger refuses every new entry on those accounts: payouts stop and incoming money
+  can't be credited (spec FIN-01).
+
+#### Hold row (FIN-05)
+
+```json
+{
+  "id": 12,
+  "hold_reference": "payout:502",
+  "merchant_id": 4,
+  "merchant_name": "Mama Mboga Fresh",
+  "currency": "KES",
+  "amount": "250150",
+  "status": "ACTIVE",
+  "created_at": "2026-11-11T08:20:02Z",
+  "expires_at": "2026-11-12T08:20:02Z",
+  "expired": true,
+  "closed_at": null,
+  "payout": { "public_id": "0193a2c4-…", "client_reference": "SUPPLIER-2231", "status": "PENDING_APPROVAL" }
+}
+```
+
+- `expired` is true for an ACTIVE hold past `expires_at`.
+- `payout` is null when the reference isn't a payout.
+- No route closes a hold: it closes only by capture or release in the payout flow (spec FIN-05).
+
 ## Permission codes
 
 From the spec's role table. Staff grants are global. Merchant roles are assigned per merchant

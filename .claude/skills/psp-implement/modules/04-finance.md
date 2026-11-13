@@ -11,6 +11,28 @@ figures appear only to reconcile against it.
 
 **Prerequisite:** brief 00 parts 1–6.
 
+## Progress
+
+Phase 1, "read the books", built on `feature/04-finance-ledger` against contract → *Ledger*
+(approved 2026-11-13):
+- **FIN-03:** `/finance/controls` plus the header light for every signed-in staff member.
+- **FIN-02:** `/finance/accounts`, `/finance/accounts/[id]` (statement) and `/finance/entries/[id]`.
+  Global search `LE-…` lands on the entry.
+- **FIN-01:** `/finance/balances`, with freeze and unfreeze.
+- **FIN-05:** `/finance/holds`.
+
+Decided with it:
+- `psp.payout.view` reads balances and holds. The Finance workspace opens read-only for payout
+  viewers (`readsWith`) without changing where they land.
+- The controller freezes and unfreezes with a reason; no second person.
+- The light is for all staff; the controls page is for ledger viewers only.
+
+The mock ledger is derived from the seeded payments and payouts. Payout writes made later in mock
+mode don't post entries; FIN-04 will show those as breaks.
+
+Next: phase 2 (FIN-04 reconciliation, FIN-08 revenue and costs), then phase 3 (FIN-06 adjustments
+and reversals, FIN-07 float).
+
 ## Build order
 
 1. **FIN-03 ledger controls** — trial balance per currency, unbalanced entries, accounts whose

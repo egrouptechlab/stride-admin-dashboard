@@ -64,4 +64,8 @@ export const RESULT_PAGES: Partial<
     href: (id) => `/collections/payments/${encodeURIComponent(id)}`,
     permission: "psp.collection.view",
   },
+  LEDGER_ENTRY: {
+    href: (id) => `/finance/entries/${encodeURIComponent(id)}`,
+    permission: "psp.ledger.view",
+  },
 };
