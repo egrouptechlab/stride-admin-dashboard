@@ -1,7 +1,7 @@
 import { PERMISSIONS as P } from "../../auth/catalog";
 import { hasPermission } from "../../auth/grants";
 import { type MockContext } from "../context";
-import { envelope, pageOf, pageParams, refused, sortedBy } from "../core";
+import { envelope, pageOf, pageParams, refused, sortedBy, sumMoney } from "../core";
 import { parseReference } from "@/features/collections/reference";
 import { type ApiEnvelope } from "@/types/api";
 import type {
@@ -50,6 +50,12 @@ export function handleCollections(ctx: MockContext): ApiEnvelope<unknown> | unde
   if (area === "options" && parts.length === 2)
     return envelope(200, {
       paybills: store.collection_account.map((row) => paybillOf(store, row.id, true)),
+      merchants: [...new Set(store.merchant_service.map((row) => row.organisation_id))]
+        .map((id) => ({
+          id,
+          name: store.organisation.find((org) => org.id === id)?.trading_name ?? "—",
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
     });
 
   if (area === "requests" && parts.length === 2) {
@@ -83,6 +89,14 @@ export function handleCollections(ctx: MockContext): ApiEnvelope<unknown> | unde
         filter.pageSize
       ),
       totals: countBy(store.payment_request, (row) => row.status),
+      // Money cards follow the filters (contract → Lists → Money cards).
+      money: {
+        requested: sumMoney(rows, (row) => row),
+        paid: sumMoney(
+          rows.filter((row) => row.status === "SUCCESS"),
+          (row) => row
+        ),
+      },
     });
   }
   if (area === "requests" && parts.length === 3) {
@@ -129,6 +143,13 @@ export function handleCollections(ctx: MockContext): ApiEnvelope<unknown> | unde
       ),
       totals: countBy(store.received_payment, (row) => row.status),
       unposted: store.received_payment.filter((row) => row.ledger_entry_id === null).length,
+      money: {
+        received: sumMoney(rows, (row) => ({ ...row, fee: row.fee_amount })),
+        unposted: sumMoney(
+          rows.filter((row) => row.ledger_entry_id === null),
+          (row) => row
+        ),
+      },
     });
   }
   if (area === "payments" && parts.length === 3) {
@@ -202,7 +223,7 @@ export const newest =
 export const sourceOf = (row: ReceivedPaymentRow) =>
   row.push_attempt_id !== null ? "PUSH" : "C2B";
 
-function paybillOf(store: MockStore, accountId: number, full = false) {
+export function paybillOf(store: MockStore, accountId: number, full = false) {
   const row = store.collection_account.find((account) => account.id === accountId)!;
   const base = { id: row.id, shortcode: row.shortcode, name: row.name };
   return full
@@ -217,12 +238,16 @@ function paybillOf(store: MockStore, accountId: number, full = false) {
     : base;
 }
 
-function providerOf(store: MockStore, accountId: number) {
+export function providerOf(store: MockStore, accountId: number) {
   const row = store.collection_account.find((account) => account.id === accountId)!;
   return { code: row.provider_code, name: row.provider };
 }
 
-function merchantOf(store: MockStore, organisationId: number | null, serviceId: number | null) {
+export function merchantOf(
+  store: MockStore,
+  organisationId: number | null,
+  serviceId: number | null
+) {
   return {
     merchant_id: organisationId,
     merchant_name:

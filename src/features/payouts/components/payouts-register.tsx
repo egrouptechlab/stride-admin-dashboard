@@ -1,12 +1,15 @@
 "use client";
+import { feeSums } from "@/lib/money-cards";
 import { useRouter } from "next/navigation";
 import {
   ArrowUpFromLine,
+  Banknote,
   CircleCheck,
   CircleX,
   ExternalLink,
   FileQuestionMark,
   Hourglass,
+  Receipt,
   X,
 } from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
@@ -172,6 +175,23 @@ function Select<T extends string | number>({
   );
 }
 
+/** Any filter on, so the money cards say they follow them. */
+const payoutsFiltered = (query: PayoutListQuery) =>
+  Boolean(
+    query.status ||
+    query.merchantId ||
+    query.rail ||
+    query.destinationType ||
+    query.originSystem ||
+    query.purpose ||
+    query.providerId ||
+    query.batchId ||
+    query.currency ||
+    query.failureCode ||
+    query.search ||
+    query.fromDay
+  );
+
 const sum = (totals: Record<string, number>, keys?: readonly string[]) =>
   Object.entries(totals)
     .filter(([key]) => !keys || keys.includes(key))
@@ -216,6 +236,31 @@ export function PayoutsRegister({
           tone: "danger",
         },
       ]}
+      money={{
+        filtered: payoutsFiltered(query),
+        items: [
+          {
+            icon: Banknote,
+            label: "Paid out",
+            sums: page.money.paid,
+            noun: "payouts",
+            tone: "success",
+          },
+          {
+            icon: Receipt,
+            label: "Fees charged",
+            sums: feeSums(page.money.total),
+            noun: "payouts",
+          },
+          {
+            icon: Hourglass,
+            label: "In flight",
+            sums: page.money.in_flight,
+            noun: "payouts",
+            tone: "warning",
+          },
+        ],
+      }}
       toolbar={{
         search: {
           value: query.search ?? "",
@@ -301,20 +346,7 @@ export function PayoutsRegister({
           getRowId={(row) => row.publicId}
           loading={list.loading}
           error={list.error || undefined}
-          filtered={Boolean(
-            query.status ||
-            query.merchantId ||
-            query.rail ||
-            query.destinationType ||
-            query.originSystem ||
-            query.purpose ||
-            query.providerId ||
-            query.batchId ||
-            query.currency ||
-            query.failureCode ||
-            query.search ||
-            query.fromDay
-          )}
+          filtered={payoutsFiltered(query)}
           onRetry={list.refresh}
           onRowOpen={(row) => router.push(payoutHref(row.publicId))}
           openButton={false}

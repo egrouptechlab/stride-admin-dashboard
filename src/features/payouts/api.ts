@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { ApiClient } from "@/lib/api/client";
 import { createEnvelopeSchema, createPaginatedSchema } from "@/lib/api/contracts";
 import { sortParam } from "@/lib/api/list";
+import { moneyCardsSchema, toMoneyCards } from "@/lib/money-cards";
 import { withSessionApi } from "@/lib/api/session-api";
 import type { ApiRouteTemplate } from "@/lib/api/transport";
 import { eatDayToUtcRange } from "@/lib/time";
@@ -1541,11 +1542,14 @@ export function createPayoutsApi(client: ApiClient, token: string) {
       const data = await get(
         "/payouts",
         "/payouts",
-        createPaginatedSchema(row).extend({ totals: z.record(z.string(), z.number()) }),
+        createPaginatedSchema(row).extend({
+          totals: z.record(z.string(), z.number()),
+          money: moneyCardsSchema(["total", "paid", "in_flight"]),
+        }),
         listParams(query)
       );
       if (!data) throw new Error("Not found");
-      return { ...data, items: data.items.map(toSummary) };
+      return { ...data, items: data.items.map(toSummary), money: toMoneyCards(data.money) };
     },
     async beneficiaries(query: BeneficiaryQuery): Promise<BeneficiaryPage> {
       const params: Record<string, string | number> = {
@@ -1643,11 +1647,14 @@ export function createPayoutsApi(client: ApiClient, token: string) {
       const data = await get(
         "/payouts/batches",
         "/payouts/batches",
-        createPaginatedSchema(batchRow).extend({ totals: z.record(z.string(), z.number()) }),
+        createPaginatedSchema(batchRow).extend({
+          totals: z.record(z.string(), z.number()),
+          money: moneyCardsSchema(["total"]),
+        }),
         params
       );
       if (!data) throw new Error("Not found");
-      return { ...data, items: data.items.map(toBatch) };
+      return { ...data, items: data.items.map(toBatch), money: toMoneyCards(data.money) };
     },
     async batch(publicId: string): Promise<BatchDetail | null> {
       const item = await get(
@@ -1708,11 +1715,12 @@ export function createPayoutsApi(client: ApiClient, token: string) {
         "/payouts/screening",
         createPaginatedSchema(screeningItem).extend({
           totals: z.object({ OPEN: z.number(), CLOSED: z.number() }),
+          money: moneyCardsSchema(["held"]),
         }),
         params
       );
       if (!data) throw new Error("Not found");
-      return { ...data, items: data.items.map(toScreening) };
+      return { ...data, items: data.items.map(toScreening), money: toMoneyCards(data.money) };
     },
     /** Close one screening result (PAY-05): the reply as the BFF sent it. */
     review(
@@ -1742,11 +1750,14 @@ export function createPayoutsApi(client: ApiClient, token: string) {
       const data = await get(
         "/payouts/attention",
         "/payouts/attention",
-        createPaginatedSchema(attentionItem).extend({ totals: z.record(z.string(), z.number()) }),
+        createPaginatedSchema(attentionItem).extend({
+          totals: z.record(z.string(), z.number()),
+          money: moneyCardsSchema(["at_stake"]),
+        }),
         params
       );
       if (!data) throw new Error("Not found");
-      return { ...data, items: data.items.map(toAttention) };
+      return { ...data, items: data.items.map(toAttention), money: toMoneyCards(data.money) };
     },
     /** Ask the provider now, or send again (PAY-04): the reply as the BFF sent it. */
     act(
@@ -1781,11 +1792,12 @@ export function createPayoutsApi(client: ApiClient, token: string) {
         "/payouts/approvals",
         createPaginatedSchema(approvalItem).extend({
           totals: z.object({ STAFF: z.number(), MERCHANT: z.number() }),
+          money: moneyCardsSchema(["waiting"]),
         }),
         params
       );
       if (!data) throw new Error("Not found");
-      return { ...data, items: data.items.map(toApproval) };
+      return { ...data, items: data.items.map(toApproval), money: toMoneyCards(data.money) };
     },
     /** Approve or reject (contract → Payout approval queue): the reply as the BFF sent it. */
     decide(

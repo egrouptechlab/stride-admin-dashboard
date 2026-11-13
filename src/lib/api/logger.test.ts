@@ -24,6 +24,7 @@ describe("logApiOperation", () => {
         destination: "254722334455",
         business_account_ref: "ACME-77",
         nested: [{ phone_number: "0712345678", safe: "visible" }],
+        payer_msisdn: "254733445566",
       },
     });
 
@@ -32,9 +33,10 @@ describe("logApiOperation", () => {
     expect(serialized).toContain("req-123");
     expect(serialized).toContain("visible");
     expect(serialized).not.toContain("0700000000");
+    expect(serialized).not.toContain("254733445566");
     expect(serialized).not.toContain("token-value");
     expect(serialized).not.toContain("private");
-    expect(serialized.match(/\[REDACTED\]/g)).toHaveLength(12);
+    expect(serialized.match(/\[REDACTED\]/g)).toHaveLength(13);
   });
 
   it.each([

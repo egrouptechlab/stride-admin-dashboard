@@ -1,5 +1,6 @@
 import type { SortState } from "@/components/data-table/sorting";
 import type { MoneyCount as SeriesMoney, SeriesUnit } from "@/lib/dashboard-series";
+import type { MoneySum } from "@/lib/money-cards";
 import type { StatusLooks } from "@/lib/status";
 import type { DestinationType } from "./beneficiaries";
 
@@ -484,6 +485,8 @@ export interface PayoutPage {
   totalPages: number;
   /** Payouts per status over the whole list, whatever the filter. */
   totals: Record<string, number>;
+  /** Money cards, over the filtered list (contract → Lists → Money cards). */
+  money: Record<"total" | "paid" | "in_flight", MoneySum[]>;
 }
 
 // Table column → the API field it sorts by. Only these columns are sortable.
@@ -654,6 +657,8 @@ export interface ApprovalPage {
   totalItems: number;
   totalPages: number;
   totals: { STAFF: number; MERCHANT: number };
+  /** Money cards, over the filtered list (contract → Lists → Money cards). */
+  money: Record<"waiting", MoneySum[]>;
 }
 
 export const VERIFICATION_LOOKS: StatusLooks = {
@@ -767,6 +772,8 @@ export interface AttentionPage {
   totalItems: number;
   totalPages: number;
   totals: Record<string, number>;
+  /** Money cards, over the filtered list (contract → Lists → Money cards). */
+  money: Record<"at_stake", MoneySum[]>;
 }
 
 export const ATTENTION_LOOKS: StatusLooks = {
@@ -818,6 +825,8 @@ export interface ScreeningPage {
   totalItems: number;
   totalPages: number;
   totals: { OPEN: number; CLOSED: number };
+  /** Money cards, over the filtered list (contract → Lists → Money cards). */
+  money: Record<"held", MoneySum[]>;
 }
 
 export const REVIEW_OUTCOME_LOOKS: StatusLooks = {
@@ -882,6 +891,8 @@ export interface BatchPage {
   totalItems: number;
   totalPages: number;
   totals: Record<string, number>;
+  /** Money cards, over the filtered list (contract → Lists → Money cards). */
+  money: Record<"total", MoneySum[]>;
 }
 
 export const BATCH_SORT_FIELDS = { created: "created_at", total: "total_amount" } as const;

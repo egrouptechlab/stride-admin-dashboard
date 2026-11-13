@@ -13,6 +13,7 @@ import {
   refused,
   sortedBy,
   writeAudit,
+  sumMoney,
 } from "../core";
 import { listFilter, newest } from "./collections";
 import { type ApiEnvelope } from "@/types/api";
@@ -295,6 +296,7 @@ export function handlePayoutBatches(ctx: MockContext): ApiEnvelope<unknown> | un
         filter.pageSize
       ),
       totals,
+      money: { total: sumMoney(rows, (row) => ({ ...row, amount: row.total_amount })) },
     });
   }
 

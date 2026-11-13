@@ -11,6 +11,7 @@ import {
   refused,
   writeAudit,
   pageOf,
+  sumMoney,
 } from "../core";
 import { eatToday, eatDayToUtcRange } from "../../time";
 import { type ApiEnvelope } from "@/types/api";
@@ -248,15 +249,15 @@ export function handlePayoutApprovals(ctx: MockContext): ApiEnvelope<unknown> | 
         (a, b) =>
           waitingSince(store, a).localeCompare(waitingSince(store, b)) || a.row.id - b.row.id
       );
+    const items = rows.map((subject) => itemOf(store, subject, userId, canApprove));
     return envelope(200, {
-      ...pageOf(
-        rows.map((subject) => itemOf(store, subject, userId, canApprove)),
-        paging.page,
-        paging.pageSize
-      ),
+      ...pageOf(items, paging.page, paging.pageSize),
       totals: {
         STAFF: all.filter((subject) => queueOf(subject) === "STAFF").length,
         MERCHANT: all.filter((subject) => queueOf(subject) === "MERCHANT").length,
+      },
+      money: {
+        waiting: sumMoney(items, (item) => ({ currency: item.currency, amount: item.total_debit })),
       },
     });
   }

@@ -1,4 +1,5 @@
 import {
+  BellRing,
   BadgePercent,
   BadgeCheck,
   BanknoteArrowDown,
@@ -96,6 +97,12 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           href: "/collections/requests",
           permissions: [PERMISSIONS.collectionView],
           icon: SmartphoneNfc,
+        },
+        {
+          label: "STK pushes",
+          href: "/collections/pushes",
+          permissions: [PERMISSIONS.collectionView],
+          icon: BellRing,
         },
         {
           label: "Received payments",

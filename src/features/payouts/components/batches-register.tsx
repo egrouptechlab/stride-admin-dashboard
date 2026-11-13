@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  Banknote,
   CircleCheck,
   CircleX,
   ExternalLink,
@@ -152,6 +153,17 @@ export function BatchesRegister({
             tone: "danger",
           },
         ]}
+        money={{
+          filtered: Boolean(query.status || query.merchantId || query.search || query.fromDay),
+          items: [
+            {
+              icon: Banknote,
+              label: "Value in these files",
+              sums: page.money.total,
+              noun: "files",
+            },
+          ],
+        }}
         toolbar={{
           search: {
             value: query.search ?? "",

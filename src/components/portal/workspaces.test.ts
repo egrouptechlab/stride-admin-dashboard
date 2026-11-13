@@ -159,6 +159,13 @@ describe("navigation", () => {
     expect(navigationFor(navigationContext("/admin"), grantsOf("PSP_COLLECTIONS_AGENT"))).toEqual(
       []
     );
+    // STK pushes (contract → STK pushes) read with psp.collection.view, like requests.
+    expect(
+      hrefs(navigationFor(navigationContext("/collections"), grantsOf("PSP_COLLECTIONS_AGENT")))
+    ).toContain("/collections/pushes");
+    expect(
+      hrefs(navigationFor(navigationContext("/collections"), grantsOf("PSP_PAYOUT_OPERATOR")))
+    ).not.toContain("/collections/pushes");
   });
 
   it("has no menu on the picker", () => {

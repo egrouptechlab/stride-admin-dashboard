@@ -17,18 +17,28 @@ import { DEFAULT_PHONE_COUNTRY, formatPhoneInput } from "@/lib/phone";
 import { formatDateTime } from "@/lib/time";
 import {
   ArrowDownToLine,
+  Banknote,
   CircleCheck,
   CircleX,
   ExternalLink,
   Hash,
   Hourglass,
   Inbox,
+  Receipt,
   Send,
+  Wallet,
   Webhook,
   X,
 } from "lucide-react";
-import { loadPaymentsPageAction, loadRequestsPageAction } from "../actions";
+import { feeSums } from "@/lib/money-cards";
+import { loadPaymentsPageAction, loadPushesPageAction, loadRequestsPageAction } from "../actions";
+import { formatSeconds } from "@/lib/dashboard-series";
 import {
+  ATTEMPT_LOOKS,
+  PUSH_SORT_FIELDS,
+  type PushListQuery,
+  type PushPage,
+  type PushRow,
   PAYMENT_LOOKS,
   PAYMENT_SORT_FIELDS,
   REQUEST_LOOKS,
@@ -47,7 +57,7 @@ import { groupReference, notPostedFor } from "../reference";
 import { paymentHref, requestHref, Status } from "./parts";
 
 /** Payments has two lists (COL-01); each is its own page so a filter link can open either. */
-export function PaymentsNav({ current }: { current: "requests" | "payments" }) {
+export function PaymentsNav({ current }: { current: "requests" | "pushes" | "payments" }) {
   return (
     <SegmentedNav
       label="Payments"
@@ -58,6 +68,11 @@ export function PaymentsNav({ current }: { current: "requests" | "payments" }) {
           current: current === "requests",
         },
         {
+          href: "/collections/pushes",
+          label: "STK pushes",
+          current: current === "pushes",
+        },
+        {
           href: "/collections/payments",
           label: "Received payments",
           current: current === "payments",
@@ -66,6 +81,21 @@ export function PaymentsNav({ current }: { current: "requests" | "payments" }) {
     />
   );
 }
+
+/** Any filter on, so the money cards say they follow them. */
+const requestsFiltered = (query: RequestListQuery) =>
+  Boolean(query.status || query.paybillId || query.search || query.fromDay);
+const paymentsFiltered = (query: PaymentListQuery) =>
+  Boolean(
+    query.status ||
+    query.paybillId ||
+    query.search ||
+    query.fromDay ||
+    query.source ||
+    query.posted ||
+    query.merchantId ||
+    query.currency
+  );
 
 const who = (row: { merchantName: string | null; serviceCode: string | null }) =>
   row.merchantName ? (
@@ -349,6 +379,19 @@ export function RequestRegister({
           tone: "danger",
         },
       ]}
+      money={{
+        filtered: requestsFiltered(query),
+        items: [
+          { icon: Banknote, label: "Requested", sums: page.money.requested, noun: "requests" },
+          {
+            icon: Wallet,
+            label: "Paid",
+            sums: page.money.paid,
+            noun: "requests",
+            tone: "success",
+          },
+        ],
+      }}
       tabs={<PaymentsNav current="requests" />}
       toolbar={{
         search: {
@@ -395,7 +438,7 @@ export function RequestRegister({
           getRowId={(row) => row.publicId}
           loading={list.loading}
           error={list.error || undefined}
-          filtered={Boolean(query.status || query.paybillId || query.search || query.fromDay)}
+          filtered={requestsFiltered(query)}
           onRetry={list.refresh}
           onRowOpen={(row) => router.push(requestHref(row.publicId))}
           openButton={false}
@@ -475,6 +518,25 @@ export function PaymentRegister({
           active: query.posted === "no",
         },
       ]}
+      money={{
+        filtered: paymentsFiltered(query),
+        items: [
+          { icon: Banknote, label: "Received", sums: page.money.received, noun: "payments" },
+          {
+            icon: Receipt,
+            label: "Fees charged",
+            sums: feeSums(page.money.received),
+            noun: "payments",
+          },
+          {
+            icon: Hourglass,
+            label: "Not yet posted",
+            sums: page.money.unposted,
+            noun: "payments",
+            tone: "warning",
+          },
+        ],
+      }}
       tabs={<PaymentsNav current="payments" />}
       toolbar={{
         search: {
@@ -573,16 +635,7 @@ export function PaymentRegister({
           getRowId={(row) => row.publicId}
           loading={list.loading}
           error={list.error || undefined}
-          filtered={Boolean(
-            query.status ||
-            query.paybillId ||
-            query.search ||
-            query.fromDay ||
-            query.source ||
-            query.posted ||
-            query.merchantId ||
-            query.currency
-          )}
+          filtered={paymentsFiltered(query)}
           onRetry={list.refresh}
           onRowOpen={(row) => router.push(paymentHref(row.publicId))}
           openButton={false}
@@ -613,6 +666,275 @@ export function PaymentRegister({
         />
       }
       pagination={paged(page, list, "Open a row to see its source, messages and ledger posting")}
+    />
+  );
+}
+
+const pushesFiltered = (query: PushListQuery) =>
+  Boolean(
+    query.status ||
+    query.paybillId ||
+    query.merchantId ||
+    query.resultCode ||
+    query.search ||
+    query.fromDay
+  );
+
+const pushColumns: DataColumn<PushRow>[] = [
+  {
+    id: "sent",
+    header: "Sent",
+    cell: (row) => (
+      <span className="whitespace-nowrap">
+        {row.sentAt ? formatDateTime(row.sentAt) : "Not sent"}
+      </span>
+    ),
+  },
+  {
+    id: "request",
+    header: "Request · attempt",
+    cell: (row) => (
+      <span className="flex flex-col">
+        <Link
+          href={requestHref(row.request.publicId)}
+          onClick={(event) => event.stopPropagation()}
+          className="font-mono text-[13px] text-primary underline-offset-2 hover:underline"
+        >
+          {row.request.merchantTransactionId}
+        </Link>
+        <span className="text-[12.5px] text-psp-body">Attempt {row.attemptNo}</span>
+      </span>
+    ),
+  },
+  {
+    id: "merchant",
+    header: "Merchant",
+    cell: (row) => <span className="font-semibold">{row.merchantName ?? "—"}</span>,
+  },
+  {
+    id: "payer",
+    header: "Payer",
+    cell: (row) => (
+      <span className="font-mono text-[13px] whitespace-nowrap">
+        {formatPhoneInput(row.payerMsisdn, DEFAULT_PHONE_COUNTRY)}
+      </span>
+    ),
+  },
+  {
+    id: "paybill",
+    header: "Paybill · provider",
+    cell: (row) => (
+      <span className="flex flex-col">
+        <span className="font-mono text-[13px]">{row.paybill.shortcode}</span>
+        <span className="text-[12.5px] whitespace-nowrap text-psp-body">{row.provider.name}</span>
+      </span>
+    ),
+  },
+  {
+    id: "amount",
+    header: "Amount",
+    className: "text-right",
+    cell: (row) => <Money amount={row.amount} currency={row.currency} className="font-semibold" />,
+  },
+  {
+    id: "status",
+    header: "Status",
+    cell: (row) => <Status looks={ATTEMPT_LOOKS} value={row.status} />,
+  },
+  {
+    id: "result",
+    header: "Provider result",
+    cell: (row) =>
+      row.resultCode || row.statusDescription ? (
+        <span className="flex max-w-[260px] flex-col">
+          {row.resultCode && <span className="font-mono text-[13px]">{row.resultCode}</span>}
+          {row.statusDescription && (
+            <span className="truncate text-[12.5px] text-psp-body" title={row.statusDescription}>
+              {row.statusDescription}
+            </span>
+          )}
+        </span>
+      ) : (
+        <span className="text-psp-muted">—</span>
+      ),
+  },
+  {
+    id: "took",
+    header: "Took",
+    className: "text-right",
+    cell: (row) =>
+      row.durationSeconds === null ? (
+        <span className="text-psp-muted">Waiting</span>
+      ) : (
+        <span className="whitespace-nowrap tabular-nums">{formatSeconds(row.durationSeconds)}</span>
+      ),
+  },
+];
+
+/**
+ * STK pushes (contract → STK pushes): every prompt sent to a customer's phone, newest first, with
+ * the provider's answer verbatim. Read-only; a row opens its payment request and the timeline.
+ */
+export function PushRegister({
+  initial,
+  initialQuery,
+  paybills,
+  merchants,
+}: {
+  initial: PushPage;
+  initialQuery: PushListQuery;
+  paybills: Paybill[];
+  merchants: { id: number; name: string }[];
+}) {
+  const router = useRouter();
+  const list = usePagedList(initial, initialQuery, loadPushesPageAction);
+  const { query } = list;
+  const page = list.data as PushPage;
+  const totals = page.totals ?? {};
+  const ended = sum(totals, ["SUCCESS", "FAILED", "TIMED_OUT", "CANCELLED_BY_USER"]);
+  return (
+    <RegisterLayout
+      stats={[
+        { icon: Send, value: sum(totals), label: "STK pushes" },
+        {
+          icon: CircleCheck,
+          value: totals.SUCCESS ?? 0,
+          label: "Paid",
+          tone: "success",
+          active: query.status === "SUCCESS",
+          note: ended
+            ? `${Math.round(((totals.SUCCESS ?? 0) * 100) / ended)}% of ended pushes`
+            : undefined,
+        },
+        {
+          icon: Hourglass,
+          value: sum(totals, ["CREATED", "SENT"]),
+          label: "Waiting for the customer",
+          tone: "warning",
+        },
+        {
+          icon: CircleX,
+          value: sum(totals, ["FAILED", "TIMED_OUT", "CANCELLED_BY_USER"]),
+          label: "Failed, timed out or cancelled",
+          tone: "danger",
+        },
+      ]}
+      money={{
+        filtered: pushesFiltered(query),
+        items: [
+          { icon: Banknote, label: "Pushed", sums: page.money.pushed, noun: "pushes" },
+          {
+            icon: Wallet,
+            label: "Paid",
+            sums: page.money.paid,
+            noun: "pushes",
+            tone: "success",
+          },
+        ],
+      }}
+      tabs={<PaymentsNav current="pushes" />}
+      toolbar={{
+        search: {
+          value: query.search ?? "",
+          onChange: (search) => list.filter({ search }),
+          label: "Search STK pushes",
+          placeholder: "Search by merchant transaction id or provider request id",
+        },
+        filters: (
+          <>
+            <StatusFilter
+              looks={ATTEMPT_LOOKS}
+              value={query.status}
+              label="Any status"
+              onChange={(status) => list.filter({ status })}
+            />
+            <label>
+              <span className="sr-only">Merchant</span>
+              <select
+                value={query.merchantId ?? ""}
+                onChange={(event) =>
+                  list.filter({
+                    merchantId: event.target.value ? Number(event.target.value) : undefined,
+                  })
+                }
+                className={toolbarSelectClass}
+              >
+                <option value="">All merchants</option>
+                {merchants.map((merchant) => (
+                  <option key={merchant.id} value={merchant.id}>
+                    {merchant.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <PaybillFilter
+              paybills={paybills}
+              value={query.paybillId}
+              onChange={(paybillId) => list.filter({ paybillId })}
+            />
+            {query.resultCode && (
+              <button
+                type="button"
+                onClick={() => list.filter({ resultCode: undefined })}
+                className={filterChip}
+              >
+                Result <span className="font-mono">{query.resultCode}</span>
+                <X size={14} aria-label="Clear result code filter" />
+              </button>
+            )}
+            <DateRangePicker
+              compact
+              clearable
+              value={{ from: query.fromDay ?? "", to: query.toDay ?? "" }}
+              hint="sent on, East Africa Time"
+              busy={list.loading}
+              onChange={(range) =>
+                list.filter({ fromDay: range.from || undefined, toDay: range.to || undefined })
+              }
+            />
+          </>
+        ),
+      }}
+      table={
+        <DataTable
+          framed={false}
+          look="modern"
+          label="STK pushes"
+          columns={serverSortable(pushColumns, Object.keys(PUSH_SORT_FIELDS))}
+          sort={query.sort}
+          onSortChange={(sort) => list.filter({ sort })}
+          rows={page.items}
+          getRowId={(row) => String(row.id)}
+          loading={list.loading}
+          error={list.error || undefined}
+          filtered={pushesFiltered(query)}
+          onRetry={list.refresh}
+          onRowOpen={(row) => router.push(requestHref(row.request.publicId))}
+          openButton={false}
+          rowActions={(row) => (
+            <RowActions
+              label={row.request.merchantTransactionId}
+              actions={[
+                {
+                  label: "Open its payment request",
+                  icon: ExternalLink,
+                  onSelect: () => router.push(requestHref(row.request.publicId)),
+                },
+                ...(row.resultCode
+                  ? [
+                      {
+                        label: `Show pushes with result ${row.resultCode}`,
+                        icon: Hash,
+                        onSelect: () => list.filter({ resultCode: row.resultCode ?? undefined }),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          )}
+        />
+      }
+      pagination={paged(page, list, "Newest sent first")}
     />
   );
 }

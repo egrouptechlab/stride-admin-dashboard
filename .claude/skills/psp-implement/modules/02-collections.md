@@ -50,6 +50,13 @@ period of equal length; line reports of money collected (previous period dashed)
 rate per bucket; top 5 merchants. Dropped the source and provider charts and the request-count bars;
 the paybill table gains the provider. Payments list gains `merchant` and `currency` filters.
 
+STK pushes and money cards (2026-11-13, PR #4; contract → STK pushes and Lists → Money cards):
+`/collections/pushes` lists every push attempt (a tab between requests and received payments, and
+a menu item; `psp.collection.view`), with the payer's full number as on requests (decided with the
+user), provider result codes verbatim, end time and duration. Every list with money (requests,
+payments, suspense, pushes; payouts, bulk files, approvals, attention, screening) shows money cards:
+the BFF's sums over the filtered list, never added up in the browser.
+
 ## Build order
 
 1. **COL-01 payments** — requests list and detail (reference, push attempts with X-07 timeline,

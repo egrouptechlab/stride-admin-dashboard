@@ -1,7 +1,8 @@
 "use client";
+import { MoneyCards } from "@/components/data-table/money-cards";
 import { useState } from "react";
 import Link from "next/link";
-import { ShieldCheck, ShieldX } from "lucide-react";
+import { Banknote, ShieldCheck, ShieldX } from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { toolbarSelectClass } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
@@ -149,6 +150,18 @@ export function ScreeningReview({
 
   return (
     <div className="flex flex-col gap-5">
+      <MoneyCards
+        filtered={Boolean(list.query.screeningType)}
+        items={[
+          {
+            icon: Banknote,
+            label: list.query.state === "OPEN" ? "Held by open results" : "Behind closed results",
+            sums: page.money.held,
+            noun: "payouts",
+            tone: list.query.state === "OPEN" ? "danger" : "neutral",
+          },
+        ]}
+      />
       <div className="flex flex-wrap items-center gap-3">
         <SegmentedFilter
           label="Results"

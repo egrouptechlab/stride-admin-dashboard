@@ -13,6 +13,8 @@ export interface ListStat {
   tone?: StatTone;
   /** Marks the card whose filter the list is showing. */
   active?: boolean;
+  /** A short line under the figure: what it adds up, or a caveat. */
+  note?: string;
 }
 
 /** Card wash (soft tone fading to white) and the icon disc's ink and ring, per tone. */
@@ -47,7 +49,7 @@ export const STAT_TONES: Record<StatTone, { card: string; icon: string }> = {
 export function ListStats({ items }: { items: readonly ListStat[] }) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-      {items.map(({ icon: Icon, label, value, tone = "brand", active }) => (
+      {items.map(({ icon: Icon, label, value, tone = "brand", active, note }) => (
         <div
           key={label}
           className={cn(
@@ -70,6 +72,7 @@ export function ListStats({ items }: { items: readonly ListStat[] }) {
             <strong className="font-heading text-[24px] font-bold leading-tight tabular-nums text-psp-ink">
               {value}
             </strong>
+            {note && <p className="truncate text-[12px] text-psp-muted">{note}</p>}
           </div>
         </div>
       ))}
