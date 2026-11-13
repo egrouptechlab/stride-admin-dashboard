@@ -4,7 +4,6 @@
  * `psp.collection.view`, and validates its input, before any API call; the BFF checks again.
  */
 import { z } from "zod";
-import type { ListResult } from "@/lib/api/list";
 import { withSessionApi } from "@/lib/api/session-api";
 import { PERMISSIONS } from "@/lib/auth/catalog";
 import { hasPermission } from "@/lib/auth/permissions";
@@ -14,10 +13,13 @@ import {
   PAYMENT_SORT_FIELDS,
   REQUEST_SORT_FIELDS,
   type PaymentListQuery,
-  type PaymentSummary,
   type ReferenceDetail,
   type RequestListQuery,
-  type RequestSummary,
+  type RequestPage,
+  type PaymentPage,
+  type PushListQuery,
+  type PushPage,
+  PUSH_SORT_FIELDS,
 } from "./model";
 import { groupReference, parseReference } from "./reference";
 
@@ -36,6 +38,17 @@ const common = {
   fromDay: day.optional(),
   toDay: day.optional(),
 };
+const pushQuery = z
+  .object({
+    ...common,
+    sort: sortOf(Object.keys(PUSH_SORT_FIELDS) as [keyof typeof PUSH_SORT_FIELDS]),
+    merchantId: z.number().int().positive().optional(),
+    resultCode: z
+      .string()
+      .regex(/^[A-Za-z0-9_.-]{1,40}$/)
+      .optional(),
+  })
+  .strict();
 const requestQuery = z
   .object({
     ...common,
@@ -65,7 +78,7 @@ async function canView() {
 
 export async function loadRequestsPageAction(
   query: RequestListQuery
-): Promise<ListResult<RequestSummary>> {
+): Promise<{ success: boolean; message: string; data: RequestPage | null }> {
   if (!(await canView())) return refused;
   const parsed = requestQuery.safeParse(query);
   if (!parsed.success) return { success: false, message: "Check the filters", data: null };
@@ -79,7 +92,7 @@ export async function loadRequestsPageAction(
 
 export async function loadPaymentsPageAction(
   query: PaymentListQuery
-): Promise<ListResult<PaymentSummary>> {
+): Promise<{ success: boolean; message: string; data: PaymentPage | null }> {
   if (!(await canView())) return refused;
   const parsed = paymentQuery.safeParse(query);
   if (!parsed.success) return { success: false, message: "Check the filters", data: null };
@@ -116,5 +129,20 @@ export async function lookupReferenceAction(
     };
   } catch {
     return { success: false, message: "Could not look the reference up. Try again.", data: null };
+  }
+}
+
+/** STK pushes (contract → STK pushes): one page, filtered, with its money cards. */
+export async function loadPushesPageAction(
+  query: PushListQuery
+): Promise<{ success: boolean; message: string; data: PushPage | null }> {
+  if (!(await canView())) return refused;
+  const parsed = pushQuery.safeParse(query);
+  if (!parsed.success) return { success: false, message: "Check the filters", data: null };
+  try {
+    const data = await (await withSessionApi(createCollectionsApi)).pushes(parsed.data);
+    return { success: true, message: "OK", data };
+  } catch {
+    return { success: false, message: "Could not load STK pushes. Try again.", data: null };
   }
 }

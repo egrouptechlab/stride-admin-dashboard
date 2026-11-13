@@ -1,7 +1,8 @@
 "use client";
+import { MoneyCards } from "@/components/data-table/money-cards";
 import { useState } from "react";
 import Link from "next/link";
-import { CircleCheck, CircleX, ShieldAlert } from "lucide-react";
+import { Banknote, CircleCheck, CircleX, ShieldAlert } from "lucide-react";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { usePagedList } from "@/components/data-table/use-paged-list";
 import { Button } from "@/components/ui/button";
@@ -242,6 +243,18 @@ export function ApprovalQueue({
 
   return (
     <div className="flex flex-col gap-5">
+      <MoneyCards
+        filtered={Boolean(list.query.merchantId || list.query.subjectType)}
+        items={[
+          {
+            icon: Banknote,
+            label: "Waiting for approval",
+            sums: page.money.waiting,
+            noun: "items",
+            tone: "warning",
+          },
+        ]}
+      />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SegmentedFilter
           label="Queue"

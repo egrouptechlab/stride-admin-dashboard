@@ -1,7 +1,8 @@
 "use client";
+import { MoneyCards } from "@/components/data-table/money-cards";
 import { useState } from "react";
 import Link from "next/link";
-import { RefreshCw, RotateCw } from "lucide-react";
+import { Banknote, RefreshCw, RotateCw } from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { usePagedList } from "@/components/data-table/use-paged-list";
@@ -158,6 +159,18 @@ export function AttentionList({
 
   return (
     <div className="flex flex-col gap-5">
+      <MoneyCards
+        filtered={Boolean(list.query.reason || list.query.providerId)}
+        items={[
+          {
+            icon: Banknote,
+            label: "At stake",
+            sums: page.money.at_stake,
+            noun: "payouts",
+            tone: "warning",
+          },
+        ]}
+      />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SegmentedFilter
           label="Why it needs attention"

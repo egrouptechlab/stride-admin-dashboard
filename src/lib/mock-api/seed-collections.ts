@@ -856,6 +856,7 @@ export function collectionSeed(): CollectionTables {
   const history = collectionHistory();
   tables.payment_request.push(...history.payment_request);
   tables.push_attempt.push(...history.push_attempt);
+  tables.push_attempt_event.push(...history.push_attempt_event);
   tables.received_payment.push(...history.received_payment);
   return tables;
 }
@@ -867,7 +868,7 @@ export function collectionSeed(): CollectionTables {
  */
 function collectionHistory(): Pick<
   CollectionTables,
-  "payment_request" | "push_attempt" | "received_payment"
+  "payment_request" | "push_attempt" | "push_attempt_event" | "received_payment"
 > {
   const AMOUNTS = ["1500", "4200", "850", "12000", "2600", "7300", "25000", "3100"];
   const FEES = ["23", "63", "13", "180", "39", "110", "375", "47"];
@@ -880,6 +881,7 @@ function collectionHistory(): Pick<
   const tables = {
     payment_request: [] as MockTables["payment_request"],
     push_attempt: [] as MockTables["push_attempt"],
+    push_attempt_event: [] as MockTables["push_attempt_event"],
     received_payment: [] as MockTables["received_payment"],
   };
   let id = 9000;
@@ -927,8 +929,19 @@ function collectionHistory(): Pick<
       tables.push_attempt.push(
         attempt(id, id, amount, `HIST-PUSH-${n}`, code, sent, attemptStatus, null)
       );
-      if (attemptStatus !== "SUCCESS") continue;
       const received = new Date(Date.parse(sent) + (8 + ((n * 13) % 90)) * 1000).toISOString();
+      // Sent, then how it ended: paid when the money arrived, otherwise when the provider said so.
+      const ended =
+        attemptStatus === "SUCCESS"
+          ? received
+          : new Date(
+              Date.parse(sent) + (attemptStatus === "TIMED_OUT" ? 60 : 20) * 1000
+            ).toISOString();
+      tables.push_attempt_event.push(
+        event(id * 10, id, "CREATED", "SENT", "API", null, null, SAFKE, sent),
+        event(id * 10 + 1, id, "SENT", attemptStatus, "CALLBACK", code, null, SAFKE, ended)
+      );
+      if (attemptStatus !== "SUCCESS") continue;
       tables.received_payment.push({
         ...payment(
           id * 10,

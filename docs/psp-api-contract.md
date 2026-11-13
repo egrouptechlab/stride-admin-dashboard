@@ -151,6 +151,26 @@ tiles show, over the whole list whatever the filter.
 | `/collections/payments` | `received_at`, `amount`, `status` | `totals` per status, `unposted` |
 | `/collections/suspense-cases` | `created_at`, `sla_deadline_at`, `amount` | `totals` per status, `overdue_open` |
 | `/collections/webhooks` | `created_at`, `attempt_count`, `next_attempt_at` | `totals` per status |
+| `/collections/pushes` | `sent_at`, `amount` | `totals` per status |
+
+#### Money cards (decided 2026-11-13)
+
+Lists with money columns also return `money` beside `items`: named sums for the list's money cards,
+each an array of `{ currency, count, amount }` (whole-unit strings; `count` is the rows summed).
+Unlike `totals`, these follow the list's **filters**, so the cards add up the rows the user is
+looking at; paging and sort don't change them. The BFF sums; the portal never adds up a page.
+
+| List | `money` keys |
+| --- | --- |
+| `/collections/requests` | `requested` (every matching request), `paid` (matching and SUCCESS) |
+| `/collections/payments` | `received` (with `fee_amount` per currency), `unposted` (matching and not yet posted) |
+| `/collections/suspense-cases` | `held`: matching cases over a received payment; cases over a raw C2B message (amount may have cents) aren't summed, their number is `raw_cases` beside `money` |
+| `/collections/pushes` | `pushed` (every matching attempt), `paid` (matching and SUCCESS) |
+| `/payouts` | `total` (amount, with `fee_amount` per currency), `paid` (matching and SUCCESS), `in_flight` (matching and not yet ended: not SUCCESS, FAILED, CANCELLED or RETURNED) |
+| `/payouts/batches` | `total` (`total_amount` of matching batches) |
+| `/payouts/approvals` | `waiting` (`total_debit` of matching items in the chosen queue) |
+| `/payouts/attention` | `at_stake` (`amount` of matching payouts) |
+| `/payouts/screening` | `held` (`amount` of the payouts behind matching results, each payout once) |
 
 ---
 
@@ -751,7 +771,7 @@ Every route needs `psp.collection.view`. Ids are `public_id` for requests and re
 
 | Call | Query | Notes |
 | --- | --- | --- |
-| GET `/collections/options` | — | `paybills: [{ id, shortcode, name, account_type, provider_code, provider_name, currency, status }]` for filters and the reference lookup |
+| GET `/collections/options` | — | `paybills: [{ id, shortcode, name, account_type, provider_code, provider_name, currency, status }]` for filters and the reference lookup; `merchants: [{ id, name }]` with a collection service, by name (added 2026-11-13 for the STK pushes filter) |
 | GET `/collections/requests` | list params; `status`, `merchant_id`, `collection_account_id`, `payment_mode`, `from`, `to`, `search` (`merchant_transaction_id` or reference code) | Payment requests, newest first (request row below) |
 | GET `/collections/requests/:publicId` | — | Request detail (below) |
 | GET `/collections/payments` | list params; `status`, `merchant_id`, `collection_account_id`, `source` (`PUSH` \| `C2B`), `posted` (`true` \| `false`), `currency` (added for COL-08 analytics), `from`, `to` (on `received_at`), `search` (receipt) | Received payments, newest `received_at` first (payment row below) |
@@ -914,6 +934,54 @@ Status values (backend enums; the portal labels these and shows any other value 
 | Reference | `ACTIVE`, `CONSUMED`, `EXPIRED`, `CANCELLED` |
 | Webhook | `PENDING`, `DELIVERED`, `FAILED`, `DEAD` |
 | C2B message decision | `ACCEPTED`, `REJECTED`, `SUSPENSE` |
+
+### STK pushes — `/collections/pushes` (COL-01)
+
+**Status: approved 2026-11-13** (with the user, as product owner). A register of every STK push
+attempt, so the collections team sees push volume, outcomes and provider codes without opening
+requests one by one. Read-only, `psp.collection.view`. Built on `psp_collection.push_attempt`,
+`push_attempt_event` and the request it belongs to.
+
+Decided with it: **the payer's full number** is returned as on payment requests (`payer_msisdn`
+beside `payer_msisdn_masked`), extending the 2026-11-12 decision to this list; the BFF decrypts
+`payer_msisdn_enc` of the request to serve it. Phone searches still go in a POST body (*Search*),
+never in this list's query.
+
+| Call | Query | Notes |
+| --- | --- | --- |
+| GET `/collections/pushes` | list params; `status`, `merchant_id`, `collection_account_id`, `result_code` (exact `provider_result_code`), `from`, `to` (on `sent_at`), `search` (`merchant_transaction_id` or `provider_request_id`) | Newest `sent_at` first. `sort`: `sent_at`, `amount`. `totals` per status (whole list) and `money: { pushed, paid }` (filtered) beside `items` |
+
+Push row:
+
+```json
+{
+  "id": 1,
+  "attempt_no": 1,
+  "request": { "public_id": "0193a2b4-…", "merchant_transaction_id": "INV-2026-1187", "status": "SUCCESS" },
+  "merchant_id": 1,
+  "merchant_name": "Acme Traders",
+  "paybill": { "id": 1, "shortcode": "400200", "name": "Onwards Collections 1" },
+  "provider": { "code": "SAFKE", "name": "Safaricom M-Pesa" },
+  "payer_msisdn": "254722334455",
+  "payer_msisdn_masked": "••••••4455",
+  "amount": "12500",
+  "currency": "KES",
+  "status": "SUCCESS",
+  "status_description": null,
+  "provider_result_code": "0",
+  "provider_request_id": "ws_CO_10112026071200",
+  "sent_at": "2026-11-10T07:12:01Z",
+  "ended_at": "2026-11-10T07:13:04Z",
+  "duration_seconds": 63
+}
+```
+
+- `status` is the attempt's: `CREATED`, `SENT`, `SUCCESS`, `FAILED`, `TIMED_OUT`,
+  `CANCELLED_BY_USER`. `provider_result_code` and `status_description` are the provider's, verbatim.
+- `ended_at` is when the attempt reached SUCCESS, FAILED, TIMED_OUT or CANCELLED_BY_USER (its last
+  `push_attempt_event`); null while it is live. `duration_seconds` is `ended_at − sent_at`, null
+  while live.
+- A row opens its payment request (COL-01 detail), where the attempt's timeline is.
 
 ### Paybill messages — `/collections/messages` (COL-03)
 

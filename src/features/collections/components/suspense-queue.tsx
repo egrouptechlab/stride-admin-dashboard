@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowDownToLine,
+  Banknote,
   ExternalLink,
   Inbox,
   Undo2,
@@ -153,6 +154,28 @@ export function SuspenseQueue({
           active: Boolean(query.overdue),
         },
       ]}
+      money={{
+        filtered: Boolean(
+          query.status ||
+          query.reasonCode ||
+          query.paybillId ||
+          query.search ||
+          query.fromDay ||
+          query.overdue
+        ),
+        items: [
+          {
+            icon: Banknote,
+            label: "Held in suspense",
+            sums: page.money.held,
+            noun: "cases",
+            tone: "warning",
+            ...(page.rawCases > 0 && {
+              note: `${page.rawCases} on raw messages with cents not included`,
+            }),
+          },
+        ],
+      }}
       tabs={
         <div className="flex flex-wrap items-center gap-3">
           <SegmentedFilter

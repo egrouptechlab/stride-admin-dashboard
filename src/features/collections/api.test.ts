@@ -13,7 +13,8 @@ function clientReplying(data: unknown, resultCode = 200) {
   return { client: { request } as unknown as ApiClient, request };
 }
 
-// Lists carry the BFF's totals for the stat tiles (contract → Collections).
+// Lists carry the BFF's totals for the stat tiles (contract → Collections) and their money cards
+// (contract → Lists → Money cards).
 const emptyPage = {
   items: [],
   page: 1,
@@ -22,6 +23,7 @@ const emptyPage = {
   totalPages: 0,
   totals: {},
   unposted: 0,
+  money: { requested: [], paid: [], received: [], unposted: [] },
 };
 const sentQuery = (request: ReturnType<typeof vi.fn>) =>
   (request.mock.calls[0] as unknown as [{ query: Record<string, unknown> }])[0].query;
@@ -197,6 +199,20 @@ describe("server sorting and totals (CREAW lists)", () => {
       totals: { ALLOCATED: 4, SUSPENSE: 2 },
       unposted: 1,
     });
+  });
+
+  it("passes the money cards through exactly, and refuses a sum with cents", async () => {
+    const received = [{ currency: "KES", count: 2, amount: "9007199254740993", fee_amount: "30" }];
+    const { client } = clientReplying({ ...emptyPage, money: { received, unposted: [] } });
+    expect((await createCollectionsApi(client, "t").payments({})).money).toEqual({
+      received: [{ currency: "KES", count: 2, amount: "9007199254740993", feeAmount: "30" }],
+      unposted: [],
+    });
+    const bad = clientReplying({
+      ...emptyPage,
+      money: { received: [{ ...received[0], amount: "12.50" }], unposted: [] },
+    });
+    await expect(createCollectionsApi(bad.client, "t").payments({})).rejects.toThrow();
   });
 });
 

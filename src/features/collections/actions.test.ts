@@ -15,7 +15,12 @@ vi.mock("@/lib/api/session-api", async (original) => {
 });
 import { DEMO_STAFF } from "@/lib/mock-api/seed";
 import { issueMockToken, resetMockStore } from "@/lib/mock-api/store";
-import { loadPaymentsPageAction, loadRequestsPageAction, lookupReferenceAction } from "./actions";
+import {
+  loadPaymentsPageAction,
+  loadPushesPageAction,
+  loadRequestsPageAction,
+  lookupReferenceAction,
+} from "./actions";
 
 const signInAs = (username: string) =>
   cookieStore.get.mockReturnValue({
@@ -96,5 +101,30 @@ describe("collections actions (COL-01, COL-02)", () => {
     signInAs("faith.njeri");
     expect((await lookupReferenceAction(0, "712044963")).success).toBe(false);
     expect(sessionApi.calls).toBe(0);
+  });
+
+  it("load STK pushes with the payer's number, money cards as exact strings; refuse others", async () => {
+    signInAs("mercy.wambui");
+    expect((await loadPushesPageAction({})).success).toBe(false);
+    expect(sessionApi.calls).toBe(0);
+    signInAs("faith.njeri");
+    expect((await loadPushesPageAction({ status: "lowercase" })).success).toBe(false);
+    expect((await loadPushesPageAction({ resultCode: "x y" })).success).toBe(false);
+    expect(sessionApi.calls).toBe(0);
+    const page = await loadPushesPageAction({ status: "SUCCESS" });
+    expect(page.success).toBe(true);
+    expect(page.data!.items.every((row) => row.status === "SUCCESS")).toBe(true);
+    expect(page.data!.items[0].payerMsisdn).toMatch(/^254\d{9}$/);
+    expect(page.data!.money.paid.every((row) => /^\d+$/.test(row.amount))).toBe(true);
+  });
+
+  it("give each money list its money cards as exact strings", async () => {
+    signInAs("faith.njeri");
+    const requests = await loadRequestsPageAction({});
+    expect(requests.data!.money.requested[0].amount).toMatch(/^\d+$/);
+    const payments = await loadPaymentsPageAction({});
+    expect(payments.data!.money.received[0]).toMatchObject({
+      feeAmount: expect.stringMatching(/^\d+$/),
+    });
   });
 });

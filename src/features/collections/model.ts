@@ -1,5 +1,6 @@
 /** View models for collections (spec COL-01, COL-02), shared by server and client. */
 import type { MoneyCount } from "@/lib/dashboard-series";
+import type { MoneySum } from "@/lib/money-cards";
 import type { SortState } from "@/components/data-table/sorting";
 import type { StatusLooks } from "@/lib/status";
 
@@ -18,6 +19,8 @@ export interface Paybill extends PaybillRef {
 
 export interface CollectionOptions {
   paybills: Paybill[];
+  /** Merchants with a collection service, by name. */
+  merchants: { id: number; name: string }[];
 }
 
 /** The merchant and service a record belongs to; all null while unallocated. */
@@ -227,11 +230,14 @@ export const WEBHOOK_SORT_FIELDS = { attempts: "attempt_count", when: "created_a
 /** Lists that feed stat tiles carry the BFF's counts over the whole list. */
 export interface RequestPage extends CollectionPage<RequestSummary> {
   totals: Record<string, number>;
+  /** Money cards, over the filtered list (contract → Lists → Money cards). */
+  money: Record<"requested" | "paid", MoneySum[]>;
 }
 export interface PaymentPage extends CollectionPage<PaymentSummary> {
   totals: Record<string, number>;
   /** Received payments with no ledger entry yet. */
   unposted: number;
+  money: Record<"received" | "unposted", MoneySum[]>;
 }
 
 export interface PaymentListQuery extends CommonQuery {
@@ -333,6 +339,10 @@ export interface SuspenseCase {
 export interface SuspensePage extends CollectionPage<SuspenseCase> {
   totals: Record<string, number>;
   overdueOpen: number;
+  /** Money held by matching cases over a received payment. */
+  money: Record<"held", MoneySum[]>;
+  /** Matching cases over a raw C2B message: their amounts may have cents, so they aren't summed. */
+  rawCases: number;
 }
 
 export interface SuspenseListQuery {
@@ -647,3 +657,52 @@ export interface CollectionsFigures {
 }
 
 export type { MoneyCount } from "@/lib/dashboard-series";
+
+// STK pushes (contract → STK pushes): every push attempt, read-only.
+
+export const PUSH_SORT_FIELDS = { sent: "sent_at", amount: "amount" } as const;
+
+export interface PushListQuery {
+  page?: number;
+  pageSize?: number;
+  sort?: SortState;
+  status?: string;
+  merchantId?: number;
+  paybillId?: number;
+  /** The provider's result code, exactly as it sent it. */
+  resultCode?: string;
+  search?: string;
+  /** EAT calendar days, `YYYY-MM-DD`, both inclusive, on when the push was sent. */
+  fromDay?: string;
+  toDay?: string;
+}
+
+export interface PushRow {
+  id: number;
+  attemptNo: number;
+  request: { publicId: string; merchantTransactionId: string; status: string };
+  merchantId: number | null;
+  merchantName: string | null;
+  paybill: PaybillRef;
+  provider: { code: string; name: string };
+  /** Full number, as on payment requests (decided 2026-11-13). */
+  payerMsisdn: string;
+  payerMasked: string;
+  amount: string;
+  currency: string;
+  status: string;
+  statusDescription: string | null;
+  resultCode: string | null;
+  providerRequestId: string | null;
+  sentAt: string | null;
+  /** Null while the push is live. */
+  endedAt: string | null;
+  durationSeconds: number | null;
+}
+
+export interface PushPage extends CollectionPage<PushRow> {
+  /** Per status, over the whole list. */
+  totals: Record<string, number>;
+  /** Over the filtered list. */
+  money: Record<"pushed" | "paid", MoneySum[]>;
+}

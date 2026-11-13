@@ -6,12 +6,16 @@ import type { ApiRouteTemplate } from "@/lib/api/transport";
 import { withSessionApi } from "@/lib/api/session-api";
 import { eatDayToUtcRange } from "@/lib/time";
 import { sortParam } from "@/lib/api/list";
+import { moneyCardsSchema, toMoneyCards } from "@/lib/money-cards";
 import {
   type AllocationOption,
   AttemptEvent,
   CollectionOptions,
   PaymentDetail,
   PaymentListQuery,
+  PushListQuery,
+  PushPage,
+  PUSH_SORT_FIELDS,
   PaymentPage,
   PaymentSummary,
   PAYMENT_SORT_FIELDS,
@@ -65,6 +69,30 @@ const requestLink = z.object({
   status: z.string(),
 });
 
+const pushRow = z.object({
+  id: z.number(),
+  attempt_no: z.number().int(),
+  request: z.object({
+    public_id: z.string(),
+    merchant_transaction_id: z.string(),
+    status: z.string(),
+  }),
+  merchant_id: z.number().nullable(),
+  merchant_name: z.string().nullable(),
+  paybill: paybillRef,
+  provider: z.object({ code: z.string(), name: z.string() }),
+  payer_msisdn: z.string().regex(/^[1-9]\d{8,14}$/, "Expected E.164 digits"),
+  payer_msisdn_masked: masked,
+  amount: money,
+  currency: z.string(),
+  status: z.string(),
+  status_description: z.string().nullable(),
+  provider_result_code: z.string().nullable(),
+  provider_request_id: z.string().nullable(),
+  sent_at: z.string().nullable(),
+  ended_at: z.string().nullable(),
+  duration_seconds: z.number().int().nonnegative().nullable(),
+});
 const requestRow = z.object({
   public_id: z.string(),
   ...merchantLink,
@@ -228,6 +256,7 @@ const options = z.object({
       status: z.string(),
     })
   ),
+  merchants: z.array(z.object({ id: z.number(), name: z.string() })),
 });
 
 const merchantOf = (row: {
@@ -385,6 +414,8 @@ const suspenseRow = z.object({
 const suspensePage = createPaginatedSchema(suspenseRow).extend({
   totals: z.record(z.string(), z.number()),
   overdue_open: z.number(),
+  money: moneyCardsSchema(["held"]),
+  raw_cases: z.number().int().nonnegative(),
 });
 const allocationOptions = z.object({
   services: z.array(
@@ -607,17 +638,65 @@ export function createCollectionsApi(client: ApiClient, token: string) {
           currency: row.currency,
           status: row.status,
         })),
+        merchants: data.merchants,
+      };
+    },
+    /** STK pushes (contract → STK pushes): one page, its totals and its money cards. */
+    async pushes(query: PushListQuery): Promise<PushPage> {
+      const params = common(query, PUSH_SORT_FIELDS);
+      if (query.merchantId) params.merchant_id = query.merchantId;
+      if (query.resultCode) params.result_code = query.resultCode;
+      const data = await get(
+        "/collections/pushes",
+        "/collections/pushes",
+        createPaginatedSchema(pushRow).extend({
+          totals: z.record(z.string(), z.number()),
+          money: moneyCardsSchema(["pushed", "paid"]),
+        }),
+        params
+      );
+      if (!data) throw new Error("Not found");
+      return {
+        ...data,
+        items: data.items.map((row) => ({
+          id: row.id,
+          attemptNo: row.attempt_no,
+          request: {
+            publicId: row.request.public_id,
+            merchantTransactionId: row.request.merchant_transaction_id,
+            status: row.request.status,
+          },
+          merchantId: row.merchant_id,
+          merchantName: row.merchant_name,
+          paybill: row.paybill,
+          provider: row.provider,
+          payerMsisdn: row.payer_msisdn,
+          payerMasked: row.payer_msisdn_masked,
+          amount: row.amount,
+          currency: row.currency,
+          status: row.status,
+          statusDescription: row.status_description,
+          resultCode: row.provider_result_code,
+          providerRequestId: row.provider_request_id,
+          sentAt: row.sent_at,
+          endedAt: row.ended_at,
+          durationSeconds: row.duration_seconds,
+        })),
+        money: toMoneyCards(data.money),
       };
     },
     async requests(query: RequestListQuery): Promise<RequestPage> {
       const data = await get(
         "/collections/requests",
         "/collections/requests",
-        createPaginatedSchema(requestRow).extend({ totals: z.record(z.string(), z.number()) }),
+        createPaginatedSchema(requestRow).extend({
+          totals: z.record(z.string(), z.number()),
+          money: moneyCardsSchema(["requested", "paid"]),
+        }),
         common(query, REQUEST_SORT_FIELDS)
       );
       if (!data) throw new Error("Not found");
-      return { ...data, items: data.items.map(toRequest) };
+      return { ...data, items: data.items.map(toRequest), money: toMoneyCards(data.money) };
     },
     async request(publicId: string): Promise<RequestDetail | null> {
       const row = await get(
@@ -665,11 +744,12 @@ export function createCollectionsApi(client: ApiClient, token: string) {
         createPaginatedSchema(paymentRow).extend({
           totals: z.record(z.string(), z.number()),
           unposted: z.number(),
+          money: moneyCardsSchema(["received", "unposted"]),
         }),
         params
       );
       if (!data) throw new Error("Not found");
-      return { ...data, items: data.items.map(toPayment) };
+      return { ...data, items: data.items.map(toPayment), money: toMoneyCards(data.money) };
     },
     async payment(publicId: string): Promise<PaymentDetail | null> {
       const row = await get(
@@ -716,7 +796,13 @@ export function createCollectionsApi(client: ApiClient, token: string) {
         params
       );
       if (!data) throw new Error("Not found");
-      return { ...data, items: data.items.map(toCase), overdueOpen: data.overdue_open };
+      return {
+        ...data,
+        items: data.items.map(toCase),
+        overdueOpen: data.overdue_open,
+        money: toMoneyCards(data.money),
+        rawCases: data.raw_cases,
+      };
     },
     async suspenseCase(id: number): Promise<SuspenseCase | null> {
       const row = await get(
@@ -1251,6 +1337,7 @@ export const collectionsApi = {
   requests: async (query: RequestListQuery) => (await api()).requests(query),
   request: async (publicId: string) => (await api()).request(publicId),
   payments: async (query: PaymentListQuery) => (await api()).payments(query),
+  pushes: async (query: PushListQuery) => (await api()).pushes(query),
   payment: async (publicId: string) => (await api()).payment(publicId),
   suspenseCases: async (query: SuspenseListQuery) => (await api()).suspenseCases(query),
   suspenseCase: async (id: number) => (await api()).suspenseCase(id),

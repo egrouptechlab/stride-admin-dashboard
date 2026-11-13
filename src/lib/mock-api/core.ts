@@ -215,3 +215,35 @@ export function writeAudit(
     created_at: nowIso(),
   });
 }
+
+/**
+ * Money per currency over a list's filtered rows (contract → Lists → Money cards): how many rows
+ * and their amount, and their fees when `fee` is given. Whole-unit strings, summed exactly.
+ */
+export function sumMoney<T>(
+  rows: readonly T[],
+  pick: (row: T) => { currency: string; amount: string; fee?: string }
+) {
+  const out = new Map<
+    string,
+    { currency: string; count: number; amount: bigint; fee_amount?: bigint }
+  >();
+  for (const row of rows) {
+    const { currency, amount, fee } = pick(row);
+    const sum = out.get(currency) ?? {
+      currency,
+      count: 0,
+      amount: BigInt(0),
+      ...(fee !== undefined && { fee_amount: BigInt(0) }),
+    };
+    sum.count += 1;
+    sum.amount += BigInt(amount);
+    if (fee !== undefined) sum.fee_amount = (sum.fee_amount ?? BigInt(0)) + BigInt(fee);
+    out.set(currency, sum);
+  }
+  return [...out.values()].map(({ fee_amount, ...sum }) => ({
+    ...sum,
+    amount: String(sum.amount),
+    ...(fee_amount !== undefined && { fee_amount: String(fee_amount) }),
+  }));
+}

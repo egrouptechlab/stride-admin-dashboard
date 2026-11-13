@@ -10,6 +10,7 @@ import {
   pageParams,
   refused,
   writeAudit,
+  sumMoney,
 } from "../core";
 import { payoutRow } from "./payouts";
 import { type ApiEnvelope } from "@/types/api";
@@ -134,6 +135,7 @@ export function handlePayoutAttention(ctx: MockContext): ApiEnvelope<unknown> | 
         paging.pageSize
       ),
       totals,
+      money: { at_stake: sumMoney(rows, ({ payout }) => payout) },
     });
   }
 

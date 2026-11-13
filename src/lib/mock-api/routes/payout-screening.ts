@@ -10,6 +10,7 @@ import {
   pageParams,
   refused,
   writeAudit,
+  sumMoney,
 } from "../core";
 import { type ApiEnvelope } from "@/types/api";
 import type { MockStore, PayoutRow, PayoutScreeningRow } from "@/types/db";
@@ -129,6 +130,15 @@ export function handlePayoutScreening(ctx: MockContext): ApiEnvelope<unknown> | 
       totals: {
         OPEN: flagged.filter(isOpen).length,
         CLOSED: flagged.filter((row) => !isOpen(row)).length,
+      },
+      // Each payout once, however many of its results match.
+      money: {
+        held: sumMoney(
+          [...new Set(rows.map((row) => row.payout_id))].map((id) =>
+            store.payout.find((payout) => payout.id === id)!
+          ),
+          (payout) => payout
+        ),
       },
     });
   }

@@ -12,6 +12,7 @@ import {
   refused,
   sortedBy,
   writeAudit,
+  sumMoney,
 } from "../core";
 import { personOf } from "./accounts";
 import { type ApiEnvelope } from "@/types/api";
@@ -87,6 +88,14 @@ export function handleSuspense(ctx: MockContext): ApiEnvelope<unknown> | undefin
       ...pageOf(sorted, paging.page, paging.pageSize),
       totals,
       overdue_open: views.filter((row) => isOverdue(row, now)).length,
+      // Cases over a raw C2B message may carry cents: counted apart, never summed.
+      money: {
+        held: sumMoney(
+          rows.filter((row) => row.c2b_message_id === null),
+          (row) => row
+        ),
+      },
+      raw_cases: rows.filter((row) => row.c2b_message_id !== null).length,
     });
   }
 

@@ -1,7 +1,7 @@
 import { PERMISSIONS as P } from "../../auth/catalog";
 import { hasPermission } from "../../auth/grants";
 import { type MockContext } from "../context";
-import { envelope, pageOf, sortedBy } from "../core";
+import { envelope, pageOf, sortedBy, sumMoney } from "../core";
 import { countBy, listFilter, newest } from "./collections";
 import { type ApiEnvelope } from "@/types/api";
 import type { MockStore, PayoutAttemptRow, PayoutRow, PrincipalType } from "@/types/db";
@@ -27,6 +27,9 @@ const LIST_KEYS = new Set([
   "to",
   "search",
 ]);
+
+/** A payout in one of these has finished; any other status is still in flight. */
+const ENDED = new Set(["SUCCESS", "FAILED", "CANCELLED", "RETURNED"]);
 
 const SORTS: Record<string, (row: PayoutRow) => string | bigint> = {
   created_at: (row) => row.created_at,
@@ -126,6 +129,17 @@ export function handlePayouts(ctx: MockContext): ApiEnvelope<unknown> | undefine
         filter.pageSize
       ),
       totals: countBy(store.payout, (row) => row.status),
+      money: {
+        total: sumMoney(rows, (row) => ({ ...row, fee: row.fee_amount })),
+        paid: sumMoney(
+          rows.filter((row) => row.status === "SUCCESS"),
+          (row) => row
+        ),
+        in_flight: sumMoney(
+          rows.filter((row) => !ENDED.has(row.status)),
+          (row) => row
+        ),
+      },
     });
   }
 
