@@ -53,7 +53,7 @@ PAY-08 built on `feature/03-payouts-routes` against the approved contract → _R
 status controls, and bank rail capabilities. Provider-specific routes precede catch-all routes, then
 lower priority and route ID; disabled providers and accounts are excluded from previews and new
 payouts, not payouts already submitted. Status changes require a trimmed 3–255 character reason.
-PAY-11 built on `feature/03-payouts-dashboard` against contract → _Payouts dashboard_ (approved
+PAY-11 built on `feature/03-payouts-dashboard` (PR #3) against contract → _Payouts dashboard_ (approved
 2026-11-13, with analytics): the dashboard leads the Payouts home, opening on today (EAT). Period
 figures count payouts created in the period; approvals, attention, screening, float and webhooks
 are the state now. Analytics: paid out and fees per currency, overall success rate, p50/p95 time to
