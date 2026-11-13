@@ -147,6 +147,60 @@ export interface PayoutOptions {
   mobileProviders: BeneficiaryInstitutionOption[];
 }
 
+export interface FundingAccount {
+  id: number;
+  name: string;
+  providerCode: string;
+  providerName: string;
+  accountType: FundingAccountType;
+  identifierMasked: string;
+  currency: string;
+  lowBalanceThreshold: string;
+  version: string;
+  availableBalance: string | null;
+  balanceSource: BalanceSource | null;
+  reportedAt: string | null;
+  belowThreshold: boolean | null;
+  stale: boolean;
+  pendingBalanceQuery: {
+    requestId: string;
+    status: "PENDING";
+    requestedAt: string;
+  } | null;
+}
+
+export const FUNDING_ACCOUNT_TYPE_LABELS = {
+  B2C_SHORTCODE: "B2C shortcode",
+  BANK_ACCOUNT: "Bank account",
+  AGGREGATOR_WALLET: "Aggregator wallet",
+} as const;
+export type FundingAccountType = keyof typeof FUNDING_ACCOUNT_TYPE_LABELS;
+
+export const BALANCE_SOURCE_LABELS = {
+  BALANCE_QUERY: "Balance query",
+  RESULT_CALLBACK: "Result callback",
+  STATEMENT: "Statement",
+  MANUAL: "Manual report",
+} as const;
+export type BalanceSource = keyof typeof BALANCE_SOURCE_LABELS;
+
+export interface FundingAccounts {
+  accounts: FundingAccount[];
+  staleAfterSeconds: number;
+}
+
+export interface FundingBalanceHistoryItem {
+  availableBalance: string;
+  source: BalanceSource;
+  reportedAt: string;
+}
+
+export interface FundingBalanceQuery {
+  requestId: string;
+  status: "PENDING";
+  requestedAt: string;
+}
+
 export interface BeneficiaryMerchantOption {
   id: number;
   name: string;

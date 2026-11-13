@@ -85,6 +85,11 @@ export const API_ROUTE_TEMPLATES = [
   "/payouts/beneficiaries/:publicId",
   "/payouts/beneficiaries/:publicId/name-enquiry",
   "/payouts/beneficiaries/:publicId/status",
+  // Float (contract → Float, PAY-07).
+  "/payouts/funding-accounts",
+  "/payouts/funding-accounts/:id/balances",
+  "/payouts/funding-accounts/:id/balance-query",
+  "/payouts/funding-accounts/:id/threshold",
   // Collections (contract → Collections — /collections, COL-01 and COL-02).
   "/collections/options",
   "/collections/requests",

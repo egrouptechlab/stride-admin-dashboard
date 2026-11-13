@@ -608,6 +608,15 @@ export interface PayoutAccountRow {
   status: string;
 }
 
+/** `psp_payout.payout_account_balance`: provider-reported funding-account history. */
+export interface PayoutAccountBalanceRow {
+  id: number;
+  payout_account_id: number;
+  available_balance: string;
+  source: string;
+  reported_at: string;
+}
+
 /** `psp_payout.payout_route`. */
 export interface PayoutRouteRow {
   id: number;
@@ -839,6 +848,7 @@ export interface MockTables {
   payout_provider: PayoutProviderRow[];
   bank: BankRow[];
   payout_account: PayoutAccountRow[];
+  payout_account_balance: PayoutAccountBalanceRow[];
   payout_route: PayoutRouteRow[];
   payout_batch: PayoutBatchRow[];
   payout_attempt: PayoutAttemptRow[];
@@ -884,6 +894,12 @@ export interface MockIdempotentWrite {
   at: number;
 }
 
+export interface MockPayoutBalanceQuery {
+  request_id: string;
+  requested_at: string;
+  requested_by: number;
+}
+
 export type MockStore = MockTables & {
   sessions: Map<string, MockAccessToken>;
   refreshTokens: Map<string, MockRefreshToken>;
@@ -905,6 +921,10 @@ export type MockStore = MockTables & {
   passwordHistory: Map<number, string[]>;
   /** Writes by `Idempotency-Key`, for replays (contract → Idempotency). */
   idempotency: Map<string, MockIdempotentWrite>;
+  /** BFF-issued optimistic-concurrency versions; not columns on `payout_account`. */
+  payoutAccountVersions: Map<number, number>;
+  /** Provider queries remain pending until the mock receives a report. */
+  pendingPayoutBalanceQueries: Map<number, MockPayoutBalanceQuery>;
   /** Uploaded document files by `file_url` (the object store, in the mock). */
   files: Map<string, { mimeType: string; contentBase64: string }>;
 };

@@ -1668,6 +1668,55 @@ Row:
 Refusals: 409 `STALE_VERSION`, 422 `DUPLICATE`, `NOT_SUPPORTED`, `SETTLEMENT_ACCOUNT`,
 `PAYOUTS_DISABLED` (the merchant has no payout feature), field errors on the destination fields.
 
+### Float — `/payouts/funding-accounts` (PAY-07)
+
+**Status: approved.** Reading needs `psp.payout.view` (including finance, read-only); requesting a
+provider balance needs `psp.payout.status_query`; changing the low-balance threshold needs
+`psp.route.manage`. The payout BFF returns only masked funding-account identifiers and safe display
+names; it never returns the raw `payout_account.identifier` or credential references.
+
+The configured stale interval is one hour. Balances remain decimal strings exactly as reported by
+the provider (`payout_account_balance.available_balance` may contain cents); thresholds are
+non-negative whole-unit strings. The BFF returns `below_threshold` and `stale` flags, where
+`below_threshold` is null until a balance has been reported. `stale_after_seconds` is 3600.
+
+| Call | Body | Permission | Notes |
+| --- | --- | --- | --- |
+| GET `/payouts/funding-accounts` | — | `psp.payout.view` | All accounts, latest report, flags, version and any pending query |
+| GET `/payouts/funding-accounts/:id/balances` | — | `psp.payout.view` | Balance history newest first; exact provider-reported decimals |
+| POST `/payouts/funding-accounts/:id/balance-query` | `{}` | `psp.payout.status_query` | Idempotency-Key required; returns a pending request, not a balance |
+| PATCH `/payouts/funding-accounts/:id/threshold` | `{ low_balance_threshold, version }` | `psp.route.manage` | Idempotency-Key required; `version` is an opaque BFF token and changes on successful edits |
+
+Funding-account row:
+
+```json
+{
+  "id": 1,
+  "name": "M-Pesa B2C account",
+  "provider": { "id": 1, "code": "SAFKE", "name": "Safaricom M-Pesa" },
+  "account_type": "B2C_SHORTCODE",
+  "identifier_masked": "••••••0100",
+  "currency": "KES",
+  "low_balance_threshold": "500000.00",
+  "version": "opaque-version",
+  "available_balance": "450000.25",
+  "source": "BALANCE_QUERY",
+  "reported_at": "2026-11-13T10:00:00.000Z",
+  "below_threshold": true,
+  "stale": false,
+  "pending_balance_query": null
+}
+```
+
+Balance history rows contain `available_balance`, `source` (`BALANCE_QUERY`, `RESULT_CALLBACK`,
+`STATEMENT` or `MANUAL`) and `reported_at`. A missing report has null balance/source/time, is stale,
+and does not claim to be below threshold. A balance query stays `PENDING` until a provider report
+arrives; neither the portal nor the mock fabricates a report.
+
+Refusals: 403 for a missing permission; 404 for an unknown account; 409 `STALE_VERSION` with the
+current funding-account row; 409 `QUERY_PENDING` while a query is outstanding; 422 for a negative,
+fractional or out-of-range threshold.
+
 ## Permission codes
 
 From the spec's role table. Staff grants are global. Merchant roles are assigned per merchant

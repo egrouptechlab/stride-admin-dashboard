@@ -18,6 +18,9 @@ import {
   type BeneficiaryPage,
   type BeneficiaryQuery,
   type BeneficiarySummary,
+  type FundingAccount,
+  type FundingAccounts,
+  type FundingBalanceHistoryItem,
   type ScreeningItem,
   type ScreeningPage,
   type ScreeningQuery,
@@ -35,11 +38,47 @@ import {
   type PayoutSummary,
 } from "./model";
 
-// Typed client for `/payouts` (contract → Payouts, PAY-01). Read-only.
+// Typed client for payout reads and writes (PAY-01 … PAY-07).
 
 /** Whole-unit decimal strings (contract → Money): kept as strings, never parsed to numbers. */
 const money = z.string().regex(/^\d+$/);
 /** A destination as the BFF must send it: masked, so a raw number fails the parse instead of showing. */
+const providerBalance = z.string().regex(/^-?\d+(?:\.\d{1,2})?$/);
+const fundingAccount = z.object({
+  id: z.number().int().positive(),
+  name: z.string(),
+  provider: z.object({ id: z.number(), code: z.string(), name: z.string() }),
+  account_type: z.enum(["B2C_SHORTCODE", "BANK_ACCOUNT", "AGGREGATOR_WALLET"]),
+  identifier_masked: z.string().regex(/^••••••[A-Za-z0-9]{4}$/),
+  currency: z.string().regex(/^[A-Z]{3}$/),
+  low_balance_threshold: z.string().regex(/^\d+(?:\.00)?$/),
+  version: z.string().min(1),
+  available_balance: providerBalance.nullable(),
+  source: z.enum(["BALANCE_QUERY", "RESULT_CALLBACK", "STATEMENT", "MANUAL"]).nullable(),
+  reported_at: z.string().nullable(),
+  below_threshold: z.boolean().nullable(),
+  stale: z.boolean(),
+  pending_balance_query: z
+    .object({
+      request_id: z.string(),
+      status: z.literal("PENDING"),
+      requested_at: z.string(),
+    })
+    .nullable(),
+});
+const fundingBalanceHistory = z.object({
+  items: z.array(
+    z.object({
+      available_balance: providerBalance,
+      source: z.enum(["BALANCE_QUERY", "RESULT_CALLBACK", "STATEMENT", "MANUAL"]),
+      reported_at: z.string(),
+    })
+  ),
+});
+const fundingAccountsReply = z.object({
+  items: z.array(fundingAccount),
+  stale_after_seconds: z.number().int().positive(),
+});
 const masked = z.string().regex(/^[^0-9]*(\d[^0-9]*){0,4}$/, "Destinations must be masked");
 const provider = z.object({ id: z.number(), code: z.string(), name: z.string() });
 const principal = z.object({ type: z.string(), name: z.string() }).nullable();
@@ -610,6 +649,83 @@ export function createPayoutsApi(client: ApiClient, token: string) {
   }
 
   return {
+    async fundingAccounts(): Promise<FundingAccounts> {
+      const data = await get(
+        "/payouts/funding-accounts",
+        "/payouts/funding-accounts",
+        fundingAccountsReply
+      );
+      if (!data) throw new Error("Not found");
+      return {
+        accounts: data.items.map((item): FundingAccount => ({
+          id: item.id,
+          name: item.name,
+          providerCode: item.provider.code,
+          providerName: item.provider.name,
+          accountType: item.account_type,
+          identifierMasked: item.identifier_masked,
+          currency: item.currency,
+          lowBalanceThreshold: item.low_balance_threshold,
+          version: item.version,
+          availableBalance: item.available_balance,
+          balanceSource: item.source,
+          reportedAt: item.reported_at,
+          belowThreshold: item.below_threshold,
+          stale: item.stale,
+          pendingBalanceQuery: item.pending_balance_query
+            ? {
+                requestId: item.pending_balance_query.request_id,
+                status: item.pending_balance_query.status,
+                requestedAt: item.pending_balance_query.requested_at,
+              }
+            : null,
+        })),
+        staleAfterSeconds: data.stale_after_seconds,
+      };
+    },
+    async fundingAccountBalances(id: number): Promise<FundingBalanceHistoryItem[]> {
+      const data = await get(
+        `/payouts/funding-accounts/${id}/balances`,
+        "/payouts/funding-accounts/:id/balances",
+        fundingBalanceHistory
+      );
+      if (!data) throw new Error("Not found");
+      return data.items.map((item) => ({
+        availableBalance: item.available_balance,
+        source: item.source,
+        reportedAt: item.reported_at,
+      }));
+    },
+    queryFundingAccountBalance(id: number, idempotencyKey: string) {
+      return client.request(
+        {
+          method: "POST",
+          path: `/payouts/funding-accounts/${id}/balance-query`,
+          routeTemplate: "/payouts/funding-accounts/:id/balance-query",
+          token,
+          body: {},
+          idempotencyKey,
+        },
+        writeReply
+      );
+    },
+    setFundingAccountThreshold(
+      id: number,
+      body: { low_balance_threshold: string; version: string },
+      idempotencyKey: string
+    ) {
+      return client.request(
+        {
+          method: "PATCH",
+          path: `/payouts/funding-accounts/${id}/threshold`,
+          routeTemplate: "/payouts/funding-accounts/:id/threshold",
+          token,
+          body,
+          idempotencyKey,
+        },
+        writeReply
+      );
+    },
     async options(): Promise<PayoutOptions> {
       const data = await get("/payouts/options", "/payouts/options", options);
       if (!data) throw new Error("Not found");
@@ -1007,6 +1123,8 @@ const api = () => withSessionApi(createPayoutsApi);
 
 /** Server-side reads for the payout pages. */
 export const payoutsApi = {
+  fundingAccounts: async () => (await api()).fundingAccounts(),
+  fundingAccountBalances: async (id: number) => (await api()).fundingAccountBalances(id),
   options: async () => (await api()).options(),
   payouts: async (query: PayoutListQuery) => (await api()).payouts(query),
   payout: async (publicId: string) => (await api()).payout(publicId),

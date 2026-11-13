@@ -44,6 +44,10 @@ with filters across merchants and destination details, plus per-beneficiary enqu
 Payout viewers read; `psp.beneficiary.manage` gates adding, enquiries and status changes. Add uses
 active banks and mobile providers from `/payouts/options`; saved destinations remain masked, and
 disabling an active settlement account waits until another is designated.
+PAY-07 built against contract → _Float_ (approved 2026-11-13; one-hour stale interval, provider cents
+preserved, and an opaque BFF version token): `/payouts/float` lists masked funding accounts, latest
+balances and history. Payout viewers and finance read; `psp.payout.status_query` gates balance
+queries and `psp.route.manage` gates threshold edits. Queries remain pending until a report arrives.
 
 ## Build order
 
@@ -93,4 +97,4 @@ lists, and the gate is green.
 ## Raise these; don't decide them alone
 
 File format for bulk uploads and the template download; which payouts show in the staff queue when
-origin is ambiguous; the stale-balance interval; rails and destination types the UI should list now.
+origin is ambiguous; rails and destination types the UI should list now.

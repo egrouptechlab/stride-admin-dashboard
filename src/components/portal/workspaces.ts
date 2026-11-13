@@ -322,6 +322,7 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       name: "Float",
       summary: "Funding account balances against their thresholds",
       opensWith: [P.payoutView],
+      href: "/payouts/float",
     },
     {
       id: "PAY-08",

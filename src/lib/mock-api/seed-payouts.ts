@@ -15,6 +15,7 @@ type PayoutTables = Pick<
   | "payout_provider"
   | "bank"
   | "payout_account"
+  | "payout_account_balance"
   | "payout_route"
   | "payout_batch"
   | "payout_attempt"
@@ -37,6 +38,8 @@ const later = (iso: string, seconds: number) =>
   new Date(Date.parse(iso) + seconds * 1000).toISOString();
 const hoursAgo = (hours: number) =>
   new Date(Math.floor((Date.now() - hours * 3_600_000) / 1000) * 1000).toISOString();
+const minutesAgo = (minutes: number) =>
+  new Date(Math.floor((Date.now() - minutes * 60_000) / 1000) * 1000).toISOString();
 
 const PROVIDERS: MockTables["payout_provider"] = [
   [1, "SAFKE", "Safaricom M-Pesa", "MNO", 3600],
@@ -70,11 +73,11 @@ const BANKS: MockTables["bank"] = [
 }));
 
 const ACCOUNTS: MockTables["payout_account"] = [
-  [1, 1, "B2C_SHORTCODE", "600100", "M-Pesa B2C 600100", "500000"],
-  [2, 2, "B2C_SHORTCODE", "700200", "Airtel Money B2C 700200", "200000"],
-  [3, 3, "BANK_ACCOUNT", "1100223344", "PesaLink float (KCB)", "1000000"],
-  [4, 4, "BANK_ACCOUNT", "1100556677", "KCB EFT float", "2000000"],
-  [5, 1, "B2C_SHORTCODE", "600300", "M-Pesa B2B 600300", "300000"],
+  [1, 1, "B2C_SHORTCODE", "600100", "M-Pesa B2C account", "500000"],
+  [2, 2, "B2C_SHORTCODE", "700200", "Airtel Money B2C account", "200000"],
+  [3, 3, "BANK_ACCOUNT", "1100223344", "PesaLink float account (KCB)", "1000000"],
+  [4, 4, "BANK_ACCOUNT", "1100556677", "KCB EFT float account", "2000000"],
+  [5, 1, "B2C_SHORTCODE", "600300", "M-Pesa B2B account", "300000"],
 ].map(([id, provider, type, identifier, name, threshold]) => ({
   id: id as number,
   payment_provider_id: provider as number,
@@ -84,6 +87,22 @@ const ACCOUNTS: MockTables["payout_account"] = [
   currency: "KES",
   low_balance_threshold: threshold as string,
   status: "ACTIVE",
+}));
+
+const ACCOUNT_BALANCES: MockTables["payout_account_balance"] = [
+  [1, 1, "450000.25", "BALANCE_QUERY", minutesAgo(5)],
+  [2, 1, "470000.50", "STATEMENT", hoursAgo(2)],
+  [3, 2, "225000.00", "RESULT_CALLBACK", minutesAgo(15)],
+  [4, 3, "999999.99", "MANUAL", minutesAgo(65)],
+  [5, 4, "2100456.78", "STATEMENT", minutesAgo(30)],
+  [6, 5, "275000.25", "RESULT_CALLBACK", minutesAgo(10)],
+  [7, 5, "320000.00", "BALANCE_QUERY", hoursAgo(2)],
+].map(([id, accountId, balance, source, reportedAt]) => ({
+  id: id as number,
+  payout_account_id: accountId as number,
+  available_balance: balance as string,
+  source: source as string,
+  reported_at: reportedAt as string,
 }));
 
 const ROUTES: MockTables["payout_route"] = [
@@ -829,6 +848,7 @@ export function payoutSeed(): PayoutTables {
     payout_provider: structuredClone(PROVIDERS),
     bank: structuredClone(BANKS),
     payout_account: structuredClone(ACCOUNTS),
+    payout_account_balance: structuredClone(ACCOUNT_BALANCES),
     payout_route: structuredClone(ROUTES),
     payout_batch: [
       {
