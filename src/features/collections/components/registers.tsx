@@ -25,6 +25,7 @@ import {
   Inbox,
   Send,
   Webhook,
+  X,
 } from "lucide-react";
 import { loadPaymentsPageAction, loadRequestsPageAction } from "../actions";
 import {
@@ -426,15 +427,21 @@ export function RequestRegister({
   );
 }
 
+const filterChip =
+  "inline-flex h-11 items-center gap-1.5 rounded-[10px] border border-psp-brand-line bg-psp-brand-soft px-3 text-[13px] font-semibold text-primary";
+
 /** COL-01 received payments list: money in, by push or paybill, posted or not. Read-only. */
 export function PaymentRegister({
   initial,
   initialQuery,
   paybills,
+  merchantName,
 }: {
   initial: PaymentPage;
   initialQuery: PaymentListQuery;
   paybills: Paybill[];
+  /** The merchant `initialQuery.merchantId` filters by, for its chip. */
+  merchantName?: string;
 }) {
   const router = useRouter();
   const list = usePagedList(initial, initialQuery, loadPaymentsPageAction);
@@ -505,6 +512,26 @@ export function PaymentRegister({
                 <option value="C2B">{SOURCE_LABELS.C2B}</option>
               </select>
             </label>
+            {query.merchantId && (
+              <button
+                type="button"
+                onClick={() => list.filter({ merchantId: undefined })}
+                className={filterChip}
+              >
+                {merchantName ?? `Merchant #${query.merchantId}`}
+                <X size={14} aria-label="Clear merchant filter" />
+              </button>
+            )}
+            {query.currency && (
+              <button
+                type="button"
+                onClick={() => list.filter({ currency: undefined })}
+                className={filterChip}
+              >
+                {query.currency}
+                <X size={14} aria-label="Clear currency filter" />
+              </button>
+            )}
             <label>
               <span className="sr-only">Posted to the ledger</span>
               <select
@@ -552,7 +579,9 @@ export function PaymentRegister({
             query.search ||
             query.fromDay ||
             query.source ||
-            query.posted
+            query.posted ||
+            query.merchantId ||
+            query.currency
           )}
           onRetry={list.refresh}
           onRowOpen={(row) => router.push(paymentHref(row.publicId))}

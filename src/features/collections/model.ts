@@ -1,4 +1,5 @@
 /** View models for collections (spec COL-01, COL-02), shared by server and client. */
+import type { MoneyCount } from "@/lib/dashboard-series";
 import type { SortState } from "@/components/data-table/sorting";
 import type { StatusLooks } from "@/lib/status";
 
@@ -234,6 +235,9 @@ export interface PaymentPage extends CollectionPage<PaymentSummary> {
 }
 
 export interface PaymentListQuery extends CommonQuery {
+  /** A merchant and an ISO currency: dashboard figures (COL-08) open the list on them. */
+  merchantId?: number;
+  currency?: string;
   source?: "" | "PUSH" | "C2B";
   /** Posted to the ledger: "yes", "no" or any. */
   posted?: "" | "yes" | "no";
@@ -573,7 +577,7 @@ export interface FeePreview {
 
 // Collections dashboard (COL-08). Every figure comes from the BFF; the portal adds nothing up.
 
-export interface CollectionsDashboard {
+export interface CollectionsDashboard extends CollectionsFigures {
   requests: { total: number; byStatus: Record<string, number> };
   pushSuccess: {
     providerName: string;
@@ -587,6 +591,7 @@ export interface CollectionsDashboard {
   }[];
   received: {
     paybill: { id: number; shortcode: string };
+    providerName: string;
     currency: string;
     count: number;
     amount: string;
@@ -608,26 +613,37 @@ export interface CollectionsDashboard {
     byMerchant: { merchantId: number; merchantName: string; failed: number; dead: number }[];
   };
   outbox: Record<string, number>;
-  /** The period in buckets for the charts (contract → Analytics fields). */
+  /** The period in buckets for the line reports (contract → Analytics fields). */
   series: {
     unit: "hour" | "day" | "week";
     buckets: {
       /** The bucket's first instant (UTC). */
       start: string;
-      requests: number;
-      paid: number;
-      /** Ended unpaid: failed, expired or cancelled. */
-      failed: number;
       received: MoneyCount[];
+      /** Push success for requests created in the bucket; null when no push ended there. */
+      pushRateBps: number | null;
     }[];
   };
-  receivedBySource: (MoneyCount & { source: string })[];
-  receivedByProvider: (MoneyCount & { providerName: string })[];
+  /** The five merchants collecting most in each currency. */
+  topMerchants: (MoneyCount & { merchantId: number; merchantName: string })[];
+  /** The period of equal length just before this one, for the comparison and dashed line. */
+  previous: CollectionsFigures & {
+    from: string;
+    to: string;
+    series: { buckets: { start: string; received: MoneyCount[] }[] };
+  };
 }
 
-/** A count of payments and their sum in one currency, money as a whole-unit string. */
-export interface MoneyCount {
-  currency: string;
-  count: number;
-  amount: string;
+/** The figures compared with the previous period (contract → Analytics fields). */
+export interface CollectionsFigures {
+  /** Received payments per currency, with the fees charged on them. */
+  collected: (MoneyCount & { feeAmount: string })[];
+  /** Received payments that never went to suspense. */
+  autoMatched: { matched: number; received: number; rateBps: number | null };
+  /** Every push: SUCCESS against SUCCESS + FAILED + TIMED_OUT + CANCELLED_BY_USER. */
+  pushRate: { success: number; ended: number; rateBps: number | null };
+  /** Push sent → payment received, nearest-rank percentiles. */
+  timeToPaySeconds: { count: number; p50: number | null; p95: number | null };
 }
+
+export type { MoneyCount } from "@/lib/dashboard-series";

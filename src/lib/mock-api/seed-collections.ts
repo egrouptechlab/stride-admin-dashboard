@@ -36,7 +36,7 @@ type CollectionTables = Pick<
 
 /** The collection records; codes pass the Damm check, and 482913859 is the spec's own example. */
 export function collectionSeed(): CollectionTables {
-  return {
+  const tables: CollectionTables = {
     payment_reference: [
       {
         id: 1,
@@ -853,6 +853,105 @@ export function collectionSeed(): CollectionTables {
       }),
     ],
   };
+  const history = collectionHistory();
+  tables.payment_request.push(...history.payment_request);
+  tables.push_attempt.push(...history.push_attempt);
+  tables.received_payment.push(...history.received_payment);
+  return tables;
+}
+
+/**
+ * STK pushes over the last eight weeks on paybills 400300 (M-Pesa) and 500100 (Airtel), so the
+ * dashboard's trends, rates, time to pay and previous-period comparison (COL-08) have a history.
+ * Dated from now; every paid one is allocated and posted, so the queues are unchanged.
+ */
+function collectionHistory(): Pick<
+  CollectionTables,
+  "payment_request" | "push_attempt" | "received_payment"
+> {
+  const AMOUNTS = ["1500", "4200", "850", "12000", "2600", "7300", "25000", "3100"];
+  const FEES = ["23", "63", "13", "180", "39", "110", "375", "47"];
+  const OUTCOMES: Record<number, [string, string, string | null]> = {
+    // pattern → push attempt status, request status, provider result code
+    0: ["TIMED_OUT", "EXPIRED", "TIMEOUT"],
+    3: ["CANCELLED_BY_USER", "FAILED", "1032"],
+    7: ["FAILED", "FAILED", "1"],
+  };
+  const tables = {
+    payment_request: [] as MockTables["payment_request"],
+    push_attempt: [] as MockTables["push_attempt"],
+    received_payment: [] as MockTables["received_payment"],
+  };
+  let id = 9000;
+  for (let day = 1; day <= 58; day++)
+    for (let index = 0; index < (day % 3) + 1; index++) {
+      id += 1;
+      const n = id - 9000;
+      const merchant = n % 2 === 0 ? 1 : 2;
+      const paybill = n % 5 === 0 ? 4 : 2;
+      const amount = AMOUNTS[n % AMOUNTS.length];
+      const fee = FEES[n % FEES.length];
+      const [attemptStatus, requestStatus, code] = OUTCOMES[n % 10] ?? ["SUCCESS", "SUCCESS", "0"];
+      const created = hoursAgo(24 * day + index * 3 + (n % 5));
+      const sent = new Date(Date.parse(created) + 1000).toISOString();
+      const payer = `2547${String(10000000 + n * 7919).slice(-8)}`;
+      const hex = n.toString(16).padStart(12, "0");
+      tables.payment_request.push({
+        id,
+        public_id: `0193a5c0-1a2b-7c3d-8e4f-${hex}`,
+        organisation_id: merchant,
+        merchant_service_id: merchant,
+        merchant_transaction_id: `HIST-${merchant === 1 ? "ACME" : "BARAKA"}-${n}`,
+        requested_by: {
+          type: "API_CLIENT",
+          name: merchant === 1 ? "Acme till integration" : "Baraka shop integration",
+        },
+        collection_account_id: paybill,
+        payment_reference_id: null,
+        payer_msisdn: payer,
+        payer_msisdn_masked: mask(payer),
+        amount,
+        fee_amount: fee,
+        provider_charge: String(Math.floor((Number(fee) * 3) / 5)),
+        psp_commission: String(Number(fee) - Math.floor((Number(fee) * 3) / 5)),
+        fee_paid_by_customer: false,
+        currency: "KES",
+        payment_mode: "STK_PUSH",
+        description: null,
+        expires_at: new Date(Date.parse(created) + 1_800_000).toISOString(),
+        fallback_message_ref: null,
+        status: requestStatus,
+        status_description: null,
+        created_at: created,
+      });
+      tables.push_attempt.push(
+        attempt(id, id, amount, `HIST-PUSH-${n}`, code, sent, attemptStatus, null)
+      );
+      if (attemptStatus !== "SUCCESS") continue;
+      const received = new Date(Date.parse(sent) + (8 + ((n * 13) % 90)) * 1000).toISOString();
+      tables.received_payment.push({
+        ...payment(
+          id * 10,
+          `0193a5c4-2b3c-7d4e-9f5a-${hex}`,
+          paybill,
+          `SKH${n}P${day}Q`,
+          payer,
+          amount,
+          fee,
+          received
+        ),
+        push_attempt_id: id,
+        organisation_id: merchant,
+        merchant_service_id: merchant,
+        allocation_method: "PUSH",
+        merchant_bill_ref: null,
+        status: "ALLOCATED",
+        allocated_at: received,
+        ledger_entry_id: 900000 + n,
+        ledger_posted_at: new Date(Date.parse(received) + 2000).toISOString(),
+      });
+    }
+  return tables;
 }
 
 function attempt(

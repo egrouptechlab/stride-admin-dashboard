@@ -56,6 +56,7 @@ import {
   type PayoutListQuery,
   type PayoutOptions,
   type PayoutPage,
+  type PayoutsDashboard,
   type PayoutSummary,
 } from "./model";
 
@@ -928,6 +929,8 @@ function listParams(query: PayoutListQuery): Record<string, string | number> {
     ["purpose", query.purpose],
     ["provider_id", query.providerId],
     ["batch_id", query.batchId],
+    ["currency", query.currency],
+    ["failure_code", query.failureCode],
     ["search", query.search?.trim()],
   ];
   for (const [key, value] of filters) if (value) params[key] = value;
@@ -939,6 +942,178 @@ function listParams(query: PayoutListQuery): Record<string, string | number> {
     params.to = range.to;
   }
   return params;
+}
+
+// Payouts dashboard (contract → Payouts dashboard, PAY-11): money parsed as whole-unit strings, so
+// a float or a fraction is refused here whatever the transport did.
+const dashboardMoney = z.object({ currency: z.string(), count: z.number().int(), amount: money });
+const instant = z.string().nullable();
+const rate = z.number().int().min(0).max(10000).nullable();
+/** The figures compared with the previous period. */
+const dashboardFigures = z.object({
+  paid_out: z.array(dashboardMoney.extend({ fee_amount: money })),
+  success_rate: z.object({ success: z.number().int(), ended: z.number().int(), rate_bps: rate }),
+  completion_seconds: z.object({
+    count: z.number().int(),
+    p50: z.number().int().nonnegative().nullable(),
+    p95: z.number().int().nonnegative().nullable(),
+  }),
+});
+const dashboardSchema = z.object({
+  payouts: z.object({
+    total: z.number().int(),
+    by_status: z.record(z.string(), z.number().int()),
+    by_rail: z.array(z.object({ rail: z.string(), count: z.number().int() })),
+  }),
+  provider_success: z.array(
+    z.object({
+      provider: z.object({ id: z.number(), code: z.string(), name: z.string() }),
+      success: z.number().int(),
+      failed: z.number().int(),
+      returned: z.number().int(),
+      unknown: z.number().int(),
+      success_rate_bps: rate,
+    })
+  ),
+  approvals: z.object({
+    STAFF: z.object({ count: z.number().int(), oldest_waiting_since: instant }),
+    MERCHANT: z.object({ count: z.number().int(), oldest_waiting_since: instant }),
+  }),
+  attention: z.object({
+    UNKNOWN: z.number().int(),
+    STUCK: z.number().int(),
+    RETRYABLE: z.number().int(),
+  }),
+  screening: z.object({
+    open: z.number().int(),
+    hit: z.number().int(),
+    review: z.number().int(),
+    oldest_checked_at: instant,
+  }),
+  float: z.object({
+    accounts: z.number().int(),
+    below_threshold: z.number().int(),
+    stale: z.number().int(),
+  }),
+  webhooks: z.object({
+    failed: z.number().int(),
+    dead: z.number().int(),
+    by_merchant: z.array(
+      z.object({
+        merchant_id: z.number(),
+        merchant_name: z.string(),
+        failed: z.number().int(),
+        dead: z.number().int(),
+      })
+    ),
+  }),
+  ...dashboardFigures.shape,
+  failure_codes: z.array(z.object({ failure_code: z.string(), count: z.number().int() })),
+  top_merchants: z.array(
+    dashboardMoney.extend({ merchant_id: z.number(), merchant_name: z.string() })
+  ),
+  series: z.object({
+    unit: z.enum(["hour", "day", "week"]),
+    buckets: z.array(
+      z.object({ start: z.string(), paid: z.array(dashboardMoney), success_rate_bps: rate })
+    ),
+  }),
+  previous: dashboardFigures.extend({
+    from: z.string(),
+    to: z.string(),
+    series: z.object({
+      buckets: z.array(z.object({ start: z.string(), paid: z.array(dashboardMoney) })),
+    }),
+  }),
+});
+
+/** The BFF's dashboard as the view model; nothing is added up here. */
+export function toPayoutsDashboard(data: z.infer<typeof dashboardSchema>): PayoutsDashboard {
+  const money = ({ currency, count, amount }: z.infer<typeof dashboardMoney>) => ({
+    currency,
+    count,
+    amount,
+  });
+  const toFigures = (row: z.infer<typeof dashboardFigures>) => ({
+    paidOut: row.paid_out.map((item) => ({ ...money(item), feeAmount: item.fee_amount })),
+    successRate: {
+      success: row.success_rate.success,
+      ended: row.success_rate.ended,
+      rateBps: row.success_rate.rate_bps,
+    },
+    completionSeconds: row.completion_seconds,
+  });
+  const queue = (row: { count: number; oldest_waiting_since: string | null }) => ({
+    count: row.count,
+    oldestWaitingSince: row.oldest_waiting_since,
+  });
+  return {
+    payouts: {
+      total: data.payouts.total,
+      byStatus: data.payouts.by_status,
+      byRail: data.payouts.by_rail,
+    },
+    providerSuccess: data.provider_success.map((row) => ({
+      provider: row.provider,
+      success: row.success,
+      failed: row.failed,
+      returned: row.returned,
+      unknown: row.unknown,
+      successRateBps: row.success_rate_bps,
+    })),
+    approvals: { STAFF: queue(data.approvals.STAFF), MERCHANT: queue(data.approvals.MERCHANT) },
+    attention: data.attention,
+    screening: {
+      open: data.screening.open,
+      hit: data.screening.hit,
+      review: data.screening.review,
+      oldestCheckedAt: data.screening.oldest_checked_at,
+    },
+    float: {
+      accounts: data.float.accounts,
+      belowThreshold: data.float.below_threshold,
+      stale: data.float.stale,
+    },
+    webhooks: {
+      failed: data.webhooks.failed,
+      dead: data.webhooks.dead,
+      byMerchant: data.webhooks.by_merchant.map((row) => ({
+        merchantId: row.merchant_id,
+        merchantName: row.merchant_name,
+        failed: row.failed,
+        dead: row.dead,
+      })),
+    },
+    ...toFigures(data),
+    failureCodes: data.failure_codes.map((row) => ({
+      failureCode: row.failure_code,
+      count: row.count,
+    })),
+    topMerchants: data.top_merchants.map((row) => ({
+      ...money(row),
+      merchantId: row.merchant_id,
+      merchantName: row.merchant_name,
+    })),
+    series: {
+      unit: data.series.unit,
+      buckets: data.series.buckets.map((bucket) => ({
+        start: bucket.start,
+        paid: bucket.paid.map(money),
+        successRateBps: bucket.success_rate_bps,
+      })),
+    },
+    previous: {
+      ...toFigures(data.previous),
+      from: data.previous.from,
+      to: data.previous.to,
+      series: {
+        buckets: data.previous.series.buckets.map((bucket) => ({
+          start: bucket.start,
+          paid: bucket.paid.map(money),
+        })),
+      },
+    },
+  };
 }
 
 export function createPayoutsApi(client: ApiClient, token: string) {
@@ -959,6 +1134,17 @@ export function createPayoutsApi(client: ApiClient, token: string) {
   }
 
   return {
+    /** PAY-11: the BFF's figures for a period of EAT days (`to` inclusive), and the state now. */
+    async dashboard(fromDay: string, toDay: string): Promise<PayoutsDashboard> {
+      const data = await get(
+        "/payouts/dashboard",
+        "/payouts/dashboard",
+        dashboardSchema,
+        eatDayToUtcRange(fromDay, toDay)
+      );
+      if (!data) throw new Error("The payouts dashboard was not found");
+      return toPayoutsDashboard(data);
+    },
     async fundingAccounts(): Promise<FundingAccounts> {
       const data = await get(
         "/payouts/funding-accounts",
@@ -1723,6 +1909,7 @@ const api = () => withSessionApi(createPayoutsApi);
 
 /** Server-side reads for the payout pages. */
 export const payoutsApi = {
+  dashboard: async (fromDay: string, toDay: string) => (await api()).dashboard(fromDay, toDay),
   fundingAccounts: async () => (await api()).fundingAccounts(),
   fundingAccountBalances: async (id: number) => (await api()).fundingAccountBalances(id),
   payoutRoutes: async () => (await api()).payoutRoutes(),

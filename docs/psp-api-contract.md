@@ -754,7 +754,7 @@ Every route needs `psp.collection.view`. Ids are `public_id` for requests and re
 | GET `/collections/options` | — | `paybills: [{ id, shortcode, name, account_type, provider_code, provider_name, currency, status }]` for filters and the reference lookup |
 | GET `/collections/requests` | list params; `status`, `merchant_id`, `collection_account_id`, `payment_mode`, `from`, `to`, `search` (`merchant_transaction_id` or reference code) | Payment requests, newest first (request row below) |
 | GET `/collections/requests/:publicId` | — | Request detail (below) |
-| GET `/collections/payments` | list params; `status`, `merchant_id`, `collection_account_id`, `source` (`PUSH` \| `C2B`), `posted` (`true` \| `false`), `from`, `to` (on `received_at`), `search` (receipt) | Received payments, newest `received_at` first (payment row below) |
+| GET `/collections/payments` | list params; `status`, `merchant_id`, `collection_account_id`, `source` (`PUSH` \| `C2B`), `posted` (`true` \| `false`), `currency` (added for COL-08 analytics), `from`, `to` (on `received_at`), `search` (receipt) | Received payments, newest `received_at` first (payment row below) |
 | GET `/collections/payments/:publicId` | — | Received payment detail (below) |
 | GET `/collections/paybills/:id/references/:code` | — | COL-02. `:code` already normalised. 404 when no reference has that code on that paybill; 422 `INVALID_REFERENCE` when the shape or Damm check fails |
 
@@ -1041,7 +1041,7 @@ GET `/collections/dashboard?from=…&to=…`:
       "success": 12, "failed": 1, "timed_out": 2, "cancelled_by_user": 1, "success_rate_bps": 7500 }
   ],
   "received": [
-    { "paybill": { "id": 1, "shortcode": "400200" }, "currency": "KES", "count": 14, "amount": "182500" }
+    { "paybill": { "id": 1, "shortcode": "400200" }, "provider_name": "Safaricom M-Pesa", "currency": "KES", "count": 14, "amount": "182500" }
   ],
   "suspense": { "open": 2, "in_review": 1, "past_sla": 1 },
   "unposted": { "count": 1, "oldest": [{ "public_id": "0193…", "provider_transaction_id": "SJK6P2XY4T", "amount": "2600", "currency": "KES", "received_at": "…" }] },
@@ -1057,7 +1057,8 @@ GET `/collections/dashboard?from=…&to=…`:
 - `requests` and `push_success` count requests and their push attempts created in the period;
   `success_rate_bps` is SUCCESS against SUCCESS + FAILED + TIMED_OUT + CANCELLED_BY_USER, in basis
   points (null with no attempts).
-- `received` sums received payments with `received_at` in the period, per paybill and currency.
+- `received` sums received payments with `received_at` in the period, per paybill and currency,
+  with the paybill's provider (`provider_name`, added 2026-11-13 when the provider split was dropped).
 - `suspense`, `unposted` (up to 5 oldest), `webhooks` (FAILED or DEAD now) and `outbox` (collection
   `outbox_event` rows PENDING or FAILED) are the state now, whatever the period.
 - Each figure equals what its list shows with the same filters: requests by status → requests list
@@ -1066,35 +1067,62 @@ GET `/collections/dashboard?from=…&to=…`:
   `posted=false`; webhooks → the webhook list by status (and `merchant_id`). The outbox has no list in
   the portal, so its figures don't link.
 
-#### Analytics fields (approved 2026-11-12)
+#### Analytics fields (approved 2026-11-12, revised 2026-11-13)
 
-Added to the same response so the overview can chart the period. All counted and summed by the BFF;
-the portal only draws them.
+Added to the same response so the overview shows the period's business figures and charts them.
+All counted, summed, ranked and rated by the BFF; the portal only draws them. Revised 2026-11-13 to
+keep what the business acts on (decided with the product owner): `received_by_source`,
+`received_by_provider` and the request counts per bucket are gone; the fields below replace them.
 
 ```json
 {
+  "collected": [{ "currency": "KES", "count": 14, "amount": "182500", "fee_amount": "2730" }],
+  "auto_matched": { "matched": 13, "received": 14, "rate_bps": 9286 },
+  "push_rate": { "success": 12, "ended": 16, "rate_bps": 7500 },
+  "time_to_pay_seconds": { "count": 12, "p50": 18, "p95": 64 },
+  "top_merchants": [
+    { "merchant_id": 1, "merchant_name": "Acme Traders", "currency": "KES", "count": 9, "amount": "120000" }
+  ],
   "series": {
-    "unit": "hour",
+    "unit": "day",
     "buckets": [
-      { "start": "2026-11-12T05:00:00Z", "requests": 3, "paid": 2, "failed": 1,
-        "received": [{ "currency": "KES", "count": 4, "amount": "18500" }] }
+      { "start": "2026-11-12T21:00:00Z", "received": [{ "currency": "KES", "count": 4, "amount": "18500" }],
+        "push_rate_bps": 7500 }
     ]
   },
-  "received_by_source": [{ "source": "PUSH", "currency": "KES", "count": 9, "amount": "120000" }],
-  "received_by_provider": [
-    { "provider_name": "Safaricom M-Pesa", "currency": "KES", "count": 12, "amount": "160500" }
-  ]
+  "previous": {
+    "from": "2026-10-14T21:00:00Z",
+    "to": "2026-11-12T21:00:00Z",
+    "collected": [{ "currency": "KES", "count": 11, "amount": "151000", "fee_amount": "2265" }],
+    "auto_matched": { "matched": 10, "received": 11, "rate_bps": 9091 },
+    "push_rate": { "success": 9, "ended": 13, "rate_bps": 6923 },
+    "time_to_pay_seconds": { "count": 9, "p50": 22, "p95": 71 },
+    "series": { "buckets": [{ "start": "2026-10-14T21:00:00Z", "received": [] }] }
+  }
 }
 ```
 
-- `series.unit` is `hour` for a period of one EAT day, `day` up to 92 days, `week` beyond (weeks
-  start Monday, EAT). Every bucket in the period is present, empty ones with zeros, oldest first;
-  `start` is the bucket's first instant (UTC).
-- In a bucket, `requests` counts requests created in it, `paid` those now SUCCESS and `failed` those
-  now FAILED, EXPIRED or CANCELLED (so the rest are still pending); `received` sums received
-  payments with `received_at` in it, per currency.
-- `received_by_source` (`PUSH` or `C2B`) and `received_by_provider` sum received payments in the
-  period, per currency. Their totals equal `received` summed over paybills.
+- `collected`: received payments with `received_at` in the period, per currency; equals `received`
+  summed over paybills. `fee_amount` is the fees charged on them.
+- `auto_matched`: of those payments, the ones that never went to suspense (no `suspense_case`);
+  `rate_bps` null when none was received.
+- `push_rate`: every push attempt on requests created in the period, SUCCESS against SUCCESS +
+  FAILED + TIMED_OUT + CANCELLED_BY_USER (the `push_success` rows together); null rate when none
+  ended.
+- `time_to_pay_seconds`: for payments received in the period from a push, `received_at − sent_at`
+  of their push attempt, whole seconds; `p50` and `p95` by nearest rank, null when `count` is 0.
+- `top_merchants`: payments received in the period and allocated to a merchant, by merchant and
+  currency, the 5 largest amounts per currency.
+- `series`: buckets as before (`hour`, `day`, `week`; every bucket present, oldest first).
+  `received` sums payments received in the bucket per currency; `push_rate_bps` is `push_rate` for
+  requests created in the bucket, null when no push ended there.
+- `previous`: the same figures for the period of equal length that ends where this one starts
+  (`from`, `to` given), and its `series.buckets` (same unit and count, `received` only) so the chart
+  can draw it beside this period. The portal shows the change from these two values (percent for
+  money, points for rates); it never sums them.
+- Links: `collected` → payments list for the period and `currency`; a top merchant → payments list
+  for the period, `merchant_id` and `currency`. GET `/collections/payments` gains `currency` (exact)
+  for these. Rates, time to pay and the series have no list of their own.
 
 ### Suspense queue — `/collections/suspense-cases` (COL-04)
 
@@ -1210,7 +1238,7 @@ Payouts are addressed by `public_id` (rule 9); everything else by `id`. Destinat
 | Call | Query | Notes |
 | --- | --- | --- |
 | GET `/payouts/options` | — | For filters: `merchants: [{ id, name }]` with payouts, `providers: [{ id, code, name }]`, `currencies`; for uploads (PAY-02): `upload_merchants: [{ id, name, currency }]`, the merchants whose payouts are enabled; for beneficiaries (PAY-06): `beneficiary_merchants: [{ id, name, country_code }]` (merchants with the payout feature), `banks: [{ code, name, country_code }]` (active banks enabled for PesaLink or EFT) and `mobile_providers: [{ code, name, country_code }]` (active MNO providers) |
-| GET `/payouts` | list params; `status`, `merchant_id`, `rail`, `destination_type`, `origin_system`, `purpose`, `provider_id` (the attempt's provider), `batch_id`, `from`, `to` (on `created_at`), `search` (`client_reference`, `public_id` or provider receipt) | Newest first. `sort`: `created_at`, `amount`, `status`. `totals` per status beside `items`, over the whole list |
+| GET `/payouts` | list params; `status`, `merchant_id`, `rail`, `destination_type`, `origin_system`, `purpose`, `provider_id` (the attempt's provider), `batch_id`, `currency`, `failure_code` (both added for PAY-11), `from`, `to` (on `created_at`), `search` (`client_reference`, `public_id` or provider receipt) | Newest first. `sort`: `created_at`, `amount`, `status`. `totals` per status beside `items`, over the whole list |
 | GET `/payouts/:publicId` | — | Payout detail (below) |
 
 Payout row:
@@ -1845,6 +1873,126 @@ All writes require an `Idempotency-Key` and are audited. Single resend requires 
 for a zero count, and returns 409 `COUNT_CHANGED` if the merchant's DEAD count changed after the
 confirmation. A missing idempotency key returns 422 `IDEMPOTENCY_KEY_REQUIRED`. The list is
 server-paged and filtered; dates are UTC instants corresponding to EAT calendar-day filters.
+
+### Payouts dashboard — `/payouts/dashboard` (PAY-11)
+
+**Status: approved 2026-11-13.** Shown at the top of the Payouts home, opening on today (EAT),
+as COL-08 is on the Collections home. Read-only, `psp.payout.view` (the payout team, and collections
+and finance read-only). Every figure is counted, summed or ranked by the BFF; the portal never adds
+figures up. Each count links to the list that shows the same count with the same filters.
+
+GET `/payouts/dashboard?from=…&to=…` (ISO instants, `to` exclusive; the portal sends EAT days):
+
+```json
+{
+  "payouts": {
+    "total": 24,
+    "by_status": { "SUCCESS": 15, "FAILED": 2, "RETURNED": 1, "PENDING_APPROVAL": 3, "SUBMITTED": 2, "UNKNOWN": 1 },
+    "by_rail": [{ "rail": "MOBILE_MONEY", "count": 17 }, { "rail": "PESALINK", "count": 3 }]
+  },
+  "provider_success": [
+    { "provider": { "id": 1, "code": "SAFKE", "name": "Safaricom M-Pesa" },
+      "success": 12, "failed": 1, "returned": 1, "unknown": 1, "success_rate_bps": 8571 }
+  ],
+  "approvals": {
+    "STAFF": { "count": 4, "oldest_waiting_since": "2026-11-13T05:10:00Z" },
+    "MERCHANT": { "count": 2, "oldest_waiting_since": "2026-11-13T07:00:00Z" }
+  },
+  "attention": { "UNKNOWN": 1, "STUCK": 1, "RETRYABLE": 1 },
+  "screening": { "open": 2, "hit": 1, "review": 1, "oldest_checked_at": "2026-11-13T06:00:00Z" },
+  "float": { "accounts": 5, "below_threshold": 1, "stale": 1 },
+  "webhooks": {
+    "failed": 1,
+    "dead": 2,
+    "by_merchant": [{ "merchant_id": 2, "merchant_name": "Baraka Hardware", "failed": 1, "dead": 1 }]
+  }
+}
+```
+
+- **Period figures** (`payouts`, `provider_success`) count payouts **created** in the period, by
+  their status now, as the PAY-01 list filters `from`/`to` on `created_at`.
+- `by_rail` and `provider_success` use the rail and provider of the payout's live or last attempt,
+  as the PAY-01 row does; a payout with no attempt yet counts in `total` and `by_status` only.
+- `success_rate_bps` is SUCCESS against SUCCESS + FAILED + RETURNED, in basis points; `unknown` is
+  shown but not in the rate (not ended); null when none has ended.
+- **State now**, whatever the period: `approvals` (PENDING_APPROVAL items per queue as PAY-03 lists
+  them, a batch's payouts counted as their batch; `oldest_waiting_since` null when empty),
+  `attention` (totals per reason as PAY-04), `screening` (OPEN HIT and REVIEW results as PAY-05, split
+  by result), `float` (funding accounts as PAY-07 lists them, with its `below_threshold` and `stale` flags) and
+  `webhooks` (payout webhooks FAILED or DEAD, as PAY-10).
+
+#### Analytics fields (approved 2026-11-13, revised the same day)
+
+Added to the same response so the dashboard shows the period's business figures and charts them.
+All counted, summed, ranked and rated by the BFF; the portal only draws them. Revised to keep what
+the business acts on (decided with the product owner): `paid_by_destination_type` and the payout
+counts per bucket are gone (rail already shows the channel mix); `top_merchants`, the per-bucket
+rate and `previous` are added.
+
+```json
+{
+  "paid_out": [{ "currency": "KES", "count": 15, "amount": "412000", "fee_amount": "1450" }],
+  "success_rate": { "success": 15, "ended": 18, "rate_bps": 8333 },
+  "completion_seconds": { "count": 15, "p50": 41, "p95": 380 },
+  "failure_codes": [{ "failure_code": "INVALID_ACCOUNT", "count": 2 }],
+  "top_merchants": [
+    { "merchant_id": 4, "merchant_name": "Mama Mboga Fresh", "currency": "KES", "count": 3, "amount": "633000" }
+  ],
+  "series": {
+    "unit": "day",
+    "buckets": [
+      { "start": "2026-11-12T21:00:00Z", "paid": [{ "currency": "KES", "count": 3, "amount": "52000" }],
+        "success_rate_bps": 7500 }
+    ]
+  },
+  "previous": {
+    "from": "2026-10-14T21:00:00Z",
+    "to": "2026-11-12T21:00:00Z",
+    "paid_out": [{ "currency": "KES", "count": 12, "amount": "380000", "fee_amount": "1210" }],
+    "success_rate": { "success": 12, "ended": 15, "rate_bps": 8000 },
+    "completion_seconds": { "count": 12, "p50": 45, "p95": 410 },
+    "series": { "buckets": [{ "start": "2026-10-14T21:00:00Z", "paid": [] }] }
+  }
+}
+```
+
+- `paid_out`: payouts created in the period and now SUCCESS, per currency. `amount` is what
+  recipients received, `fee_amount` the fees charged to merchants (whole-unit strings).
+- `success_rate`: SUCCESS against SUCCESS + FAILED + RETURNED over every payout created in the
+  period (CANCELLED never reached a provider). `rate_bps` null when `ended` is 0.
+- `completion_seconds`: for those SUCCESS payouts, `completed_at − submitted_at` in whole seconds;
+  `p50` and `p95` by nearest rank, both null when `count` is 0. The portal labels a sample under
+  20 as small.
+- `failure_codes`: FAILED and RETURNED payouts by `failure_code`, most first, up to 5.
+- `top_merchants`: the SUCCESS payouts by merchant and currency, the 5 largest amounts per currency.
+- `series`: `unit` and buckets exactly as COL-08's. `paid` sums the SUCCESS payouts created in the
+  bucket per currency; `success_rate_bps` is `success_rate` for payouts created in the bucket, null
+  when none ended there.
+- `previous`: the same figures for the period of equal length that ends where this one starts
+  (`from`, `to` given), and its `series.buckets` (same unit and count, `paid` only) so the chart can
+  draw it beside this period. The portal shows the change from these two values (percent for money,
+  points for rates); it never sums them.
+
+#### Links
+
+| Figure | Opens |
+| --- | --- |
+| `payouts.total`, `by_status`, `by_rail` | PAY-01 list with the period, plus `status` or `rail` |
+| A provider, and its success / failed / returned / unknown | PAY-01 list with the period and `provider_id`, plus `status` |
+| `paid_out`, `success_rate.success` | PAY-01 list, period, `status=SUCCESS` (and `currency`) |
+| `top_merchants` row | PAY-01 list, period, `status=SUCCESS`, `merchant_id`, `currency` |
+| `failure_codes` row | PAY-01 list, period, `failure_code` |
+| `approvals` per queue | PAY-03 queue (`queue`) |
+| `attention` per reason | PAY-04 (`reason`) |
+| `screening.open` | PAY-05, `state=OPEN` |
+| `float` | PAY-07 (every account, flagged) |
+| `webhooks`, per merchant | PAY-10 list by `status` (and `merchant_id`) |
+
+`series`, `completion_seconds` and `previous` describe the periods and have no list of their own.
+
+Decided with it: GET `/payouts` (PAY-01) gains `currency` (exact, on `currency_code`) and
+`failure_code` (exact) filters, so the per-currency and failure-code figures open a list with the
+same count.
 
 ## Permission codes
 

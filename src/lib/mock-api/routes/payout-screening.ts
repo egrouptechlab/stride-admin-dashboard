@@ -18,10 +18,12 @@ import type { MockStore, PayoutRow, PayoutScreeningRow } from "@/types/db";
 // payout; a false positive lets it carry on, a confirmed hit cancels it and releases its hold. The
 // payout's maker never closes its results, and every closure needs a note (decided 2026-11-12).
 
-const FLAGGED = new Set(["HIT", "REVIEW"]);
+export const FLAGGED = new Set(["HIT", "REVIEW"]);
 const ENDED = new Set(["SUCCESS", "FAILED", "CANCELLED", "RETURNED"]);
 
-const isOpen = (row: PayoutScreeningRow) => FLAGGED.has(row.result) && row.review_outcome === null;
+/** A HIT or REVIEW result not yet closed (PAY-05's OPEN state). */
+export const isOpen = (row: PayoutScreeningRow) =>
+  FLAGGED.has(row.result) && row.review_outcome === null;
 const madeBy = (payout: PayoutRow, userId: number) =>
   payout.requested_by_principal_type === "PLATFORM_STAFF" &&
   payout.requested_by_principal_id === userId;

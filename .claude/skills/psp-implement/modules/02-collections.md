@@ -43,6 +43,13 @@ COL-08 built: the dashboard tops the Collections home (opens on today, EAT;
 7 days, 30 days or custom), every figure from the BFF and linking to its list, which now opens
 filtered from the URL. Module 02 complete; browser verification per role pending (`/psp-verify`).
 
+COL-08 analytics revised 2026-11-13 (with PAY-11, PR #3; contract → Collections dashboard →
+Analytics fields): only figures the business acts on. Period tiles (collected with share matched
+automatically, fees charged, push success rate, time to pay) each compared with the previous
+period of equal length; line reports of money collected (previous period dashed) and push success
+rate per bucket; top 5 merchants. Dropped the source and provider charts and the request-count bars;
+the paybill table gains the provider. Payments list gains `merchant` and `currency` filters.
+
 ## Build order
 
 1. **COL-01 payments** — requests list and detail (reference, push attempts with X-07 timeline,

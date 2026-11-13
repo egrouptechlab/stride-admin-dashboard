@@ -2,24 +2,24 @@ import { PERMISSIONS as P } from "../../auth/catalog";
 import { hasPermission } from "../../auth/grants";
 import { type MockContext } from "../context";
 import { envelope } from "../core";
-import { sourceOf } from "./collections";
 import { type ApiEnvelope } from "@/types/api";
+import type { MockStore } from "@/types/db";
 
-// `GET /collections/dashboard` (contract → Collections dashboard, COL-08). The BFF counts and sums;
-// each figure equals what its list shows with the same filters.
+// `GET /collections/dashboard` (contract → Collections dashboard, COL-08). The BFF counts, sums,
+// ranks and rates; each count equals what its list shows with the same filters.
 
 const PUSH_OUTCOMES = ["SUCCESS", "FAILED", "TIMED_OUT", "CANCELLED_BY_USER"] as const;
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const EAT = 3 * HOUR;
-/** Requests that ended without being paid; the rest of a bucket's requests are still pending. */
-const ENDED_UNPAID = new Set(["FAILED", "EXPIRED", "CANCELLED"]);
+const RESOLVABLE = new Set(["OPEN", "IN_REVIEW"]);
+const TOP_MERCHANTS = 5;
 
 /**
  * The period's buckets (contract → Analytics fields): hours for one EAT day, days up to 92 days,
  * weeks from Monday (EAT) beyond. Every bucket is present, oldest first.
  */
-function bucketsFor(from: number, to: number) {
+export function bucketsFor(from: number, to: number) {
   const span = to - from;
   const unit = span <= DAY ? "hour" : span <= 92 * DAY ? "day" : "week";
   const step = unit === "hour" ? HOUR : unit === "day" ? DAY : 7 * DAY;
@@ -31,11 +31,11 @@ function bucketsFor(from: number, to: number) {
   }
   const starts: number[] = [];
   for (let start = first; start < to; start += step) starts.push(start);
-  return { unit, starts, indexOf: (at: number) => Math.floor((at - first) / step) };
+  return { unit, step, starts, indexOf: (at: number) => Math.floor((at - first) / step) };
 }
 
-/** Money per currency for a list of payments, as contract rows. */
-function moneyRows<K extends string>(
+/** Money per key and currency for a list of payments, as contract rows. */
+export function moneyRows<K extends string>(
   rows: { key: K; currency: string; amount: string }[]
 ): { key: K; currency: string; count: number; amount: string }[] {
   const totals = new Map<string, { key: K; currency: string; count: number; amount: bigint }>();
@@ -53,7 +53,115 @@ function moneyRows<K extends string>(
   }
   return [...totals.values()].map((item) => ({ ...item, amount: String(item.amount) }));
 }
-const RESOLVABLE = new Set(["OPEN", "IN_REVIEW"]);
+
+/** SUCCESS against everything that ended, in basis points; null when nothing ended. */
+export const rateBps = (success: number, ended: number) =>
+  ended ? Math.round((success * 10000) / ended) : null;
+
+/** Nearest rank: the smallest value with at least `percent` of the sorted values at or below it. */
+export const nearestRank = (sorted: number[], percent: number) =>
+  sorted.length ? sorted[Math.ceil((percent / 100) * sorted.length) - 1] : null;
+
+/** The largest amounts per currency, at most `limit` of each, largest first. */
+export function topByAmount<T extends { currency: string; amount: string }>(
+  rows: T[],
+  limit: number
+) {
+  const byAmount = (a: T, b: T) => {
+    const diff = BigInt(b.amount) - BigInt(a.amount);
+    return diff > BigInt(0) ? 1 : diff < BigInt(0) ? -1 : 0;
+  };
+  return [...new Set(rows.map((row) => row.currency))].flatMap((currency) =>
+    rows
+      .filter((row) => row.currency === currency)
+      .sort(byAmount)
+      .slice(0, limit)
+  );
+}
+
+/** Push attempts on requests created in [from, to): how many succeeded and how many ended. */
+function pushOutcomes(store: MockStore, from: number, to: number) {
+  const requests = new Set(
+    store.payment_request
+      .filter((row) => Date.parse(row.created_at) >= from && Date.parse(row.created_at) < to)
+      .map((row) => row.id)
+  );
+  const pushes = store.push_attempt.filter(
+    (row) =>
+      requests.has(row.payment_request_id) &&
+      (PUSH_OUTCOMES as readonly string[]).includes(row.status)
+  );
+  return { success: pushes.filter((row) => row.status === "SUCCESS").length, ended: pushes.length };
+}
+
+/**
+ * The period's business figures (contract → Analytics fields): money collected, automatic
+ * matching, push rate, time to pay and the money per bucket. One function serves this period and
+ * the previous one, so a comparison never mixes two definitions.
+ */
+function periodFigures(store: MockStore, from: number, to: number) {
+  const inPeriod = (at: string) => Date.parse(at) >= from && Date.parse(at) < to;
+  const payments = store.received_payment.filter((row) => inPeriod(row.received_at));
+  const suspended = new Set(store.suspense_case.map((row) => row.received_payment_id));
+  const matched = payments.filter((row) => !suspended.has(row.id)).length;
+  const pushes = pushOutcomes(store, from, to);
+  const seconds = payments
+    .flatMap((row) => {
+      const push = store.push_attempt.find((attempt) => attempt.id === row.push_attempt_id);
+      return push?.sent_at
+        ? [Math.round((Date.parse(row.received_at) - Date.parse(push.sent_at)) / 1000)]
+        : [];
+    })
+    .sort((a, b) => a - b);
+  const { unit, step, starts, indexOf } = bucketsFor(from, to);
+  const perBucket = starts.map(() => [] as { key: string; currency: string; amount: string }[]);
+  for (const row of payments)
+    perBucket[indexOf(Date.parse(row.received_at))].push({
+      key: "all",
+      currency: row.currency,
+      amount: row.amount,
+    });
+  return {
+    collected: moneyRows(
+      payments.map((row) => ({ key: row.currency, currency: row.currency, amount: row.amount }))
+    ).map(({ currency, count, amount }) => ({
+      currency,
+      count,
+      amount,
+      fee_amount: String(
+        payments
+          .filter((row) => row.currency === currency)
+          .reduce((total, row) => total + BigInt(row.fee_amount), BigInt(0))
+      ),
+    })),
+    auto_matched: {
+      matched,
+      received: payments.length,
+      rate_bps: rateBps(matched, payments.length),
+    },
+    push_rate: { ...pushes, rate_bps: rateBps(pushes.success, pushes.ended) },
+    time_to_pay_seconds: {
+      count: seconds.length,
+      p50: nearestRank(seconds, 50),
+      p95: nearestRank(seconds, 95),
+    },
+    series: {
+      unit,
+      buckets: starts.map((start, index) => {
+        const inBucket = pushOutcomes(store, Math.max(start, from), Math.min(start + step, to));
+        return {
+          start: new Date(start).toISOString(),
+          received: moneyRows(perBucket[index]).map(({ currency, count, amount }) => ({
+            currency,
+            count,
+            amount,
+          })),
+          push_rate_bps: rateBps(inBucket.success, inBucket.ended),
+        };
+      }),
+    },
+  };
+}
 
 export function handleDashboard(ctx: MockContext): ApiEnvelope<unknown> | undefined {
   const { parts, request, store, query, grants } = ctx;
@@ -91,43 +199,14 @@ export function handleDashboard(ctx: MockContext): ApiEnvelope<unknown> | undefi
     return { id, shortcode: row?.shortcode ?? "—", provider: row?.provider ?? "—" };
   };
 
-  const received = new Map<
-    string,
-    { paybill: number; currency: string; count: number; amount: bigint }
-  >();
-  for (const payment of store.received_payment.filter((row) => inPeriod(row.received_at))) {
-    const key = `${payment.collection_account_id}:${payment.currency}`;
-    const item = received.get(key) ?? {
-      paybill: payment.collection_account_id,
-      currency: payment.currency,
-      count: 0,
-      amount: BigInt(0),
-    };
-    item.count += 1;
-    item.amount += BigInt(payment.amount);
-    received.set(key, item);
-  }
-
-  const periodPayments = store.received_payment.filter((row) => inPeriod(row.received_at));
-  const { unit, starts, indexOf } = bucketsFor(from, to);
-  const buckets = starts.map(() => ({
-    requests: 0,
-    paid: 0,
-    failed: 0,
-    payments: [] as { key: string; currency: string; amount: string }[],
-  }));
-  for (const row of requests) {
-    const bucket = buckets[indexOf(Date.parse(row.created_at))];
-    bucket.requests += 1;
-    if (row.status === "SUCCESS") bucket.paid += 1;
-    if (ENDED_UNPAID.has(row.status)) bucket.failed += 1;
-  }
-  for (const row of periodPayments)
-    buckets[indexOf(Date.parse(row.received_at))].payments.push({
-      key: "all",
+  const payments = store.received_payment.filter((row) => inPeriod(row.received_at));
+  const received = moneyRows(
+    payments.map((row) => ({
+      key: String(row.collection_account_id),
       currency: row.currency,
       amount: row.amount,
-    });
+    }))
+  );
 
   const unposted = store.received_payment
     .filter((row) => row.ledger_entry_id === null)
@@ -142,6 +221,31 @@ export function handleDashboard(ctx: MockContext): ApiEnvelope<unknown> | undefi
   ))
     outbox[row.status] = (outbox[row.status] ?? 0) + 1;
 
+  const merchantName = (id: number) =>
+    store.organisation.find((org) => org.id === id)?.trading_name ?? "—";
+  const topMerchants = topByAmount(
+    moneyRows(
+      payments
+        .filter((row) => row.organisation_id !== null)
+        .map((row) => ({
+          key: String(row.organisation_id),
+          currency: row.currency,
+          amount: row.amount,
+        }))
+    ),
+    TOP_MERCHANTS
+  ).map(({ key, currency, count, amount }) => ({
+    merchant_id: Number(key),
+    merchant_name: merchantName(Number(key)),
+    currency,
+    count,
+    amount,
+  }));
+
+  const figures = periodFigures(store, from, to);
+  const previousFrom = from - (to - from);
+  const previous = periodFigures(store, previousFrom, from);
+
   return envelope(200, {
     requests: { total: requests.length, by_status: byStatus },
     push_success: [...pushes.entries()].map(([paybillId, counts]) => {
@@ -154,14 +258,15 @@ export function handleDashboard(ctx: MockContext): ApiEnvelope<unknown> | undefi
         failed: counts.FAILED,
         timed_out: counts.TIMED_OUT,
         cancelled_by_user: counts.CANCELLED_BY_USER,
-        success_rate_bps: tried ? Math.round((counts.SUCCESS * 10000) / tried) : null,
+        success_rate_bps: rateBps(counts.SUCCESS, tried),
       };
     }),
-    received: [...received.values()].map((item) => ({
-      paybill: { id: item.paybill, shortcode: paybillOf(item.paybill).shortcode },
-      currency: item.currency,
-      count: item.count,
-      amount: String(item.amount),
+    received: received.map(({ key, currency, count, amount }) => ({
+      paybill: { id: Number(key), shortcode: paybillOf(Number(key)).shortcode },
+      provider_name: paybillOf(Number(key)).provider,
+      currency,
+      count,
+      amount,
     })),
     suspense: {
       open: store.suspense_case.filter((row) => row.status === "OPEN").length,
@@ -185,40 +290,28 @@ export function handleDashboard(ctx: MockContext): ApiEnvelope<unknown> | undefi
       dead: failing.filter((row) => row.status === "DEAD").length,
       by_merchant: merchants.map((id) => ({
         merchant_id: id,
-        merchant_name: store.organisation.find((org) => org.id === id)?.trading_name ?? "—",
+        merchant_name: merchantName(id),
         failed: failing.filter((row) => row.organisation_id === id && row.status === "FAILED")
           .length,
         dead: failing.filter((row) => row.organisation_id === id && row.status === "DEAD").length,
       })),
     },
     outbox,
-    series: {
-      unit,
-      buckets: buckets.map((bucket, index) => ({
-        start: new Date(starts[index]).toISOString(),
-        requests: bucket.requests,
-        paid: bucket.paid,
-        failed: bucket.failed,
-        received: moneyRows(bucket.payments).map(({ currency, count, amount }) => ({
-          currency,
-          count,
-          amount,
+    ...figures,
+    top_merchants: topMerchants,
+    previous: {
+      from: new Date(previousFrom).toISOString(),
+      to: new Date(from).toISOString(),
+      collected: previous.collected,
+      auto_matched: previous.auto_matched,
+      push_rate: previous.push_rate,
+      time_to_pay_seconds: previous.time_to_pay_seconds,
+      series: {
+        buckets: previous.series.buckets.map(({ start, received: money }) => ({
+          start,
+          received: money,
         })),
-      })),
+      },
     },
-    received_by_source: moneyRows(
-      periodPayments.map((row) => ({
-        key: sourceOf(row),
-        currency: row.currency,
-        amount: row.amount,
-      }))
-    ).map(({ key, ...money }) => ({ source: key, ...money })),
-    received_by_provider: moneyRows(
-      periodPayments.map((row) => ({
-        key: paybillOf(row.collection_account_id).provider,
-        currency: row.currency,
-        amount: row.amount,
-      }))
-    ).map(({ key, ...money }) => ({ provider_name: key, ...money })),
   });
 }

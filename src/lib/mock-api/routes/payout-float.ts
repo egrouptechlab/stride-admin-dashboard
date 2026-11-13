@@ -23,7 +23,8 @@ function latestBalance(store: MockStore, accountId: number) {
     .sort((a, b) => b.reported_at.localeCompare(a.reported_at) || b.id - a.id)[0];
 }
 
-function accountView(store: MockStore, account: PayoutAccountRow) {
+/** A funding account as PAY-07 lists it, with its threshold and stale flags. */
+export function accountView(store: MockStore, account: PayoutAccountRow) {
   const provider = store.payout_provider.find((item) => item.id === account.payment_provider_id);
   if (!provider) throw new Error(`Missing payout provider for funding account ${account.id}`);
   const balance = latestBalance(store, account.id);
