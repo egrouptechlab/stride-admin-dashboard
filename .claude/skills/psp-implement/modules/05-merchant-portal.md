@@ -1,4 +1,4 @@
-# Module brief 05: merchant portal (MER-00 … MER-11)
+# Module brief 05: merchant portal (MER-00 … MER-17)
 
 Merchants' own users in the same app: their dashboard, collections, payouts, approvals,
 beneficiaries, statements, webhooks, API keys and team. Sources: spec → *Merchant portal features*
@@ -34,6 +34,11 @@ takes an organisation id from client input is a CRITICAL review finding.
 5. **MER-08 webhooks** (admins change URLs themselves), **MER-09 API keys** (admins create sandbox
    keys themselves; secret once), **MER-10 team** (at least one active merchant admin remains),
    **MER-11 suspense that may be ours** (view and flag only; never allocate).
+
+**First slice (decided 2026-11-13):** MER-00, MER-01 and MER-02, with the merchant's STK pushes and
+CSV export (MER-15). Proposed later: MER-12 settlements, MER-13 fees/limits/profile, MER-14 request a
+payment, MER-16 activity log, MER-17 refunds. Their open points are in the spec's *Decisions and open
+points for the merchant portal*: resolve them before building those features.
 
 ## Decided design
 

@@ -509,13 +509,15 @@ Rules the portal enforces for every merchant screen:
 ### MER-01 Merchant dashboard
 
 - **Shows, for a chosen period:** available and reserved balance per currency (`MERCHANT_AVAILABLE`, `MERCHANT_RESERVED`); money received; payouts by status; items waiting for this user's approval; payouts that failed or were returned; webhooks FAILED or DEAD.
-- **Rules:** every figure links to the filtered list behind it. Balances come from the ledger, as in FIN-01.
+- **Also shows (added 2026-11-13, as COL-08 and PAY-11):** money collected and its push success rate as line reports per hour, day or week, each against the previous period of equal length.
+- **Rules:** every figure links to the filtered list behind it. Balances come from the ledger, as in FIN-01. Figures are counted and summed by the BFF for the merchant's own organisation only.
 
 ### MER-02 Collections
 
 - **Data:** the merchant's own `payment_request`, `received_payment`, `payment_reference`, `merchant_webhook` rows.
-- **Screens:** requests and received payments as in COL-01, limited to the merchant's services; reference lookup within the merchant's own references (COL-02 rules: Damm check, paybill).
-- **Rules:** read-only. Payments still in suspense are not the merchant's until allocated and never show.
+- **Screens:** requests and received payments as in COL-01, limited to the merchant's services; their STK pushes as in the staff *STK pushes* register (added 2026-11-13), without provider request ids; reference lookup within the merchant's own references (COL-02 rules: Damm check, paybill). Each list shows money cards for its filters (contract → Lists → Money cards).
+- **Export (added 2026-11-13):** each list downloads as CSV for its current filters (see MER-15).
+- **Rules:** read-only. Payments still in suspense are not the merchant's until allocated and never show. Payer numbers show masked unless the decision below says otherwise.
 
 ### MER-03 Payouts
 
@@ -569,6 +571,56 @@ Rules the portal enforces for every merchant screen:
 - **Actions (admin):** invite users (an existing person is reused), assign merchant roles, suspend or remove a user from this merchant.
 - **Rules:** as ONB-09. Nobody changes their own roles or status; at least one active merchant admin always remains.
 
+### MER-12 Settlements (proposed 2026-11-13)
+
+- **Users:** every merchant role (`merchant.statement.view`).
+- **Data:** the merchant's payouts with `origin_system = 'SETTLEMENT_JOB'` to its settlement account, and the ledger entries behind them.
+- **Screen:** settlement history, newest first: date, amount, fee, settlement account (masked, bank or mobile provider), status, failure code if any; money cards for the filters; each row opens its statement lines (MER-07).
+- **Rules:** read-only. The settlement account itself stays managed by onboarding (ONB-08). On-demand withdrawal of the available balance is a later feature: it needs the payout service to accept a merchant-started settlement and a schedule to show.
+
+### MER-13 Fees, limits and business profile (proposed 2026-11-13)
+
+- **Users:** every merchant role (`merchant.dashboard.view`).
+- **Screen:** read-only.
+  - Business profile: legal and trading name, registration number, country, KYB status, enabled features and when they went live; documents on file by type and status (no file download).
+  - Fees: the collection and payout fee plans in force, their bands and who pays the fee, with effective dates (as the service holds them; never worked out in the portal).
+  - Limits: per-payout and daily limits, approval threshold and whether approval is required (ONB-08); today's use against the daily limit.
+- **Rules:** changes go through onboarding; the page says so and names how to ask.
+
+### MER-14 Request a payment (proposed 2026-11-13)
+
+- **Users:** maker (`merchant.collection.request`, proposed).
+- **Actions:** send an STK push to a customer's phone for an amount on one of the merchant's services, with an optional description and the merchant's own transaction id; or create a reference code to share with the customer (single use, optional expected amount and expiry, COL-02 rules).
+- **Rules:** creates a `payment_request` with `requested_by.type = 'USER'`; whole-unit amount within the service's minimum and maximum; the fee preview and who pays it come from the collection service; the phone number goes in the request body, never a URL; one idempotency key per submission. After sending, the screen shows the push as Sent and refreshes until it is paid, fails, times out or the customer cancels (rule 4).
+
+### MER-15 Exports (proposed 2026-11-13)
+
+- **Users:** anyone who can view the list.
+- **Actions:** download a list (requests, received payments, STK pushes, payouts, settlements) as CSV for its current filters.
+- **Rules:** produced by the BFF, never assembled from pages in the browser; a range of at most 92 days and 50,000 rows (larger asks are refused with the limit in plain words); money as whole-unit strings, times in EAT with the zone; payer and destination numbers as the screen shows them. Each export is audited.
+
+### MER-16 Activity log (proposed 2026-11-13)
+
+- **Users:** merchant admin (`merchant.activity.view`, proposed).
+- **Screen:** what the merchant's own users and API clients did, newest first: who, action (payout created, approved, rejected, beneficiary added, user invited, role changed, webhook URL changed, key rotated, refund requested), the record it touched, when, and the channel. Filters: person, action, period.
+- **Rules:** read-only; built from `identity.audit_log` rows of this organisation made by its own users or API clients. Staff actions are not shown (no staff data); a change staff made to the merchant (e.g. a limit) shows only as its effect on MER-13.
+
+### MER-17 Refunds (proposed 2026-11-13; needs the collection and payout services)
+
+- **Users:** maker requests (`merchant.refund.create`, proposed); checker approves (`merchant.payout.approve`), as MER-05.
+- **Data:** a refund is a payout to the payer of a received payment, made from the merchant's available balance, linked to that payment.
+- **Actions (maker):** on a received payment of the merchant's, request a full or partial refund with a reason (3–255). The confirmation restates the amount, the fee, the total debit and the payer's masked number.
+- **Rules:**
+  - The refund goes to the number that paid, never one typed in.
+  - The amount is a whole number, at most the payment's amount minus earlier refunds of it.
+  - Refunds follow the merchant's payout limits and approval rule (MER-05; maker ≠ checker, comment on reject).
+  - The fee comes from the payout service's preview.
+  - The payment shows its refunds and their statuses; a payment fully refunded can't be refunded again.
+  - The payout carries the link to its payment (`origin_reference = received_payment:<id>`).
+- **Depends on:**
+  - the collection service exposing refundable amounts per payment;
+  - the payout service accepting a merchant-requested refund payout. Today `COLLECTION_REFUND` is used for suspense refunds by staff, so whether merchant refunds reuse it or get a new origin is open below.
+
 ### Decisions and open points for the merchant portal
 
 Decided 2026-11-11: the roles and codes above; the name "Onwards for merchants"; merchant admins change webhook URLs and create sandbox keys themselves; users of
@@ -577,6 +629,32 @@ cases that may be theirs (MER-11).
 
 Open: none. Also decided: the four `MERCHANT_*` roles and `merchant.*` codes above (replacing
 `PSP_MAKER` and `PSP_CHECKER`), and the product name on merchant pages, **Onwards for merchants**.
+
+Added 2026-11-13 (brainstorm against other PSPs' merchant dashboards).
+
+**First slice** to build: MER-00 sign-in, MER-01 dashboard and MER-02 collections, with their STK pushes and CSV export. Then payouts and approvals (MER-03 to MER-06), statements and settlements (MER-07, MER-12), and the rest.
+
+Open points for MER-12 to MER-17:
+
+1. **Permissions.** Proposed new codes:
+   - `merchant.collection.request` (maker), for MER-14;
+   - `merchant.refund.create` (maker), for MER-17;
+   - `merchant.activity.view` (admin; viewer too?), for MER-16.
+
+   Confirm who holds each.
+2. **Payer numbers on MER-02.** Staff see the full payer number on requests and STK pushes; should a merchant see their own customers' full numbers, or masked only?
+3. **Refunds (MER-17).**
+   - Should merchant refunds reuse `origin_system = 'COLLECTION_REFUND'` or get a new value?
+   - Does every refund need checker approval, or only above the approval threshold?
+   - Who pays the refund fee?
+   - Can a payment be refunded after its money was settled to the bank?
+4. **Settlements (MER-12).** Is there a settlement schedule to show (daily, weekly, on threshold), and which service owns it? When does on-demand withdrawal come?
+5. **Exports (MER-15).** Are the 92-day and 50,000-row limits right, and should large exports be emailed instead?
+6. **Not adopted, for now:**
+   - payment links and invoices (need collection-service support);
+   - alerts by email or SMS (need the notification service);
+   - branches, sub-accounts and tills (data-model change);
+   - disputes and chargebacks (cards only).
 
 ## Implementation rules
 
