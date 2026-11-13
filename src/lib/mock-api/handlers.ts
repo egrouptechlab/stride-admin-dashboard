@@ -25,6 +25,7 @@ import { handlePushes } from "./routes/pushes";
 import { handleSuspense } from "./routes/suspense";
 import { handleWebhooks } from "./routes/webhooks";
 import { handleLedger } from "./routes/ledger";
+import { handleReconciliation } from "./routes/reconciliation";
 import { handleMerchants } from "./routes/merchants";
 import { handleRoles } from "./routes/roles";
 import { handleSearch } from "./routes/search";
@@ -52,6 +53,7 @@ const routes: MockRoute[] = [
   handleDashboard,
   handlePushes,
   handleCollections,
+  handleReconciliation,
   handleLedger,
   handlePayoutDashboard,
   handlePayoutApprovals,

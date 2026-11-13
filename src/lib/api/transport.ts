@@ -117,6 +117,9 @@ export const API_ROUTE_TEMPLATES = [
   "/ledger/merchant-balances",
   "/ledger/merchant-balances/:merchantId/:currency/status",
   "/ledger/holds",
+  // Reconciliation (contract → Reconciliation, FIN-04).
+  "/ledger/reconciliation",
+  "/ledger/reconciliation/:check",
   // Payouts dashboard (contract → Payouts dashboard, PAY-11).
   "/payouts/dashboard",
   // STK pushes (contract → STK pushes).
