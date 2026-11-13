@@ -97,6 +97,11 @@ export const API_ROUTE_TEMPLATES = [
   "/payouts/routes/:id",
   "/payouts/funding-accounts/:id/status",
   "/payouts/providers/:id/status",
+  // Payout fee plans (contract → Payout fee plans, PAY-09).
+  "/payouts/fee-plans",
+  "/payouts/fee-plans/:id",
+  "/payouts/fee-plans/:id/status",
+  "/payouts/fee-plans/:id/preview",
   // Collections (contract → Collections — /collections, COL-01 and COL-02).
   "/collections/options",
   "/collections/requests",

@@ -336,6 +336,7 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       name: "Payout fee plans",
       summary: "Fee bands per merchant and destination type",
       opensWith: [P.payoutFeeManage],
+      href: "/payouts/fee-plans",
     },
     {
       id: "PAY-10",

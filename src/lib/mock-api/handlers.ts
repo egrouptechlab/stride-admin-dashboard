@@ -13,6 +13,7 @@ import { handlePayoutBatches } from "./routes/payout-batches";
 import { handlePayoutBeneficiaries } from "./routes/payout-beneficiaries";
 import { handlePayoutFloat } from "./routes/payout-float";
 import { handlePayoutRouting } from "./routes/payout-routing";
+import { handlePayoutFeePlans } from "./routes/payout-fee-plans";
 import { handlePayouts } from "./routes/payouts";
 import { handleDashboard } from "./routes/dashboard";
 import { handleFeePlans } from "./routes/fee-plans";
@@ -54,6 +55,7 @@ const routes: MockRoute[] = [
   handlePayoutAttention,
   handlePayoutRouting,
   handlePayoutFloat,
+  handlePayoutFeePlans,
   handlePayouts,
 ];
 

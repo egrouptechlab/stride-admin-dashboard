@@ -283,6 +283,75 @@ export interface PayoutRoutePreview {
   fundingAccount: PayoutRouteAccount | null;
 }
 
+export type PayoutFeeRoundingMode = "HALF_UP" | "UP" | "DOWN";
+
+export interface PayoutFeePlanBand {
+  minAmount: string;
+  maxAmount: string | null;
+  fixedFee: string;
+  percentBps: number;
+  minFee: string;
+  maxFee: string | null;
+}
+
+export interface PayoutFeePlan {
+  id: number;
+  code: string;
+  name: string;
+  currency: string;
+  roundingMode: PayoutFeeRoundingMode;
+  status: string;
+  statusDescription: string | null;
+  bands: PayoutFeePlanBand[];
+  currentUsage: number;
+  scheduledUsage: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PayoutFeePlanUsage {
+  merchantId: number;
+  merchantName: string;
+  destinationType: string | null;
+  effectiveFrom: string;
+  effectiveTo: string | null;
+  current: boolean;
+  scheduled: boolean;
+}
+
+export interface PayoutFeePlanDetail extends PayoutFeePlan {
+  usage: PayoutFeePlanUsage[];
+}
+
+export interface PayoutFeePlanPage {
+  items: PayoutFeePlan[];
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  totalPages: number;
+  totals: Record<string, number>;
+}
+
+export interface PayoutFeePlanListQuery {
+  page?: number;
+  pageSize?: number;
+  sort?: SortState;
+  status?: string;
+  currency?: string;
+  search?: string;
+}
+
+export const PAYOUT_FEE_PLAN_SORT_FIELDS = { plan: "code", created: "created_at" } as const;
+
+export interface PayoutFeePreview {
+  amount: string;
+  fee: string;
+  totalDebit: string;
+  currency: string;
+  roundingMode: PayoutFeeRoundingMode;
+  band: { minAmount: string; maxAmount: string | null };
+}
+
 export interface BeneficiaryMerchantOption {
   id: number;
   name: string;

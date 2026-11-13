@@ -119,12 +119,15 @@ const band = (
   max_fee: maxFee,
 });
 
-/** Collection plans' bands: standard 1.5% (min 5, max 200); low-value free to 1,000; UGX 2%. */
+/** Collection bands and payout plans' bands (standard KES, bank KES, standard UGX). */
 export const FEE_PLAN_TIERS: MockTables["fee_plan_tier"] = [
   band(1, 1, "1", null, "0", 150, "5", "200"),
   band(2, 2, "1", "1000", "0", 0, "0", null),
   band(3, 2, "1001", "10000", "10", 100, "10", "50"),
   band(4, 3, "1", null, "0", 200, "500", "20000"),
+  band(5, 4, "1", null, "0", 150, "5", "200"),
+  band(6, 5, "1", null, "0", 250, "10", "500"),
+  band(7, 6, "1", null, "0", 200, "500", "20000"),
 ];
 
 export const FEE_PLANS: MockTables["fee_plan"] = [
@@ -167,6 +170,7 @@ export const FEE_PLANS: MockTables["fee_plan"] = [
     code: "PAY-STD-KES",
     name: "Standard payout (KES)",
     currency: "KES",
+    rounding_mode: "HALF_UP",
     status: "ACTIVE",
     status_description: null,
     created_at: "2026-03-01T09:00:00.000Z",
@@ -178,6 +182,7 @@ export const FEE_PLANS: MockTables["fee_plan"] = [
     code: "PAY-BANK-KES",
     name: "Bank payouts (KES)",
     currency: "KES",
+    rounding_mode: "UP",
     status: "ACTIVE",
     status_description: null,
     created_at: "2026-03-01T09:00:00.000Z",
@@ -189,6 +194,7 @@ export const FEE_PLANS: MockTables["fee_plan"] = [
     code: "PAY-STD-UGX",
     name: "Standard payout (UGX)",
     currency: "UGX",
+    rounding_mode: "DOWN",
     status: "ACTIVE",
     status_description: null,
     created_at: "2026-03-01T09:00:00.000Z",

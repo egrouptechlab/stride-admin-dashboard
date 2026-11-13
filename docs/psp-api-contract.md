@@ -1781,6 +1781,34 @@ current record; 422 field errors for unsupported rail/destination pairs or inval
 - Require a trimmed 3–255 character reason when changing a provider or funding-account status and
   store it on the audit entry.
 
+### Payout fee plans — `/payouts/fee-plans` (PAY-09)
+
+**Status: approved 2026-11-13.** Reading, previewing and managing plans require
+`psp.payout.fee_manage`. Plans and bands are fixed once created; to change pricing, create a new plan
+and use the existing merchant-profile assignment flow. The payout service calculates fees and
+returns the preview. All writes require an `Idempotency-Key`; status changes include `updated_at`.
+
+| Call | Body or query | Permission | Notes |
+| --- | --- | --- | --- |
+| GET `/payouts/fee-plans` | list params; `status`, `currency`, `search` (code or name); `sort` on `code`, `created_at` | `psp.payout.fee_manage` | Each plan with bands, `rounding_mode`, `current_usage`, `scheduled_usage`; `totals` per status |
+| GET `/payouts/fee-plans/:id` | — | `psp.payout.fee_manage` | The plan, bands, and assignment `usage` |
+| POST `/payouts/fee-plans` | `{ code, name, currency, rounding_mode, bands: [band] }` | `psp.payout.fee_manage` | `rounding_mode`: `HALF_UP`, `UP`, or `DOWN`; unique code; at least one band |
+| POST `/payouts/fee-plans/:id/status` | `{ status: "ACTIVE" \| "DISABLED", reason, updated_at }` | `psp.payout.fee_manage` | Disable refused with 422 `PLAN_IN_USE` while a current or scheduled assignment uses the plan; returns `data.windows` |
+| POST `/payouts/fee-plans/:id/preview` | `{ amount }` | `psp.payout.fee_manage` | `{ amount, fee, total_debit, currency, rounding_mode, band }`, calculated by payout service; 422 `NO_BAND` when no band covers the amount |
+
+`GET /payouts/fee-plans` returns `{ items, page, pageSize, totalItems, totals }`. Usage rows contain
+`merchant_id`, `merchant_name`, `destination_type` (null = all destinations), `effective_from`,
+`effective_to`, `current`, and `scheduled`. Fee plans are assigned using the existing
+`POST /merchants/:id/payout/fee-plans` and
+`PATCH /merchants/:id/payout/fee-plans/:assignmentId` routes documented under ONB-08; exact
+destination assignments take precedence over a catch-all. Fees are charged to the merchant on top
+of the payout amount: `total_debit = amount + fee`.
+
+Bands use the COL-07 shape `{ min_amount, max_amount | null, fixed_fee, percent_bps, min_fee,
+max_fee | null }`; money is whole-unit strings. The COL-07 whole-money, percentage, minimum/maximum
+and non-overlap rules apply. Refusals include 403 for missing permission, 409 `STALE_VERSION`, and
+422 field errors, `NO_BAND`, or `PLAN_IN_USE` with the blocking assignment windows.
+
 ## Permission codes
 
 From the spec's role table. Staff grants are global. Merchant roles are assigned per merchant

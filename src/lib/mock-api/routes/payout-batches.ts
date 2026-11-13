@@ -124,8 +124,23 @@ function feeFor(store: MockStore, merchantId: number, destination: string, amoun
           (!row.max_amount || amount <= BigInt(row.max_amount))
       )
     : undefined;
-  if (!tier) return BigInt(0);
-  let fee = BigInt(tier.fixed_fee) + (amount * BigInt(tier.percent_bps)) / BigInt(10000);
+  const plan = window
+    ? store.fee_plan.find(
+        (row) =>
+          row.id === window.fee_plan_id && row.service === "PAYOUT" && row.status === "ACTIVE"
+      )
+    : undefined;
+  if (!tier || !plan) return BigInt(0);
+  const numerator = amount * BigInt(tier.percent_bps);
+  const divisor = BigInt(10000);
+  const roundingMode = plan.rounding_mode ?? "HALF_UP";
+  const percent =
+    roundingMode === "UP"
+      ? (numerator + divisor - BigInt(1)) / divisor
+      : roundingMode === "DOWN"
+        ? numerator / divisor
+        : (numerator + BigInt(5000)) / divisor;
+  let fee = BigInt(tier.fixed_fee) + percent;
   if (fee < BigInt(tier.min_fee)) fee = BigInt(tier.min_fee);
   if (tier.max_fee && fee > BigInt(tier.max_fee)) fee = BigInt(tier.max_fee);
   return fee;

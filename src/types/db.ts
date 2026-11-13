@@ -233,6 +233,7 @@ export interface FeePlanRow {
   code: string;
   name: string;
   currency: string;
+  rounding_mode?: "HALF_UP" | "UP" | "DOWN";
   status: string;
   status_description: string | null;
   created_at: string;

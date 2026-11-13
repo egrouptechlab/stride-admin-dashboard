@@ -195,6 +195,12 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           permissions: [PERMISSIONS.routeManage],
           icon: RadioTower,
         },
+        {
+          label: "Fee plans",
+          href: "/payouts/fee-plans",
+          permissions: [PERMISSIONS.payoutFeeManage],
+          icon: BadgePercent,
+        },
       ],
     },
   ],

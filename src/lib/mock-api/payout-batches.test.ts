@@ -125,6 +125,50 @@ describe("POST /payouts/batches", () => {
     expect((await upload({}, "faith.njeri")).resultCode).toBe(403);
   });
 
+  it("uses the exact destination plan and its rounding mode for the fee and ledger hold", async () => {
+    const store = getMockStore();
+    const catchAll = store.fee_plan.find((row) => row.code === "PAY-STD-KES")!;
+    const exact = store.fee_plan.find((row) => row.code === "PAY-BANK-KES")!;
+    catchAll.rounding_mode = "DOWN";
+    exact.rounding_mode = "UP";
+    for (const planId of [catchAll.id, exact.id]) {
+      const tier = store.fee_plan_tier.find((row) => row.fee_plan_id === planId)!;
+      Object.assign(tier, {
+        fixed_fee: "0",
+        percent_bps: 5000,
+        min_fee: "0",
+        max_fee: null,
+      });
+    }
+    store.fee_plan_window.push({
+      id: Math.max(0, ...store.fee_plan_window.map((row) => row.id)) + 1,
+      service: "PAYOUT",
+      organisation_id: MBOGA,
+      merchant_service_id: null,
+      destination_type: "BANK_ACCOUNT",
+      fee_plan_id: exact.id,
+      fee_paid_by_customer: false,
+      effective_from: "2026-03-01T00:00:00.000Z",
+      effective_to: null,
+      is_deleted: false,
+      created_at: "2026-03-01T00:00:00.000Z",
+      updated_at: "2026-03-01T00:00:00.000Z",
+    });
+    const csv = [HEADER, "ROUND-1,BANK_ACCOUNT,Kilimo Fresh,,68,0123456789,,,1,OTHER,"].join("\n");
+    const reply = await upload({
+      client_batch_reference: "MBOGA-ROUND-1",
+      file: file(csv),
+    });
+    expect(reply.resultCode).toBe(201);
+    const batch = reply.data as Batch;
+    const batchRow = store.payout_batch.find((row) => row.public_id === batch.public_id)!;
+    const payout = store.payout.find((row) => row.payout_batch_id === batchRow.id)!;
+    expect(payout.fee_amount).toBe("1");
+    expect(
+      store.ledger_hold.find((hold) => hold.hold_reference === `payout:${payout.id}`)?.amount
+    ).toBe("2");
+  });
+
   it("creates the payouts of a valid file and sends the batch to the staff approval queue", async () => {
     const reply = await upload({});
     expect(reply.resultCode).toBe(201);

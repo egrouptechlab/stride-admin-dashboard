@@ -28,6 +28,12 @@ import {
   type PayoutRoutePreviewInput,
   type PayoutRoutingOptions,
   type PayoutRouteWriteBody,
+  PAYOUT_FEE_PLAN_SORT_FIELDS,
+  type PayoutFeePlan,
+  type PayoutFeePlanDetail,
+  type PayoutFeePlanListQuery,
+  type PayoutFeePlanPage,
+  type PayoutFeePreview,
   type ScreeningItem,
   type ScreeningPage,
   type ScreeningQuery,
@@ -142,6 +148,36 @@ const routingOptionsReply = z.object({
 const routePreviewReply = z.object({
   route: routeRow.nullable(),
   funding_account: routeAccountSummary.nullable(),
+});
+const payoutFeePlanBand = z.object({
+  min_amount: money,
+  max_amount: money.nullable(),
+  fixed_fee: money,
+  percent_bps: z.number().int().min(0).max(10000),
+  min_fee: money,
+  max_fee: money.nullable(),
+});
+const payoutFeePlan = z.object({
+  id: z.number().int().positive(),
+  code: z.string(),
+  name: z.string(),
+  currency: z.string().regex(/^[A-Z]{3}$/),
+  rounding_mode: z.enum(["HALF_UP", "UP", "DOWN"]),
+  status: z.string(),
+  status_description: z.string().nullable(),
+  bands: z.array(payoutFeePlanBand),
+  current_usage: z.number().int().nonnegative(),
+  scheduled_usage: z.number().int().nonnegative(),
+  created_at: z.string(),
+  updated_at: z.string(),
+});
+const payoutFeePreview = z.object({
+  amount: money,
+  fee: money,
+  total_debit: money,
+  currency: z.string().regex(/^[A-Z]{3}$/),
+  rounding_mode: z.enum(["HALF_UP", "UP", "DOWN"]),
+  band: z.object({ min_amount: money, max_amount: money.nullable() }),
 });
 const masked = z.string().regex(/^[^0-9]*(\d[^0-9]*){0,4}$/, "Destinations must be masked");
 const principal = z.object({ type: z.string(), name: z.string() }).nullable();
@@ -678,6 +714,30 @@ function toPayoutRoute(item: z.infer<typeof routeRow>): PayoutRoute {
   };
 }
 
+function toPayoutFeePlan(item: z.infer<typeof payoutFeePlan>): PayoutFeePlan {
+  return {
+    id: item.id,
+    code: item.code,
+    name: item.name,
+    currency: item.currency,
+    roundingMode: item.rounding_mode,
+    status: item.status,
+    statusDescription: item.status_description,
+    bands: item.bands.map((band) => ({
+      minAmount: band.min_amount,
+      maxAmount: band.max_amount,
+      fixedFee: band.fixed_fee,
+      percentBps: band.percent_bps,
+      minFee: band.min_fee,
+      maxFee: band.max_fee,
+    })),
+    currentUsage: item.current_usage,
+    scheduledUsage: item.scheduled_usage,
+    createdAt: item.created_at,
+    updatedAt: item.updated_at,
+  };
+}
+
 function toSummary(item: z.infer<typeof row>): PayoutSummary {
   return {
     publicId: item.public_id,
@@ -917,6 +977,128 @@ export function createPayoutsApi(client: ApiClient, token: string) {
         },
         writeReply
       );
+    },
+    async payoutFeePlans(query: PayoutFeePlanListQuery): Promise<PayoutFeePlanPage> {
+      const params: Record<string, string | number> = {
+        page: query.page ?? 1,
+        pageSize: query.pageSize ?? 25,
+      };
+      if (query.status) params.status = query.status;
+      if (query.currency) params.currency = query.currency;
+      if (query.search?.trim()) params.search = query.search.trim();
+      const sort = sortParam(query.sort, PAYOUT_FEE_PLAN_SORT_FIELDS);
+      if (sort) params.sort = sort;
+      const data = await get(
+        "/payouts/fee-plans",
+        "/payouts/fee-plans",
+        createPaginatedSchema(payoutFeePlan).extend({
+          totals: z.record(z.string(), z.number()),
+        }),
+        params
+      );
+      if (!data) throw new Error("Not found");
+      return { ...data, items: data.items.map(toPayoutFeePlan) };
+    },
+    async payoutFeePlan(id: number): Promise<PayoutFeePlanDetail | null> {
+      const item = await get(
+        `/payouts/fee-plans/${id}`,
+        "/payouts/fee-plans/:id",
+        payoutFeePlan.extend({
+          usage: z.array(
+            z.object({
+              merchant_id: z.number(),
+              merchant_name: z.string(),
+              destination_type: z.string().nullable(),
+              effective_from: z.string(),
+              effective_to: z.string().nullable(),
+              current: z.boolean(),
+              scheduled: z.boolean(),
+            })
+          ),
+        })
+      );
+      return (
+        item && {
+          ...toPayoutFeePlan(item),
+          usage: item.usage.map((use) => ({
+            merchantId: use.merchant_id,
+            merchantName: use.merchant_name,
+            destinationType: use.destination_type,
+            effectiveFrom: use.effective_from,
+            effectiveTo: use.effective_to,
+            current: use.current,
+            scheduled: use.scheduled,
+          })),
+        }
+      );
+    },
+    createPayoutFeePlan(body: Record<string, unknown>, idempotencyKey: string) {
+      return client.request(
+        {
+          method: "POST",
+          path: "/payouts/fee-plans",
+          routeTemplate: "/payouts/fee-plans",
+          token,
+          body,
+          idempotencyKey,
+        },
+        writeReply
+      );
+    },
+    setPayoutFeePlanStatus(
+      id: number,
+      body: { status: "ACTIVE" | "DISABLED"; reason: string; updated_at: string },
+      idempotencyKey: string
+    ) {
+      return client.request(
+        {
+          method: "POST",
+          path: `/payouts/fee-plans/${id}/status`,
+          routeTemplate: "/payouts/fee-plans/:id/status",
+          token,
+          body,
+          idempotencyKey,
+        },
+        writeReply
+      );
+    },
+    async previewPayoutFeePlan(
+      id: number,
+      amount: string
+    ): Promise<
+      | { ok: true; preview: PayoutFeePreview }
+      | { ok: false; message: string; errorCode: string | null }
+    > {
+      const reply = (await client.request(
+        {
+          method: "POST",
+          path: `/payouts/fee-plans/${id}/preview`,
+          routeTemplate: "/payouts/fee-plans/:id/preview",
+          token,
+          body: { amount },
+          idempotencyKey: crypto.randomUUID(),
+        },
+        createEnvelopeSchema(z.unknown())
+      )) as {
+        success: boolean;
+        message: string;
+        data: unknown;
+        errorCode?: string | null;
+      };
+      if (!reply.success)
+        return { ok: false, message: reply.message, errorCode: reply.errorCode ?? null };
+      const data = payoutFeePreview.parse(reply.data);
+      return {
+        ok: true,
+        preview: {
+          amount: data.amount,
+          fee: data.fee,
+          totalDebit: data.total_debit,
+          currency: data.currency,
+          roundingMode: data.rounding_mode,
+          band: { minAmount: data.band.min_amount, maxAmount: data.band.max_amount },
+        },
+      };
     },
     queryFundingAccountBalance(id: number, idempotencyKey: string) {
       return client.request(
@@ -1351,6 +1533,8 @@ export const payoutsApi = {
   payoutRoutingOptions: async () => (await api()).payoutRoutingOptions(),
   previewPayoutRoute: async (body: PayoutRoutePreviewInput) =>
     (await api()).previewPayoutRoute(body),
+  payoutFeePlans: async (query: PayoutFeePlanListQuery) => (await api()).payoutFeePlans(query),
+  payoutFeePlan: async (id: number) => (await api()).payoutFeePlan(id),
   options: async () => (await api()).options(),
   payouts: async (query: PayoutListQuery) => (await api()).payouts(query),
   payout: async (publicId: string) => (await api()).payout(publicId),
