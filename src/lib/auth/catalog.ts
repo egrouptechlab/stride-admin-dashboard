@@ -77,7 +77,8 @@ const payoutOperator = [
   P.routeManage,
   P.payoutWebhookResend,
 ] as const;
-const financeAnalyst = [P.ledgerView, P.reportView, P.payoutView] as const;
+// Finance reads payouts (spec PAY-01) and collections (spec FIN-04: both sides of a break), read-only.
+const financeAnalyst = [P.ledgerView, P.reportView, P.payoutView, P.collectionView] as const;
 const merchantViewer = [
   P.merchantDashboardView,
   P.merchantCollectionView,

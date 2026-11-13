@@ -2252,6 +2252,136 @@ Freeze or unfreeze rules (FIN-01):
 - `payout` is null when the reference isn't a payout.
 - No route closes a hold: it closes only by capture or release in the payout flow (spec FIN-05).
 
+### Reconciliation — `/ledger/reconciliation` (FIN-04)
+
+**Status: approved 2026-11-13.** The four checks of spec FIN-04, each listing its breaks with
+links to both sides. Read-only, `psp.ledger.view`: a break is fixed at its source (posting,
+capture, release) or by an adjustment (FIN-06), never by changing the report. The BFF compares;
+the portal only shows what it found.
+
+Decided with it (2026-11-13):
+- **Period:** the collections and payout checks cover a period of EAT days, by default the last
+  7 days, today included. Suspense and float are compared as they stand now.
+- **Not yet posted:** a received payment counts as a break only once it is more than 15 minutes
+  old. Until then it shows as "posting".
+- **Float:** compared to the cent. Any difference is a break, shown exactly.
+
+| Call | Query | Notes |
+| --- | --- | --- |
+| GET `/ledger/reconciliation` | `from`, `to` (EAT days sent as instants, `to` exclusive) | The summary of the four checks (below) |
+| GET `/ledger/reconciliation/:check` | `from`, `to`; list params | `:check` is `collections`, `suspense`, `payout-holds` or `float`. Its breaks, paged, oldest first; `totals` per `kind` |
+
+Summary:
+
+```json
+{
+  "checked_at": "2026-11-13T09:00:00Z",
+  "from": "2026-11-06T21:00:00Z",
+  "to": "2026-11-13T21:00:00Z",
+  "checks": [
+    { "check": "collections", "breaks": 3, "posting": 1, "compared": 118 },
+    { "check": "suspense", "breaks": 1, "posting": 0, "compared": 4 },
+    { "check": "payout-holds", "breaks": 2, "posting": 0, "compared": 41 },
+    { "check": "float", "breaks": 1, "posting": 0, "compared": 5 }
+  ]
+}
+```
+
+`compared` is how many records (payments, paybills, final payouts, funding accounts) the check
+looked at; `breaks` how many of its rows are breaks. A check with 0 breaks is clean.
+
+#### Collections to ledger
+
+Received payments with `received_at` in the period, against the ledger entries posted from them.
+Break `kind`:
+- `NOT_POSTED`: a payment with no `ledger_entry_id`, more than 15 minutes after `received_at`.
+  Younger ones are `POSTING`, not a break.
+- `NO_PAYMENT`: a collection entry in the period whose `source_reference` names no received
+  payment.
+- `AMOUNT_DIFFERS`: per EAT day, paybill and currency, the posted payments' amounts against the
+  clearing debits of their entries. Not-posted payments and orphan entries are listed on their
+  own rows and left out of this sum, so a break is never counted twice.
+
+```json
+{
+  "kind": "NOT_POSTED",
+  "day": "2026-11-12",
+  "paybill": { "id": 1, "shortcode": "400200" },
+  "currency": "KES",
+  "payment": { "public_id": "0193…", "receipt": "SJK3L9XQ2P", "amount": "2600", "received_at": "2026-11-12T08:00:00Z" },
+  "entry": null,
+  "source_amount": "2600",
+  "ledger_amount": "0",
+  "difference": "2600"
+}
+```
+
+`payment` is null on `NO_PAYMENT`, `entry` (`{ id, amount, created_at }`) null on `NOT_POSTED`.
+Both are null on `AMOUNT_DIFFERS`, which links to the day's payments list and the clearing
+account's statement instead (`clearing_account_id`).
+
+#### Suspense
+
+Per paybill and currency: the `SUSPENSE` account's balance against the amounts of its open cases
+(OPEN, IN_REVIEW, REFUND_PENDING) over a received payment. Cases over a raw C2B message are
+never posted to the ledger and are left out. Break `kind`: `TOTALS_DIFFER`.
+
+```json
+{
+  "kind": "TOTALS_DIFFER",
+  "paybill": { "id": 2, "shortcode": "400300" },
+  "currency": "KES",
+  "suspense_account_id": 6,
+  "ledger_balance": "4500",
+  "open_cases": { "count": 2, "amount": "3300" },
+  "difference": "1200"
+}
+```
+
+#### Payouts to holds
+
+Payouts created in the period that have ended (SUCCESS, FAILED, CANCELLED, RETURNED), against
+their hold `payout:<id>`. Break `kind`:
+- `NOT_CAPTURED`: a SUCCESS payout without a CAPTURED hold.
+- `NOT_RELEASED`: a FAILED, CANCELLED or RETURNED payout without a RELEASED hold.
+- `HOLD_STILL_ACTIVE`: an ACTIVE hold on an ended payout. This kind takes precedence over the two
+  above.
+- A payout that never reserved funds (`funds_reserved_at` null, e.g. cancelled during screening)
+  needs no hold and is never a break.
+
+```json
+{
+  "kind": "HOLD_STILL_ACTIVE",
+  "payout": { "public_id": "0193…", "client_reference": "PAYROLL-NOV-022", "status": "FAILED", "merchant_id": 2, "merchant_name": "Baraka Hardware", "total_debit": "12030", "currency": "KES" },
+  "hold": { "id": 9, "reference": "payout:510", "status": "ACTIVE", "amount": "12030" }
+}
+```
+
+`hold` is null when the payout has none.
+
+#### Float
+
+Per funding account: its latest provider-reported balance (may have cents) against its
+`PAYOUT_FLOAT` ledger balance. The difference is exact, to the cent. Break `kind`: `DIFFERS`, for
+any non-zero difference. An account never reported is `NOT_REPORTED`.
+
+```json
+{
+  "kind": "DIFFERS",
+  "funding_account": { "id": 1, "name": "M-Pesa B2C account", "identifier_masked": "••••••0100" },
+  "currency": "KES",
+  "float_account_id": 12,
+  "provider_balance": "450000.25",
+  "reported_at": "2026-11-13T08:55:00Z",
+  "stale": false,
+  "ledger_balance": "4310000",
+  "difference": "-3859999.75"
+}
+```
+
+`difference` = provider_balance − ledger_balance. `stale` follows PAY-07 (no report within an
+hour).
+
 ## Permission codes
 
 From the spec's role table. Staff grants are global. Merchant roles are assigned per merchant
@@ -2278,7 +2408,7 @@ enabling payouts (`psp.payout.enable`).
 | `PSP_COLLECTIONS_SUPERVISOR` | STAFF | agent + `psp.suspense.resolve`, `psp.provider.manage`, `psp.fee.manage`, `psp.merchant.view`, `psp.webhook.bulk_resend` |
 | `PSP_PAYOUT_OPERATOR` | STAFF | `psp.payout.view`, `psp.payout.upload`, `psp.payout.status_query`, `psp.beneficiary.manage`, `psp.route.manage`, `psp.payout.webhook_resend` |
 | `PSP_PAYOUT_APPROVER` | STAFF | operator + `psp.payout.approve`, `psp.screening.review`, `psp.payout.enable`, `psp.payout.fee_manage`, `psp.payout.webhook_bulk_resend`, `psp.merchant.view` |
-| `PSP_FINANCE_ANALYST` | STAFF | `psp.ledger.view`, `psp.report.view`, `psp.payout.view` (read-only, decided 2026-11-12) |
+| `PSP_FINANCE_ANALYST` | STAFF | `psp.ledger.view`, `psp.report.view`, `psp.payout.view` (read-only, decided 2026-11-12), `psp.collection.view` (read-only, for both sides of a break, decided 2026-11-13) |
 | `PSP_FINANCE_CONTROLLER` | STAFF | analyst + `psp.ledger.adjust`, `psp.float.fund` |
 | `PSP_AUDITOR` | STAFF | `psp.audit.view` + every `*.view` code (read-only everywhere) |
 | `PSP_ADMIN` | STAFF | `psp.staff.manage`, `psp.audit.view`, `psp.role.manage` |

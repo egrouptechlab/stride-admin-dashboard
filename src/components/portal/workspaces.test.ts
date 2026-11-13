@@ -20,7 +20,8 @@ describe("workspaces", () => {
     // viewers read Finance's balances and holds (spec FIN-01, FIN-05; decided 2026-11-13).
     expect(ids(grantsOf("PSP_COLLECTIONS_AGENT"))).toEqual(["collections", "payouts", "finance"]);
     expect(ids(grantsOf("PSP_PAYOUT_OPERATOR"))).toEqual(["payouts", "finance"]);
-    expect(ids(grantsOf("PSP_FINANCE_CONTROLLER"))).toEqual(["payouts", "finance"]);
+    // Finance also reads collections, for both sides of a break (spec FIN-04; decided 2026-11-13).
+    expect(ids(grantsOf("PSP_FINANCE_CONTROLLER"))).toEqual(["collections", "payouts", "finance"]);
     expect(ids(grantsOf("PSP_ADMIN"))).toEqual(["admin"]);
   });
 
@@ -43,6 +44,7 @@ describe("workspaces", () => {
       "admin",
     ]);
     expect(ids(grantsOf("PSP_PAYOUT_OPERATOR", "PSP_FINANCE_ANALYST"))).toEqual([
+      "collections",
       "payouts",
       "finance",
     ]);
@@ -118,6 +120,7 @@ describe("featuresFor", () => {
       "FIN-03": "/finance/controls",
       "FIN-01": "/finance/balances",
       "FIN-02": "/finance/accounts",
+      "FIN-04": "/finance/reconciliation",
       "FIN-05": "/finance/holds",
     });
   });
@@ -181,6 +184,13 @@ describe("navigation", () => {
     expect(
       hrefs(navigationFor(navigationContext("/collections"), grantsOf("PSP_PAYOUT_OPERATOR")))
     ).not.toContain("/collections/pushes");
+    // Reconciliation (FIN-04) reads with psp.ledger.view only, not with payout view.
+    expect(
+      hrefs(navigationFor(navigationContext("/finance"), grantsOf("PSP_FINANCE_ANALYST")))
+    ).toContain("/finance/reconciliation");
+    expect(
+      hrefs(navigationFor(navigationContext("/finance"), grantsOf("PSP_PAYOUT_OPERATOR")))
+    ).not.toContain("/finance/reconciliation");
   });
 
   it("has no menu on the picker", () => {

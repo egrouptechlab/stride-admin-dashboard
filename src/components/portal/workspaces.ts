@@ -28,7 +28,8 @@ export interface Workspace {
   actsWith: readonly string[];
   /**
    * Other teams read this workspace without working in it (Payouts for collections and finance,
-   * decided 2026-11-12): it opens for them, but doesn't decide where they land after sign-in.
+   * decided 2026-11-12; Collections for finance, decided 2026-11-13): it opens for them, but
+   * doesn't decide where they land after sign-in.
    */
   readByOtherTeams?: true;
   /**
@@ -65,6 +66,7 @@ export const WORKSPACES: readonly Workspace[] = [
     href: "/collections",
     opensWith: [P.collectionView],
     actsWith: [P.suspenseWork, P.suspenseResolve, P.webhookResend, P.providerManage, P.feeManage],
+    readByOtherTeams: true,
     icon: ArrowDownToLine,
     accent: "var(--psp-workspace-collections)",
   },
@@ -388,6 +390,7 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       name: "Reconciliation",
       summary: "Collections, suspense, holds and float against the ledger",
       opensWith: [P.ledgerView],
+      href: "/finance/reconciliation",
     },
     {
       id: "FIN-05",
