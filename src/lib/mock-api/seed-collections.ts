@@ -16,7 +16,7 @@ const SAFKE = "adapter-safke";
 const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
 const SLA_MS = 24 * 3_600_000;
 const deadline = (createdAt: string) => new Date(Date.parse(createdAt) + SLA_MS).toISOString();
-/** daniel.kiprop and faith.njeri in DEMO_STAFF: the collections supervisor and agent. */
+/** daniel.kiprop and faith.njeri in DEMO_STAFF: two COOs, one who resolved cases. */
 const SUPERVISOR = 7;
 const AGENT = 6;
 

@@ -44,14 +44,14 @@ describe("webhook actions (COL-05)", () => {
     ).toMatchObject({
       resultCode: 403,
     });
-    signInAs("faith.njeri");
+    signInAs("peter.omondi"); // Finance reads collections, resends nothing
     expect(
       await resendDeadWebhooksAction({ merchantId: 5, expectedCount: 1, idempotencyKey: key() })
     ).toMatchObject({
       resultCode: 403,
     });
     expect(await loadDeadSummaryAction(5)).toMatchObject({ success: false });
-    signInAs("mercy.wambui");
+    signInAs("john.doe"); // an Admin: no collections access
     expect(await loadWebhooksPageAction({})).toMatchObject({ success: false });
     expect(sessionApi.calls).toBe(0);
   });

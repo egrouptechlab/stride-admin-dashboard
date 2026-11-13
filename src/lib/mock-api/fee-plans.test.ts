@@ -5,7 +5,8 @@ import { DEMO_STAFF } from "./seed";
 import { getMockStore, issueMockToken, resetMockStore } from "./store";
 import type { ApiRouteTemplate } from "../api/transport";
 
-const SUPERVISOR = "daniel.kiprop";
+// Fee plans are the CBO's (decided 2026-11-13); the COO reads them.
+const CBO = "achieng.odera";
 const idOf = (username: string) => DEMO_STAFF.findIndex((staff) => staff.username === username) + 1;
 type Row = Record<string, unknown>;
 type Plan = Row & {
@@ -21,7 +22,7 @@ function call(
   method: "GET" | "POST",
   path: string,
   routeTemplate: ApiRouteTemplate,
-  as = SUPERVISOR,
+  as = CBO,
   body?: unknown,
   query?: Record<string, string>
 ) {
@@ -61,7 +62,7 @@ const band = (over: Row = {}) => ({
   max_fee: "200",
   ...over,
 });
-const create = (body: Row, as = SUPERVISOR) =>
+const create = (body: Row, as = CBO) =>
   call("POST", "/collections/fee-plans", "/collections/fee-plans", as, body);
 const setStatus = async (code: string, status: string, reason: string) => {
   const plan = await planBy(code);
@@ -69,7 +70,7 @@ const setStatus = async (code: string, status: string, reason: string) => {
     "POST",
     `/collections/fee-plans/${plan.id}/status`,
     "/collections/fee-plans/:id/status",
-    SUPERVISOR,
+    CBO,
     {
       status,
       reason,

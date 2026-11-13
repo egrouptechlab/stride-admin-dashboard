@@ -13,7 +13,7 @@ export const PERMISSIONS = {
   collectionView: "psp.collection.view",
   suspenseWork: "psp.suspense.work",
   webhookResend: "psp.webhook.resend",
-  // Decided 2026-11-12: resending every DEAD webhook of a merchant is the supervisor's (COL-05).
+  // Resending every DEAD webhook of a merchant at once (COL-05); the COO's (decided 2026-11-13).
   webhookBulkResend: "psp.webhook.bulk_resend",
   suspenseResolve: "psp.suspense.resolve",
   providerManage: "psp.provider.manage",
@@ -66,19 +66,34 @@ export interface RoleDefinition {
 }
 
 const P = PERMISSIONS;
-const onboardingOfficer = [P.merchantView, P.merchantEdit, P.kybReview] as const;
-// Collections and finance read payouts, read-only (spec PAY-01 users; decided 2026-11-12).
-const collectionsAgent = [P.collectionView, P.suspenseWork, P.webhookResend, P.payoutView] as const;
-const payoutOperator = [
-  P.payoutView,
+// The platform's staff roles (decided 2026-11-13). Every staff role but the Admin reads every area;
+// what each may change follows its remit. Maker-checker on payouts runs across roles (the COO
+// prepares, Finance approves), and the services refuse anyone approving their own work.
+const views = [P.merchantView, P.collectionView, P.payoutView, P.ledgerView, P.reportView] as const;
+const businessOps = [
+  P.merchantEdit,
+  P.kybReview,
+  P.kybApprove,
+  P.featureManage,
+  P.feeManage,
+  P.payoutFeeManage,
+  P.payoutEnable,
+] as const;
+const operations = [
+  P.suspenseWork,
+  P.suspenseResolve,
+  P.webhookResend,
+  P.webhookBulkResend,
+  P.providerManage,
+  P.routeManage,
   P.payoutUpload,
   P.payoutStatusQuery,
   P.beneficiaryManage,
-  P.routeManage,
   P.payoutWebhookResend,
+  P.payoutWebhookBulkResend,
 ] as const;
-// Finance reads payouts (spec PAY-01) and collections (spec FIN-04: both sides of a break), read-only.
-const financeAnalyst = [P.ledgerView, P.reportView, P.payoutView, P.collectionView] as const;
+const financeOps = [P.payoutApprove, P.screeningReview, P.ledgerAdjust, P.floatFund] as const;
+const administration = [P.staffManage, P.roleManage, P.auditView] as const;
 const merchantViewer = [
   P.merchantDashboardView,
   P.merchantCollectionView,
@@ -88,100 +103,51 @@ const merchantViewer = [
 
 export const ROLES: readonly RoleDefinition[] = [
   {
-    code: "PSP_ONBOARDING_OFFICER",
-    name: "Onboarding officer",
+    code: "PSP_CEO",
+    name: "CEO",
     audience: "STAFF",
-    description: "Captures merchants, reviews documents, runs checks and sets up products",
-    permissions: onboardingOfficer,
+    description: "Sees every area, its dashboards and reports, and the audit log; changes nothing",
+    permissions: [...views, P.auditView],
   },
   {
-    code: "PSP_ONBOARDING_APPROVER",
-    name: "Onboarding approver",
-    audience: "STAFF",
-    description: "Officer rights, plus KYB decisions and switching PSP features on or off",
-    permissions: [...onboardingOfficer, P.kybApprove, P.featureManage],
-  },
-  {
-    code: "PSP_COLLECTIONS_AGENT",
-    name: "Collections agent",
-    audience: "STAFF",
-    description: "Follows payments, works suspense cases and resends webhooks",
-    permissions: collectionsAgent,
-  },
-  {
-    code: "PSP_COLLECTIONS_SUPERVISOR",
-    name: "Collections supervisor",
-    audience: "STAFF",
-    description: "Agent rights, plus resolving suspense, providers, paybills and fee plans",
-    // Merchant view to assign collection fee plans on the profile (ONB-07; decided 2026-11-12).
-    permissions: [
-      ...collectionsAgent,
-      P.suspenseResolve,
-      P.providerManage,
-      P.feeManage,
-      P.merchantView,
-      P.webhookBulkResend,
-    ],
-  },
-  {
-    code: "PSP_PAYOUT_OPERATOR",
-    name: "Payout operator",
+    code: "PSP_COO",
+    name: "COO",
     audience: "STAFF",
     description:
-      "Follows payouts and batches, uploads files, runs status queries, manages routes and resends individual payout webhooks",
-    permissions: payoutOperator,
+      "Runs daily operations: suspense, webhooks, providers and paybills, routes, and preparing payouts",
+    permissions: [...views, ...operations],
   },
   {
-    code: "PSP_PAYOUT_APPROVER",
-    name: "Payout approver",
+    code: "PSP_CBO",
+    name: "CBO",
     audience: "STAFF",
     description:
-      "Operator rights, plus approvals, screening reviews, enabling payouts and bulk webhook resends",
-    permissions: [
-      ...payoutOperator,
-      P.payoutApprove,
-      P.screeningReview,
-      P.payoutEnable,
-      P.payoutFeeManage,
-      P.payoutWebhookBulkResend,
-      // Merchant view to enable payouts and assign payout fee plans on the profile (ONB-08).
-      P.merchantView,
-    ],
+      "Runs the business side: merchants and KYB, PSP features, fee plans and charges, enabling payouts",
+    permissions: [...views, ...businessOps],
   },
   {
-    code: "PSP_FINANCE_ANALYST",
-    name: "Finance analyst",
+    code: "PSP_FINANCE",
+    name: "Finance",
     audience: "STAFF",
-    description: "Balances, statements, controls, reconciliation and reports",
-    permissions: financeAnalyst,
+    description:
+      "Heads financial operations: approves payouts, reviews screening hits, posts adjustments and funds float",
+    permissions: [...views, ...financeOps],
   },
   {
-    code: "PSP_FINANCE_CONTROLLER",
-    name: "Finance controller",
+    code: "PSP_SUPER_ADMIN",
+    name: "Super admin",
     audience: "STAFF",
-    description: "Analyst rights, plus adjustments, reversals and float funding",
-    permissions: [...financeAnalyst, P.ledgerAdjust, P.floatFund],
-  },
-  {
-    code: "PSP_AUDITOR",
-    name: "Auditor",
-    audience: "STAFF",
-    description: "Reads every screen, including the audit log; changes nothing",
-    permissions: [
-      P.merchantView,
-      P.collectionView,
-      P.payoutView,
-      P.ledgerView,
-      P.reportView,
-      P.auditView,
-    ],
+    description:
+      "Can do anything on the platform; still never approves their own work or changes their own access",
+    permissions: [...views, ...businessOps, ...operations, ...financeOps, ...administration],
   },
   {
     code: "PSP_ADMIN",
-    name: "PSP administrator",
+    name: "Admin",
     audience: "STAFF",
-    description: "Creates staff accounts, assigns roles, blocks channels, reads the audit log",
-    permissions: [P.staffManage, P.auditView, P.roleManage],
+    description:
+      "Manages staff accounts and roles and reads the audit log; never changes their own access",
+    permissions: administration,
   },
   {
     code: "MERCHANT_VIEWER",

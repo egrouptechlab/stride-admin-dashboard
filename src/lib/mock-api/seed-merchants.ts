@@ -3,7 +3,7 @@ import type { MockTables, OrganisationProduct } from "@/types/db";
 // Invented merchants at every onboarding stage (spec ONB-01), with their addresses, people,
 // documents, checks and the audit rows that say who captured and who approved them (KYB history
 // lives in the audit log; contract → Onboarding). Staff ids match DEMO_STAFF in seed.ts:
-// 3 brian.otieno (officer), 4 achieng.odera and 5 kevin.mutua (approvers).
+// 3 brian.otieno, 4 achieng.odera and 5 kevin.mutua: CBOs, who capture merchants and decide KYB.
 
 const OFFICER = 3;
 const APPROVER = 4;

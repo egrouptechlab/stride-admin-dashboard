@@ -37,7 +37,7 @@ beforeEach(() => {
 
 describe("payout webhook actions (PAY-10)", () => {
   it("refuses reads and writes before an API call when the session lacks the relevant grant", async () => {
-    signInAs("brian.otieno");
+    signInAs("john.doe");
     expect(await loadPayoutWebhooksPageAction({})).toMatchObject({ success: false });
     expect(
       await resendPayoutWebhookAction({
@@ -48,7 +48,7 @@ describe("payout webhook actions (PAY-10)", () => {
     ).toMatchObject({ resultCode: 403 });
     expect(sessionApi.calls).toBe(0);
 
-    signInAs("mercy.wambui");
+    signInAs("joseph.mwangi"); // Finance reads payout webhooks, resends nothing
     expect(await loadDeadPayoutWebhooksAction(failed().organisation_id)).toMatchObject({
       success: false,
     });
@@ -71,7 +71,7 @@ describe("payout webhook actions (PAY-10)", () => {
         idempotencyKey: "not-a-uuid",
       })
     ).toMatchObject({ resultCode: 422 });
-    signInAs("joseph.mwangi");
+    signInAs("daniel.kiprop");
     expect(
       await resendDeadPayoutWebhooksAction({
         merchantId: 0,
@@ -82,7 +82,7 @@ describe("payout webhook actions (PAY-10)", () => {
     expect(sessionApi.calls).toBe(0);
   });
 
-  it("lets an operator resend a payout webhook and passes stale refusal codes through", async () => {
+  it("lets the COO resend a payout webhook and passes stale refusal codes through", async () => {
     signInAs("mercy.wambui");
     const webhook = failed();
     const page = await loadPayoutWebhooksPageAction({});
@@ -111,8 +111,8 @@ describe("payout webhook actions (PAY-10)", () => {
     });
   });
 
-  it("lets only an approver confirm and bulk-resend the expected DEAD count", async () => {
-    signInAs("joseph.mwangi");
+  it("lets only the COO confirm and bulk-resend the expected DEAD count", async () => {
+    signInAs("mercy.wambui");
     const dead = getMockStore().payout_webhook.find((row) => row.status === "DEAD")!;
     expect(await loadDeadPayoutWebhooksAction(dead.organisation_id)).toMatchObject({
       success: true,

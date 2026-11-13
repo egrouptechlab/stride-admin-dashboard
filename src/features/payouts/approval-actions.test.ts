@@ -40,9 +40,9 @@ beforeEach(() => {
 
 describe("payout approval actions (PAY-03)", () => {
   it("load the queue for payout viewers only, and only a known queue", async () => {
-    signInAs("brian.otieno");
+    signInAs("john.doe");
     expect((await loadApprovalsPageAction({ queue: "STAFF" })).success).toBe(false);
-    signInAs("faith.njeri");
+    signInAs("samuel.kariuki");
     expect((await loadApprovalsPageAction({ queue: "OTHERS" as "STAFF" })).success).toBe(false);
     expect(sessionApi.calls).toBe(0);
     const page = await loadApprovalsPageAction({ queue: "STAFF" });

@@ -14,7 +14,7 @@ import { areaOf, audienceOf, isRoleCode } from "@/features/roles/rules";
 import { type ApiEnvelope } from "@/types/api";
 import type { MockStore, Role } from "@/types/db";
 
-// `/roles` and `/permissions` (contract → Roles): read by staff managers and auditors; created,
+// `/roles` and `/permissions` (contract → Roles): read by staff managers and audit readers; created,
 // edited and redefined with `psp.role.manage`, never on a role the caller holds.
 
 export function handleRoles(ctx: MockContext): ApiEnvelope<unknown> | undefined {

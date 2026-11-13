@@ -37,9 +37,9 @@ beforeEach(() => {
 
 describe("screening review actions (PAY-05)", () => {
   it("load the open results for payout viewers, a known state only", async () => {
-    signInAs("brian.otieno");
+    signInAs("john.doe");
     expect((await loadScreeningPageAction({ state: "OPEN" })).success).toBe(false);
-    signInAs("faith.njeri");
+    signInAs("samuel.kariuki");
     expect((await loadScreeningPageAction({ state: "ALL" as "OPEN" })).success).toBe(false);
     expect(sessionApi.calls).toBe(0);
     const page = await loadScreeningPageAction({ state: "OPEN" });

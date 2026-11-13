@@ -74,8 +74,8 @@ export function WorkspaceHome({
         </ul>
       ) : (
         <p className="rounded-[14px] border border-dashed border-psp-line-strong bg-white p-5 text-sm text-psp-body">
-          Your roles open this workspace but none of its features yet. Ask a PSP administrator if
-          you need more.
+          Your roles open this workspace but none of its features yet. Ask an Admin if you need
+          more.
         </p>
       )}
     </>

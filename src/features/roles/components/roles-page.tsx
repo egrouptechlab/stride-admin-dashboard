@@ -596,8 +596,8 @@ function ReviewBody({
       {builtIn.length > 0 && (
         <p className="rounded-xl bg-psp-warning-soft px-4 py-3 text-[13.5px] text-psp-warning">
           You&apos;re changing {builtIn.length} built-in role{builtIn.length === 1 ? "" : "s"}. They
-          carry the spec&apos;s separation of duties (for example payout operator and approver);
-          check you&apos;re not giving one role both making and approving.
+          carry the spec&apos;s separation of duties (for example the COO prepares payouts and
+          Finance approves them); check you&apos;re not giving one role both making and approving.
         </p>
       )}
       <ul className="flex max-h-72 flex-col gap-3 overflow-y-auto">

@@ -168,7 +168,7 @@ const statusInput = z
 export async function setMerchantAccountsStatusAction(input: unknown): Promise<ActionResult> {
   const { grants } = await requireSession();
   if (!hasPermission(grants, PERMISSIONS.ledgerAdjust))
-    return actionResult(403, "Only a finance controller can freeze or unfreeze accounts");
+    return actionResult(403, "Only Finance can freeze or unfreeze accounts");
   const parsed = statusInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Give a reason of 3 to 255 characters");
   const value = parsed.data;

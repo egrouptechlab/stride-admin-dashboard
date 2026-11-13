@@ -9,7 +9,8 @@ import type { ApiRequest } from "../api/transport";
 // breaks with both sides; read-only. The BFF compares; these tests make the two sides disagree.
 
 const ANALYST = "peter.omondi";
-const PAYOUT_OPERATOR = "mercy.wambui";
+// An Admin: staff and roles only, no area.
+const ADMIN = "john.doe";
 const DAY = 86_400_000;
 const MINUTE = 60_000;
 const idOf = (username: string) => DEMO_STAFF.findIndex((staff) => staff.username === username) + 1;
@@ -66,8 +67,7 @@ beforeEach(() => resetMockStore());
 describe("reconciliation: access and period", () => {
   it("is for ledger viewers, needs a period, and knows only its four checks", async () => {
     expect(
-      (await get("/ledger/reconciliation", "/ledger/reconciliation", PERIOD, PAYOUT_OPERATOR))
-        .resultCode
+      (await get("/ledger/reconciliation", "/ledger/reconciliation", PERIOD, ADMIN)).resultCode
     ).toBe(403);
     expect((await get("/ledger/reconciliation", "/ledger/reconciliation", {})).resultCode).toBe(
       422

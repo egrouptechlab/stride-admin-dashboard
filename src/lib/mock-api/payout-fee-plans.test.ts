@@ -5,7 +5,8 @@ import { DEMO_STAFF } from "./seed";
 import { getMockStore, issueMockToken, resetMockStore } from "./store";
 import type { ApiRouteTemplate } from "../api/transport";
 
-const APPROVER = "joseph.mwangi";
+// Payout fee plans are the CBO's (decided 2026-11-13); the COO has no access to them.
+const CBO = "kevin.mutua";
 const OPERATOR = "mercy.wambui";
 const idOf = (username: string) => DEMO_STAFF.findIndex((staff) => staff.username === username) + 1;
 type Reply = Awaited<ReturnType<typeof handleMockRequest>> & {
@@ -18,7 +19,7 @@ function call(
   method: "GET" | "POST",
   path: string,
   routeTemplate: ApiRouteTemplate,
-  as = APPROVER,
+  as = CBO,
   body?: unknown,
   query?: Record<string, string>
 ) {
@@ -35,7 +36,7 @@ function call(
 }
 
 const createPlan = async (rounding_mode: string, code: string, min_amount = "1") =>
-  call("POST", "/payouts/fee-plans", "/payouts/fee-plans", APPROVER, {
+  call("POST", "/payouts/fee-plans", "/payouts/fee-plans", CBO, {
     code,
     name: `${code} plan`,
     currency: "KES",
@@ -53,7 +54,7 @@ const createPlan = async (rounding_mode: string, code: string, min_amount = "1")
   });
 
 const preview = (id: number, amount: string) =>
-  call("POST", `/payouts/fee-plans/${id}/preview`, "/payouts/fee-plans/:id/preview", APPROVER, {
+  call("POST", `/payouts/fee-plans/${id}/preview`, "/payouts/fee-plans/:id/preview", CBO, {
     amount,
   });
 
@@ -102,7 +103,7 @@ describe("payout fee plans mock BFF (PAY-09)", () => {
       data: { rounding_mode: "UP", bands: [{ min_amount: "1", percent_bps: 5000 }] },
     });
     expect(
-      await call("POST", "/payouts/fee-plans", "/payouts/fee-plans", APPROVER, {
+      await call("POST", "/payouts/fee-plans", "/payouts/fee-plans", CBO, {
         code: "PAY-ROUND-BAD",
         name: "Bad rounding plan",
         currency: "KES",
@@ -111,7 +112,7 @@ describe("payout fee plans mock BFF (PAY-09)", () => {
       })
     ).toMatchObject({ resultCode: 422, errorCode: "VALIDATION" });
     expect(
-      await call("POST", "/payouts/fee-plans", "/payouts/fee-plans", APPROVER, {
+      await call("POST", "/payouts/fee-plans", "/payouts/fee-plans", CBO, {
         code: "PAY-OVERLAP",
         name: "Overlapping plan",
         currency: "KES",
@@ -184,7 +185,7 @@ describe("payout fee plans mock BFF (PAY-09)", () => {
       "POST",
       `/payouts/fee-plans/${plan.id}/status`,
       "/payouts/fee-plans/:id/status",
-      APPROVER,
+      CBO,
       { status: "DISABLED", reason: "Replaced soon", updated_at: plan.updated_at }
     );
     expect(reply).toMatchObject({ resultCode: 422, errorCode: "PLAN_IN_USE" });

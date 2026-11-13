@@ -5,8 +5,10 @@ import { DEMO_STAFF } from "./seed";
 import { getMockStore, issueMockToken, resetMockStore } from "./store";
 import type { ApiRouteTemplate } from "../api/transport";
 
+// Collections work is the COO's (decided 2026-11-13); the CEO reads it and changes nothing.
 const AGENT = "faith.njeri";
 const SUPERVISOR = "daniel.kiprop";
+const CEO = "samuel.kariuki";
 const idOf = (username: string) => DEMO_STAFF.findIndex((staff) => staff.username === username) + 1;
 
 // Seeded cases (seed-collections.ts): 1 OPEN unknown reference on received payment 8813;
@@ -99,7 +101,7 @@ describe("GET /collections/suspense-cases (COL-04)", () => {
   });
 
   it("is refused without psp.collection.view", async () => {
-    expect((await list("mercy.wambui")).resultCode).toBe(403);
+    expect((await list("john.doe")).resultCode).toBe(403);
   });
 });
 
@@ -152,16 +154,16 @@ describe("taking a case", () => {
   });
 });
 
-describe("resolving a case (supervisor)", () => {
-  it("is refused to an agent", async () => {
-    expect((await write(1, "write-off", AGENT, { reason: "Tiny amount" })).resultCode).toBe(403);
+describe("resolving a case (COO)", () => {
+  it("is refused without psp.suspense.resolve", async () => {
+    expect((await write(1, "write-off", CEO, { reason: "Tiny amount" })).resultCode).toBe(403);
     expect(
       (
         await call(
           "GET",
           "/collections/suspense-cases/1/allocation-options",
           "/collections/suspense-cases/:id/allocation-options",
-          AGENT
+          CEO
         )
       ).resultCode
     ).toBe(403);

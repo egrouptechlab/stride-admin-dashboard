@@ -108,8 +108,7 @@ const clean = (band: BandInput): BandInput => {
 };
 
 export async function createFeePlanAction(input: unknown): Promise<ActionResult> {
-  if (!(await can(P.feeManage)))
-    return actionResult(403, "Only a collections supervisor creates fee plans");
+  if (!(await can(P.feeManage))) return actionResult(403, "Only the CBO creates fee plans");
   const parsed = createInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Check the highlighted fields");
   const value = parsed.data;
@@ -183,8 +182,7 @@ const statusInput = z.object({
 });
 
 export async function setFeePlanStatusAction(input: unknown): Promise<ActionResult> {
-  if (!(await can(P.feeManage)))
-    return actionResult(403, "Only a collections supervisor changes fee plans");
+  if (!(await can(P.feeManage))) return actionResult(403, "Only the CBO changes fee plans");
   const parsed = statusInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Give a reason");
   const value = parsed.data;

@@ -34,7 +34,7 @@ beforeEach(() => {
 
 describe("collections actions (COL-01, COL-02)", () => {
   it("refuse without psp.collection.view, before any API call", async () => {
-    signInAs("mercy.wambui");
+    signInAs("john.doe"); // an Admin: no collections access
     expect(await loadRequestsPageAction({})).toMatchObject({ success: false, data: null });
     expect(await loadPaymentsPageAction({})).toMatchObject({ success: false, data: null });
     expect(await lookupReferenceAction(1, "712044963")).toMatchObject({ success: false });
@@ -104,7 +104,7 @@ describe("collections actions (COL-01, COL-02)", () => {
   });
 
   it("load STK pushes with the payer's number, money cards as exact strings; refuse others", async () => {
-    signInAs("mercy.wambui");
+    signInAs("john.doe"); // an Admin: no collections access
     expect((await loadPushesPageAction({})).success).toBe(false);
     expect(sessionApi.calls).toBe(0);
     signInAs("faith.njeri");

@@ -175,9 +175,7 @@ function PayoutSetupView({
         }
       >
         {!canEnable && (
-          <p className="text-[13px] text-psp-muted">
-            A payout approver switches payouts on or off.
-          </p>
+          <p className="text-[13px] text-psp-muted">The CBO switches payouts on or off.</p>
         )}
       </SetupCard>
 
@@ -204,9 +202,7 @@ function PayoutSetupView({
           ) : undefined
         }
       >
-        {!canEnable && (
-          <p className="text-[13px] text-psp-muted">A payout approver changes this.</p>
-        )}
+        {!canEnable && <p className="text-[13px] text-psp-muted">The CBO changes this.</p>}
       </SetupCard>
 
       <SetupCard
@@ -345,7 +341,7 @@ function PayoutSetupView({
           windows={setup.feePlans}
           canManage={canManageFees}
           onEnd={setEnding}
-          empty="No fee plan: a payout approver assigns one."
+          empty="No fee plan: the CBO assigns one."
         />
       </SetupCard>
 

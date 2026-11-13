@@ -38,10 +38,12 @@ const call = (
   }) as Promise<Reply>;
 const fields = (reply: Reply) => (reply.errors ?? []).map((error) => error.field);
 
+// Merchants, fee plans and enabling payouts are the CBO's (decided 2026-11-13); the COO reads them.
 const OFFICER = "brian.otieno";
 const APPROVER = "achieng.odera";
-const SUPERVISOR = "daniel.kiprop";
-const PAYOUT_APPROVER = "joseph.mwangi";
+const CBO_FEES = "achieng.odera";
+const CBO_PAYOUTS = "kevin.mutua";
+const COO = "faith.njeri";
 
 type Service = { id: number; service_code: string; is_default: boolean; updated_at: string };
 type Collection = {
@@ -214,18 +216,18 @@ describe("collection setup (ONB-07)", () => {
       effective_to: null,
       ...extra,
     });
-    expect((await call(OFFICER, "POST", path, route, plan({}))).resultCode).toBe(403);
-    expect(fields(await call(SUPERVISOR, "POST", path, route, plan({ fee_plan_id: 3 })))).toEqual([
+    expect((await call(COO, "POST", path, route, plan({}))).resultCode).toBe(403);
+    expect(fields(await call(CBO_FEES, "POST", path, route, plan({ fee_plan_id: 3 })))).toEqual([
       "fee_plan_id",
     ]);
     // The seeded window runs from March 2026 with no end.
-    expect((await call(SUPERVISOR, "POST", path, route, plan({}))).errorCode).toBe(
+    expect((await call(CBO_FEES, "POST", path, route, plan({}))).errorCode).toBe(
       "FEE_PLAN_OVERLAP"
     );
     expect(
       fields(
         await call(
-          SUPERVISOR,
+          CBO_FEES,
           "POST",
           path,
           route,
@@ -236,21 +238,21 @@ describe("collection setup (ONB-07)", () => {
 
     const current = service.fee_plans[0];
     const ended = await call(
-      SUPERVISOR,
+      CBO_FEES,
       "PATCH",
       `${path}/${current.id}`,
       "/merchants/:id/collection/services/:serviceId/fee-plans/:assignmentId",
       { effective_to: "2027-01-01T00:00:00.000Z", updated_at: current.updated_at }
     );
     expect(ended.resultCode).toBe(200);
-    expect((await call(SUPERVISOR, "POST", path, route, plan({}))).resultCode).toBe(201);
+    expect((await call(CBO_FEES, "POST", path, route, plan({}))).resultCode).toBe(201);
   });
 
-  it("lets the collections supervisor open the merchant, but not change its collection settings", async () => {
-    expect((await collection(ACME, SUPERVISOR)).synced).toBe(true);
+  it("lets the COO open the merchant, but not change its collection settings", async () => {
+    expect((await collection(ACME, COO)).synced).toBe(true);
     const { updated_at } = await collection(ACME);
     const reply = await call(
-      SUPERVISOR,
+      COO,
       "PATCH",
       `/merchants/${ACME}/collection`,
       "/merchants/:id/collection",
@@ -329,14 +331,14 @@ describe("payout setup (ONB-08)", () => {
       effective_to: null,
       ...extra,
     });
-    expect((await call(OFFICER, "POST", path, route, plan({}))).resultCode).toBe(403);
-    expect((await call(PAYOUT_APPROVER, "POST", path, route, plan({}))).errorCode).toBe(
+    expect((await call(COO, "POST", path, route, plan({}))).resultCode).toBe(403);
+    expect((await call(CBO_PAYOUTS, "POST", path, route, plan({}))).errorCode).toBe(
       "FEE_PLAN_OVERLAP"
     );
     expect(
       (
         await call(
-          PAYOUT_APPROVER,
+          CBO_PAYOUTS,
           "POST",
           path,
           route,
@@ -344,9 +346,9 @@ describe("payout setup (ONB-08)", () => {
         )
       ).resultCode
     ).toBe(201);
-    expect(
-      fields(await call(PAYOUT_APPROVER, "POST", path, route, plan({ fee_plan_id: 6 })))
-    ).toEqual(["fee_plan_id"]);
+    expect(fields(await call(CBO_PAYOUTS, "POST", path, route, plan({ fee_plan_id: 6 })))).toEqual([
+      "fee_plan_id",
+    ]);
   });
 
   it("adds a settlement account masked, verifies it by name enquiry, and keeps one per country", async () => {
@@ -422,13 +424,13 @@ describe("payout setup (ONB-08)", () => {
     const route = "/merchants/:id/payout/enabled" as const;
     const { updated_at } = await payout(BARAKA);
     expect(
-      (await call(OFFICER, "POST", path, route, { enabled: false, reason: "Paused", updated_at }))
+      (await call(COO, "POST", path, route, { enabled: false, reason: "Paused", updated_at }))
         .resultCode
     ).toBe(403);
     expect(
-      fields(await call(PAYOUT_APPROVER, "POST", path, route, { enabled: false, updated_at }))
+      fields(await call(CBO_PAYOUTS, "POST", path, route, { enabled: false, updated_at }))
     ).toEqual(["reason"]);
-    const off = await call(PAYOUT_APPROVER, "POST", path, route, {
+    const off = await call(CBO_PAYOUTS, "POST", path, route, {
       enabled: false,
       reason: "Settlement bank changing",
       updated_at,
@@ -442,7 +444,7 @@ describe("payout setup (ONB-08)", () => {
         action: "SUSPEND",
         reason: "Under review",
       });
-    const on = await call(PAYOUT_APPROVER, "POST", path, route, {
+    const on = await call(CBO_PAYOUTS, "POST", path, route, {
       enabled: true,
       updated_at: (await payout(BARAKA)).updated_at,
     });
@@ -473,7 +475,7 @@ describe("payout setup (ONB-08)", () => {
       effective_to: null,
     };
     const collectionPlan = await call(
-      SUPERVISOR,
+      CBO_FEES,
       "POST",
       `/merchants/${ACME}/collection/services/${service.id}/fee-plans`,
       "/merchants/:id/collection/services/:serviceId/fee-plans",
@@ -481,7 +483,7 @@ describe("payout setup (ONB-08)", () => {
     );
     expect(collectionPlan.errorCode).toBe("UNKNOWN_FIELD");
     const payoutPlan = await call(
-      PAYOUT_APPROVER,
+      CBO_PAYOUTS,
       "POST",
       `/merchants/${ACME}/payout/fee-plans`,
       "/merchants/:id/payout/fee-plans",
@@ -491,13 +493,13 @@ describe("payout setup (ONB-08)", () => {
   });
 
   it("lets the payout approver open the merchant to do it", async () => {
-    expect((await payout(ACME, PAYOUT_APPROVER)).synced).toBe(true);
+    expect((await payout(ACME, CBO_PAYOUTS)).synced).toBe(true);
   });
 
   it("counts payout as live only while payouts are enabled", async () => {
     expect(await stage(MBOGA)).toBe("LIVE");
     await call(
-      PAYOUT_APPROVER,
+      CBO_PAYOUTS,
       "POST",
       `/merchants/${MBOGA}/payout/enabled`,
       "/merchants/:id/payout/enabled",
@@ -520,25 +522,25 @@ describe("automatic payouts for staff-made payouts (PAY-02, decided 2026-11-12)"
     expect(((await payout(MBOGA)) as WithAuto).auto_approve_staff_payouts).toBe(false);
   });
 
-  it("is switched only by a payout approver, with a reason both ways, on the current version", async () => {
+  it("is switched only with psp.payout.enable, with a reason both ways, on the current version", async () => {
     const { updated_at } = await payout(MBOGA);
     const on = { enabled: true, reason: "Trusted payroll partner", updated_at };
-    expect((await call(OFFICER, "POST", path, route, on)).resultCode).toBe(403);
-    expect(
-      fields(await call(PAYOUT_APPROVER, "POST", path, route, { ...on, reason: " " }))
-    ).toEqual(["reason"]);
+    expect((await call(COO, "POST", path, route, on)).resultCode).toBe(403);
+    expect(fields(await call(CBO_PAYOUTS, "POST", path, route, { ...on, reason: " " }))).toEqual([
+      "reason",
+    ]);
     expect(
       (
-        await call(PAYOUT_APPROVER, "POST", path, route, {
+        await call(CBO_PAYOUTS, "POST", path, route, {
           ...on,
           updated_at: "2026-01-01T00:00:00Z",
         })
       ).resultCode
     ).toBe(409);
-    const reply = await call(PAYOUT_APPROVER, "POST", path, route, on);
+    const reply = await call(CBO_PAYOUTS, "POST", path, route, on);
     expect(reply.resultCode).toBe(200);
     expect((reply.data as WithAuto).auto_approve_staff_payouts).toBe(true);
-    const off = await call(PAYOUT_APPROVER, "POST", path, route, {
+    const off = await call(CBO_PAYOUTS, "POST", path, route, {
       enabled: false,
       reason: "Back to two-person approval",
       updated_at: (reply.data as WithAuto).updated_at,

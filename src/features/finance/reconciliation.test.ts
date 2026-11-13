@@ -138,7 +138,7 @@ describe("the period checked", () => {
 
 describe("reconciliation actions", () => {
   it("refuse anyone without ledger view, and bad periods, before calling the BFF", async () => {
-    signInAs("mercy.wambui");
+    signInAs("john.doe"); // an Admin: no area
     expect(
       (await loadReconciliationAction({ fromDay: "2026-11-01", toDay: "2026-11-13" })).success
     ).toBe(false);

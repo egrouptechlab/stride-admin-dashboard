@@ -39,14 +39,14 @@ describe("payout float actions (PAY-07)", () => {
     signInAs("peter.omondi");
     expect((await loadFundingAccountsAction()).success).toBe(true);
     expect((await loadFundingAccountBalancesAction(1)).success).toBe(true);
-    signInAs("brian.otieno");
+    signInAs("john.doe");
     expect((await loadFundingAccountsAction()).data).toBeNull();
     expect((await loadFundingAccountBalancesAction(1)).data).toBeNull();
     expect(sessionApi.calls).toBe(2);
   });
 
   it("checks query and threshold grants before calling the API", async () => {
-    signInAs("faith.njeri");
+    signInAs("samuel.kariuki");
     expect(
       (await queryFundingAccountBalanceAction({ id: 1, idempotencyKey: key() })).resultCode
     ).toBe(403);

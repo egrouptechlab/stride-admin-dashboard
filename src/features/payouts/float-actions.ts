@@ -112,7 +112,7 @@ const thresholdInput = z
 
 export async function setFundingAccountThresholdAction(input: unknown): Promise<ActionResult> {
   if (!(await permitted(PERMISSIONS.routeManage)))
-    return actionResult(403, "Only a payout operator can change the threshold");
+    return actionResult(403, "Only the COO can change the threshold");
   const parsed = thresholdInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Check the low-balance threshold");
   const value = parsed.data;

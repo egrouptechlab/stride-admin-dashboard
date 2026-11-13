@@ -152,6 +152,7 @@ describe("KYB and features", () => {
   });
 
   it("refuses a KYB decision without psp.kyb.approve", async () => {
+    signInAs("faith.njeri"); // the COO reads merchants
     const updatedAt = getMockStore().organisation.find((row) => row.id === ZAWADI)!.updated_at;
     expect(
       await decideKybAction({
@@ -201,7 +202,7 @@ describe("search links to merchants", () => {
     expect(linked.data?.results.find((result) => result.kind === "MERCHANT")?.href).toBe(
       "/onboarding/merchants/2"
     );
-    signInAs("mercy.wambui");
+    signInAs("john.doe"); // an Admin: no area
     const unlinked = await searchAction("BARAKA");
     expect(
       unlinked.data?.results.find((result) => result.kind === "MERCHANT")?.href

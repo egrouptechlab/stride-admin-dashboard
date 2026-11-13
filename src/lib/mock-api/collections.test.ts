@@ -9,7 +9,8 @@ const tokenFor = (username: string) =>
   issueMockToken(DEMO_STAFF.findIndex((staff) => staff.username === username) + 1);
 
 const AGENT = "faith.njeri";
-const PAYOUT_OPERATOR = "mercy.wambui";
+// An Admin: staff and roles only, no area.
+const ADMIN = "john.doe";
 
 function get(
   path: string,
@@ -35,11 +36,11 @@ beforeEach(() => resetMockStore());
 describe("collections routes are read-only and need psp.collection.view", () => {
   it("refuses a user without the code", async () => {
     expect(
-      (await get("/collections/requests", "/collections/requests", {}, PAYOUT_OPERATOR)).resultCode
+      (await get("/collections/requests", "/collections/requests", {}, ADMIN)).resultCode
     ).toBe(403);
-    expect(
-      (await get("/collections/options", "/collections/options", {}, PAYOUT_OPERATOR)).resultCode
-    ).toBe(403);
+    expect((await get("/collections/options", "/collections/options", {}, ADMIN)).resultCode).toBe(
+      403
+    );
   });
 
   it("refuses writes", async () => {

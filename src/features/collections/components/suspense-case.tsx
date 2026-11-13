@@ -36,7 +36,7 @@ type Dialog = "take" | "allocate" | "refund" | "write-off" | null;
 
 /**
  * One suspense case (COL-04): the money, what the customer typed, the SLA, and the actions the
- * caller's role allows. Agents take cases; supervisors allocate, refund or write off.
+ * caller's role allows. Working a case (`psp.suspense.work`) takes it; resolving (`psp.suspense.resolve`) allocates, refunds or writes it off.
  */
 export function SuspenseCaseView({
   subject,
@@ -115,7 +115,7 @@ export function SuspenseCaseView({
           className="flex items-center gap-2 rounded-xl bg-psp-info-soft px-4 py-3 text-sm text-psp-info"
         >
           <Hourglass size={16} aria-hidden="true" />
-          Waiting for a supervisor to resolve.
+          Waiting for the COO to resolve.
         </p>
       )}
       {subject.status === "REFUND_PENDING" && (

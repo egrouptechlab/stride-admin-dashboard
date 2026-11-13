@@ -148,7 +148,7 @@ export async function previewPayoutRouteAction(input: unknown): Promise<{
 }
 
 export async function createPayoutRouteAction(input: unknown): Promise<ActionResult> {
-  if (!(await permitted())) return actionResult(403, "Only a payout operator can manage routes");
+  if (!(await permitted())) return actionResult(403, "Only the COO can manage routes");
   const parsed = createRouteInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Check the route details");
   const { idempotencyKey, ...value } = parsed.data;
@@ -184,7 +184,7 @@ export async function createPayoutRouteAction(input: unknown): Promise<ActionRes
 }
 
 export async function updatePayoutRouteAction(input: unknown): Promise<ActionResult> {
-  if (!(await permitted())) return actionResult(403, "Only a payout operator can manage routes");
+  if (!(await permitted())) return actionResult(403, "Only the COO can manage routes");
   const parsed = updateRouteInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Check the route details");
   const { id, version, idempotencyKey, ...value } = parsed.data;
@@ -226,7 +226,7 @@ export async function updatePayoutRouteAction(input: unknown): Promise<ActionRes
 
 export async function setPayoutFundingAccountStatusAction(input: unknown): Promise<ActionResult> {
   if (!(await permitted()))
-    return actionResult(403, "Only a payout operator can change funding-account status");
+    return actionResult(403, "Only the COO can change funding-account status");
   const parsed = statusInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Check the status change");
   const { id, status, reason, version, idempotencyKey } = parsed.data;
@@ -248,8 +248,7 @@ export async function setPayoutFundingAccountStatusAction(input: unknown): Promi
 }
 
 export async function setPayoutProviderStatusAction(input: unknown): Promise<ActionResult> {
-  if (!(await permitted()))
-    return actionResult(403, "Only a payout operator can change provider status");
+  if (!(await permitted())) return actionResult(403, "Only the COO can change provider status");
   const parsed = statusInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Check the status change");
   const { id, status, reason, version, idempotencyKey } = parsed.data;

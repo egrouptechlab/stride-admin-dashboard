@@ -25,7 +25,7 @@ beforeEach(() => resetMockStore());
 
 describe("payouts dashboard action (PAY-11)", () => {
   it("refuses without psp.payout.view, and days in the wrong form or order", async () => {
-    signInAs("brian.otieno");
+    signInAs("john.doe");
     expect(await loadPayoutDashboardAction(last30Days())).toMatchObject({
       success: false,
       data: null,

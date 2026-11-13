@@ -611,7 +611,7 @@ export interface ApprovalItem {
   publicId: string;
   /** The payout's client reference, or the batch's. */
   reference: string;
-  /** STAFF: payout approvers decide. MERCHANT: the merchant's checkers do; read-only here. */
+  /** STAFF: Finance decides. MERCHANT: the merchant's checkers do; read-only here. */
   queue: "STAFF" | "MERCHANT";
   merchantId: number;
   merchantName: string;

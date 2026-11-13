@@ -4,13 +4,17 @@ import { handleMockRequest } from "./handlers";
 import { DEMO_STAFF } from "./seed";
 import { getMockStore, issueMockToken, resetMockStore } from "./store";
 import type { ApiRequest } from "../api/transport";
+import { PERMISSIONS as P } from "../auth/catalog";
+import { giveCustomRole } from "@/test/custom-role";
 
 // `/ledger` (contract → Ledger, FIN-01, FIN-02, FIN-03, FIN-05). The ledger is the book of record.
 
 const ANALYST = "peter.omondi";
 const CONTROLLER = "grace.akinyi";
-const PAYOUT_OPERATOR = "mercy.wambui";
-const ONBOARDING_OFFICER = "brian.otieno";
+const CEO = "samuel.kariuki";
+// Payout view without ledger view: no built-in role has it, so a custom role (see beforeEach).
+const PAYOUT_VIEWER = "mercy.wambui";
+const ADMIN = "john.doe";
 const DAY = 86_400_000;
 
 const idOf = (username: string) => DEMO_STAFF.findIndex((staff) => staff.username === username) + 1;
@@ -145,7 +149,10 @@ const merchantAccount = () =>
 const statement = (id: number, query: Record<string, string>) =>
   get<Statement>(`/ledger/accounts/${id}/statement`, "/ledger/accounts/:id/statement", query);
 
-beforeEach(() => resetMockStore());
+beforeEach(() => {
+  resetMockStore();
+  giveCustomRole(PAYOUT_VIEWER, [P.payoutView]);
+});
 
 describe("ledger controls and the header light (FIN-03)", () => {
   it("is healthy on a balanced ledger: equal trial balance and no rows", async () => {
@@ -159,7 +166,7 @@ describe("ledger controls and the header light (FIN-03)", () => {
     }
     expect(data.unbalanced_entries).toEqual([]);
     expect(data.balance_mismatches).toEqual([]);
-    expect(await get("/ledger/health", "/ledger/health", {}, ONBOARDING_OFFICER)).toMatchObject({
+    expect(await get("/ledger/health", "/ledger/health", {}, ADMIN)).toMatchObject({
       healthy: true,
       breaks: 0,
     });
@@ -184,7 +191,7 @@ describe("ledger controls and the header light (FIN-03)", () => {
       "/ledger/health",
       "/ledger/health",
       {},
-      PAYOUT_OPERATOR
+      PAYOUT_VIEWER
     );
     const differences = data.trial_balance.filter((row) => row.difference !== "0").length;
     expect(health).toMatchObject({
@@ -195,11 +202,9 @@ describe("ledger controls and the header light (FIN-03)", () => {
 
   it("shows the light to any signed-in staff member, the controls only to ledger viewers", async () => {
     expect((await call(null, "GET", "/ledger/health", "/ledger/health")).resultCode).toBe(401);
+    expect((await call(ADMIN, "GET", "/ledger/controls", "/ledger/controls")).resultCode).toBe(403);
     expect(
-      (await call(ONBOARDING_OFFICER, "GET", "/ledger/controls", "/ledger/controls")).resultCode
-    ).toBe(403);
-    expect(
-      (await call(PAYOUT_OPERATOR, "GET", "/ledger/controls", "/ledger/controls")).resultCode
+      (await call(PAYOUT_VIEWER, "GET", "/ledger/controls", "/ledger/controls")).resultCode
     ).toBe(403);
   });
 });
@@ -353,16 +358,10 @@ describe("merchant balances (FIN-01)", () => {
     get<Page<Balance>>("/ledger/merchant-balances", "/ledger/merchant-balances", query, as);
 
   it("opens for ledger and payout viewers only", async () => {
-    expect((await balances({}, PAYOUT_OPERATOR)).totalItems).toBeGreaterThan(0);
+    expect((await balances({}, PAYOUT_VIEWER)).totalItems).toBeGreaterThan(0);
     expect(
-      (
-        await call(
-          ONBOARDING_OFFICER,
-          "GET",
-          "/ledger/merchant-balances",
-          "/ledger/merchant-balances"
-        )
-      ).resultCode
+      (await call(ADMIN, "GET", "/ledger/merchant-balances", "/ledger/merchant-balances"))
+        .resultCode
     ).toBe(403);
   });
 
@@ -396,7 +395,7 @@ describe("merchant balances (FIN-01)", () => {
     expect(one.totals).toEqual(page.totals);
   });
 
-  it("lets a controller freeze and unfreeze both accounts, with a reason, once per submission", async () => {
+  it("lets Finance freeze and unfreeze both accounts, with a reason, once per submission; the CEO only reads", async () => {
     const row = (await balances()).items[0];
     const path = `/ledger/merchant-balances/${row.merchant_id}/${row.currency}/status`;
     const template = "/ledger/merchant-balances/:merchantId/:currency/status" as const;
@@ -406,7 +405,7 @@ describe("merchant balances (FIN-01)", () => {
       available_version: row.available_account.version,
       reserved_version: row.reserved_account.version,
     };
-    expect((await call(ANALYST, "POST", path, template, { body })).resultCode).toBe(403);
+    expect((await call(CEO, "POST", path, template, { body })).resultCode).toBe(403);
     const blank = await call(CONTROLLER, "POST", path, template, {
       body: { ...body, reason: "  " },
     });
@@ -459,7 +458,7 @@ describe("holds (FIN-05)", () => {
     get<Page<Hold>>("/ledger/holds", "/ledger/holds", { pageSize: "100", ...query }, as);
 
   it("lists active holds oldest first, flags the expired, and links each payout", async () => {
-    const page = await holds({}, PAYOUT_OPERATOR);
+    const page = await holds({}, PAYOUT_VIEWER);
     expect(page.items.length).toBeGreaterThan(0);
     expect(page.items.every((row) => row.status === "ACTIVE")).toBe(true);
     const created = page.items.map((row) => row.created_at);

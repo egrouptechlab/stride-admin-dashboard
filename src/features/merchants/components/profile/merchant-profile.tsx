@@ -42,13 +42,13 @@ export interface ProfileAccess {
   review: boolean;
   approve: boolean;
   features: boolean;
-  /** psp.fee.manage: collection fee plans (the collections supervisor). */
+  /** psp.fee.manage: collection fee plans (the CBO). */
   collectionFees: boolean;
-  /** psp.payout.fee_manage: payout fee plans (the payout approver). */
+  /** psp.payout.fee_manage: payout fee plans (the CBO). */
   payoutFees: boolean;
   /** psp.payout.view: opens the beneficiary register from the merchant profile. */
   payoutView: boolean;
-  /** psp.payout.enable: switching payouts on or off (the payout approver). */
+  /** psp.payout.enable: switching payouts on or off (the CBO). */
   enablePayouts: boolean;
   /** The signed-in staff member, for the KYB maker-checker hint. */
   selfId: number;

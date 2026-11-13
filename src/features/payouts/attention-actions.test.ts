@@ -39,9 +39,9 @@ beforeEach(() => {
 
 describe("payouts needing attention actions (PAY-04)", () => {
   it("load the list for payout viewers, with a known reason only", async () => {
-    signInAs("brian.otieno");
+    signInAs("john.doe");
     expect((await loadAttentionPageAction({})).success).toBe(false);
-    signInAs("faith.njeri");
+    signInAs("samuel.kariuki");
     expect((await loadAttentionPageAction({ reason: "LATE" as "STUCK" })).success).toBe(false);
     expect(sessionApi.calls).toBe(0);
     const page = await loadAttentionPageAction({});
@@ -50,7 +50,7 @@ describe("payouts needing attention actions (PAY-04)", () => {
   });
 
   it("refuse status queries and retries without psp.payout.status_query, before any API call", async () => {
-    signInAs("faith.njeri");
+    signInAs("samuel.kariuki");
     expect(await statusQueryAction(input(UNKNOWN))).toMatchObject({
       success: false,
       resultCode: 403,

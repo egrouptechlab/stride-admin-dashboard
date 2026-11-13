@@ -37,7 +37,7 @@ beforeEach(() => {
 
 describe("payout routing actions (PAY-08)", () => {
   it("requires psp.route.manage for reads, preview, and writes before any API call", async () => {
-    signInAs("faith.njeri");
+    signInAs("samuel.kariuki");
     expect((await loadPayoutRoutesAction()).success).toBe(false);
     expect(
       (

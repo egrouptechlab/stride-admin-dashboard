@@ -45,7 +45,7 @@ beforeEach(() => resetMockStore());
 
 describe("GET /collections/pushes (STK pushes)", () => {
   it("needs psp.collection.view and refuses unknown filters or sorts", async () => {
-    expect((await call({}, "mercy.wambui")).resultCode).toBe(403);
+    expect((await call({}, "john.doe")).resultCode).toBe(403);
     expect((await call({ payer_msisdn: "254722334455" })).resultCode).toBe(422);
     expect((await call({ sort: "payer_msisdn:asc" })).resultCode).toBe(422);
   });

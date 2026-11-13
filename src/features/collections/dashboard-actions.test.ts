@@ -15,7 +15,7 @@ beforeEach(() => resetMockStore());
 
 describe("collections dashboard action (COL-08)", () => {
   it("refuses without psp.collection.view, and days in the wrong form or order", async () => {
-    signInAs("mercy.wambui");
+    signInAs("john.doe"); // an Admin: no collections access
     expect(await loadDashboardAction({ fromDay: "2026-11-01", toDay: "2026-11-12" })).toMatchObject(
       { success: false }
     );

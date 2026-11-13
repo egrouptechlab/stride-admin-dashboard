@@ -74,7 +74,7 @@ const decision = z
 /** Approve or reject one payout or batch in the staff queue. */
 export async function decideApprovalAction(input: unknown): Promise<ActionResult> {
   if (!(await can(PERMISSIONS.payoutApprove)))
-    return actionResult(403, "Only a payout approver approves or rejects payouts");
+    return actionResult(403, "Only Finance approves or rejects payouts");
   const parsed = decision.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Check the decision");
   const value = parsed.data;

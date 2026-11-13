@@ -29,7 +29,7 @@ describe("session resolution", () => {
     expect(session?.user).toMatchObject({ name: "John Doe" });
     expect(session?.user.email).toContain("@onwards.example");
     expect(session?.grants.length).toBeGreaterThan(0);
-    expect(session?.user.roles).toEqual(["Auditor", "PSP administrator"]);
+    expect(session?.user.roles).toEqual(["Admin"]);
     expect(JSON.stringify(session)).not.toContain("password_hash");
   });
 

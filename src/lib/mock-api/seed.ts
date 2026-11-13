@@ -7,8 +7,8 @@ import { addSetupSeed } from "./seed-setup";
 import { addLedgerSeed } from "./seed-ledger";
 
 // Demo data for mock mode. Every person, merchant and number here is invented; phone numbers are
-// masked wherever a route returns them. One staff account per PSP role, plus a second onboarding
-// approver and a second payout approver for maker-checker, and accounts that can't sign in.
+// masked wherever a route returns them. One staff account per staff role, plus second holders
+// for maker-checker, and accounts that can't sign in.
 
 /** Every demo account's password in mock mode (README → Demo accounts). */
 export const MOCK_PASSWORD = "onwards-demo";
@@ -44,7 +44,7 @@ export const DEMO_STAFF: readonly StaffSeed[] = [
     first: "John",
     last: "Doe",
     phone: "254712000101",
-    roles: ["PSP_ADMIN", "PSP_AUDITOR"],
+    roles: ["PSP_ADMIN"],
   },
   { username: "ian.mugo", first: "Ian", last: "Mugo", phone: "254712000102", roles: ["PSP_ADMIN"] },
   {
@@ -52,91 +52,91 @@ export const DEMO_STAFF: readonly StaffSeed[] = [
     first: "Brian",
     last: "Otieno",
     phone: "254712000103",
-    roles: ["PSP_ONBOARDING_OFFICER"],
+    roles: ["PSP_CBO"],
   },
   {
     username: "achieng.odera",
     first: "Achieng",
     last: "Odera",
     phone: "254712000104",
-    roles: ["PSP_ONBOARDING_APPROVER"],
+    roles: ["PSP_CBO"],
   },
   {
     username: "kevin.mutua",
     first: "Kevin",
     last: "Mutua",
     phone: "254712000105",
-    roles: ["PSP_ONBOARDING_APPROVER"],
+    roles: ["PSP_CBO"],
   },
   {
     username: "faith.njeri",
     first: "Faith",
     last: "Njeri",
     phone: "254712000106",
-    roles: ["PSP_COLLECTIONS_AGENT"],
+    roles: ["PSP_COO"],
   },
   {
     username: "daniel.kiprop",
     first: "Daniel",
     last: "Kiprop",
     phone: "254712000107",
-    roles: ["PSP_COLLECTIONS_SUPERVISOR"],
+    roles: ["PSP_COO"],
   },
   {
     username: "mercy.wambui",
     first: "Mercy",
     last: "Wambui",
     phone: "254712000108",
-    roles: ["PSP_PAYOUT_OPERATOR"],
+    roles: ["PSP_COO"],
   },
   {
     username: "joseph.mwangi",
     first: "Joseph",
     last: "Mwangi",
     phone: "254712000109",
-    roles: ["PSP_PAYOUT_APPROVER"],
+    roles: ["PSP_FINANCE"],
   },
   {
     username: "lucy.chebet",
     first: "Lucy",
     last: "Chebet",
     phone: "254712000110",
-    roles: ["PSP_PAYOUT_APPROVER"],
+    roles: ["PSP_FINANCE"],
   },
   {
     username: "peter.omondi",
     first: "Peter",
     last: "Omondi",
     phone: "254712000111",
-    roles: ["PSP_FINANCE_ANALYST"],
+    roles: ["PSP_FINANCE"],
   },
   {
     username: "grace.akinyi",
     first: "Grace",
     last: "Akinyi",
     phone: "254712000112",
-    roles: ["PSP_FINANCE_CONTROLLER"],
+    roles: ["PSP_FINANCE"],
   },
   {
     username: "samuel.kariuki",
     first: "Samuel",
     last: "Kariuki",
     phone: "254712000113",
-    roles: ["PSP_AUDITOR"],
+    roles: ["PSP_CEO"],
   },
   {
     username: "nancy.atieno",
     first: "Nancy",
     last: "Atieno",
     phone: "254712000114",
-    roles: ["PSP_PAYOUT_OPERATOR", "PSP_FINANCE_ANALYST"],
+    roles: ["PSP_COO", "PSP_FINANCE"],
   },
   {
     username: "tom.ochieng",
     first: "Tom",
     last: "Ochieng",
     phone: "254712000115",
-    roles: ["PSP_COLLECTIONS_AGENT"],
+    roles: ["PSP_COO"],
     status: "SUSPENDED",
   },
   {
@@ -144,7 +144,7 @@ export const DEMO_STAFF: readonly StaffSeed[] = [
     first: "Rose",
     last: "Nyambura",
     phone: "254712000116",
-    roles: ["PSP_FINANCE_ANALYST"],
+    roles: ["PSP_FINANCE"],
     blocked: "Left the finance team on 31 Oct",
   },
   {
@@ -152,7 +152,7 @@ export const DEMO_STAFF: readonly StaffSeed[] = [
     first: "Alex",
     last: "Kimani",
     phone: "254712000117",
-    roles: ["PSP_ONBOARDING_OFFICER"],
+    roles: ["PSP_CBO"],
     status: "PENDING",
   },
   {
@@ -163,14 +163,13 @@ export const DEMO_STAFF: readonly StaffSeed[] = [
     roles: ["MERCHANT_MAKER"],
     userType: "ORGANISATION_USER",
   },
-  // Mock only: every staff role, so every back-office feature can be seen while it is built.
-  // Maker-checker still holds: it cannot approve work it made itself.
+  // Every staff permission. Maker-checker still holds: it cannot approve work it made itself.
   {
     username: "super.admin",
     first: "Super",
     last: "Admin",
     phone: "254712000119",
-    roles: ROLES.filter((role) => role.audience === "STAFF").map((role) => role.code),
+    roles: ["PSP_SUPER_ADMIN"],
   },
 ];
 

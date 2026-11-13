@@ -50,29 +50,29 @@ Sign-in has two steps: a password, then a 6-digit code. In mock mode every accou
 | Password          | `onwards-demo`                     |
 | Verification code | `123456` (no SMS or email is sent) |
 
-The sign-in form is prefilled with `super.admin`, which can see but not edit roles, because nobody changes a role they hold; use `ian.mugo` to try role editing. The prefilled account holds every staff role so every back-office feature can be seen while it is built (it still can't approve its own work). There is also one account per PSP role, plus a second approver for maker-checker and accounts that can't sign in:
+The sign-in form is prefilled with `super.admin`, the Super admin, who holds every staff permission (and still can't approve their own work, change their own access or edit a role they hold); use `ian.mugo` to try role editing. The staff roles are CEO, COO, CBO, Finance, Super admin and Admin; each has an account, plus second holders for maker-checker and accounts that can't sign in:
 
-| Username         | Roles                                 | Shows                                                                         |
-| ---------------- | ------------------------------------- | ----------------------------------------------------------------------------- |
-| `super.admin`    | Every staff role (mock only)          | Every workspace, with every action                                            |
-| `john.doe`       | PSP administrator, Auditor            | Every workspace (read-only) plus staff administration                         |
-| `ian.mugo`       | PSP administrator                     | Administration only; edits roles in Roles & permissions (not his own)         |
-| `brian.otieno`   | Onboarding officer                    | Onboarding                                                                    |
-| `achieng.odera`  | Onboarding approver                   | Onboarding, with KYB decisions                                                |
-| `kevin.mutua`    | Onboarding approver                   | A second approver, for maker-checker                                          |
-| `faith.njeri`    | Collections agent                     | Collections                                                                   |
-| `daniel.kiprop`  | Collections supervisor                | Collections, plus merchant profiles to assign collection fee plans            |
-| `mercy.wambui`   | Payout operator                       | Payouts                                                                       |
-| `joseph.mwangi`  | Payout approver                       | Payouts, plus merchant profiles to enable payouts and assign payout fee plans |
-| `lucy.chebet`    | Payout approver                       | A second approver, for maker-checker                                          |
-| `peter.omondi`   | Finance analyst                       | Finance                                                                       |
-| `grace.akinyi`   | Finance controller                    | Finance, with adjustments and float funding                                   |
-| `samuel.kariuki` | Auditor                               | Every workspace, read-only                                                    |
-| `nancy.atieno`   | Payout operator, Finance analyst      | Two workspaces, so the picker                                                 |
-| `tom.ochieng`    | Collections agent (suspended)         | Can't sign in                                                                 |
-| `rose.nyambura`  | Finance analyst (back office blocked) | Right password, then "Back office access is blocked"                          |
-| `alex.kimani`    | Onboarding officer (invited)          | Can't sign in until a password is set through "Forgot password?"              |
-| `jane.wairimu`   | Merchant maker at Acme Traders        | Can't sign in to the back office                                              |
+| Username         | Roles                          | Shows                                                                         |
+| ---------------- | ------------------------------ | ----------------------------------------------------------------------------- |
+| `super.admin`    | Super admin                    | Every workspace, with every action                                            |
+| `john.doe`       | Admin                          | Administration only: staff, roles and the audit log                           |
+| `ian.mugo`       | Admin                          | A second Admin; edits roles in Roles & permissions (not one he holds)         |
+| `samuel.kariuki` | CEO                            | Every workspace and the audit log, read-only                                  |
+| `faith.njeri`    | COO                            | Every area; works suspense, webhooks, providers, routes and prepares payouts  |
+| `daniel.kiprop`  | COO                            | A second COO                                                                  |
+| `mercy.wambui`   | COO                            | A third COO, who made the seeded staff payouts                                |
+| `brian.otieno`   | CBO                            | Every area; captures merchants, KYB, features, fee plans and enabling payouts |
+| `achieng.odera`  | CBO                            | A second CBO, who captured Zawadi Crafts                                      |
+| `kevin.mutua`    | CBO                            | A third CBO, for KYB maker-checker                                            |
+| `joseph.mwangi`  | Finance                        | Every area; approves payouts, screening hits, adjustments and float funding   |
+| `lucy.chebet`    | Finance                        | A second approver, for maker-checker                                          |
+| `peter.omondi`   | Finance                        | Finance                                                                       |
+| `grace.akinyi`   | Finance                        | Finance                                                                       |
+| `nancy.atieno`   | COO, Finance                   | Prepares and approves payouts, but never her own                              |
+| `tom.ochieng`    | COO (suspended)                | Can't sign in                                                                 |
+| `rose.nyambura`  | Finance (back office blocked)  | Right password, then "Back office access is blocked"                          |
+| `alex.kimani`    | CBO (invited)                  | Can't sign in until a password is set through "Forgot password?"              |
+| `jane.wairimu`   | Merchant maker at Acme Traders | Can't sign in to the back office                                              |
 
 Things to know when testing:
 

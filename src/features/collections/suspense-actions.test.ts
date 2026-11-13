@@ -40,8 +40,8 @@ beforeEach(() => {
 });
 
 describe("suspense actions (COL-04)", () => {
-  it("let only supervisors resolve, refusing before any API call", async () => {
-    signInAs("faith.njeri");
+  it("refuse resolving without psp.suspense.resolve, before any API call", async () => {
+    signInAs("samuel.kariuki"); // the CEO reads, changes nothing
     const common = { caseId: 1, updatedAt: versionOf(1), idempotencyKey: key() };
     expect(
       await allocateCaseAction({ ...common, merchantServiceId: 1, note: "Acme invoice" })
@@ -53,7 +53,7 @@ describe("suspense actions (COL-04)", () => {
       resultCode: 403,
     });
     expect(await loadAllocationOptionsAction(1, "")).toMatchObject({ success: false });
-    signInAs("mercy.wambui");
+    signInAs("john.doe"); // an Admin: no collections access
     expect(await takeCaseAction({ ...common, note: "Mine" })).toMatchObject({ resultCode: 403 });
     expect(await loadSuspensePageAction({})).toMatchObject({ success: false });
     expect(sessionApi.calls).toBe(0);

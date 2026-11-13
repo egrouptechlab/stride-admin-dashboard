@@ -177,7 +177,7 @@ export async function addBeneficiaryAction(
   input: unknown
 ): Promise<BeneficiaryActionResult<BeneficiarySummary | ReturnType<typeof duplicateData>>> {
   if (!(await permitted(PERMISSIONS.beneficiaryManage)))
-    return noAccess("Only a payout operator can manage beneficiaries");
+    return noAccess("Only the COO can manage beneficiaries");
   const parsed = addInput.safeParse(input);
   if (!parsed.success) {
     const result = invalidInput(parsed.error, "Check the beneficiary details");
@@ -230,7 +230,7 @@ export async function nameEnquiryAction(
   input: unknown
 ): Promise<BeneficiaryActionResult<BeneficiarySummary>> {
   if (!(await permitted(PERMISSIONS.beneficiaryManage)))
-    return noAccess("Only a payout operator can manage beneficiaries");
+    return noAccess("Only the COO can manage beneficiaries");
   const parsed = nameEnquiryInput.safeParse(input);
   if (!parsed.success) return { ...invalidInput(parsed.error, "Check the enquiry"), data: null };
   const { publicId, updatedAt, idempotencyKey } = parsed.data;
@@ -265,7 +265,7 @@ export async function setBeneficiaryStatusAction(
   input: unknown
 ): Promise<BeneficiaryActionResult<BeneficiarySummary>> {
   if (!(await permitted(PERMISSIONS.beneficiaryManage)))
-    return noAccess("Only a payout operator can manage beneficiaries");
+    return noAccess("Only the COO can manage beneficiaries");
   const parsed = statusInput.safeParse(input);
   if (!parsed.success)
     return { ...invalidInput(parsed.error, "Check the status change"), data: null };

@@ -90,7 +90,7 @@ export async function loadDeadSummaryAction(merchantId: number): Promise<{
   data: { count: number; webhookUrl: string | null } | null;
 }> {
   if (!(await can(P.webhookBulkResend)))
-    return { success: false, message: "Only a collections supervisor resends in bulk", data: null };
+    return { success: false, message: "Only the COO resends in bulk", data: null };
   if (!Number.isSafeInteger(merchantId) || merchantId < 1)
     return { success: false, message: "Invalid merchant", data: null };
   try {
@@ -120,8 +120,7 @@ export async function resendWebhookAction(input: unknown): Promise<ActionResult>
 }
 
 export async function resendDeadWebhooksAction(input: unknown): Promise<ActionResult> {
-  if (!(await can(P.webhookBulkResend)))
-    return actionResult(403, "Only a collections supervisor resends in bulk");
+  if (!(await can(P.webhookBulkResend))) return actionResult(403, "Only the COO resends in bulk");
   const parsed = bulkInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Nothing to resend");
   const value = parsed.data;

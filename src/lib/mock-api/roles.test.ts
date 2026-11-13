@@ -6,7 +6,7 @@ import { DEMO_STAFF } from "./seed";
 import { getMockStore, issueMockToken, resetMockStore } from "./store";
 import type { ApiRouteTemplate } from "../api/transport";
 
-const ADMIN = "ian.mugo"; // PSP administrator only
+const ADMIN = "ian.mugo"; // Admin only
 const idOf = (username: string) => DEMO_STAFF.findIndex((staff) => staff.username === username) + 1;
 type Role = {
   id: number;
@@ -44,9 +44,9 @@ beforeEach(() => resetMockStore());
 
 describe("reading roles and permissions", () => {
   it("lists roles with whether they're built in, how many hold them and their version", async () => {
-    const officer = await roleOf("PSP_ONBOARDING_OFFICER");
-    expect(officer).toMatchObject({ is_system: true, updated_at: expect.any(String) });
-    expect(officer.member_count).toBeGreaterThanOrEqual(1);
+    const cbo = await roleOf("PSP_CBO");
+    expect(cbo).toMatchObject({ is_system: true, updated_at: expect.any(String) });
+    expect(cbo.member_count).toBeGreaterThanOrEqual(1);
   });
 
   it("serves the permission catalogue grouped by area", async () => {
@@ -103,15 +103,15 @@ describe("creating and editing roles", () => {
   });
 
   it("renames a role but never changes its code", async () => {
-    const officer = await roleOf("PSP_ONBOARDING_OFFICER");
-    const reply = await call("PATCH", `/roles/${officer.id}`, "/roles/:id", ADMIN, {
+    const cbo = await roleOf("PSP_CBO");
+    const reply = await call("PATCH", `/roles/${cbo.id}`, "/roles/:id", ADMIN, {
       name: "Onboarding analyst",
       description: "Captures merchants",
-      updated_at: officer.updated_at,
+      updated_at: cbo.updated_at,
     });
     expect(reply.resultCode).toBe(200);
-    expect(await roleOf("PSP_ONBOARDING_OFFICER")).toMatchObject({
-      code: "PSP_ONBOARDING_OFFICER",
+    expect(await roleOf("PSP_CBO")).toMatchObject({
+      code: "PSP_CBO",
     });
   });
 
@@ -125,18 +125,18 @@ describe("creating and editing roles", () => {
 
 describe("the matrix save", () => {
   it("changes a built-in role's permissions, and its holders' access with it", async () => {
-    const officer = await roleOf("PSP_ONBOARDING_OFFICER");
+    const cbo = await roleOf("PSP_CBO");
     const reply = await saveMatrix([
       {
-        role_id: officer.id,
-        updated_at: officer.updated_at,
-        grant: ["psp.collection.view"],
+        role_id: cbo.id,
+        updated_at: cbo.updated_at,
+        grant: ["psp.ledger.adjust"],
         revoke: ["psp.kyb.review"],
       },
     ]);
     expect(reply.resultCode).toBe(200);
     const codes = getEffectiveGrants(idOf("brian.otieno")).map((grant) => grant.permissionCode);
-    expect(codes).toContain("psp.collection.view");
+    expect(codes).toContain("psp.ledger.adjust");
     expect(codes).not.toContain("psp.kyb.review");
     expect(getMockStore().audit_log.some((row) => row.action === "ROLE_PERMISSIONS_CHANGED")).toBe(
       true
@@ -145,44 +145,42 @@ describe("the matrix save", () => {
 
   it("refuses a change to a role you hold, and applies none of the batch", async () => {
     const admin = await roleOf("PSP_ADMIN");
-    const officer = await roleOf("PSP_ONBOARDING_OFFICER");
+    const cbo = await roleOf("PSP_CBO");
     const reply = await saveMatrix([
       {
-        role_id: officer.id,
-        updated_at: officer.updated_at,
-        grant: ["psp.collection.view"],
+        role_id: cbo.id,
+        updated_at: cbo.updated_at,
+        grant: ["psp.ledger.adjust"],
         revoke: [],
       },
       { role_id: admin.id, updated_at: admin.updated_at, grant: ["psp.ledger.adjust"], revoke: [] },
     ]);
     expect(reply).toMatchObject({ resultCode: 403, errorCode: "SELF_ROLE" });
-    expect((await roleOf("PSP_ONBOARDING_OFFICER")).permissions).not.toContain(
-      "psp.collection.view"
-    );
+    expect((await roleOf("PSP_CBO")).permissions).not.toContain("psp.ledger.adjust");
   });
 
   it("refuses a stale version, an unknown code and a code of the other audience", async () => {
-    const officer = await roleOf("PSP_ONBOARDING_OFFICER");
+    const cbo = await roleOf("PSP_CBO");
     expect(
       await saveMatrix([
         {
-          role_id: officer.id,
+          role_id: cbo.id,
           updated_at: "2020-01-01T00:00:00Z",
-          grant: ["psp.collection.view"],
+          grant: ["psp.ledger.adjust"],
           revoke: [],
         },
       ])
     ).toMatchObject({ resultCode: 409, errorCode: "STALE_VERSION" });
     expect(
       await saveMatrix([
-        { role_id: officer.id, updated_at: officer.updated_at, grant: ["psp.made.up"], revoke: [] },
+        { role_id: cbo.id, updated_at: cbo.updated_at, grant: ["psp.made.up"], revoke: [] },
       ])
     ).toMatchObject({ resultCode: 422, errorCode: "UNKNOWN_PERMISSION" });
     expect(
       await saveMatrix([
         {
-          role_id: officer.id,
-          updated_at: officer.updated_at,
+          role_id: cbo.id,
+          updated_at: cbo.updated_at,
           grant: ["merchant.payout.create"],
           revoke: [],
         },
@@ -209,10 +207,10 @@ describe("deleting roles", () => {
       ).resultCode
     ).toBe(200);
     expect((await roles()).some((role) => role.code === "PSP_TEMP")).toBe(false);
-    const officer = await roleOf("PSP_ONBOARDING_OFFICER");
+    const cbo = await roleOf("PSP_CBO");
     expect(
-      await call("DELETE", `/roles/${officer.id}`, "/roles/:id", ADMIN, {
-        updated_at: officer.updated_at,
+      await call("DELETE", `/roles/${cbo.id}`, "/roles/:id", ADMIN, {
+        updated_at: cbo.updated_at,
       })
     ).toMatchObject({ resultCode: 422, errorCode: "SYSTEM_ROLE" });
   });

@@ -143,7 +143,7 @@ describe("verification step", () => {
     const result = await verifyOtpAction(OTP);
     expect(result).toEqual({
       success: true,
-      user: { firstName: "John", initials: "JD", role: "Auditor" },
+      user: { firstName: "John", initials: "JD", role: "Admin" },
     });
     const protectedFor = (maxAge: number) =>
       expect.objectContaining({ httpOnly: true, sameSite: "lax", path: "/", maxAge });

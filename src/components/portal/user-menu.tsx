@@ -148,7 +148,7 @@ export function UserMenu({
             <History size={16} aria-hidden="true" />
             {canManageUsers
               ? "Change account details in Staff accounts"
-              : "Ask a PSP administrator to change these details"}
+              : "Ask an Admin to change these details"}
           </span>
           {canManageUsers && (
             <Link

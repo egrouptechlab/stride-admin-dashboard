@@ -43,7 +43,7 @@ const STAFF_SORTS = {
   status: (row: StaffRow) => row.status,
   updated_at: (row: StaffRow) => row.updated_at,
 };
-const SELF = "You can't change your own access. Ask another PSP administrator.";
+const SELF = "You can't change your own access. Ask another Admin.";
 
 const name = (max: number) =>
   z.string().trim().min(1, "Required").max(max, `At most ${max} characters`);

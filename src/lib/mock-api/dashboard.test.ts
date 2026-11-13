@@ -129,7 +129,7 @@ describe("GET /collections/dashboard (COL-08): every figure matches its list", (
   });
 
   it("needs psp.collection.view and a valid period", async () => {
-    expect((await get("/collections/dashboard", PERIOD, "mercy.wambui")).resultCode).toBe(403);
+    expect((await get("/collections/dashboard", PERIOD, "john.doe")).resultCode).toBe(403);
     expect(
       (await get("/collections/dashboard", { from: "yesterday", to: PERIOD.to })).resultCode
     ).toBe(422);

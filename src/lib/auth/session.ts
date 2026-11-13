@@ -16,7 +16,7 @@ export interface SessionUser {
   name: string;
   email: string;
   initials: string;
-  /** Names of the user's roles, e.g. ["Payout operator", "Finance analyst"]. */
+  /** Names of the user's roles, e.g. ["COO", "Finance"]. */
   roles: string[];
   middleName?: string | null;
   username?: string;

@@ -92,7 +92,7 @@ export async function loadDeadPayoutWebhooksAction(merchantId: number): Promise<
   if (!(await can(P.payoutWebhookBulkResend)))
     return {
       success: false,
-      message: "Only a payout approver resends webhooks in bulk",
+      message: "Only the COO resends webhooks in bulk",
       data: null,
     };
   if (!Number.isSafeInteger(merchantId) || merchantId < 1)
@@ -133,7 +133,7 @@ export async function resendPayoutWebhookAction(input: unknown): Promise<ActionR
 
 export async function resendDeadPayoutWebhooksAction(input: unknown): Promise<ActionResult> {
   if (!(await can(P.payoutWebhookBulkResend)))
-    return actionResult(403, "Only a payout approver resends webhooks in bulk");
+    return actionResult(403, "Only the COO resends webhooks in bulk");
   const parsed = bulkInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Nothing to resend");
   const value = parsed.data;

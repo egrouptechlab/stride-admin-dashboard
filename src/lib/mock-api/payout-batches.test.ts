@@ -10,7 +10,7 @@ import type { ApiRequest } from "../api/transport";
 const tokenFor = (username: string) =>
   issueMockToken(DEMO_STAFF.findIndex((staff) => staff.username === username) + 1);
 const OPERATOR = "mercy.wambui";
-const APPROVER = "joseph.mwangi";
+const CBO = "kevin.mutua";
 const ACME = 1;
 const MBOGA = 4;
 const PWANI = 5; // collection only: no payouts
@@ -93,10 +93,10 @@ beforeEach(() => resetMockStore());
 
 describe("GET /payouts/batches", () => {
   it("needs psp.payout.view and lists newest first with totals per status", async () => {
-    expect(
-      (await call("brian.otieno", "GET", "/payouts/batches", "/payouts/batches")).resultCode
-    ).toBe(403);
-    const reply = await call("faith.njeri", "GET", "/payouts/batches", "/payouts/batches");
+    expect((await call("john.doe", "GET", "/payouts/batches", "/payouts/batches")).resultCode).toBe(
+      403
+    );
+    const reply = await call("samuel.kariuki", "GET", "/payouts/batches", "/payouts/batches");
     const page = reply.data as {
       items: Batch[];
       totalItems: number;
@@ -122,7 +122,7 @@ describe("GET /payouts/batches", () => {
 
 describe("POST /payouts/batches", () => {
   it("needs psp.payout.upload", async () => {
-    expect((await upload({}, "faith.njeri")).resultCode).toBe(403);
+    expect((await upload({}, "samuel.kariuki")).resultCode).toBe(403);
   });
 
   it("uses the exact destination plan and its rounding mode for the fee and ledger hold", async () => {
@@ -210,11 +210,11 @@ describe("POST /payouts/batches", () => {
   });
 
   it("goes straight to APPROVED when the merchant has automatic payouts on", async () => {
-    const setup = (
-      await call(APPROVER, "GET", `/merchants/${MBOGA}/payout`, "/merchants/:id/payout")
-    ).data as { updated_at: string };
+    // Switching automatic payouts is the CBO's (psp.payout.enable, decided 2026-11-13).
+    const setup = (await call(CBO, "GET", `/merchants/${MBOGA}/payout`, "/merchants/:id/payout"))
+      .data as { updated_at: string };
     const on = await call(
-      APPROVER,
+      CBO,
       "POST",
       `/merchants/${MBOGA}/payout/auto-approval`,
       "/merchants/:id/payout/auto-approval",
