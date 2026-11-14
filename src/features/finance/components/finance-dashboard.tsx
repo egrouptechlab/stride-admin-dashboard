@@ -11,13 +11,15 @@ import {
 import {
   DashboardError,
   Empty,
-  FigureTile,
-  Panel,
   PeriodControls,
   previousPeriodLabel,
   useDashboardPeriod,
   type DashboardPeriod,
 } from "@/components/dashboard/dashboard-parts";
+import { type AttentionItem } from "@/components/dashboard/attention";
+import { AttentionList } from "@/components/dashboard/attention-list";
+import { Panel } from "@/components/ui/panel";
+import { StatTile } from "@/components/ui/stat-tile";
 import { MoneyLineChart } from "@/components/dashboard/trend-charts";
 import { moneyChange, moneyLineColumns } from "@/lib/dashboard-series";
 import { formatUpdated } from "@/lib/format";
@@ -80,8 +82,8 @@ export function FinanceDashboardView({
 
       {data && (
         <div className={cn("flex flex-col gap-5 transition-opacity", loading && "opacity-60")}>
+          <AttentionList items={attentionItems(data)} />
           <RevenueTiles data={data} period={period} against={against} />
-          <NowTiles data={data} />
           <Panel title="Net revenue" note={`Per ${data.series.unit}, against the ${against}`}>
             <NetRevenueLine data={data} against={against} />
           </Panel>
@@ -111,10 +113,10 @@ function RevenueTiles({
     others.length ? `${others.join(", ")} in revenue and costs` : "",
   ]
     .filter(Boolean)
-    .join(" · ");
+    .join(". ");
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-      <FigureTile
+      <StatTile
         href={href}
         icon={Coins}
         tone="success"
@@ -125,20 +127,20 @@ function RevenueTiles({
         change={main ? netRevenueChange(main.netRevenue, before?.netRevenue) : null}
         against={against}
       />
-      <FigureTile
+      <StatTile
         href={href}
         icon={Receipt}
         label="Fees earned"
         value={main ? formatMoney(main.fees, main.currency) : "—"}
         note={
           main
-            ? `Collections ${formatMoney(main.collectionFees, main.currency)} · payouts ${formatMoney(main.payoutFees, main.currency)}`
+            ? `${formatMoney(main.collectionFees, main.currency)} from collections, ${formatMoney(main.payoutFees, main.currency)} from payouts`
             : "No fees in the period"
         }
         change={main ? moneyChange(main.fees, before?.fees ?? "0") : null}
         against={against}
       />
-      <FigureTile
+      <StatTile
         href={href}
         icon={HandCoins}
         label="Provider charges"
@@ -152,80 +154,70 @@ function RevenueTiles({
   );
 }
 
-/** What waits for finance now, whatever the period. */
-function NowTiles({ data }: { data: FinanceDashboard }) {
+/** What waits for finance now, whatever the period: rows for what needs someone. */
+function attentionItems(data: FinanceDashboard): AttentionItem[] {
   const { reconciliation, adjustments, expiredHolds } = data;
-  const failing = reconciliation.checks.filter((item) => item.breaks > 0);
-  const transit = inTransitTile(data.inTransit);
-  const row = transit.row;
-  const alsoLeft = transit.others.filter((item) => item.leftOver !== "0");
-  const transitNote = !row
-    ? "No float in transit account"
-    : row.leftOver !== "0"
-      ? `No sweep explains it${row.leftOverSince ? ` · since ${ago(row.leftOverSince)}` : ""}`
-      : row.openSweeps
-        ? `${row.openSweeps} ${row.openSweeps === 1 ? "sweep" : "sweeps"} on the way, ${formatMoney(row.openAmount, row.currency)}`
-        : "Nothing on the way";
-  return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <FigureTile
-        href="/finance/reconciliation"
-        icon={Scale}
-        tone="danger"
-        label="Reconciliation breaks, 7 days"
-        value={reconciliation.breaks}
-        note={
-          failing.length
-            ? failing
-                .map(
-                  (item) =>
-                    `${CHECK_NAMES[item.check as ReconciliationCheck]?.name ?? item.check} ${item.breaks}`
-                )
-                .join(" · ")
-            : "All four checks clean"
-        }
-        warn={reconciliation.breaks > 0}
-      />
-      <FigureTile
-        href="/finance/adjustments"
-        icon={UserCheck}
-        tone="warning"
-        label="Adjustments to approve"
-        value={adjustments.waiting}
-        note={
-          adjustments.oldestPreparedAt
-            ? `Oldest prepared ${ago(adjustments.oldestPreparedAt)}`
-            : "Nothing waiting"
-        }
-      />
-      <FigureTile
-        href="/finance/holds?expired=true"
-        icon={TimerOff}
-        tone="warning"
-        label="Holds past expiry"
-        value={expiredHolds.count}
-        note={
-          expiredHolds.count
-            ? `${expiredHolds.held.map((item) => formatMoney(item.amount, item.currency)).join(" · ")} held${
-                expiredHolds.oldestExpiredAt
-                  ? ` · oldest expired ${ago(expiredHolds.oldestExpiredAt)}`
-                  : ""
-              }`
-            : "None past expiry"
-        }
-        warn={expiredHolds.count > 0}
-      />
-      <FigureTile
-        href="/finance/float"
-        icon={ArrowRightLeft}
-        tone="warning"
-        label="Left in float in transit"
-        value={row ? formatMoney(row.leftOver, row.currency) : "—"}
-        note={`${transitNote}${alsoLeft.length ? ` · also ${alsoLeft.map((item) => item.currency).join(", ")}` : ""}`}
-        warn={!!row && row.leftOver !== "0"}
-      />
-    </div>
-  );
+  const failing = reconciliation.checks
+    .filter((item) => item.breaks > 0)
+    .map(
+      (item) =>
+        `${CHECK_NAMES[item.check as ReconciliationCheck]?.name ?? item.check} ${item.breaks}`
+    );
+  const { row, others } = inTransitTile(data.inTransit);
+  const alsoLeft = others.filter((item) => item.leftOver !== "0").map((item) => item.currency);
+  const leftOver = !!row && row.leftOver !== "0";
+  return [
+    {
+      id: "breaks",
+      label: "Reconciliation breaks",
+      href: "/finance/reconciliation",
+      icon: Scale,
+      tone: "danger",
+      value: reconciliation.breaks,
+      detail: `${failing.join(", ")} over the last 7 days`,
+      waiting: reconciliation.breaks > 0,
+    },
+    {
+      id: "adjustments",
+      label: "Adjustments to approve",
+      href: "/finance/adjustments",
+      icon: UserCheck,
+      tone: "warning",
+      value: adjustments.waiting,
+      detail: adjustments.oldestPreparedAt
+        ? `The oldest was prepared ${ago(adjustments.oldestPreparedAt)}`
+        : undefined,
+      waiting: adjustments.waiting > 0,
+    },
+    {
+      id: "holds",
+      label: "Holds past expiry",
+      href: "/finance/holds?expired=true",
+      icon: TimerOff,
+      tone: "warning",
+      value: expiredHolds.count,
+      detail: `${expiredHolds.held.map((item) => formatMoney(item.amount, item.currency)).join(" and ")} held${
+        expiredHolds.oldestExpiredAt
+          ? `; the oldest expired ${ago(expiredHolds.oldestExpiredAt)}`
+          : ""
+      }`,
+      waiting: expiredHolds.count > 0,
+    },
+    {
+      id: "transit",
+      label: "Float in transit",
+      href: "/finance/float",
+      icon: ArrowRightLeft,
+      tone: "warning",
+      value: row ? formatMoney(row.leftOver, row.currency) : "—",
+      detail: leftOver
+        ? `Left over with no sweep to explain it${row.leftOverSince ? `, since ${ago(row.leftOverSince)}` : ""}${
+            alsoLeft.length ? `. Also in ${alsoLeft.join(", ")}` : ""
+          }`
+        : undefined,
+      waiting: leftOver,
+    },
+  ];
 }
 
 function NetRevenueLine({ data, against }: { data: FinanceDashboard; against: string }) {
@@ -244,7 +236,7 @@ function NetRevenueLine({ data, against }: { data: FinanceDashboard; against: st
       label="Net revenue"
       previousLabel={`The ${against}`}
       caption={`${currency} per ${data.series.unit}, fees less provider charges${
-        others.length ? ` · ${others.join(", ")} not charted; see revenue and costs` : ""
+        others.length ? `. ${others.join(", ")} not charted; see revenue and costs` : ""
       }`}
     />
   );

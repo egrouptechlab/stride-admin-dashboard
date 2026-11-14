@@ -58,8 +58,8 @@ const columns: DataColumn<PayoutSummary>[] = [
     header: "Payout · merchant",
     cell: (row) => (
       <span className="flex flex-col">
-        <span className="font-mono text-[13px] font-semibold">{row.clientReference}</span>
-        <span className="text-[12.5px] text-psp-body">{row.merchantName}</span>
+        <span className="font-mono text-note font-semibold">{row.clientReference}</span>
+        <span className="text-note text-psp-body">{row.merchantName}</span>
       </span>
     ),
   },
@@ -72,7 +72,7 @@ const columns: DataColumn<PayoutSummary>[] = [
         <span className="inline-flex flex-col items-start gap-1">
           <StatusBadge tone={look.tone}>{look.label}</StatusBadge>
           {row.failureCode && (
-            <span className="font-mono text-[12px] text-psp-danger">{row.failureCode}</span>
+            <span className="font-mono text-caption text-psp-danger">{row.failureCode}</span>
           )}
         </span>
       );
@@ -84,7 +84,7 @@ const columns: DataColumn<PayoutSummary>[] = [
     cell: (row) => (
       <span className="flex flex-col">
         <span className="font-semibold">{row.recipientName}</span>
-        <span className="text-[12.5px] whitespace-nowrap text-psp-body">
+        <span className="text-note whitespace-nowrap text-psp-body">
           <span className="font-mono">{row.destinationMasked}</span>
           {row.destinationInstitution && ` · ${row.destinationInstitution}`}
         </span>
@@ -98,10 +98,10 @@ const columns: DataColumn<PayoutSummary>[] = [
       row.rail ? (
         <span className="flex flex-col">
           <span className="whitespace-nowrap">{labelOf(RAIL_LABELS, row.rail)}</span>
-          <span className="text-[12.5px] text-psp-body">{row.provider?.name}</span>
+          <span className="text-note text-psp-body">{row.provider?.name}</span>
         </span>
       ) : (
-        <span className="text-[13px] text-psp-muted">Not sent yet</span>
+        <span className="text-note text-psp-muted">Not sent yet</span>
       ),
   },
   {
@@ -110,7 +110,7 @@ const columns: DataColumn<PayoutSummary>[] = [
     cell: (row) => (
       <span className="flex flex-col">
         <span>{labelOf(PURPOSE_LABELS, row.purpose)}</span>
-        <span className="text-[12.5px] whitespace-nowrap text-psp-body">
+        <span className="text-note whitespace-nowrap text-psp-body">
           {labelOf(ORIGIN_LABELS, row.originSystem)}
         </span>
       </span>
@@ -307,7 +307,7 @@ export function PayoutsRegister({
               <button
                 type="button"
                 onClick={() => list.filter({ failureCode: undefined })}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-psp-line bg-white px-3 text-[13px] text-psp-ink-soft hover:bg-psp-surface"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-psp-line bg-white px-3 text-note text-psp-ink-soft hover:bg-psp-surface"
                 aria-label={`Remove the failure code filter ${query.failureCode}`}
               >
                 Failure code <span className="font-mono">{query.failureCode}</span>

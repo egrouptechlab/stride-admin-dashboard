@@ -50,8 +50,8 @@ const columns: DataColumn<BatchSummary>[] = [
     header: "Batch · merchant",
     cell: (row) => (
       <span className="flex flex-col">
-        <span className="font-mono text-[13px] font-semibold">{row.clientBatchReference}</span>
-        <span className="text-[12.5px] text-psp-body">{row.merchantName}</span>
+        <span className="font-mono text-note font-semibold">{row.clientBatchReference}</span>
+        <span className="text-note text-psp-body">{row.merchantName}</span>
       </span>
     ),
   },
@@ -68,8 +68,8 @@ const columns: DataColumn<BatchSummary>[] = [
     header: "File · by",
     cell: (row) => (
       <span className="flex flex-col">
-        <span className="font-mono text-[12.5px]">{row.fileName ?? "API"}</span>
-        <span className="text-[12.5px] whitespace-nowrap text-psp-body">{row.createdBy.name}</span>
+        <span className="font-mono text-note">{row.fileName ?? "API"}</span>
+        <span className="text-note whitespace-nowrap text-psp-body">{row.createdBy.name}</span>
       </span>
     ),
   },

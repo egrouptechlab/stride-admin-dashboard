@@ -49,22 +49,22 @@ const columns: DataColumn<PaybillMessage>[] = [
     header: "Receipt · stage",
     cell: (row) => (
       <span className="flex flex-col">
-        <span className="font-mono text-[13px]">{row.receipt}</span>
-        <span className="text-[12.5px] text-psp-body">{titleCase(row.stage)}</span>
+        <span className="font-mono text-note">{row.receipt}</span>
+        <span className="text-note text-psp-body">{titleCase(row.stage)}</span>
       </span>
     ),
   },
   {
     id: "paybill",
     header: "Paybill",
-    cell: (row) => <span className="font-mono text-[13px]">{row.paybill.shortcode}</span>,
+    cell: (row) => <span className="font-mono text-note">{row.paybill.shortcode}</span>,
   },
   {
     id: "typed",
     header: "Account number",
     cell: (row) =>
       row.billRefRaw ? (
-        <span className="font-mono text-[13px] whitespace-pre">{row.billRefRaw}</span>
+        <span className="font-mono text-note whitespace-pre">{row.billRefRaw}</span>
       ) : (
         <span className="text-psp-muted">None</span>
       ),
@@ -73,7 +73,7 @@ const columns: DataColumn<PaybillMessage>[] = [
     id: "payer",
     header: "Payer",
     cell: (row) => (
-      <span className="font-mono text-[13px] whitespace-nowrap">
+      <span className="font-mono text-note whitespace-nowrap">
         {phone(row.payerNumber, row.payerMasked)}
       </span>
     ),
@@ -94,7 +94,7 @@ const columns: DataColumn<PaybillMessage>[] = [
         <span>
           {row.matchedService ? row.matchedService.merchantName : titleCase(row.matchMethod)}
         </span>
-        <span className="text-[12.5px] text-psp-body">
+        <span className="text-note text-psp-body">
           {row.matchedService
             ? `${row.matchedService.serviceCode} · ${titleCase(row.matchMethod)}`
             : "No service"}
@@ -312,19 +312,17 @@ export function MessageDetailView({
     <div className="flex flex-col gap-6">
       <section
         aria-label="Callback"
-        className="flex flex-wrap items-start justify-between gap-4 rounded-[16px] border border-psp-line bg-white p-5"
+        className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-psp-line bg-white p-5"
         style={{
           borderLeft: "4px solid var(--psp-workspace-collections)",
-          backgroundImage:
-            "linear-gradient(135deg, color-mix(in srgb, var(--psp-workspace-collections) 14%, white), white 70%)",
         }}
       >
         <div className="flex min-w-0 flex-col gap-1">
           <Identifier value={message.receipt} keep={12} className="text-psp-body" />
-          <p className="font-heading text-[26px] font-bold text-psp-ink">
+          <p className="font-heading text-figure font-bold text-psp-ink">
             <Money amount={message.rawAmount} currency={message.currency} />
           </p>
-          <p className="text-[13.5px] text-psp-body">
+          <p className="text-body text-psp-body">
             {titleCase(message.stage)} · paybill {message.paybill.shortcode} ·{" "}
             {formatDateTime(message.createdAt)}
           </p>
@@ -381,7 +379,7 @@ export function MessageDetailView({
       </Card>
 
       <Card title="What it led to">
-        <div className="flex flex-col gap-2 rounded-[14px] border border-psp-line bg-white p-[18px] text-sm">
+        <div className="flex flex-col gap-2 rounded-xl border border-psp-line bg-white p-[18px] text-body">
           {message.receivedPayment ? (
             <span className="flex flex-wrap items-center gap-2">
               Payment

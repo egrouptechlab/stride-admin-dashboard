@@ -36,7 +36,7 @@ export function MoneyInput({
   const error = errors[name];
   return (
     <div>
-      <label htmlFor={id} className="text-[13.5px] font-semibold text-psp-ink-soft">
+      <label htmlFor={id} className="text-body font-semibold text-psp-ink-soft">
         {label}
         {required && <span className="text-psp-danger"> *</span>}
       </label>
@@ -47,7 +47,7 @@ export function MoneyInput({
           disabled && "opacity-60"
         )}
       >
-        <span className="border-r border-psp-line px-3 text-[13.5px] font-semibold text-psp-body">
+        <span className="border-r border-psp-line px-3 text-body font-semibold text-psp-body">
           {currency}
         </span>
         <input
@@ -67,11 +67,11 @@ export function MoneyInput({
             const amount = parseWholeAmount(value);
             if (amount !== null) onChange(BigInt(amount).toLocaleString("en-US"));
           }}
-          className="min-w-0 flex-1 bg-transparent px-3 py-2 text-[14.5px] tabular-nums text-psp-ink outline-none"
+          className="min-w-0 flex-1 bg-transparent px-3 py-2 text-body tabular-nums text-psp-ink outline-none"
         />
       </div>
       {hint && (
-        <p id={hintId} className="mt-1 text-[12.5px] text-psp-muted">
+        <p id={hintId} className="mt-1 text-note text-psp-muted">
           {hint}
         </p>
       )}

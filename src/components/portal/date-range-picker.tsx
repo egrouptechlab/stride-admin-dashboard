@@ -92,14 +92,14 @@ export function DateRangePicker({
         aria-busy={busy}
         disabled={busy}
         onClick={openPanel}
-        className={`flex max-w-full items-center gap-2 rounded-[10px] border bg-white px-3 font-semibold text-psp-ink-soft hover:border-psp-accent-line disabled:opacity-60 ${compact ? "h-10 border-psp-line-strong text-[13.5px]" : "h-11 border-psp-line text-sm"}`}
+        className={`flex max-w-full items-center gap-2 rounded-[10px] border bg-white px-3 font-semibold text-psp-ink-soft hover:border-psp-accent-line disabled:opacity-60 ${compact ? "h-10 border-psp-line-strong text-body" : "h-11 border-psp-line text-body"}`}
       >
         <CalendarRange size={18} aria-hidden="true" className="shrink-0 text-psp-accent" />
         <span className="truncate">{rangeLabel}</span>
         <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-psp-faint" />
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-30 mt-2 flex w-[min(340px,calc(100vw-2rem))] flex-col gap-3.5 rounded-[14px] border border-psp-line bg-white p-4 shadow-[0_16px_40px_-12px_rgba(34,28,24,.25)]">
+        <div className="absolute right-0 top-full z-30 mt-2 flex w-[min(340px,calc(100vw-2rem))] flex-col gap-3.5 rounded-xl border border-psp-line bg-white p-4 shadow-[0_16px_40px_-12px_rgba(34,28,24,.25)]">
           <div className="flex flex-wrap gap-1.5">
             {presets(today).map(([label, range]) => {
               const on = draft.from === range.from && draft.to === range.to;
@@ -109,7 +109,7 @@ export function DateRangePicker({
                   type="button"
                   aria-pressed={on}
                   onClick={() => setDraft(range)}
-                  className={`rounded-full border px-3 py-1.5 text-[13px] font-semibold ${on ? "border-psp-accent-line bg-psp-accent-soft text-psp-accent-strong" : "border-psp-line-strong bg-white text-psp-ink-soft"}`}
+                  className={`rounded-full border px-3 py-1.5 text-note font-semibold ${on ? "border-psp-accent-line bg-psp-accent-soft text-psp-accent-strong" : "border-psp-line-strong bg-white text-psp-ink-soft"}`}
                 >
                   {label}
                 </button>
@@ -119,19 +119,19 @@ export function DateRangePicker({
           <div className="grid grid-cols-2 gap-2.5">
             {(["from", "to"] as const).map((edge) => (
               <label key={edge} className="flex flex-col gap-1">
-                <span className="text-[12.5px] font-semibold text-psp-body">
+                <span className="text-note font-semibold text-psp-body">
                   {edge === "from" ? "From" : "To"}
                 </span>
                 <input
                   type="date"
                   value={draft[edge]}
                   onChange={(event) => setDraft({ ...draft, [edge]: event.target.value })}
-                  className="h-10 rounded-[9px] border border-psp-line-strong px-2.5 text-sm"
+                  className="h-10 rounded-[9px] border border-psp-line-strong px-2.5 text-body"
                 />
               </label>
             ))}
           </div>
-          <p className="text-[12.5px] text-psp-faint">
+          <p className="text-note text-psp-faint">
             {spanLabel} · {hint}
           </p>
           <div className="flex justify-end gap-2">

@@ -72,15 +72,15 @@ const adjustmentColumns: DataColumn<AdjustmentRow>[] = [
     header: "Adjustment",
     cell: (row) => (
       <span className="flex flex-col">
-        <span className="font-mono text-[13px] font-semibold">ADJ-{row.id}</span>
-        <span className="text-[12.5px] text-psp-body">{row.description}</span>
+        <span className="font-mono text-note font-semibold">ADJ-{row.id}</span>
+        <span className="text-note text-psp-body">{row.description}</span>
       </span>
     ),
   },
   {
     id: "corrects",
     header: "Corrects",
-    cell: (row) => <span className="font-mono text-[13px] break-all">{row.sourceReference}</span>,
+    cell: (row) => <span className="font-mono text-note break-all">{row.sourceReference}</span>,
   },
   {
     id: "amount",
@@ -89,7 +89,7 @@ const adjustmentColumns: DataColumn<AdjustmentRow>[] = [
     cell: (row) => (
       <span className="flex flex-col items-end">
         <Money amount={row.totalAmount} currency={row.currency} className="font-semibold" />
-        <span className="text-[12.5px] text-psp-body">{row.lineCount} lines</span>
+        <span className="text-note text-psp-body">{row.lineCount} lines</span>
       </span>
     ),
   },
@@ -99,7 +99,7 @@ const adjustmentColumns: DataColumn<AdjustmentRow>[] = [
     cell: (row) => (
       <span className="flex flex-col whitespace-nowrap">
         <span>{row.requestedBy.name}</span>
-        <span className="text-[12.5px] text-psp-body">
+        <span className="text-note text-psp-body">
           {row.status === "PENDING_APPROVAL"
             ? `Waiting ${formatUpdated(row.createdAt)}`
             : formatDateTime(row.createdAt)}
@@ -118,18 +118,18 @@ const adjustmentColumns: DataColumn<AdjustmentRow>[] = [
             <StatusBadge tone={look.tone}>{look.label}</StatusBadge>
           </span>
           {row.decidedBy && (
-            <span className="text-[12.5px] text-psp-body">
+            <span className="text-note text-psp-body">
               {row.decidedBy.name} · {formatDateTime(row.decidedAt!)}
             </span>
           )}
           {row.decisionReason && (
-            <span className="text-[12.5px] text-psp-body">“{row.decisionReason}”</span>
+            <span className="text-note text-psp-body">“{row.decisionReason}”</span>
           )}
           {row.ledgerEntryId && (
             <Link
               href={entryHref(row.ledgerEntryId)}
               onClick={(event) => event.stopPropagation()}
-              className="font-mono text-[13px] text-primary hover:underline"
+              className="font-mono text-note text-primary hover:underline"
             >
               LE-{row.ledgerEntryId}
             </Link>
@@ -233,8 +233,8 @@ const reversalColumns: DataColumn<EntryRow>[] = [
     header: "Reversal",
     cell: (row) => (
       <span className="flex flex-col">
-        <span className="font-mono text-[13px] font-semibold">LE-{row.id}</span>
-        <span className="text-[12.5px] text-psp-body">{row.description}</span>
+        <span className="font-mono text-note font-semibold">LE-{row.id}</span>
+        <span className="text-note text-psp-body">{row.description}</span>
       </span>
     ),
   },
@@ -246,7 +246,7 @@ const reversalColumns: DataColumn<EntryRow>[] = [
         <Link
           href={entryHref(row.reversesEntryId)}
           onClick={(event) => event.stopPropagation()}
-          className="font-mono text-[13px] text-primary hover:underline"
+          className="font-mono text-note text-primary hover:underline"
         >
           LE-{row.reversesEntryId}
         </Link>
@@ -268,7 +268,7 @@ const reversalColumns: DataColumn<EntryRow>[] = [
     cell: (row) => (
       <span className="flex flex-col whitespace-nowrap">
         <span>{row.createdBy.name}</span>
-        <span className="text-[12.5px] text-psp-body">{formatDateTime(row.createdAt)}</span>
+        <span className="text-note text-psp-body">{formatDateTime(row.createdAt)}</span>
       </span>
     ),
   },

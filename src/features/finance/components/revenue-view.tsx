@@ -16,8 +16,9 @@ import {
   type RevenueQuery,
   type RevenueReport,
 } from "../revenue";
+import { TABLE } from "@/components/ui/table-styles";
 
-const cell = "px-3 py-2.5";
+const cell = TABLE.cell;
 
 /** A section with a heading and a table, or a line saying the period has none. */
 function Table({
@@ -36,16 +37,16 @@ function Table({
   return (
     <section
       aria-label={title}
-      className="card-shade overflow-hidden rounded-2xl border border-psp-line bg-white"
+      className="overflow-hidden rounded-xl border border-psp-line bg-white"
     >
       <div className="border-b border-psp-divider px-5 py-3.5">
-        <h2 className="text-[15px] font-semibold text-psp-ink">{title}</h2>
-        <p className="text-[12.5px] text-psp-muted">{caption}</p>
+        <h2 className="text-title font-semibold text-psp-ink">{title}</h2>
+        <p className="text-note text-psp-muted">{caption}</p>
       </div>
       {rows.length ? (
         <div className="overflow-x-auto">
-          <table className="w-full text-[14px]">
-            <thead className="bg-psp-header text-left text-[12.5px] text-psp-muted">
+          <table className="w-full text-body">
+            <thead className={TABLE.head}>
               <tr>
                 {head.map((column) => (
                   <th key={column.label} className={cn(cell, column.right && "text-right")}>
@@ -68,7 +69,7 @@ function Table({
           </table>
         </div>
       ) : (
-        <p className="px-5 py-6 text-sm text-psp-muted">{empty}</p>
+        <p className="px-5 py-6 text-body text-psp-muted">{empty}</p>
       )}
     </section>
   );
@@ -126,7 +127,7 @@ export function RevenueView({
           }}
         />
         <div className="flex items-center gap-3">
-          <span className="text-[12.5px] text-psp-muted">
+          <span className="text-note text-psp-muted">
             Checked {formatDateTime(report.checkedAt)}
           </span>
           {canExport && (
@@ -142,9 +143,9 @@ export function RevenueView({
       {breaks.length > 0 && (
         <section
           aria-label="Breaks"
-          className="rounded-2xl border border-psp-danger-line bg-psp-danger-soft px-5 py-4 text-sm text-psp-ink"
+          className="rounded-xl border border-psp-danger-line bg-psp-danger-soft px-5 py-4 text-body text-psp-ink"
         >
-          <h2 className="mb-2 text-[15px] font-semibold">
+          <h2 className="mb-2 text-title font-semibold">
             {breaks.length === 1 ? "1 break" : `${breaks.length} breaks`} against the ledger
           </h2>
           <ul className="flex flex-col gap-1.5">
@@ -168,7 +169,7 @@ export function RevenueView({
               );
             })}
           </ul>
-          <p className="mt-2 text-[12.5px] text-psp-body">
+          <p className="mt-2 text-note text-psp-body">
             Adjustments, reversals and records the ledger never posted all show up here. Fix them at
             the source or with an adjustment, never in this report.
           </p>
@@ -187,23 +188,23 @@ export function RevenueView({
               <div
                 key={`${row.currency}:${label}`}
                 className={cn(
-                  "card-shade rounded-2xl border border-psp-line bg-white px-5 py-4",
+                  "rounded-xl border border-psp-line bg-white px-5 py-4",
                   net && "border-psp-brand-line"
                 )}
               >
-                <p className="text-[12.5px] text-psp-muted">
+                <p className="text-note text-psp-muted">
                   {label as string} · {row.currency}
                 </p>
-                <p className="mt-1 text-[22px] font-semibold text-psp-ink">
+                <p className="mt-1 text-heading font-semibold text-psp-ink">
                   <Money amount={amount as string} currency={row.currency} problem={!!net} />
                 </p>
-                {net && <p className="text-[12.5px] text-psp-body">Fees less provider charges</p>}
+                {net && <p className="text-note text-psp-body">Fees less provider charges</p>}
               </div>
             ))
           )}
         </section>
       ) : (
-        <p className="card-shade rounded-2xl border border-psp-line bg-white px-5 py-6 text-sm text-psp-muted">
+        <p className="rounded-xl border border-psp-line bg-white px-5 py-6 text-body text-psp-muted">
           No fees were earned and no provider charged anything in this period.
         </p>
       )}
@@ -221,7 +222,7 @@ export function RevenueView({
         rows={report.collectionFees.map((row) => [
           row.merchant.name,
           row.service ? (
-            <span className="font-mono text-[13px]">{row.service.code}</span>
+            <span className="font-mono text-note">{row.service.code}</span>
           ) : (
             <span className="text-psp-muted">—</span>
           ),

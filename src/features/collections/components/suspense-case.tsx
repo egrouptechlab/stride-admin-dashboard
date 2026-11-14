@@ -65,21 +65,19 @@ export function SuspenseCaseView({
       <FormBanner tone="success">{notice}</FormBanner>
       <section
         aria-label="Case"
-        className="flex flex-wrap items-start justify-between gap-4 rounded-[16px] border border-psp-line bg-white p-5"
+        className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-psp-line bg-white p-5"
         style={{
           borderLeft: "4px solid var(--psp-workspace-collections)",
-          backgroundImage:
-            "linear-gradient(135deg, color-mix(in srgb, var(--psp-workspace-collections) 14%, white), white 70%)",
         }}
       >
         <div className="flex min-w-0 flex-col gap-1">
-          <p className="text-[13px] text-psp-body">
+          <p className="text-note text-psp-body">
             Case #{subject.id} · {reasonLabel(subject.reasonCode)}
           </p>
-          <p className="font-heading text-[26px] font-bold text-psp-ink">
+          <p className="font-heading text-figure font-bold text-psp-ink">
             <Money amount={subject.amount} currency={subject.currency} />
           </p>
-          <p className="text-[13.5px] text-psp-body">
+          <p className="text-body text-psp-body">
             Paybill {subject.paybill.shortcode} · receipt{" "}
             <span className="font-mono">{subject.receipt}</span> · account number{" "}
             <span className="font-mono">{subject.billRefRaw ?? "none"}</span>
@@ -112,20 +110,20 @@ export function SuspenseCaseView({
       {actions.waitingForSupervisor && (
         <p
           role="status"
-          className="flex items-center gap-2 rounded-xl bg-psp-info-soft px-4 py-3 text-sm text-psp-info"
+          className="flex items-center gap-2 rounded-xl bg-psp-info-soft px-4 py-3 text-body text-psp-info"
         >
           <Hourglass size={16} aria-hidden="true" />
           Waiting for the COO to resolve.
         </p>
       )}
       {subject.status === "REFUND_PENDING" && (
-        <p role="status" className="rounded-xl bg-psp-info-soft px-4 py-3 text-sm text-psp-info">
+        <p role="status" className="rounded-xl bg-psp-info-soft px-4 py-3 text-body text-psp-info">
           A refund payout ({subject.refundPayoutReference ?? "reference pending"}) is under way. The
           case closes when the payout succeeds.
         </p>
       )}
       {!subject.receivedPayment && subject.status !== "CLOSED" && (
-        <p className="rounded-xl bg-psp-neutral-soft px-4 py-3 text-sm text-psp-body">
+        <p className="rounded-xl bg-psp-neutral-soft px-4 py-3 text-body text-psp-body">
           This money arrived as a provider callback that couldn&apos;t become a payment (for example
           an amount with cents), so it can only be refunded or written off.
         </p>
@@ -320,11 +318,11 @@ function AllocateForm({
       }}
     >
       {submit.error && (
-        <p role="alert" className="text-[13.5px] text-psp-danger">
+        <p role="alert" className="text-body text-psp-danger">
           {submit.error}
         </p>
       )}
-      <label className="flex flex-col gap-1.5 text-sm font-semibold text-psp-ink-soft">
+      <label className="flex flex-col gap-1.5 text-body font-semibold text-psp-ink-soft">
         Find the merchant
         <input
           value={search}
@@ -334,19 +332,21 @@ function AllocateForm({
         />
       </label>
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1.5 text-sm font-semibold text-psp-ink-soft">Merchant service</legend>
-        {loadError && <p className="text-sm text-psp-danger">{loadError}</p>}
+        <legend className="mb-1.5 text-body font-semibold text-psp-ink-soft">
+          Merchant service
+        </legend>
+        {loadError && <p className="text-body text-psp-danger">{loadError}</p>}
         {options === null ? (
-          <p className="text-sm text-psp-muted">Loading…</p>
+          <p className="text-body text-psp-muted">Loading…</p>
         ) : options.length === 0 ? (
-          <p className="text-sm text-psp-muted">No merchant services match.</p>
+          <p className="text-body text-psp-muted">No merchant services match.</p>
         ) : (
           <ul className="flex max-h-64 flex-col gap-1.5 overflow-y-auto">
             {options.map((option) => (
               <li key={option.merchantServiceId}>
                 <label
                   className={cn(
-                    "flex items-center gap-3 rounded-[10px] border px-3 py-2.5 text-sm",
+                    "flex items-center gap-3 rounded-[10px] border px-3 py-2.5 text-body",
                     option.eligible
                       ? "cursor-pointer border-psp-line hover:border-psp-brand-line"
                       : "border-psp-divider bg-psp-surface text-psp-muted",
@@ -372,14 +372,12 @@ function AllocateForm({
                         </span>
                       )}
                     </span>
-                    <span className="text-[12.5px]">
+                    <span className="text-note">
                       {option.serviceCode} · {option.currency}
                     </span>
                   </span>
                   {!option.eligible && option.reason && (
-                    <span className="text-right text-[12.5px] text-psp-warning">
-                      {option.reason}
-                    </span>
+                    <span className="text-right text-note text-psp-warning">{option.reason}</span>
                   )}
                 </label>
               </li>
@@ -387,12 +385,10 @@ function AllocateForm({
           </ul>
         )}
         {submit.fieldErrors.merchantServiceId && (
-          <span className="text-[12.5px] text-psp-danger">
-            {submit.fieldErrors.merchantServiceId}
-          </span>
+          <span className="text-note text-psp-danger">{submit.fieldErrors.merchantServiceId}</span>
         )}
       </fieldset>
-      <label className="flex flex-col text-sm font-semibold text-psp-ink-soft">
+      <label className="flex flex-col text-body font-semibold text-psp-ink-soft">
         <span>
           Note <span className="text-psp-danger">*</span>
         </span>
@@ -404,7 +400,7 @@ function AllocateForm({
           placeholder="e.g. Customer confirmed by phone it was for Acme invoice 1190"
           className={cn(fieldClass, "resize-y font-normal")}
         />
-        <span className="mt-1 text-[12.5px] font-normal text-psp-muted">
+        <span className="mt-1 text-note font-normal text-psp-muted">
           {submit.fieldErrors.note ??
             "At least 3 characters. Kept on the case and in the audit log."}
         </span>

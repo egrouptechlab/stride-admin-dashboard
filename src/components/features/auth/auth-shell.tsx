@@ -24,7 +24,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
         <div className="pointer-events-none absolute -top-[250px] -right-[230px] h-[440px] w-[440px] rounded-full border-[48px] border-psp-sky opacity-25" />
         <div className="pointer-events-none absolute -top-[170px] -right-[150px] h-[300px] w-[300px] rounded-full border-2 border-psp-accent/40" />
         <div className="pointer-events-none absolute -right-[90px] -bottom-[120px] h-60 w-60 rounded-full bg-psp-brand opacity-40" />
-        <div className="relative self-start rounded-[14px] bg-white px-4 py-3">
+        <div className="relative self-start rounded-xl bg-white px-4 py-3">
           <Image
             src={logo}
             alt="Onwards"
@@ -35,7 +35,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
           />
         </div>
         <div className="relative z-10 flex flex-col gap-[22px]">
-          <p className="font-heading text-sm font-bold tracking-[0.18em] text-psp-sky uppercase">
+          <p className="font-heading text-body font-bold tracking-[0.18em] text-psp-sky uppercase">
             PSP Back Office
           </p>
           {/* Each sentence stays on one line, so the size follows the panel's width. */}
@@ -43,25 +43,23 @@ export function AuthShell({ children }: { children: ReactNode }) {
             <span className="block">Money in. Money out.</span>{" "}
             <span className="block text-psp-sky">Books that balance.</span>
           </h1>
-          <p className="max-w-[470px] text-[17px] leading-[1.55] text-pretty text-psp-brand-line">
+          <p className="max-w-[470px] text-title leading-[1.55] text-pretty text-psp-brand-line">
             Collect payments, send payouts and follow every shilling from request to statement, with
             every action checked and recorded.
           </p>
         </div>
         <div className="relative z-10 flex max-w-[520px] flex-col gap-4">
-          <p className="text-xs font-bold tracking-[0.14em] text-psp-brand-line uppercase">
+          <p className="text-caption font-bold tracking-[0.14em] text-psp-brand-line uppercase">
             Your payments in one place
           </p>
           <ul className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4 sm:gap-2">
             {AREAS.map((area) => (
               <li key={area.name} className="flex flex-col gap-2">
                 <span className={`h-1 rounded-sm ${area.bar}`} />
-                <span className="font-heading text-[17px] leading-none font-bold text-white">
+                <span className="font-heading text-title leading-none font-bold text-white">
                   {area.name}
                 </span>
-                <span className="text-[11.5px] leading-[1.3] text-psp-brand-line">
-                  {area.focus}
-                </span>
+                <span className="text-caption leading-[1.3] text-psp-brand-line">{area.focus}</span>
               </li>
             ))}
           </ul>
@@ -69,11 +67,11 @@ export function AuthShell({ children }: { children: ReactNode }) {
       </section>
 
       <section className="relative z-10 order-1 flex items-center justify-center px-5 pt-10 pb-2 min-[1040px]:order-2 min-[1040px]:justify-start min-[1040px]:py-10 min-[1040px]:pr-8 min-[1040px]:pl-2">
-        <div className="flex w-full max-w-[580px] flex-col gap-5 rounded-[20px] border border-psp-line bg-white px-[clamp(22px,4vw,44px)] pt-7 pb-6 shadow-[0_30px_70px_-20px_rgba(0,0,0,.55),0_2px_6px_rgba(0,0,0,.08)] min-[1040px]:w-full">
+        <div className="flex w-full max-w-[580px] flex-col gap-5 rounded-xl border border-psp-line bg-white px-[clamp(22px,4vw,44px)] pt-7 pb-6 shadow-[0_30px_70px_-20px_rgba(0,0,0,.55),0_2px_6px_rgba(0,0,0,.08)] min-[1040px]:w-full">
           {children}
         </div>
       </section>
-      <footer className="relative z-10 order-3 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 px-[clamp(28px,5vw,64px)] py-5 text-[13px] text-psp-brand-line min-[1040px]:col-span-2">
+      <footer className="relative z-10 order-3 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 px-[clamp(28px,5vw,64px)] py-5 text-note text-psp-brand-line min-[1040px]:col-span-2">
         <span className="flex items-center gap-1.5">
           <ShieldCheck size={17} className="shrink-0 text-psp-success-line" aria-hidden />
           Authorised users only. Every action is recorded.

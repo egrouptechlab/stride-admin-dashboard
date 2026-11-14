@@ -72,7 +72,7 @@ export function FileDropField({
         }}
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
-        className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[14px] border-2 border-dashed bg-psp-surface p-[30px] text-center ${dragging ? "border-primary" : "border-psp-brand-line"}`}
+        className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed bg-psp-surface p-[30px] text-center ${dragging ? "border-primary" : "border-psp-brand-line"}`}
       >
         <input
           id={inputId}
@@ -84,10 +84,10 @@ export function FileDropField({
         <span className="flex size-[52px] items-center justify-center rounded-full bg-psp-brand-soft text-primary">
           <CloudUpload size={26} aria-hidden="true" />
         </span>
-        <span className="text-[15px] font-semibold text-psp-ink">
+        <span className="text-title font-semibold text-psp-ink">
           Drop a file here, or <span className="text-primary">browse</span>
         </span>
-        <span className="text-[13px] font-normal text-psp-faint">
+        <span className="text-note font-normal text-psp-faint">
           PDF, JPG, PNG, DOCX or XLSX · max 10 MB
         </span>
       </label>
@@ -102,10 +102,10 @@ export function FileDropField({
             )}
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate text-sm font-semibold">{file.name}</span>
+            <span className="truncate text-body font-semibold">{file.name}</span>
             <span
               role={tooBig ? "alert" : undefined}
-              className={`text-[12.5px] ${tooBig ? "text-psp-danger" : "text-psp-success"}`}
+              className={`text-note ${tooBig ? "text-psp-danger" : "text-psp-success"}`}
             >
               {tooBig
                 ? "File is larger than 10 MB — choose a smaller file"
@@ -123,7 +123,7 @@ export function FileDropField({
         </div>
       )}
       {!file && (
-        <label className="block text-sm">
+        <label className="block text-body">
           Or link a file already in storage
           <input
             type="url"
@@ -136,7 +136,7 @@ export function FileDropField({
       )}
       <input type="hidden" name={name} value={reference} />
       {target && (
-        <p className="rounded-[10px] bg-psp-canvas px-3 py-2.5 text-[13px] text-psp-body">
+        <p className="rounded-[10px] bg-psp-canvas px-3 py-2.5 text-note text-psp-body">
           Attaching to <b>{target}</b>. The file is linked to this record and logged in the audit
           trail.
         </p>

@@ -4,11 +4,11 @@ import { CircleAlert, FileText } from "lucide-react";
 /** A record's facts as the design's white card: two columns of small label over bold value. */
 export function FieldGrid({ fields }: { fields: readonly (readonly [string, ReactNode])[] }) {
   return (
-    <dl className="grid gap-x-5 gap-y-4 rounded-[14px] border border-psp-line bg-white p-[18px] sm:grid-cols-2">
+    <dl className="grid gap-x-5 gap-y-4 rounded-xl border border-psp-line bg-white p-[18px] sm:grid-cols-2">
       {fields.map(([label, value]) => (
         <div key={label} className="flex min-w-0 flex-col gap-[3px]">
-          <dt className="text-[12.5px] text-psp-faint">{label}</dt>
-          <dd className="text-[14.5px] font-semibold">{value}</dd>
+          <dt className="text-note text-psp-faint">{label}</dt>
+          <dd className="text-body font-semibold">{value}</dd>
         </div>
       ))}
     </dl>
@@ -19,8 +19,8 @@ export function FieldGrid({ fields }: { fields: readonly (readonly [string, Reac
 export function SectionTitle({ children, note }: { children: ReactNode; note?: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <h3 className="font-heading text-lg font-bold">{children}</h3>
-      {note && <span className="text-[13px] text-psp-faint">{note}</span>}
+      <h3 className="font-heading text-heading font-bold">{children}</h3>
+      {note && <span className="text-note text-psp-faint">{note}</span>}
     </div>
   );
 }
@@ -54,8 +54,8 @@ export function DocumentRow({
         <Icon size={20} />
       </span>
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="text-[14.5px] font-semibold">{name}</span>
-        <span className={`text-[13px] ${missing ? "text-psp-warning" : "text-psp-faint"}`}>
+        <span className="text-body font-semibold">{name}</span>
+        <span className={`text-note ${missing ? "text-psp-warning" : "text-psp-faint"}`}>
           {detail}
         </span>
       </div>
@@ -81,8 +81,8 @@ export function Timeline({
             <span aria-hidden="true" className="min-h-[18px] w-0.5 flex-1 bg-psp-line" />
           </div>
           <div className="flex flex-col gap-0.5 pb-[18px]">
-            <span className="text-sm font-semibold">{event.title}</span>
-            <span className="text-[12.5px] text-psp-faint">{event.detail}</span>
+            <span className="text-body font-semibold">{event.title}</span>
+            <span className="text-note text-psp-faint">{event.detail}</span>
           </div>
         </li>
       ))}

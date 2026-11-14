@@ -21,11 +21,11 @@ export function WelcomeView({ user, onOpen }: WelcomeViewProps) {
   return (
     <>
       <div className="flex flex-col items-start gap-2">
-        <span className="mb-1.5 grid h-14 w-14 place-items-center rounded-full bg-psp-brand text-[19px] font-bold text-white">
+        <span className="mb-1.5 grid h-14 w-14 place-items-center rounded-full bg-psp-brand text-heading font-bold text-white">
           {user.initials}
         </span>
-        <h2 className="font-heading text-[30px] font-bold">Welcome back, {user.firstName}</h2>
-        <p className="text-[15.5px] text-psp-faint">
+        <h2 className="font-heading text-display font-bold">Welcome back, {user.firstName}</h2>
+        <p className="text-title text-psp-faint">
           {user.role ? `Signed in as ${user.role}. ` : ""}Taking you to your workspace…
         </p>
       </div>
@@ -35,7 +35,7 @@ export function WelcomeView({ user, onOpen }: WelcomeViewProps) {
       <button
         type="button"
         onClick={onOpen}
-        className="flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-psp-ink text-base font-semibold text-white hover:bg-black"
+        className="flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-psp-ink text-title font-semibold text-white hover:bg-black"
       >
         Continue now
         <ArrowRight size={20} aria-hidden />

@@ -38,11 +38,11 @@ export function TableCard({
   children: ReactNode;
 }) {
   return (
-    <section className="card-shade flex flex-col rounded-2xl border border-psp-line bg-white">
+    <section className="flex flex-col rounded-xl border border-psp-line bg-white">
       <div className="flex flex-wrap items-center justify-between gap-3.5 border-b border-psp-divider px-5 py-4">
         <div>
-          <h2 className="font-heading text-[22px] font-bold">{title}</h2>
-          {subtitle && <p className="mt-0.5 text-[13.5px] text-psp-faint">{subtitle}</p>}
+          <h2 className="font-heading text-heading font-bold">{title}</h2>
+          {subtitle && <p className="mt-0.5 text-body text-psp-faint">{subtitle}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           {chips && (
@@ -54,7 +54,7 @@ export function TableCard({
                   aria-pressed={chip.active}
                   onClick={chip.onSelect}
                   className={cn(
-                    "rounded-[9px] border px-3 py-[7px] text-[13px] font-semibold",
+                    "rounded-[9px] border px-3 py-[7px] text-note font-semibold",
                     chip.active
                       ? "border-psp-accent-line bg-psp-accent-soft text-psp-accent-strong"
                       : "border-psp-line-strong bg-white text-psp-body"
@@ -75,7 +75,7 @@ export function TableCard({
                 value={search.value}
                 onChange={(event) => search.onChange(event.target.value)}
                 placeholder="Filter this list"
-                className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+                className="min-w-0 flex-1 bg-transparent text-body outline-none"
               />
             </label>
           )}

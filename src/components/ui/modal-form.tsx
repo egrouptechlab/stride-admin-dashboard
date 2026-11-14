@@ -65,7 +65,7 @@ export function ModalForm({
               {children}
             </fieldset>
             {error && (
-              <p role="alert" className="text-sm text-destructive">
+              <p role="alert" className="text-body text-destructive">
                 {error}
               </p>
             )}

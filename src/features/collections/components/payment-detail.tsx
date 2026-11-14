@@ -34,19 +34,17 @@ export function PaymentDetailView({
     <div className="flex flex-col gap-6">
       <section
         aria-label="Payment"
-        className="flex flex-wrap items-start justify-between gap-4 rounded-[16px] border border-psp-line bg-white p-5"
+        className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-psp-line bg-white p-5"
         style={{
           borderLeft: "4px solid var(--psp-workspace-collections)",
-          backgroundImage:
-            "linear-gradient(135deg, color-mix(in srgb, var(--psp-workspace-collections) 14%, white), white 70%)",
         }}
       >
         <div className="flex min-w-0 flex-col gap-1">
           <Identifier value={payment.receipt} keep={12} className="text-psp-body" />
-          <p className="font-heading text-[26px] font-bold text-psp-ink">
+          <p className="font-heading text-figure font-bold text-psp-ink">
             <Money amount={payment.amount} currency={payment.currency} />
           </p>
-          <p className="text-[13.5px] text-psp-body">
+          <p className="text-body text-psp-body">
             {SOURCE_LABELS[payment.source] ?? payment.source} · paybill {payment.paybill.shortcode}{" "}
             · {formatDateTime(payment.receivedAt)}
           </p>
@@ -61,7 +59,7 @@ export function PaymentDetailView({
       {waiting && (
         <p
           role="status"
-          className="rounded-xl bg-psp-warning-soft px-4 py-3 text-sm font-semibold text-psp-warning"
+          className="rounded-xl bg-psp-warning-soft px-4 py-3 text-body font-semibold text-psp-warning"
         >
           Not yet posted to the ledger · waiting {waiting} since it was received.
         </p>
@@ -94,7 +92,7 @@ export function PaymentDetailView({
       </Card>
 
       <Card title="Source">
-        <div className="rounded-[14px] border border-psp-line bg-white p-[18px] text-sm">
+        <div className="rounded-xl border border-psp-line bg-white p-[18px] text-body">
           {payment.request ? (
             <span className="flex flex-wrap items-center gap-2">
               STK push for request
@@ -117,12 +115,9 @@ export function PaymentDetailView({
         {payment.messages.length ? (
           <ul className="flex flex-col gap-3">
             {payment.messages.map((message) => (
-              <li
-                key={message.id}
-                className="rounded-[14px] border border-psp-line bg-white p-[18px]"
-              >
+              <li key={message.id} className="rounded-xl border border-psp-line bg-white p-[18px]">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[14.5px] font-semibold">
+                  <span className="text-body font-semibold">
                     {titleCase(message.stage)} · {formatDateTime(message.createdAt)}
                   </span>
                   <span className="flex items-center gap-2">
@@ -171,7 +166,7 @@ export function PaymentDetailView({
             ))}
           </ul>
         ) : (
-          <p className="rounded-[14px] border border-psp-line bg-white p-[18px] text-sm text-psp-muted">
+          <p className="rounded-xl border border-psp-line bg-white p-[18px] text-body text-psp-muted">
             No provider callbacks: this payment was reported by the STK callback only.
           </p>
         )}

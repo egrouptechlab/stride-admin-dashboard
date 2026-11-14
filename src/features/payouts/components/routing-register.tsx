@@ -73,7 +73,7 @@ function routeColumns(options: PayoutRoutingOptions): DataColumn<PayoutRoute>[] 
           <span className="font-semibold">
             {labelOf(DESTINATION_TYPE_LABELS, route.destinationType)}
           </span>
-          <span className="text-[12.5px] text-psp-body">{route.countryCode}</span>
+          <span className="text-note text-psp-body">{route.countryCode}</span>
         </span>
       ),
     },
@@ -182,7 +182,7 @@ export function RoutingRegister({ initial, options }: Props) {
       cell: (provider) => (
         <span className="flex flex-col gap-1">
           <span className="font-semibold">{provider.name}</span>
-          <span className="text-[12.5px] text-psp-body">
+          <span className="text-note text-psp-body">
             {provider.code} · {provider.providerType} · {provider.countryCode}
           </span>
         </span>
@@ -202,7 +202,7 @@ export function RoutingRegister({ initial, options }: Props) {
       cell: (account) => (
         <span className="flex flex-col gap-1">
           <span className="font-semibold">{account.name}</span>
-          <span className="text-[12.5px] text-psp-body">
+          <span className="text-note text-psp-body">
             {account.provider.name} · {labelOf(FUNDING_ACCOUNT_TYPE_LABELS, account.accountType)} ·{" "}
             {account.currency}
           </span>
@@ -224,7 +224,7 @@ export function RoutingRegister({ initial, options }: Props) {
       cell: (bank: PayoutRoutingOptions["banks"][number]) => (
         <span className="flex flex-col gap-1">
           <span className="font-semibold">{bank.name}</span>
-          <span className="text-[12.5px] text-psp-body">
+          <span className="text-note text-psp-body">
             {bank.code} · {bank.countryCode}
           </span>
         </span>
@@ -270,7 +270,7 @@ export function RoutingRegister({ initial, options }: Props) {
   return (
     <div className="flex flex-col gap-6">
       {notice && <AlertBanner tone="info">{notice}</AlertBanner>}
-      <p className="text-sm text-psp-body">
+      <p className="text-body text-psp-body">
         Route selection and previews are calculated by the payout service. Disabling a provider or
         funding account affects previews and new payouts, not payouts already submitted.
       </p>
@@ -278,10 +278,10 @@ export function RoutingRegister({ initial, options }: Props) {
       <section aria-labelledby="routes-heading" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 id="routes-heading" className="text-lg font-semibold">
+            <h2 id="routes-heading" className="text-heading font-semibold">
               Payout routes
             </h2>
-            <p className="text-sm text-psp-body">Inactive routes remain configured.</p>
+            <p className="text-body text-psp-body">Inactive routes remain configured.</p>
           </div>
           <Button type="button" variant="accent" onClick={() => setEditing(null)}>
             Add route
@@ -298,10 +298,10 @@ export function RoutingRegister({ initial, options }: Props) {
       </section>
       <section aria-labelledby="providers-heading" className="flex flex-col gap-3">
         <div>
-          <h2 id="providers-heading" className="text-lg font-semibold">
+          <h2 id="providers-heading" className="text-heading font-semibold">
             Payout providers
           </h2>
-          <p className="text-sm text-psp-body">
+          <p className="text-body text-psp-body">
             Status changes require a reason and are recorded in the audit history.
           </p>
         </div>
@@ -316,10 +316,10 @@ export function RoutingRegister({ initial, options }: Props) {
       </section>
       <section aria-labelledby="accounts-heading" className="flex flex-col gap-3">
         <div>
-          <h2 id="accounts-heading" className="text-lg font-semibold">
+          <h2 id="accounts-heading" className="text-heading font-semibold">
             Funding accounts
           </h2>
-          <p className="text-sm text-psp-body">
+          <p className="text-body text-psp-body">
             Account identifiers stay masked. Status changes keep route definitions intact.
           </p>
         </div>
@@ -334,10 +334,10 @@ export function RoutingRegister({ initial, options }: Props) {
       </section>
       <section aria-labelledby="banks-heading" className="flex flex-col gap-3">
         <div>
-          <h2 id="banks-heading" className="text-lg font-semibold">
+          <h2 id="banks-heading" className="text-heading font-semibold">
             Banks and rail support
           </h2>
-          <p className="text-sm text-psp-body">
+          <p className="text-body text-psp-body">
             Capabilities and status come from the payout service.
           </p>
         </div>
@@ -448,13 +448,13 @@ function RoutePreview({ options }: { options: PayoutRoutingOptions }) {
   return (
     <section
       aria-labelledby="route-preview-heading"
-      className="card-shade flex flex-col gap-4 rounded-2xl border border-psp-line bg-white p-5"
+      className="flex flex-col gap-4 rounded-xl border border-psp-line bg-white p-5"
     >
       <div>
-        <h2 id="route-preview-heading" className="text-lg font-semibold">
+        <h2 id="route-preview-heading" className="text-heading font-semibold">
           Preview a route
         </h2>
-        <p className="text-sm text-psp-body">
+        <p className="text-body text-psp-body">
           Enter the payout details without a destination number. The payout service selects the
           route; this page does not estimate it.
         </p>
@@ -469,7 +469,7 @@ function RoutePreview({ options }: { options: PayoutRoutingOptions }) {
               setDestinationProviderId("");
             }}
             required
-            className="mt-1.5 block min-h-11 w-full rounded-[10px] border border-psp-line-strong bg-white px-3.5 text-[14.5px]"
+            className="mt-1.5 block min-h-11 w-full rounded-[10px] border border-psp-line-strong bg-white px-3.5 text-body"
           >
             {options.countries.map((country) => (
               <option key={country} value={country}>
@@ -484,7 +484,7 @@ function RoutePreview({ options }: { options: PayoutRoutingOptions }) {
             value={destinationType}
             onChange={(event) => setDestinationType(event.target.value)}
             required
-            className="mt-1.5 block min-h-11 w-full rounded-[10px] border border-psp-line-strong bg-white px-3.5 text-[14.5px]"
+            className="mt-1.5 block min-h-11 w-full rounded-[10px] border border-psp-line-strong bg-white px-3.5 text-body"
           >
             {options.destinationTypes.map((type) => (
               <option key={type} value={type}>
@@ -498,7 +498,7 @@ function RoutePreview({ options }: { options: PayoutRoutingOptions }) {
             id="field-previewProvider"
             value={destinationProviderId}
             onChange={(event) => setDestinationProviderId(event.target.value)}
-            className="mt-1.5 block min-h-11 w-full rounded-[10px] border border-psp-line-strong bg-white px-3.5 text-[14.5px]"
+            className="mt-1.5 block min-h-11 w-full rounded-[10px] border border-psp-line-strong bg-white px-3.5 text-body"
           >
             <option value="">Any provider</option>
             {providers.map((provider) => (
@@ -517,7 +517,7 @@ function RoutePreview({ options }: { options: PayoutRoutingOptions }) {
             pattern="[0-9]*"
             autoComplete="off"
             required
-            className="mt-1.5 block min-h-11 w-full rounded-[10px] border border-psp-line-strong bg-white px-3.5 text-[14.5px]"
+            className="mt-1.5 block min-h-11 w-full rounded-[10px] border border-psp-line-strong bg-white px-3.5 text-body"
           />
         </FormField>
         <div className="flex items-end sm:col-span-2 lg:col-span-4">
@@ -779,7 +779,7 @@ function RouteEditor({
             required
           />
         </FormField>
-        <label className="flex items-center gap-2 self-center text-sm font-medium">
+        <label className="flex items-center gap-2 self-center text-body font-medium">
           <input
             type="checkbox"
             checked={draft.active}

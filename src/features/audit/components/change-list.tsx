@@ -21,7 +21,7 @@ export function ChangeList({
   const keys = [...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])];
   if (!keys.length) return null;
   return (
-    <dl className="mt-2 grid grid-cols-[minmax(110px,max-content)_1fr] gap-x-3 gap-y-1 text-[12.5px]">
+    <dl className="mt-2 grid grid-cols-[minmax(110px,max-content)_1fr] gap-x-3 gap-y-1 text-note">
       {keys.map((key) => (
         <div key={key} className="contents">
           <dt className="text-psp-muted">{titleCase(key)}</dt>

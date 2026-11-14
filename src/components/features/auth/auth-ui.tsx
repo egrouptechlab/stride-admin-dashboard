@@ -30,7 +30,7 @@ export function AuthHeading({
       {Icon && (
         <span
           className={cn(
-            "mb-2 grid h-[54px] w-[54px] place-items-center rounded-[14px]",
+            "mb-2 grid h-[54px] w-[54px] place-items-center rounded-xl",
             tone === "success"
               ? "bg-psp-success-soft text-psp-success"
               : "bg-psp-brand-soft text-psp-brand"
@@ -39,8 +39,8 @@ export function AuthHeading({
           <Icon size={27} aria-hidden />
         </span>
       )}
-      <h2 className="font-heading text-[30px] font-bold">{title}</h2>
-      <p className="text-[15.5px] leading-normal text-psp-faint">{children}</p>
+      <h2 className="font-heading text-display font-bold">{title}</h2>
+      <p className="text-title leading-normal text-psp-faint">{children}</p>
     </div>
   );
 }
@@ -50,7 +50,7 @@ export function BackToSignIn({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="flex items-center gap-1.5 self-start text-sm font-semibold text-psp-body hover:text-psp-ink"
+      className="flex items-center gap-1.5 self-start text-body font-semibold text-psp-body hover:text-psp-ink"
     >
       <ArrowLeft size={18} aria-hidden />
       Back to sign in
@@ -71,7 +71,7 @@ export function AuthAlert({
     <div
       role="alert"
       className={cn(
-        "flex items-start gap-2.5 rounded-[10px] border px-3.5 py-3 text-sm leading-[1.45]",
+        "flex items-start gap-2.5 rounded-[10px] border px-3.5 py-3 text-body leading-[1.45]",
         tone === "warn"
           ? "border-psp-warning-line bg-psp-warning-soft text-psp-warning"
           : "border-psp-danger-line bg-psp-danger-soft text-psp-danger"
@@ -109,7 +109,7 @@ export function AuthField({
   return (
     <div className="flex flex-col gap-[7px]">
       <div className="flex items-baseline justify-between">
-        <label htmlFor={id} className="text-sm font-semibold text-psp-ink-soft">
+        <label htmlFor={id} className="text-body font-semibold text-psp-ink-soft">
           {label}
         </label>
         {labelAside}
@@ -125,7 +125,7 @@ export function AuthField({
         <input
           id={id}
           aria-invalid={invalid || undefined}
-          className="min-w-0 flex-1 bg-transparent text-[15.5px] text-psp-ink outline-none placeholder:text-psp-faint"
+          className="min-w-0 flex-1 bg-transparent text-title text-psp-ink outline-none placeholder:text-psp-faint"
           {...input}
         />
         {trailing}
@@ -137,7 +137,7 @@ export function AuthField({
 
 export function FieldError({ children }: { children: ReactNode }) {
   return (
-    <span role="alert" className="text-[13px] text-psp-danger">
+    <span role="alert" className="text-note text-psp-danger">
       {children}
     </span>
   );
@@ -158,7 +158,7 @@ export function SubmitButton({
       type="submit"
       disabled={disabled || loading}
       className={cn(
-        "flex h-12 w-full items-center justify-center gap-2.5 rounded-[10px] text-base font-semibold text-white",
+        "flex h-12 w-full items-center justify-center gap-2.5 rounded-[10px] text-title font-semibold text-white",
         loading
           ? "cursor-wait bg-psp-ink"
           : disabled
@@ -192,7 +192,7 @@ export function ResendButton({
       type="button"
       onClick={cooldown ? undefined : onClick}
       aria-disabled={cooldown > 0}
-      className={cn("text-sm font-semibold", cooldown ? "text-psp-faint" : "text-psp-brand")}
+      className={cn("text-body font-semibold", cooldown ? "text-psp-faint" : "text-psp-brand")}
     >
       {cooldown ? `Resend in ${cooldown}s` : label}
     </button>

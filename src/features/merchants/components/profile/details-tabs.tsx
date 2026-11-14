@@ -149,7 +149,7 @@ function EditMerchantForm({
       }}
     >
       {submit.error && (
-        <p role="alert" className="text-[13.5px] text-psp-danger sm:col-span-2">
+        <p role="alert" className="text-body text-psp-danger sm:col-span-2">
           {submit.error}
         </p>
       )}
@@ -267,15 +267,15 @@ export function AddressesTab({
         Addresses
       </SectionTitle>
       {profile.addresses.length === 0 && (
-        <p className="text-sm text-psp-muted">No addresses yet.</p>
+        <p className="text-body text-psp-muted">No addresses yet.</p>
       )}
       <ul className="grid gap-3 md:grid-cols-2">
         {profile.addresses.map((row) => (
           <li
             key={row.addressType}
-            className="flex items-start justify-between gap-3 rounded-[14px] border border-psp-line bg-white p-4"
+            className="flex items-start justify-between gap-3 rounded-xl border border-psp-line bg-white p-4"
           >
-            <div className="text-[14px] text-psp-body">
+            <div className="text-body text-psp-body">
               <p className="font-semibold text-psp-ink">
                 {optionName(options.addressTypes, row.addressType)}
               </p>
@@ -355,7 +355,7 @@ function AddressForm({
       }}
     >
       {submit.error && (
-        <p role="alert" className="text-[13.5px] text-psp-danger sm:col-span-2">
+        <p role="alert" className="text-body text-psp-danger sm:col-span-2">
           {submit.error}
         </p>
       )}
@@ -461,10 +461,10 @@ export function PeopleTab({
         {profile.people.map((person) => (
           <li
             key={person.linkId}
-            className="flex items-start justify-between gap-3 rounded-[14px] border border-psp-line bg-white p-4"
+            className="flex items-start justify-between gap-3 rounded-xl border border-psp-line bg-white p-4"
           >
-            <div className="flex min-w-0 flex-col gap-0.5 text-[13.5px] text-psp-body">
-              <p className="text-[15px] font-semibold text-psp-ink">{person.name}</p>
+            <div className="flex min-w-0 flex-col gap-0.5 text-body text-psp-body">
+              <p className="text-title font-semibold text-psp-ink">{person.name}</p>
               <p className="font-semibold text-psp-ink-soft">
                 {optionName(options.relationships, person.relationship)}
                 {person.positionTitle ? ` · ${person.positionTitle}` : ""}
@@ -559,7 +559,7 @@ function PersonForm({
       }}
     >
       {submit.error && (
-        <p role="alert" className="text-[13.5px] text-psp-danger sm:col-span-3">
+        <p role="alert" className="text-body text-psp-danger sm:col-span-3">
           {submit.error}
         </p>
       )}

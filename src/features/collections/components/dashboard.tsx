@@ -4,14 +4,16 @@ import { CircleCheck, Hourglass, Inbox, Receipt, Skull, Timer, Wallet } from "lu
 import {
   DashboardError,
   Empty,
-  FigureTile,
-  Panel,
   PeriodControls,
   previousPeriodLabel,
   rowLink,
   useDashboardPeriod,
   type DashboardPeriod,
 } from "@/components/dashboard/dashboard-parts";
+import { Panel } from "@/components/ui/panel";
+import { type AttentionItem } from "@/components/dashboard/attention";
+import { AttentionList } from "@/components/dashboard/attention-list";
+import { StatTile } from "@/components/ui/stat-tile";
 import { MoneyLineChart, RateLineChart } from "@/components/dashboard/trend-charts";
 import { Money } from "@/components/ui/money";
 import {
@@ -33,7 +35,7 @@ import { notPostedFor } from "../reference";
 import { StatusRing } from "./dashboard-charts";
 
 const whole = new Intl.NumberFormat("en-GB");
-const tableHead = "border-b border-psp-divider text-left text-[12.5px] text-psp-muted";
+const tableHead = "border-b border-psp-divider text-left text-note text-psp-muted";
 
 /**
  * COL-08: the collections dashboard at the top of the Collections home. The period row answers
@@ -81,8 +83,8 @@ export function CollectionsDashboardView({
 
       {data && (
         <div className={cn("flex flex-col gap-5 transition-opacity", loading && "opacity-60")}>
+          <AttentionList items={attentionItems(data)} />
           <PeriodTiles data={data} days={days} against={against} />
-          <WorkTiles data={data} days={days} />
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <Panel title="Money collected" note={`Per ${data.series.unit}, against the ${against}`}>
@@ -146,7 +148,7 @@ function PeriodTiles({ data, days, against }: Part & { against: string }) {
   const { pushRate, timeToPaySeconds: time, autoMatched } = data;
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <FigureTile
+      <StatTile
         href={`/collections/payments?${days}${main ? `&currency=${main.currency}` : ""}`}
         icon={Wallet}
         label="Collected"
@@ -156,14 +158,14 @@ function PeriodTiles({ data, days, against }: Part & { against: string }) {
             ? `${whole.format(main.count)} payments${
                 autoMatched.rateBps === null
                   ? ""
-                  : ` · ${formatBps(autoMatched.rateBps)} matched automatically`
-              }${others ? ` · ${others} more ${others === 1 ? "currency" : "currencies"} below` : ""}`
+                  : `, ${formatBps(autoMatched.rateBps)} matched automatically`
+              }${others ? `. ${others} more ${others === 1 ? "currency" : "currencies"} below` : ""}`
             : undefined
         }
         change={main ? moneyChange(main.amount, before?.amount ?? "0") : null}
         against={against}
       />
-      <FigureTile
+      <StatTile
         icon={Receipt}
         label="Fees charged"
         value={main ? formatMoney(main.feeAmount, main.currency) : "—"}
@@ -171,7 +173,7 @@ function PeriodTiles({ data, days, against }: Part & { against: string }) {
         change={main ? moneyChange(main.feeAmount, before?.feeAmount ?? "0") : null}
         against={against}
       />
-      <FigureTile
+      <StatTile
         href={`/collections/requests?status=SUCCESS&${days}`}
         icon={CircleCheck}
         tone="success"
@@ -181,19 +183,19 @@ function PeriodTiles({ data, days, against }: Part & { against: string }) {
           pushRate.rateBps === null
             ? "No push ended in the period"
             : `${whole.format(pushRate.success)} of ${whole.format(pushRate.ended)} pushes${
-                smallSample(pushRate.ended) ? " · small sample" : ""
+                smallSample(pushRate.ended) ? ", a small sample" : ""
               }`
         }
         change={rateChange(pushRate.rateBps, data.previous.pushRate.rateBps)}
         against={against}
       />
-      <FigureTile
+      <StatTile
         icon={Timer}
         label="Time to pay, median"
         value={formatSeconds(time.p50)}
         note={
           time.count
-            ? `95% within ${formatSeconds(time.p95)} · ${whole.format(time.count)} paid${
+            ? `95% within ${formatSeconds(time.p95)}, ${whole.format(time.count)} paid${
                 smallSample(time.count) ? ", small sample" : ""
               }`
             : "No pushes paid in the period"
@@ -210,47 +212,44 @@ function PeriodTiles({ data, days, against }: Part & { against: string }) {
   );
 }
 
-/** What needs someone now, whatever the period; the request count opens the period's list. */
-function WorkTiles({ data, days }: Part) {
-  return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <FigureTile
-        href="/collections/suspense?status=OPEN"
-        icon={Inbox}
-        label="Open suspense cases"
-        tone="warning"
-        value={data.suspense.open}
-        note={
-          data.suspense.pastSla
-            ? `${data.suspense.pastSla} past the SLA`
-            : `${data.suspense.inReview} in review`
-        }
-        warn={data.suspense.pastSla > 0}
-      />
-      <FigureTile
-        href="/collections/payments?posted=no"
-        icon={Hourglass}
-        label="Not yet posted"
-        tone="warning"
-        value={data.unposted.count}
-      />
-      <FigureTile
-        href="/collections/webhooks?status=DEAD"
-        icon={Skull}
-        label="Dead webhooks"
-        tone="danger"
-        value={data.webhooks.dead}
-        note={`${data.webhooks.failed} failed, still retrying`}
-      />
-      <FigureTile
-        href={`/collections/requests?${days}`}
-        icon={Receipt}
-        label="Payment requests"
-        value={whole.format(data.requests.total)}
-        note={`${whole.format(data.requests.byStatus.PENDING ?? 0)} still pending`}
-      />
-    </div>
-  );
+/** What needs someone now, whatever the period. */
+function attentionItems(data: CollectionsDashboard): AttentionItem[] {
+  const { suspense, unposted, webhooks } = data;
+  return [
+    {
+      id: "suspense",
+      label: "Open suspense cases",
+      href: "/collections/suspense?status=OPEN",
+      icon: Inbox,
+      tone: suspense.pastSla > 0 ? "danger" : "warning",
+      value: suspense.open,
+      detail: suspense.pastSla
+        ? `${suspense.pastSla} past the SLA`
+        : suspense.inReview
+          ? `${suspense.inReview} in review`
+          : undefined,
+      waiting: suspense.open > 0,
+    },
+    {
+      id: "unposted",
+      label: "Payments not yet posted to the ledger",
+      href: "/collections/payments?posted=no",
+      icon: Hourglass,
+      tone: "warning",
+      value: unposted.count,
+      waiting: unposted.count > 0,
+    },
+    {
+      id: "webhooks",
+      label: "Dead webhooks",
+      href: "/collections/webhooks?status=DEAD",
+      icon: Skull,
+      tone: "danger",
+      value: webhooks.dead,
+      detail: webhooks.failed ? `${webhooks.failed} more failed and are still retrying` : undefined,
+      waiting: webhooks.dead > 0,
+    },
+  ];
 }
 
 function CollectedLine({ data, against }: { data: CollectionsDashboard; against: string }) {
@@ -272,7 +271,7 @@ function CollectedLine({ data, against }: { data: CollectionsDashboard; against:
       label="Collected"
       previousLabel={`The ${against}`}
       caption={`${currency} per ${data.series.unit}${
-        others.size ? ` · ${[...others].join(", ")} not charted; see the paybill table` : ""
+        others.size ? `. ${[...others].join(", ")} not charted; see the paybill table` : ""
       }`}
     />
   );
@@ -281,7 +280,7 @@ function CollectedLine({ data, against }: { data: CollectionsDashboard; against:
 function TopMerchants({ data, days }: Part) {
   if (!data.topMerchants.length) return <Empty>No money collected for a merchant yet.</Empty>;
   return (
-    <table className="w-full text-[14px]">
+    <table className="w-full text-body">
       <thead className={tableHead}>
         <tr>
           <th className="px-2 pb-1.5 font-normal">Merchant</th>
@@ -316,7 +315,7 @@ function TopMerchants({ data, days }: Part) {
 function ByPaybill({ data, days }: Part) {
   if (!data.received.length) return <Empty>No money received in the period.</Empty>;
   return (
-    <table className="w-full text-[14px]">
+    <table className="w-full text-body">
       <thead className={tableHead}>
         <tr>
           <th className="px-2 pb-1.5 font-normal">Paybill</th>
@@ -358,7 +357,7 @@ function PushByPaybill({ data, days }: Part) {
             href={`/collections/requests?paybill=${row.paybill.id}&${days}`}
             className="flex flex-col gap-1.5 rounded-lg px-2 py-1.5 hover:bg-psp-surface"
           >
-            <span className="flex items-baseline justify-between gap-3 text-[14px]">
+            <span className="flex items-baseline justify-between gap-3 text-body">
               <span className="font-semibold">
                 {row.providerName}{" "}
                 <span className="font-mono font-normal text-psp-body">
@@ -379,7 +378,7 @@ function PushByPaybill({ data, days }: Part) {
                 style={{ width: `${(row.successRateBps ?? 0) / 100}%` }}
               />
             </span>
-            <span className="text-[12.5px] text-psp-body">
+            <span className="text-note text-psp-body">
               {row.success} paid · {row.failed} failed · {row.timedOut} timed out ·{" "}
               {row.cancelledByUser} cancelled by the customer
             </span>
@@ -401,8 +400,8 @@ function Unposted({ data }: { data: CollectionsDashboard }) {
             href={`/collections/payments/${encodeURIComponent(row.publicId)}`}
             className={rowLink}
           >
-            <span className="font-mono text-[13px]">{row.receipt}</span>
-            <span className="flex items-center gap-3 text-[13.5px]">
+            <span className="font-mono text-note">{row.receipt}</span>
+            <span className="flex items-center gap-3 text-body">
               <Money amount={row.amount} currency={row.currency} />
               <span className="font-semibold text-psp-warning">
                 {notPostedFor({ ledgerEntryId: null, receivedAt: row.receivedAt }, now)}
@@ -418,7 +417,7 @@ function Unposted({ data }: { data: CollectionsDashboard }) {
 function FailingWebhooks({ data }: { data: CollectionsDashboard }) {
   if (!data.webhooks.byMerchant.length) return <Empty>No failed or dead webhooks.</Empty>;
   return (
-    <table className="w-full text-[14px]">
+    <table className="w-full text-body">
       <thead className={tableHead}>
         <tr>
           <th className="px-2 pb-1.5 font-normal">Merchant</th>
@@ -456,7 +455,7 @@ function Outbox({ outbox }: { outbox: Record<string, number> }) {
   const pending = outbox.PENDING ?? 0;
   const failed = outbox.FAILED ?? 0;
   return (
-    <p className="flex flex-wrap items-center gap-x-2 rounded-xl border border-psp-line bg-psp-surface px-4 py-2.5 text-[13px] text-psp-body">
+    <p className="flex flex-wrap items-center gap-x-2 rounded-xl border border-psp-line bg-psp-surface px-4 py-2.5 text-note text-psp-body">
       <span className="font-semibold text-psp-ink">Collection outbox</span>
       <span>
         {pending} pending ·{" "}

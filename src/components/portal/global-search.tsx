@@ -116,7 +116,7 @@ function SearchBox({ onPick }: { onPick: () => void }) {
           spellCheck={false}
           aria-label="Search merchants, references, receipts, phone numbers and ids"
           placeholder="Search merchant, reference, receipt, phone or id"
-          className="min-w-0 flex-1 bg-transparent text-[15px] text-psp-ink outline-none placeholder:text-psp-faint [&::-webkit-search-cancel-button]:hidden"
+          className="min-w-0 flex-1 bg-transparent text-title text-psp-ink outline-none placeholder:text-psp-faint [&::-webkit-search-cancel-button]:hidden"
         />
         {text && (
           <button
@@ -143,7 +143,7 @@ function SearchBox({ onPick }: { onPick: () => void }) {
         className={cn("min-h-0 overflow-y-auto", state.phase !== "idle" && "-mx-2 px-0.5")}
       >
         {state.phase === "idle" ? (
-          <p className="px-1 py-2 text-[13px] text-psp-muted">
+          <p className="px-1 py-2 text-note text-psp-muted">
             Press Enter to search. Results show only what your roles let you view.
           </p>
         ) : (
@@ -156,10 +156,10 @@ function SearchBox({ onPick }: { onPick: () => void }) {
 
 function SearchPanel({ state, onPick }: { state: State; onPick: () => void }) {
   if (state.phase === "searching")
-    return <p className="px-3 py-4 text-sm text-psp-muted">Searching…</p>;
+    return <p className="px-3 py-4 text-body text-psp-muted">Searching…</p>;
   if (state.phase === "error")
     return (
-      <p role="alert" className="px-3 py-4 text-sm text-psp-danger">
+      <p role="alert" className="px-3 py-4 text-body text-psp-danger">
         {state.message}
       </p>
     );
@@ -167,19 +167,19 @@ function SearchPanel({ state, onPick }: { state: State; onPick: () => void }) {
   const { outcome } = state;
   if (outcome.invalidReference)
     return (
-      <p role="alert" className="px-3 py-4 text-sm text-psp-danger">
+      <p role="alert" className="px-3 py-4 text-body text-psp-danger">
         {state.message}
       </p>
     );
   if (!outcome.detected.length)
     return (
-      <p className="px-3 py-4 text-sm text-psp-muted">
+      <p className="px-3 py-4 text-body text-psp-muted">
         Type at least two characters: a merchant, reference code, receipt, phone number or id.
       </p>
     );
   return (
     <div className="flex flex-col gap-2">
-      <p className="flex flex-wrap items-center gap-1.5 px-2 pt-1 text-[12.5px] text-psp-muted">
+      <p className="flex flex-wrap items-center gap-1.5 px-2 pt-1 text-note text-psp-muted">
         Searched as
         {outcome.detected.map((kind) => (
           <span
@@ -191,7 +191,7 @@ function SearchPanel({ state, onPick }: { state: State; onPick: () => void }) {
         ))}
       </p>
       {outcome.results.length === 0 ? (
-        <p className="px-3 pb-3 text-sm text-psp-body">
+        <p className="px-3 pb-3 text-body text-psp-body">
           No matches among the records your roles let you view.
         </p>
       ) : (
@@ -200,7 +200,7 @@ function SearchPanel({ state, onPick }: { state: State; onPick: () => void }) {
           if (!rows.length) return null;
           return (
             <section key={group.kind} aria-label={group.label}>
-              <h3 className="px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[.12em] text-psp-faint">
+              <h3 className="px-2 pb-1 pt-2 text-caption font-semibold uppercase tracking-[.12em] text-psp-faint">
                 {group.label}
               </h3>
               <ul>
@@ -223,12 +223,12 @@ function ResultRow({ result, onPick }: { result: SearchResultView; onPick: () =>
   const body = (
     <>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate font-mono text-[13.5px] font-semibold text-psp-ink">
+        <span className="truncate font-mono text-body font-semibold text-psp-ink">
           {result.title}
         </span>
-        <span className="truncate text-[12.5px] text-psp-body">{result.subtitle}</span>
+        <span className="truncate text-note text-psp-body">{result.subtitle}</span>
         {result.occurredAt && (
-          <span className="text-[12px] text-psp-faint">{formatDateTime(result.occurredAt)}</span>
+          <span className="text-caption text-psp-faint">{formatDateTime(result.occurredAt)}</span>
         )}
       </span>
       <span className="flex shrink-0 flex-col items-end gap-1">
@@ -236,7 +236,7 @@ function ResultRow({ result, onPick }: { result: SearchResultView; onPick: () =>
           <Money
             amount={result.amount}
             currency={result.currency}
-            className="text-[13.5px] font-semibold"
+            className="text-body font-semibold"
           />
         )}
         {status && <StatusBadge tone={status.tone}>{status.label}</StatusBadge>}

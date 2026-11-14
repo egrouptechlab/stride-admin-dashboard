@@ -156,9 +156,7 @@ function CollectionSetupView({
         }
       >
         {setup.services.length === 0 ? (
-          <p className="text-[13.5px] text-psp-muted">
-            No services yet. Add one to start collecting.
-          </p>
+          <p className="text-body text-psp-muted">No services yet. Add one to start collecting.</p>
         ) : (
           <ul className="flex flex-col gap-3">
             {setup.services.map((row) => {
@@ -171,13 +169,13 @@ function CollectionSetupView({
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="flex min-w-0 flex-col gap-1">
                       <p className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-[14px] font-semibold text-psp-ink">
+                        <span className="font-mono text-body font-semibold text-psp-ink">
                           {row.serviceCode}
                         </span>
                         <StatusBadge tone={look.tone}>{look.label}</StatusBadge>
                         {row.isDefault && <StatusBadge tone="info">Default</StatusBadge>}
                       </p>
-                      <p className="text-[13px] text-psp-body">
+                      <p className="text-note text-psp-body">
                         <Money amount={row.minAmount} currency={row.currency} /> to{" "}
                         <Money amount={row.maxAmount} currency={row.currency} />
                         {" · "}
@@ -225,7 +223,7 @@ function CollectionSetupView({
         }
       >
         {setup.paybills.length === 0 ? (
-          <p className="text-[13.5px] text-psp-muted">No paybill linked yet.</p>
+          <p className="text-body text-psp-muted">No paybill linked yet.</p>
         ) : (
           <ul className="grid gap-2 md:grid-cols-2">
             {setup.paybills.map((row) => {
@@ -235,9 +233,9 @@ function CollectionSetupView({
                   key={row.id}
                   className="flex items-start justify-between gap-2 rounded-[12px] border border-psp-line p-3"
                 >
-                  <div className="flex min-w-0 flex-col gap-1 text-[13px] text-psp-body">
+                  <div className="flex min-w-0 flex-col gap-1 text-note text-psp-body">
                     <p className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-[14px] font-semibold text-psp-ink">
+                      <span className="font-mono text-body font-semibold text-psp-ink">
                         {row.shortcode}
                       </span>
                       <StatusBadge tone={look.tone}>{look.label}</StatusBadge>
@@ -354,8 +352,8 @@ export function ReadinessList({
     <div
       className={
         live
-          ? "flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[12px] bg-psp-success-soft px-4 py-2.5 text-[13px] text-psp-success"
-          : "flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[12px] bg-psp-warning-soft px-4 py-2.5 text-[13px] text-psp-ink-soft"
+          ? "flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[12px] bg-psp-success-soft px-4 py-2.5 text-note text-psp-success"
+          : "flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[12px] bg-psp-warning-soft px-4 py-2.5 text-note text-psp-ink-soft"
       }
     >
       <span className="font-semibold">{live ? "Live" : "Not live yet:"}</span>
@@ -425,7 +423,7 @@ function CollectionSettingsForm({
       }}
     >
       {submit.error && (
-        <p role="alert" className="text-[13.5px] text-psp-danger">
+        <p role="alert" className="text-body text-psp-danger">
           {submit.error}
         </p>
       )}
@@ -534,7 +532,7 @@ function ServiceForm({
       }}
     >
       {submit.error && (
-        <p role="alert" className="text-[13.5px] text-psp-danger sm:col-span-2">
+        <p role="alert" className="text-body text-psp-danger sm:col-span-2">
           {submit.error}
         </p>
       )}
@@ -684,7 +682,7 @@ function PaybillForm({
       }}
     >
       {submit.error && (
-        <p role="alert" className="text-[13.5px] text-psp-danger">
+        <p role="alert" className="text-body text-psp-danger">
           {submit.error}
         </p>
       )}
@@ -703,7 +701,7 @@ function PaybillForm({
         </FormField>
       )}
       <fieldset className="flex flex-col gap-1">
-        <legend className="text-[12.5px] font-medium text-psp-ink-soft">How customers pay</legend>
+        <legend className="text-note font-medium text-psp-ink-soft">How customers pay</legend>
         <CheckField
           name="acceptMerchantPrefix"
           label="Merchant prefix"

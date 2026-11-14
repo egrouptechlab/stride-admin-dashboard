@@ -24,7 +24,7 @@ export function FieldError({ errors, name }: { errors: Record<string, string>; n
   const message = errors[name];
   if (!message) return null;
   return (
-    <span id={`${name}-error`} className="mt-1 block text-[12.5px] font-normal text-psp-danger">
+    <span id={`${name}-error`} className="mt-1 block text-note font-normal text-psp-danger">
       {message}
     </span>
   );

@@ -90,7 +90,7 @@ export function OtpView({ channels, onVerified, onExpired, onBack }: OtpViewProp
               key={index}
               aria-hidden
               className={cn(
-                "grid h-[60px] place-items-center rounded-xl border font-heading text-3xl font-bold",
+                "grid h-[60px] place-items-center rounded-xl border font-heading text-display font-bold",
                 index === code.length
                   ? "border-psp-brand bg-white"
                   : code[index]
@@ -112,7 +112,7 @@ export function OtpView({ channels, onVerified, onExpired, onBack }: OtpViewProp
             autoFocus
             disabled={loading}
             aria-label="Verification code"
-            className="absolute inset-0 border-0 text-base opacity-0"
+            className="absolute inset-0 border-0 text-title opacity-0"
           />
         </label>
         {error && <FieldError>{error}</FieldError>}
@@ -120,7 +120,7 @@ export function OtpView({ channels, onVerified, onExpired, onBack }: OtpViewProp
           {loading ? "Verifying…" : "Verify and sign in"}
         </SubmitButton>
       </form>
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-psp-faint">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-body text-psp-faint">
         <span>Code valid for 10 minutes.</span>
         <ResendButton label="Resend code" cooldown={cooldown} onClick={handleResend} />
       </div>
@@ -130,7 +130,7 @@ export function OtpView({ channels, onVerified, onExpired, onBack }: OtpViewProp
 
 function Channel({ icon: Icon, via, contact }: { icon: LucideIcon; via: string; contact: string }) {
   return (
-    <div className="flex items-center gap-2.5 rounded-[10px] border border-psp-line bg-psp-surface px-3 py-2.5 text-sm text-psp-ink-soft">
+    <div className="flex items-center gap-2.5 rounded-[10px] border border-psp-line bg-psp-surface px-3 py-2.5 text-body text-psp-ink-soft">
       <Icon size={19} className="shrink-0 text-psp-brand" aria-hidden />
       <span className="flex-1">
         {via} <b className="text-psp-ink">{contact}</b>

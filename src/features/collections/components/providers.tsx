@@ -73,7 +73,7 @@ export function ProvidersPage({
       cell: ({ provider }) => (
         <span className="flex flex-col items-start gap-1">
           <span className="font-semibold whitespace-nowrap">{provider.name}</span>
-          <span className="text-[12.5px] whitespace-nowrap text-psp-body">
+          <span className="text-note whitespace-nowrap text-psp-body">
             <span className="font-mono">{provider.code}</span> · {provider.countryCode}
           </span>
           {provider.status !== "ACTIVE" && (
@@ -92,11 +92,11 @@ export function ProvidersPage({
       cell: ({ paybill }) =>
         paybill ? (
           <span className="flex flex-col">
-            <span className="font-mono text-[13px] font-semibold">{paybill.shortcode}</span>
-            <span className="text-[12.5px] whitespace-nowrap text-psp-body">{paybill.name}</span>
+            <span className="font-mono text-note font-semibold">{paybill.shortcode}</span>
+            <span className="text-note whitespace-nowrap text-psp-body">{paybill.name}</span>
           </span>
         ) : (
-          <span className="text-[13px] text-psp-muted">No paybills yet</span>
+          <span className="text-note text-psp-muted">No paybills yet</span>
         ),
     },
     {
@@ -160,7 +160,7 @@ export function ProvidersPage({
 
   return (
     <div className="flex flex-col gap-5">
-      <p className="text-[13.5px] text-psp-body">
+      <p className="text-body text-psp-body">
         Disabling a provider or a paybill stops new pushes through it. Payments already sent are
         still received and matched. Credentials, endpoints and limits are configuration and
         aren&apos;t shown here.

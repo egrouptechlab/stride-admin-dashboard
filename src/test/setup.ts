@@ -9,4 +9,5 @@ Object.assign(globalThis, { AsyncLocalStorage });
 
 vi.mock("next/font/google", () => ({
   Inter: () => ({ variable: "mock-inter" }),
+  IBM_Plex_Sans: () => ({ variable: "mock-plex" }),
 }));

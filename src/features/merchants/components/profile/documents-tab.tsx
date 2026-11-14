@@ -29,6 +29,7 @@ import {
   type MerchantOptions,
   type MerchantProfile,
 } from "../../model";
+import { TABLE } from "@/components/ui/table-styles";
 
 type Done = (message: string) => void;
 const kb = (bytes: number) =>
@@ -78,7 +79,7 @@ export function DocumentsTab({
           Documents
         </SectionTitle>
         {profile.documents.length === 0 ? (
-          <p className="rounded-[14px] border border-dashed border-psp-line-strong bg-white p-5 text-sm text-psp-body">
+          <p className="rounded-xl border border-dashed border-psp-line-strong bg-white p-5 text-body text-psp-body">
             No documents yet. Uploading the first one moves the merchant into KYB review.
           </p>
         ) : (
@@ -88,10 +89,10 @@ export function DocumentsTab({
               return (
                 <li
                   key={doc.id}
-                  className="flex flex-wrap items-start justify-between gap-3 rounded-[14px] border border-psp-line bg-white p-4"
+                  className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-psp-line bg-white p-4"
                 >
-                  <div className="flex min-w-0 flex-col gap-0.5 text-[13px] text-psp-body">
-                    <p className="flex flex-wrap items-center gap-2 text-[14.5px] font-semibold text-psp-ink">
+                  <div className="flex min-w-0 flex-col gap-0.5 text-note text-psp-body">
+                    <p className="flex flex-wrap items-center gap-2 text-body font-semibold text-psp-ink">
                       {optionName(documentTypes, doc.documentType)}
                       <StatusBadge tone={look.tone}>{look.label}</StatusBadge>
                     </p>
@@ -154,11 +155,11 @@ export function DocumentsTab({
           Checks
         </SectionTitle>
         {profile.checks.length === 0 ? (
-          <p className="text-sm text-psp-muted">No checks yet.</p>
+          <p className="text-body text-psp-muted">No checks yet.</p>
         ) : (
-          <div className="overflow-x-auto rounded-[14px] border border-psp-line bg-white">
-            <table className="w-full min-w-[640px] text-left text-[13.5px]">
-              <thead className="bg-psp-header text-[12px] uppercase tracking-[.08em] text-psp-ink-soft">
+          <div className="overflow-x-auto rounded-xl border border-psp-line bg-white">
+            <table className="w-full min-w-[640px] text-left text-body">
+              <thead className={TABLE.head}>
                 <tr>
                   <th scope="col" className="px-4 py-2.5 font-semibold">
                     Subject
@@ -181,7 +182,7 @@ export function DocumentsTab({
                     <tr key={check.id} className="border-t border-psp-divider align-top">
                       <td className="px-4 py-2.5">
                         <span className="font-semibold text-psp-ink">{check.subjectName}</span>
-                        <span className="block text-[12px] text-psp-muted">
+                        <span className="block text-caption text-psp-muted">
                           {check.subjectType.toLowerCase()}
                         </span>
                       </td>
@@ -190,7 +191,7 @@ export function DocumentsTab({
                           ? `Manual${check.checkedBy ? ` · ${check.checkedBy}` : ""}`
                           : check.provider.replaceAll("_", " ").toLowerCase()}
                         {check.note && (
-                          <span className="block text-[12.5px] text-psp-body">{check.note}</span>
+                          <span className="block text-note text-psp-body">{check.note}</span>
                         )}
                       </td>
                       <td className="px-4 py-2.5">
@@ -330,7 +331,7 @@ function UploadForm({
       }}
     >
       {submit.error && (
-        <p role="alert" className="text-[13.5px] text-psp-danger">
+        <p role="alert" className="text-body text-psp-danger">
           {submit.error}
         </p>
       )}
@@ -448,7 +449,7 @@ function CheckForm({
       }}
     >
       {submit.error && (
-        <p role="alert" className="text-[13.5px] text-psp-danger">
+        <p role="alert" className="text-body text-psp-danger">
           {submit.error}
         </p>
       )}
@@ -462,8 +463,8 @@ function CheckForm({
         </select>
       </FormField>
       <fieldset className="flex flex-col gap-2">
-        <legend className="text-[13.5px] font-semibold text-psp-ink-soft">How</legend>
-        <label className="flex items-center gap-2 text-[14px]">
+        <legend className="text-body font-semibold text-psp-ink-soft">How</legend>
+        <label className="flex items-center gap-2 text-body">
           <input
             type="radio"
             name="mode"
@@ -472,7 +473,7 @@ function CheckForm({
           />
           Ask the provider now
         </label>
-        <label className="flex items-center gap-2 text-[14px]">
+        <label className="flex items-center gap-2 text-body">
           <input
             type="radio"
             name="mode"
@@ -568,9 +569,9 @@ function PreviewDialog({
         </div>
         <div className="min-h-0 flex-1 overflow-hidden rounded-[10px] border border-psp-line bg-psp-canvas">
           {!current ? (
-            <p className="p-4 text-sm text-psp-muted">Opening…</p>
+            <p className="p-4 text-body text-psp-muted">Opening…</p>
           ) : current.error ? (
-            <p role="alert" className="p-4 text-sm text-psp-danger">
+            <p role="alert" className="p-4 text-body text-psp-danger">
               {current.error}
             </p>
           ) : doc?.mimeType.startsWith("image/") ? (

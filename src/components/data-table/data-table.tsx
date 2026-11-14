@@ -125,7 +125,7 @@ export function DataTable<T>({
   const chevron = Boolean(onRowOpen && openButton);
   const span = columns.length + (rowActions ? 1 : 0) + (chevron ? 1 : 0) + (selectable ? 1 : 0);
   return (
-    <div className={cn("overflow-hidden bg-white", framed && "card-shade rounded-2xl border")}>
+    <div className={cn("overflow-hidden bg-white", framed && "rounded-xl border")}>
       {loading || error || !rows.length ? (
         <TableState loading={loading} error={error} filtered={filtered} onRetry={onRetry} />
       ) : (
@@ -134,14 +134,14 @@ export function DataTable<T>({
               column's name (data-label) beside its value (design system → Responsive). */}
           <table
             aria-label={label}
-            className="w-full text-left text-[14.5px] max-md:block md:min-w-[640px]"
+            className="w-full text-left text-body max-md:block md:min-w-[640px]"
           >
             <thead
               className={cn(
                 "border-b border-psp-line font-semibold max-md:hidden",
                 modern
-                  ? "bg-psp-header text-[13.5px] text-psp-ink-soft"
-                  : "bg-psp-header text-[13px] text-psp-ink-soft"
+                  ? "bg-psp-header text-body text-psp-ink-soft"
+                  : "bg-psp-header text-note text-psp-ink-soft"
               )}
             >
               <tr>
@@ -225,7 +225,7 @@ export function DataTable<T>({
                           className={cn(
                             `px-3.5 align-middle first:pl-5 ${modern ? "py-4" : "py-3"} ${column.className ?? ""}`,
                             "max-md:flex max-md:items-start max-md:justify-between max-md:gap-4 max-md:p-0 max-md:text-right max-md:first:pl-0",
-                            "max-md:before:shrink-0 max-md:before:text-left max-md:before:text-[12.5px] max-md:before:font-normal max-md:before:text-psp-muted max-md:before:content-[attr(data-label)]"
+                            "max-md:before:shrink-0 max-md:before:text-left max-md:before:text-note max-md:before:font-normal max-md:before:text-psp-muted max-md:before:content-[attr(data-label)]"
                           )}
                         >
                           {column.cell(row)}

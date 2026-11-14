@@ -101,9 +101,12 @@ it("keeps a page's own buttons as a slim row under the breadcrumb, without a big
   expect(screen.getByRole("button", { name: "Register participant" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { level: 1, name: "Participants" })).toHaveClass("sr-only");
   expect(screen.queryByText("One registry")).not.toBeInTheDocument();
-  // The breadcrumb stays on the page, where it was.
-  const crumb = screen.getByText(/^Home/);
-  expect(crumb).toHaveTextContent("Home / Records / Participants");
+  // The breadcrumb stays on the page: the section, then the page itself, marked as current.
+  const crumbs = screen.getByRole("navigation", { name: "Breadcrumb" });
+  expect(crumbs).toHaveTextContent("Records/Participants");
+  expect(within(crumbs).getByText("Participants")).toHaveAttribute("aria-current", "page");
+  // "Records" isn't a workspace, so nothing links back.
+  expect(within(crumbs).queryByRole("link")).toBeNull();
 });
 
 it("shows the picker without a sidebar or its toggles", () => {

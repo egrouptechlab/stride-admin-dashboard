@@ -1,7 +1,8 @@
 "use client";
 import type { LucideIcon } from "lucide-react";
 import { moneyCard, type MoneySum } from "@/lib/money-cards";
-import { ListStats, type StatTone } from "./list-stats";
+import type { StatTone } from "@/components/ui/stat-tile";
+import { ListStats } from "./list-stats";
 
 /** One money card: what it sums (from the BFF, per currency) and what a row is called. */
 export interface MoneyCardItem {

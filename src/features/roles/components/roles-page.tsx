@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { createRoleAction, deleteRoleAction, saveMatrixAction, updateRoleAction } from "../actions";
 import type { PermissionView, RoleView } from "../model";
 import { AREAS, cellKey, lockReason, matrixChanges, withEdits, type Audience } from "../rules";
+import { TABLE } from "@/components/ui/table-styles";
 
 type Tab = "roles" | "permissions" | "matrix";
 type Modal =
@@ -202,7 +203,7 @@ function RolesTab({
                 </span>
               )}
             </span>
-            <span className="font-mono text-[12.5px] text-psp-body">{role.code}</span>
+            <span className="font-mono text-note text-psp-body">{role.code}</span>
           </span>
         ),
       },
@@ -210,7 +211,7 @@ function RolesTab({
         id: "description",
         header: "Description",
         cell: (role) => (
-          <span className="text-[13.5px] text-psp-ink-soft">{role.description ?? "—"}</span>
+          <span className="text-body text-psp-ink-soft">{role.description ?? "—"}</span>
         ),
       },
       { id: "audience", header: "For", cell: (role) => AUDIENCE_LABEL[role.audience] },
@@ -269,7 +270,7 @@ function RolesTab({
           )
         }
       />
-      <section className="card-shade overflow-hidden rounded-2xl border border-psp-line bg-white">
+      <section className="overflow-hidden rounded-xl border border-psp-line bg-white">
         <DataTable
           framed={false}
           look="modern"
@@ -347,9 +348,9 @@ function CatalogueTab({
           <section
             key={area}
             aria-label={area}
-            className="card-shade overflow-hidden rounded-2xl border border-psp-line bg-white"
+            className="overflow-hidden rounded-xl border border-psp-line bg-white"
           >
-            <h2 className="border-b border-psp-divider bg-psp-neutral-soft px-5 py-3 font-heading text-[15px] font-bold">
+            <h2 className="border-b border-psp-divider bg-psp-neutral-soft px-5 py-3 font-heading text-title font-bold">
               {area}
             </h2>
             <ul className="divide-y divide-psp-divider">
@@ -360,19 +361,19 @@ function CatalogueTab({
                 >
                   <span className="flex min-w-0 flex-col">
                     <span className="font-semibold">{permission.name}</span>
-                    <span className="font-mono text-[12.5px] text-psp-body">{permission.code}</span>
+                    <span className="font-mono text-note text-psp-body">{permission.code}</span>
                   </span>
                   <span className="flex max-w-[60%] flex-wrap justify-end gap-1.5">
                     {holders(permission.code).map((role) => (
                       <span
                         key={role.id}
-                        className="rounded-full border border-psp-line bg-psp-surface px-2.5 py-0.5 text-[12px] text-psp-ink-soft"
+                        className="rounded-full border border-psp-line bg-psp-surface px-2.5 py-0.5 text-caption text-psp-ink-soft"
                       >
                         {role.name}
                       </span>
                     ))}
                     {!holders(permission.code).length && (
-                      <span className="text-[12.5px] text-psp-muted">No role</span>
+                      <span className="text-note text-psp-muted">No role</span>
                     )}
                   </span>
                 </li>
@@ -443,18 +444,18 @@ function MatrixTab({
           ]}
         />
         {canManage && (
-          <p className="text-[13px] text-psp-body">
+          <p className="text-note text-psp-body">
             <Lock size={13} className="mr-1 inline" aria-hidden="true" />
             Roles you hold are locked, so nobody widens their own access.
           </p>
         )}
       </div>
       <section
-        className="card-shade overflow-x-auto rounded-2xl border border-psp-line bg-white"
+        className="overflow-x-auto rounded-xl border border-psp-line bg-white"
         aria-label="Permission matrix"
       >
-        <table className="w-full min-w-[720px] border-collapse text-[13.5px]">
-          <thead className="sticky top-0 bg-psp-header">
+        <table className="w-full min-w-[720px] border-collapse text-body">
+          <thead className={`${TABLE.head} sticky top-0`}>
             <tr>
               <th scope="col" className="min-w-[240px] px-4 py-3 text-left font-semibold">
                 Permission
@@ -482,7 +483,7 @@ function MatrixTab({
                   <th
                     scope="rowgroup"
                     colSpan={columns.length + 1}
-                    className="border-t border-psp-divider bg-psp-surface px-4 py-2 text-left text-[12px] font-semibold tracking-[.1em] text-psp-ink-soft uppercase"
+                    className="border-t border-psp-divider bg-psp-surface px-4 py-2 text-left text-caption font-semibold tracking-[.1em] text-psp-ink-soft uppercase"
                   >
                     {area}
                   </th>
@@ -491,7 +492,9 @@ function MatrixTab({
                   <tr key={permission.code} className="border-t border-psp-divider">
                     <th scope="row" className="px-4 py-2.5 text-left font-normal">
                       <span className="block font-semibold">{permission.name}</span>
-                      <span className="font-mono text-[12px] text-psp-body">{permission.code}</span>
+                      <span className="font-mono text-caption text-psp-body">
+                        {permission.code}
+                      </span>
                     </th>
                     {columns.map((role) => {
                       const cell = cellKey(role.id, permission.code);
@@ -523,7 +526,7 @@ function MatrixTab({
       {changedCells > 0 && (
         <div
           role="status"
-          className="sticky bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-psp-accent bg-white px-5 py-3 shadow-lg"
+          className="sticky bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-psp-accent bg-white px-5 py-3 shadow-lg"
         >
           <span className="font-semibold">
             {changedCells} unsaved change{changedCells === 1 ? "" : "s"} across {changes.length}{" "}
@@ -589,12 +592,12 @@ function ReviewBody({
   return (
     <div className="flex flex-col gap-4">
       {submit.error && (
-        <p role="alert" className="text-[13.5px] text-psp-danger">
+        <p role="alert" className="text-body text-psp-danger">
           {submit.error}
         </p>
       )}
       {builtIn.length > 0 && (
-        <p className="rounded-xl bg-psp-warning-soft px-4 py-3 text-[13.5px] text-psp-warning">
+        <p className="rounded-xl bg-psp-warning-soft px-4 py-3 text-body text-psp-warning">
           You&apos;re changing {builtIn.length} built-in role{builtIn.length === 1 ? "" : "s"}. They
           carry the spec&apos;s separation of duties (for example the COO prepares payouts and
           Finance approves them); check you&apos;re not giving one role both making and approving.
@@ -604,10 +607,7 @@ function ReviewBody({
         {changes.map((change) => {
           const role = roles.find((candidate) => candidate.id === change.role_id)!;
           return (
-            <li
-              key={change.role_id}
-              className="rounded-xl border border-psp-line p-3 text-[13.5px]"
-            >
+            <li key={change.role_id} className="rounded-xl border border-psp-line p-3 text-body">
               <p className="mb-1.5 font-semibold">
                 {role.name}{" "}
                 <span className="font-normal text-psp-body">· held by {role.memberCount}</span>
@@ -675,13 +675,11 @@ function RoleForm({
     input: React.ReactNode,
     hint?: string
   ) => (
-    <label className="flex flex-col gap-1.5 text-sm font-semibold text-psp-ink-soft">
+    <label className="flex flex-col gap-1.5 text-body font-semibold text-psp-ink-soft">
       {label}
       {input}
       {(error ?? hint) && (
-        <span
-          className={cn("text-[12.5px] font-normal", error ? "text-psp-danger" : "text-psp-muted")}
-        >
+        <span className={cn("text-note font-normal", error ? "text-psp-danger" : "text-psp-muted")}>
           {error ?? hint}
         </span>
       )}
@@ -722,7 +720,7 @@ function RoleForm({
       }}
     >
       {submit.error && (
-        <p role="alert" className="text-[13.5px] text-psp-danger">
+        <p role="alert" className="text-body text-psp-danger">
           {submit.error}
         </p>
       )}

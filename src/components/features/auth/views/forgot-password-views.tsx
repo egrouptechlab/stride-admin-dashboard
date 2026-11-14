@@ -167,14 +167,14 @@ export function SentView({
           Verify code
         </SubmitButton>
       </form>
-      <div className="flex flex-wrap items-center justify-between gap-2.5 text-sm text-psp-faint">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 text-body text-psp-faint">
         <span>Didn&apos;t get it?</span>
         <ResendButton label="Resend code" cooldown={cooldown} onClick={handleResend} />
       </div>
       <button
         type="button"
         onClick={onBack}
-        className="h-[46px] rounded-[10px] border border-psp-line-strong bg-white text-[15px] font-semibold text-psp-ink-soft hover:bg-psp-brand-soft"
+        className="h-[46px] rounded-[10px] border border-psp-line-strong bg-white text-title font-semibold text-psp-ink-soft hover:bg-psp-brand-soft"
       >
         Back to sign in
       </button>

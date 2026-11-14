@@ -52,7 +52,7 @@ const columns: DataColumn<SuspenseCase>[] = [
   {
     id: "case",
     header: "Case",
-    cell: (row) => <span className="font-mono text-[13px]">#{row.id}</span>,
+    cell: (row) => <span className="font-mono text-note">#{row.id}</span>,
   },
   {
     id: "reason",
@@ -60,7 +60,7 @@ const columns: DataColumn<SuspenseCase>[] = [
     cell: (row) => (
       <span className="flex flex-col">
         <span className="font-semibold">{reasonLabel(row.reasonCode)}</span>
-        <span className="font-mono text-[12.5px] text-psp-body">
+        <span className="font-mono text-note text-psp-body">
           {row.billRefRaw ? `“${row.billRefRaw}”` : "nothing typed"}
         </span>
       </span>
@@ -71,8 +71,8 @@ const columns: DataColumn<SuspenseCase>[] = [
     header: "Receipt · paybill",
     cell: (row) => (
       <span className="flex flex-col">
-        <span className="font-mono text-[13px]">{row.receipt}</span>
-        <span className="text-[12.5px] text-psp-body">{row.paybill.shortcode}</span>
+        <span className="font-mono text-note">{row.receipt}</span>
+        <span className="text-note text-psp-body">{row.paybill.shortcode}</span>
       </span>
     ),
   },
@@ -89,7 +89,7 @@ const columns: DataColumn<SuspenseCase>[] = [
       <span className="flex flex-col items-start gap-1">
         <Status looks={SUSPENSE_STATUS_LOOKS} value={row.status} />
         {row.takenBy && row.status === "IN_REVIEW" && (
-          <span className="text-[12.5px] text-psp-body">{row.takenBy.name}</span>
+          <span className="text-note text-psp-body">{row.takenBy.name}</span>
         )}
       </span>
     ),

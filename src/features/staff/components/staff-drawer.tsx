@@ -123,7 +123,7 @@ export function StaffDrawer({
               )}
             </div>
           ) : staff && self ? (
-            <p className="flex items-center gap-1.5 text-[12.5px] text-psp-muted">
+            <p className="flex items-center gap-1.5 text-note text-psp-muted">
               <ShieldOff size={15} aria-hidden="true" />
               This is your account. Another administrator changes your access.
             </p>
@@ -364,9 +364,9 @@ function Roles({
               >
                 <div className="min-w-0">
                   <p className="font-semibold text-psp-ink">{role.name}</p>
-                  <p className="font-mono text-[12px] text-psp-muted">{role.code}</p>
+                  <p className="font-mono text-caption text-psp-muted">{role.code}</p>
                   {detail?.description && (
-                    <p className="mt-1 text-[13px] text-psp-body">{detail.description}</p>
+                    <p className="mt-1 text-note text-psp-body">{detail.description}</p>
                   )}
                 </div>
                 {!readOnly && (
@@ -379,7 +379,7 @@ function Roles({
           })}
         </ul>
       ) : (
-        <p className="text-sm text-psp-body">
+        <p className="text-body text-psp-body">
           No roles yet: this account can sign in but open nothing.
         </p>
       )}
@@ -408,7 +408,7 @@ function Roles({
             }
           }}
         >
-          <label className="flex min-w-56 flex-1 flex-col text-[13.5px] font-semibold text-psp-ink-soft">
+          <label className="flex min-w-56 flex-1 flex-col text-body font-semibold text-psp-ink-soft">
             Add a platform role
             <select
               value={choice}
@@ -428,11 +428,11 @@ function Roles({
             {busy ? "Assigning…" : "Assign role"}
           </Button>
           {error && (
-            <p role="alert" className="w-full text-[13px] text-psp-danger">
+            <p role="alert" className="w-full text-note text-psp-danger">
               {error}
             </p>
           )}
-          <p className="w-full text-[12.5px] text-psp-muted">
+          <p className="w-full text-note text-psp-muted">
             Roles are defined by the platform. Merchant roles can&apos;t be given to staff.
           </p>
         </form>

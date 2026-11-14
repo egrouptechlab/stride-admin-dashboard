@@ -56,7 +56,7 @@ const columns = (options: MerchantOptions): DataColumn<MerchantSummary>[] => [
     cell: (row) => (
       <span className="flex flex-col">
         <span className="font-semibold text-psp-ink">{row.tradingName}</span>
-        <span className="text-[12.5px] text-psp-muted">
+        <span className="text-note text-psp-muted">
           {row.legalName}
           {row.registrationNumber ? ` · ${row.registrationNumber}` : ""}
         </span>
@@ -82,7 +82,7 @@ const columns = (options: MerchantOptions): DataColumn<MerchantSummary>[] => [
             <span
               key={feature.feature}
               className={cn(
-                "rounded-md px-2 py-0.5 text-[12px] font-semibold",
+                "rounded-md px-2 py-0.5 text-caption font-semibold",
                 feature.status === "ACTIVE"
                   ? "bg-psp-success-soft text-psp-success"
                   : "bg-psp-danger-soft text-psp-danger"
@@ -150,7 +150,7 @@ export function MerchantRegister({
           aria-pressed={view === value}
           onClick={() => setView(value)}
           className={cn(
-            "flex h-9 items-center gap-1.5 rounded-[8px] px-3 text-[13px] font-semibold",
+            "flex h-9 items-center gap-1.5 rounded-[8px] px-3 text-note font-semibold",
             view === value
               ? "bg-psp-accent-soft text-psp-accent-strong"
               : "text-psp-body hover:bg-psp-canvas"
@@ -370,9 +370,9 @@ function Board({ search, countryCode }: { search?: string; countryCode?: string 
           return (
             <li
               key={column.stage}
-              className="flex min-w-0 flex-col gap-2 rounded-[14px] bg-psp-canvas p-2.5"
+              className="flex min-w-0 flex-col gap-2 rounded-xl bg-psp-canvas p-2.5"
             >
-              <h3 className="flex items-center justify-between gap-2 px-1 text-[13px] font-semibold text-psp-ink-soft">
+              <h3 className="flex items-center justify-between gap-2 px-1 text-note font-semibold text-psp-ink-soft">
                 <StatusBadge tone={look.tone}>{look.label}</StatusBadge>
                 <span className="tabular-nums text-psp-muted">{column.total}</span>
               </h3>
@@ -383,24 +383,24 @@ function Board({ search, countryCode }: { search?: string; countryCode?: string 
                       href={profileHref(merchant.id)}
                       className="flex flex-col gap-1 rounded-[10px] border border-psp-line bg-white p-3 hover:border-psp-brand-line focus-visible:outline-2 focus-visible:outline-primary"
                     >
-                      <span className="text-[13.5px] font-semibold text-psp-ink">
+                      <span className="text-body font-semibold text-psp-ink">
                         {merchant.tradingName}
                       </span>
-                      <span className="truncate text-[12px] text-psp-muted">
+                      <span className="truncate text-caption text-psp-muted">
                         {merchant.registrationNumber ?? "—"}
                       </span>
-                      <span className="text-[12px] text-psp-faint">
+                      <span className="text-caption text-psp-faint">
                         Captured {formatDate(merchant.createdAt)}
                       </span>
                     </Link>
                   </li>
                 ))}
                 {column.total > column.items.length && (
-                  <li className="px-1 text-[12px] text-psp-muted">
+                  <li className="px-1 text-caption text-psp-muted">
                     +{column.total - column.items.length} more: use the table to filter this stage
                   </li>
                 )}
-                {column.total === 0 && <li className="px-1 text-[12px] text-psp-faint">None</li>}
+                {column.total === 0 && <li className="px-1 text-caption text-psp-faint">None</li>}
               </ul>
             </li>
           );

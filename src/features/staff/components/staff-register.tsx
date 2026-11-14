@@ -42,7 +42,7 @@ const columns: DataColumn<StaffView>[] = [
     cell: (row) => (
       <span className="flex flex-col">
         <span className="font-semibold text-psp-ink">{row.name}</span>
-        <span className="text-[12.5px] text-psp-muted">
+        <span className="text-note text-psp-muted">
           <span className="font-mono">@{row.username}</span>
           {row.email ? ` · ${row.email}` : ""}
         </span>
@@ -58,7 +58,7 @@ const columns: DataColumn<StaffView>[] = [
           {row.roles.map((role) => (
             <span
               key={role.code}
-              className="rounded-md bg-psp-neutral-soft px-2 py-0.5 text-[12px] font-semibold text-psp-body"
+              className="rounded-md bg-psp-neutral-soft px-2 py-0.5 text-caption font-semibold text-psp-body"
             >
               {role.name}
             </span>

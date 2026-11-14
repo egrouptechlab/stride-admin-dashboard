@@ -104,7 +104,7 @@ export function SignInView({
             <button
               type="button"
               onClick={onForgot}
-              className="text-[13.5px] font-semibold text-psp-brand hover:text-psp-brand-strong"
+              className="text-body font-semibold text-psp-brand hover:text-psp-brand-strong"
             >
               Forgot password?
             </button>
@@ -121,13 +121,13 @@ export function SignInView({
           }
         >
           {capsLock && (
-            <span role="status" className="flex items-center gap-1.5 text-[13px] text-psp-warning">
+            <span role="status" className="flex items-center gap-1.5 text-note text-psp-warning">
               <ArrowBigUp size={16} aria-hidden />
               Caps Lock is on
             </span>
           )}
         </AuthField>
-        <label className="flex cursor-pointer items-center gap-2.5 text-sm text-psp-ink-soft">
+        <label className="flex cursor-pointer items-center gap-2.5 text-body text-psp-ink-soft">
           <input
             type="checkbox"
             checked={remember}

@@ -17,7 +17,7 @@ function SuccessToast({ children }: { children: ReactNode }) {
   return (
     <p
       role="status"
-      className="fixed bottom-6 right-6 z-[80] flex max-w-[min(420px,calc(100vw-3rem))] items-center gap-3 rounded-xl bg-psp-ink px-[18px] py-3.5 text-[14.5px] text-white shadow-[0_16px_40px_-12px_rgba(34,28,24,.5)]"
+      className="fixed bottom-6 right-6 z-[80] flex max-w-[min(420px,calc(100vw-3rem))] items-center gap-3 rounded-xl bg-psp-ink px-[18px] py-3.5 text-body text-white shadow-[0_16px_40px_-12px_rgba(34,28,24,.5)]"
     >
       <CircleCheck size={20} aria-hidden="true" className="shrink-0 text-psp-success-line" />
       {children}
@@ -44,7 +44,7 @@ export function FormBanner({
   return (
     <p
       role="alert"
-      className={cn("rounded-xl bg-psp-danger-soft px-4 py-3 text-sm text-psp-danger", className)}
+      className={cn("rounded-xl bg-psp-danger-soft px-4 py-3 text-body text-psp-danger", className)}
     >
       {children}
     </p>

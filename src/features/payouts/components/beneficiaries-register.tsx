@@ -62,7 +62,7 @@ const columns: DataColumn<BeneficiarySummary>[] = [
         >
           {row.displayName}
         </Link>
-        <span className="text-[12.5px] text-psp-body">{row.merchantName}</span>
+        <span className="text-note text-psp-body">{row.merchantName}</span>
       </span>
     ),
   },
@@ -73,9 +73,7 @@ const columns: DataColumn<BeneficiarySummary>[] = [
       <span className="flex flex-col items-start gap-1">
         <span>{labelOf(DESTINATION_TYPE_LABELS, row.destinationType)}</span>
         <MaskedValue value={row.destinationMasked} />
-        {row.institution && (
-          <span className="text-[12.5px] text-psp-body">{row.institution.name}</span>
-        )}
+        {row.institution && <span className="text-note text-psp-body">{row.institution.name}</span>}
       </span>
     ),
   },
@@ -87,9 +85,7 @@ const columns: DataColumn<BeneficiarySummary>[] = [
       return (
         <span className="flex flex-col items-start gap-1">
           <StatusBadge tone={look.tone}>{look.label}</StatusBadge>
-          {row.verifiedName && (
-            <span className="text-[12.5px] text-psp-body">{row.verifiedName}</span>
-          )}
+          {row.verifiedName && <span className="text-note text-psp-body">{row.verifiedName}</span>}
         </span>
       );
     },
@@ -103,7 +99,7 @@ const columns: DataColumn<BeneficiarySummary>[] = [
         <span className="flex flex-col items-start gap-1">
           <StatusBadge tone={look.tone}>{look.label}</StatusBadge>
           {row.isSettlementAccount && (
-            <span className="inline-flex items-center gap-1 text-[12px] text-psp-success">
+            <span className="inline-flex items-center gap-1 text-caption text-psp-success">
               <BadgeCheck size={13} aria-hidden="true" />
               Settlement account
             </span>
@@ -514,7 +510,7 @@ function AddBeneficiaryForm({
               setMerchantId(next?.id ?? 0);
               if (next) setCountryCode(next.countryCode);
             }}
-            className="mt-1.5 block min-h-11 w-full rounded-[10px] border border-psp-line-strong bg-white px-3.5 text-[14.5px]"
+            className="mt-1.5 block min-h-11 w-full rounded-[10px] border border-psp-line-strong bg-white px-3.5 text-body"
             required
           >
             {merchants.map((item) => (
@@ -529,7 +525,7 @@ function AddBeneficiaryForm({
             id="field-countryCode"
             value={countryCode}
             onChange={(event) => setCountryCode(event.target.value)}
-            className="mt-1.5 block min-h-11 w-full rounded-[10px] border border-psp-line-strong bg-white px-3.5 text-[14.5px]"
+            className="mt-1.5 block min-h-11 w-full rounded-[10px] border border-psp-line-strong bg-white px-3.5 text-body"
             required
           >
             {countries.map((code) => (

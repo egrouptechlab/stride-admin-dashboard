@@ -25,6 +25,7 @@ import {
   queryFundingAccountBalanceAction,
   setFundingAccountThresholdAction,
 } from "../float-actions";
+import { TABLE } from "@/components/ui/table-styles";
 
 type Props = {
   initial: FundingAccounts;
@@ -41,7 +42,7 @@ const columns: DataColumn<FundingAccount>[] = [
     cell: (account) => (
       <span className="flex flex-col items-start gap-1">
         <span className="font-semibold">{account.name}</span>
-        <span className="text-[12.5px] text-psp-body">
+        <span className="text-note text-psp-body">
           {account.providerName} · {FUNDING_ACCOUNT_TYPE_LABELS[account.accountType]}
         </span>
         <MaskedValue value={account.identifierMasked} />
@@ -60,7 +61,7 @@ const columns: DataColumn<FundingAccount>[] = [
             : formatMoney(account.availableBalance, account.currency)}
         </span>
         {account.reportedAt && account.balanceSource && (
-          <span className="text-[12px] text-psp-body">
+          <span className="text-caption text-psp-body">
             {BALANCE_SOURCE_LABELS[account.balanceSource]} · {formatDateTime(account.reportedAt)}
           </span>
         )}
@@ -176,7 +177,7 @@ export function FloatRegister({ initial, canQuery, canEditThreshold }: Props) {
   const rows = initial.accounts;
   return (
     <div className="flex flex-col gap-5">
-      <p className="text-sm text-psp-body">
+      <p className="text-body text-psp-body">
         Balances are provider-reported. A report older than {initial.staleAfterSeconds / 3600} hour
         is stale; provider-reported cents are shown exactly.
       </p>
@@ -231,9 +232,9 @@ export function FloatRegister({ initial, canQuery, canEditThreshold }: Props) {
           )}
         />
       ) : (
-        <div className="card-shade rounded-2xl border border-psp-line bg-white p-8 text-center">
+        <div className="rounded-xl border border-psp-line bg-white p-8 text-center">
           <h2 className="font-semibold">No funding accounts</h2>
-          <p className="mt-2 text-sm text-psp-body">
+          <p className="mt-2 text-body text-psp-body">
             Payout funding accounts will appear here when they are configured.
           </p>
         </div>
@@ -241,14 +242,14 @@ export function FloatRegister({ initial, canQuery, canEditThreshold }: Props) {
       {history && (
         <section
           aria-labelledby="balance-history-heading"
-          className="card-shade rounded-2xl border border-psp-line bg-white p-5"
+          className="rounded-xl border border-psp-line bg-white p-5"
         >
           <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 id="balance-history-heading" className="font-semibold">
                 Balance history · {history.account.name}
               </h2>
-              <p className="mt-1 text-[13px] text-psp-body">
+              <p className="mt-1 text-note text-psp-body">
                 Provider reports are shown newest first, with cents preserved.
               </p>
             </div>
@@ -262,7 +263,7 @@ export function FloatRegister({ initial, canQuery, canEditThreshold }: Props) {
             </Button>
           </div>
           {history.loading ? (
-            <p role="status" className="py-6 text-center text-sm text-psp-body">
+            <p role="status" className="py-6 text-center text-body text-psp-body">
               Loading balance history…
             </p>
           ) : history.error ? (
@@ -271,9 +272,9 @@ export function FloatRegister({ initial, canQuery, canEditThreshold }: Props) {
             <div className="overflow-x-auto">
               <table
                 aria-label={`Balance history for ${history.account.name}`}
-                className="w-full min-w-[420px] text-left text-sm"
+                className="w-full min-w-[420px] text-left text-body"
               >
-                <thead className="bg-psp-header text-[13px] text-psp-ink-soft">
+                <thead className={TABLE.head}>
                   <tr>
                     <th scope="col" className="px-4 py-3">
                       Reported
@@ -300,7 +301,7 @@ export function FloatRegister({ initial, canQuery, canEditThreshold }: Props) {
               </table>
             </div>
           ) : (
-            <p className="py-6 text-center text-sm text-psp-body">
+            <p className="py-6 text-center text-body text-psp-body">
               No provider balance reports are recorded for this account.
             </p>
           )}

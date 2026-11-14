@@ -21,7 +21,7 @@ export function LedgerLight({ health, canOpen }: { health: LedgerHealth; canOpen
     </>
   );
   const className = cn(
-    "inline-flex h-9 items-center gap-2 rounded-full border bg-white/80 px-3 text-[13px] font-semibold",
+    "inline-flex h-9 items-center gap-2 rounded-full border bg-white/80 px-3 text-note font-semibold",
     health.healthy
       ? "border-psp-success-line text-psp-ink-soft"
       : "border-psp-danger-line text-psp-danger"

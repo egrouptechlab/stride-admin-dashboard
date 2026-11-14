@@ -10,33 +10,12 @@ import {
   statementHref,
   type LedgerControls,
 } from "../model";
+import { Panel } from "@/components/ui/panel";
+import { TABLE } from "@/components/ui/table-styles";
 
 const label = (labels: Record<string, string>, code: string) => labels[code] ?? code;
-const head = "border-b border-psp-divider text-left text-[12.5px] text-psp-muted";
-const cell = "px-3 py-2.5";
-
-function Section({
-  title,
-  note,
-  children,
-}: {
-  title: string;
-  note: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section
-      aria-label={title}
-      className="card-shade overflow-hidden rounded-2xl border border-psp-line bg-white"
-    >
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-psp-line bg-psp-header px-5 py-3.5">
-        <h2 className="font-heading text-[16px] font-bold text-psp-ink">{title}</h2>
-        <span className="text-[12.5px] text-psp-muted">{note}</span>
-      </div>
-      <div className="overflow-x-auto px-2 py-2">{children}</div>
-    </section>
-  );
-}
+const head = TABLE.head;
+const cell = TABLE.cell;
 
 /**
  * FIN-03: the ledger's integrity checks. Healthy means every currency's trial balance agrees and
@@ -52,7 +31,7 @@ export function LedgerControlsView({ data }: { data: LedgerControls }) {
       <div
         role="status"
         className={cn(
-          "flex items-center gap-3 rounded-2xl border px-5 py-4",
+          "flex items-center gap-3 rounded-xl border px-5 py-4",
           data.healthy
             ? "border-psp-success-line bg-psp-success-soft"
             : "border-psp-danger-line bg-psp-danger-soft"
@@ -64,10 +43,10 @@ export function LedgerControlsView({ data }: { data: LedgerControls }) {
           <TriangleAlert aria-hidden="true" className="size-6 text-psp-danger" />
         )}
         <div className="flex flex-col">
-          <strong className="font-heading text-[17px] text-psp-ink">
+          <strong className="font-heading text-title text-psp-ink">
             {data.healthy ? "Books balanced" : `Ledger break: ${breaks}`}
           </strong>
-          <span className="text-[13px] text-psp-body">
+          <span className="text-note text-psp-body">
             Checked {formatDateTime(data.checkedAt)}.{" "}
             {data.healthy
               ? "Every currency's debits equal its credits, every entry balances, and every account matches its lines."
@@ -84,11 +63,13 @@ export function LedgerControlsView({ data }: { data: LedgerControls }) {
         </div>
       </div>
 
-      <Section
+      <Panel
+        level={2}
+        flush
         title="Trial balance"
         note="Debit-normal against credit-normal balances, per currency"
       >
-        <table className="w-full text-[14px]">
+        <table className="w-full text-body">
           <thead className={head}>
             <tr>
               <th className={cell}>Currency</th>
@@ -120,11 +101,11 @@ export function LedgerControlsView({ data }: { data: LedgerControls }) {
             ))}
           </tbody>
         </table>
-      </Section>
+      </Panel>
 
-      <Section title="Entries that don't balance" note="Debits and credits differ">
+      <Panel level={2} flush title="Entries that don't balance" note="Debits and credits differ">
         {data.unbalancedEntries.length ? (
-          <table className="w-full text-[14px]">
+          <table className="w-full text-body">
             <thead className={head}>
               <tr>
                 <th className={cell}>Entry</th>
@@ -158,16 +139,18 @@ export function LedgerControlsView({ data }: { data: LedgerControls }) {
             </tbody>
           </table>
         ) : (
-          <p className="px-3 py-2 text-sm text-psp-muted">Every entry balances.</p>
+          <p className="px-3 py-2 text-body text-psp-muted">Every entry balances.</p>
         )}
-      </Section>
+      </Panel>
 
-      <Section
+      <Panel
+        level={2}
+        flush
         title="Accounts that don't match their lines"
         note="Stored balance against the sum of its lines"
       >
         {data.balanceMismatches.length ? (
-          <table className="w-full text-[14px]">
+          <table className="w-full text-body">
             <thead className={head}>
               <tr>
                 <th className={cell}>Account</th>
@@ -185,7 +168,7 @@ export function LedgerControlsView({ data }: { data: LedgerControls }) {
                       className="flex flex-col hover:underline"
                     >
                       <span className="font-semibold text-primary">{row.name}</span>
-                      <span className="text-[12.5px] text-psp-body">
+                      <span className="text-note text-psp-body">
                         {label(ACCOUNT_TYPE_LABELS, row.accountType)}
                       </span>
                     </Link>
@@ -204,9 +187,9 @@ export function LedgerControlsView({ data }: { data: LedgerControls }) {
             </tbody>
           </table>
         ) : (
-          <p className="px-3 py-2 text-sm text-psp-muted">Every account matches its lines.</p>
+          <p className="px-3 py-2 text-body text-psp-muted">Every account matches its lines.</p>
         )}
-      </Section>
+      </Panel>
     </div>
   );
 }

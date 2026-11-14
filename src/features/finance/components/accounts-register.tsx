@@ -30,7 +30,7 @@ const columns: DataColumn<LedgerAccount>[] = [
     cell: (row) => (
       <span className="flex flex-col">
         <span className="font-semibold">{row.name}</span>
-        <span className="text-[12.5px] text-psp-body">
+        <span className="text-note text-psp-body">
           {ACCOUNT_TYPE_LABELS[row.accountType] ?? row.accountType}
         </span>
       </span>
@@ -42,7 +42,7 @@ const columns: DataColumn<LedgerAccount>[] = [
     cell: (row) => (
       <span className="flex flex-col">
         <span>{row.owner?.name ?? "Platform"}</span>
-        <span className="text-[12.5px] text-psp-body">
+        <span className="text-note text-psp-body">
           {OWNER_TYPE_LABELS[row.ownerType] ?? row.ownerType}
         </span>
       </span>

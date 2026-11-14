@@ -42,7 +42,7 @@ export function Timeline({
   /** The status vocabulary's looks, from the feature's model. */
   looks: StatusLooks;
 }) {
-  if (!attempts.length) return <p className="text-sm text-psp-muted">No attempts yet.</p>;
+  if (!attempts.length) return <p className="text-body text-psp-muted">No attempts yet.</p>;
   return (
     <ol className="flex flex-col gap-5">
       {attempts.map((attempt) => {
@@ -51,7 +51,7 @@ export function Timeline({
         return (
           <li key={attempt.id} className="rounded-xl border border-psp-line bg-white">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-psp-divider px-4 py-3">
-              <h3 className="text-sm font-semibold text-psp-ink">{attempt.title}</h3>
+              <h3 className="text-body font-semibold text-psp-ink">{attempt.title}</h3>
               <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
             </div>
             <ol className="relative flex flex-col gap-4 px-4 py-4">
@@ -73,15 +73,15 @@ export function Timeline({
                           </>
                         )}
                         <StatusBadge tone={to.tone}>{to.label}</StatusBadge>
-                        <span className="rounded-md bg-psp-neutral-soft px-2 py-0.5 font-mono text-[11.5px] font-semibold text-psp-body">
+                        <span className="rounded-md bg-psp-neutral-soft px-2 py-0.5 font-mono text-caption font-semibold text-psp-body">
                           {event.source}
                         </span>
-                        <time dateTime={event.at} className="text-[12.5px] text-psp-muted">
+                        <time dateTime={event.at} className="text-note text-psp-muted">
                           {formatDateTime(event.at)}
                         </time>
                       </div>
                       {(event.resultCode || event.resultMessage) && (
-                        <p className="font-mono text-[12.5px] break-words text-psp-ink-soft">
+                        <p className="font-mono text-note break-words text-psp-ink-soft">
                           {event.resultCode && (
                             <span className="font-semibold">{event.resultCode}</span>
                           )}

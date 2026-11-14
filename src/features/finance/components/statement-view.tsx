@@ -18,8 +18,9 @@ import {
   type Statement,
   type StatementQuery,
 } from "../model";
+import { TABLE } from "@/components/ui/table-styles";
 
-const cell = "px-3 py-2.5";
+const cell = TABLE.cell;
 
 /**
  * FIN-02: an account's statement for a range of EAT days. Opening and closing come from the BFF
@@ -52,16 +53,16 @@ export function StatementView({
 
   return (
     <div className="flex flex-col gap-5" aria-busy={loading}>
-      <section className="card-shade flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-psp-line bg-white px-5 py-4">
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-psp-line bg-white px-5 py-4">
         <div className="flex flex-col gap-1">
-          <span className="text-[13px] text-psp-body">
+          <span className="text-note text-psp-body">
             {ACCOUNT_TYPE_LABELS[account.accountType] ?? account.accountType} ·{" "}
             {account.owner?.name ?? "Platform"} ·{" "}
             {account.normalSide === "DEBIT" ? "Debit" : "Credit"}
             -normal
           </span>
           <span className="flex items-center gap-2">
-            <strong className="font-heading text-[18px] text-psp-ink">{account.name}</strong>
+            <strong className="font-heading text-heading text-psp-ink">{account.name}</strong>
             <StatusBadge tone={look.tone} dot>
               {look.label}
             </StatusBadge>
@@ -81,7 +82,10 @@ export function StatementView({
       </section>
 
       {error && (
-        <p role="alert" className="rounded-xl bg-psp-danger-soft px-4 py-3 text-sm text-psp-danger">
+        <p
+          role="alert"
+          className="rounded-xl bg-psp-danger-soft px-4 py-3 text-body text-psp-danger"
+        >
           {error}
         </p>
       )}
@@ -92,12 +96,9 @@ export function StatementView({
           { label: "Closing balance", value: data.closingBalance },
           { label: "Balance now", value: account.balance },
         ].map((item) => (
-          <div
-            key={item.label}
-            className="card-shade rounded-2xl border border-psp-line bg-white px-5 py-4"
-          >
-            <dt className="text-[13px] text-psp-body">{item.label}</dt>
-            <dd className="font-heading text-[22px] font-bold">
+          <div key={item.label} className="rounded-xl border border-psp-line bg-white px-5 py-4">
+            <dt className="text-note text-psp-body">{item.label}</dt>
+            <dd className="font-heading text-heading font-bold">
               <Money amount={item.value} currency={account.currency} problem />
             </dd>
           </div>
@@ -107,14 +108,14 @@ export function StatementView({
       <section
         aria-label="Statement lines"
         className={cn(
-          "card-shade overflow-hidden rounded-2xl border border-psp-line bg-white",
+          "overflow-hidden rounded-xl border border-psp-line bg-white",
           loading && "opacity-60"
         )}
       >
         {data.items.length ? (
           <div className="overflow-x-auto">
-            <table className="w-full text-[14px]">
-              <thead className="bg-psp-header text-left text-[12.5px] text-psp-muted">
+            <table className="w-full text-body">
+              <thead className={TABLE.head}>
                 <tr>
                   <th className={cell}>Date</th>
                   <th className={cell}>Entry</th>
@@ -138,15 +139,15 @@ export function StatementView({
                           href={entryHref(line.entryId)}
                           className="flex flex-col hover:underline"
                         >
-                          <span className="font-mono text-[13px] text-primary">
+                          <span className="font-mono text-note text-primary">
                             LE-{line.entryId}
                           </span>
-                          <span className="text-[12.5px] text-psp-body">
+                          <span className="text-note text-psp-body">
                             {ENTRY_TYPE_LABELS[line.entryType] ?? line.entryType}
                           </span>
                         </Link>
                       </td>
-                      <td className={cn(cell, "font-mono text-[12.5px]")}>
+                      <td className={cn(cell, "font-mono text-note")}>
                         {href ? (
                           <Link href={href} className="text-primary hover:underline">
                             {line.sourceReference}
@@ -180,7 +181,7 @@ export function StatementView({
             </table>
           </div>
         ) : (
-          <p className="px-5 py-6 text-sm text-psp-muted">
+          <p className="px-5 py-6 text-body text-psp-muted">
             No lines in this period. The balance stayed at the opening balance.
           </p>
         )}

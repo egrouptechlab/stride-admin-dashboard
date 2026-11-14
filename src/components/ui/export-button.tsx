@@ -73,7 +73,7 @@ export function ExportButton({
           <span className="flex size-[42px] shrink-0 items-center justify-center rounded-xl bg-psp-brand-soft text-primary">
             <Download size={22} aria-hidden="true" />
           </span>
-          <p className="pt-0.5 text-[14.5px] leading-relaxed text-psp-ink-soft">
+          <p className="pt-0.5 text-body leading-relaxed text-psp-ink-soft">
             Download the records in this list as a CSV file? Masked fields (ID numbers, phone
             numbers) stay masked, and the export is recorded in the audit log.
           </p>

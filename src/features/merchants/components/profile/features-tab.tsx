@@ -60,7 +60,7 @@ export function FeaturesTab({
     <div className="flex flex-col gap-3">
       <SectionTitle>Products and features</SectionTitle>
       {!approved && (
-        <p className="rounded-[12px] border border-psp-line bg-psp-surface px-4 py-3 text-[13.5px] text-psp-body">
+        <p className="rounded-[12px] border border-psp-line bg-psp-surface px-4 py-3 text-body text-psp-body">
           Features can be switched on once KYB is approved and the merchant is active.
         </p>
       )}
@@ -71,7 +71,7 @@ export function FeaturesTab({
           return (
             <li
               key={feature}
-              className="flex flex-col gap-3 rounded-[14px] border border-psp-line bg-white p-4"
+              className="flex flex-col gap-3 rounded-xl border border-psp-line bg-white p-4"
             >
               <div className="flex items-start gap-3">
                 <span
@@ -99,12 +99,12 @@ export function FeaturesTab({
                       </StatusBadge>
                     )}
                   </p>
-                  <p className="text-[13px] text-psp-body">{purpose}</p>
+                  <p className="text-note text-psp-body">{purpose}</p>
                   {row?.statusDescription && (
-                    <p className="text-[13px] text-psp-muted">Reason: {row.statusDescription}</p>
+                    <p className="text-note text-psp-muted">Reason: {row.statusDescription}</p>
                   )}
                   {row && !row.synced && (
-                    <p className="text-[12.5px] text-psp-muted">
+                    <p className="text-note text-psp-muted">
                       The {FEATURE_NAMES[feature].toLowerCase()} service hasn&apos;t picked the
                       merchant up yet.{" "}
                       {syncSlow

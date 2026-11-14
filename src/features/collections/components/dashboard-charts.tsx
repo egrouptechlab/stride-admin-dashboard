@@ -33,7 +33,7 @@ export function StatusRing({
     .filter(([, count]) => count > 0)
     .map(([status, count]) => ({ status, count, look: statusLook(REQUEST_LOOKS, status) }));
   if (!slices.length)
-    return <p className="text-sm text-psp-muted">No payment requests in the period.</p>;
+    return <p className="text-body text-psp-muted">No payment requests in the period.</p>;
   return (
     <div className="flex flex-col items-center gap-5 sm:flex-row">
       <div className="relative size-[180px] shrink-0">
@@ -82,10 +82,10 @@ export function StatusRing({
           </PieChart>
         </ResponsiveContainer>
         <span className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <strong className="font-heading text-[26px] leading-none font-bold tabular-nums text-psp-ink">
+          <strong className="figures text-figure leading-none font-bold text-psp-ink">
             {total}
           </strong>
-          <span className="text-[12px] text-psp-muted">requests</span>
+          <span className="text-caption text-psp-muted">requests</span>
         </span>
       </div>
       <ul className="flex w-full flex-col">
@@ -95,7 +95,7 @@ export function StatusRing({
               href={`/collections/requests?status=${slice.status}&${days}`}
               className="flex items-center justify-between gap-3 rounded-lg px-2 py-2 hover:bg-psp-surface"
             >
-              <span className="flex items-center gap-2 text-[14px] text-psp-ink-soft">
+              <span className="flex items-center gap-2 text-body text-psp-ink-soft">
                 <span
                   aria-hidden="true"
                   className={cn(
@@ -107,7 +107,7 @@ export function StatusRing({
               </span>
               <span className="font-semibold tabular-nums">
                 {slice.count}
-                <span className="ml-2 text-[12.5px] font-normal text-psp-muted">
+                <span className="ml-2 text-note font-normal text-psp-muted">
                   {Math.round((slice.count * 100) / total)}%
                 </span>
               </span>

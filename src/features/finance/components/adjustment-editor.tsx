@@ -26,7 +26,7 @@ import { ACCOUNT_TYPE_LABELS, type LedgerAccount } from "../model";
 
 type Line = DraftLine & { key: number };
 
-const labelClass = "text-[13.5px] font-semibold text-psp-ink-soft";
+const labelClass = "text-body font-semibold text-psp-ink-soft";
 
 /**
  * FIN-06: the balanced-entry editor. One currency, active accounts only, each line a debit or a
@@ -141,7 +141,7 @@ export function AdjustmentEditor({
     >
       <FormBanner tone="error">{error}</FormBanner>
 
-      <section className="card-shade grid gap-4 rounded-2xl border border-psp-line bg-white px-5 py-5 md:grid-cols-[160px_1fr]">
+      <section className="grid gap-4 rounded-xl border border-psp-line bg-white px-5 py-5 md:grid-cols-[160px_1fr]">
         <div>
           <label htmlFor={fieldId("currency")} className={labelClass}>
             Currency <span className="text-psp-danger">*</span>
@@ -203,11 +203,11 @@ export function AdjustmentEditor({
 
       <section
         aria-label="Lines"
-        className="card-shade flex flex-col gap-3 rounded-2xl border border-psp-line bg-white px-5 py-5"
+        className="flex flex-col gap-3 rounded-xl border border-psp-line bg-white px-5 py-5"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-[15px] font-semibold text-psp-ink">Lines</h2>
-          <p className="text-[12.5px] text-psp-muted">
+          <h2 className="text-title font-semibold text-psp-ink">Lines</h2>
+          <p className="text-note text-psp-muted">
             Each line is a debit or a credit. Active {currency} accounts only; each once.
           </p>
         </div>
@@ -240,7 +240,7 @@ export function AdjustmentEditor({
                     className="mt-1.5"
                   />
                   {account && (
-                    <p className="mt-1 text-[12.5px] text-psp-body">
+                    <p className="mt-1 text-note text-psp-body">
                       Balance now <Money amount={account.balance} currency={currency} problem />
                     </p>
                   )}
@@ -306,22 +306,22 @@ export function AdjustmentEditor({
 
         <dl
           aria-live="polite"
-          className="mt-1 grid grid-cols-3 gap-3 rounded-xl bg-psp-header px-4 py-3 text-[14px]"
+          className="mt-1 grid grid-cols-3 gap-3 rounded-xl bg-psp-header px-4 py-3 text-body"
         >
           <div>
-            <dt className="text-[12.5px] text-psp-muted">Debits</dt>
+            <dt className="text-note text-psp-muted">Debits</dt>
             <dd className="font-semibold">
               <Money amount={totals.debit} currency={currency} />
             </dd>
           </div>
           <div>
-            <dt className="text-[12.5px] text-psp-muted">Credits</dt>
+            <dt className="text-note text-psp-muted">Credits</dt>
             <dd className="font-semibold">
               <Money amount={totals.credit} currency={currency} />
             </dd>
           </div>
           <div>
-            <dt className="text-[12.5px] text-psp-muted">Difference</dt>
+            <dt className="text-note text-psp-muted">Difference</dt>
             <dd
               className={cn(
                 "font-semibold",
@@ -340,7 +340,7 @@ export function AdjustmentEditor({
       </section>
 
       <div className="flex flex-wrap items-center justify-end gap-2.5">
-        <p className="mr-auto text-[12.5px] text-psp-muted">
+        <p className="mr-auto text-note text-psp-muted">
           Nothing is posted until another person in Finance approves it.
         </p>
         <Button type="button" variant="outline" onClick={() => router.back()} disabled={busy}>

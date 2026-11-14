@@ -12,7 +12,7 @@ import { ActionDialog } from "@/components/ui/action-dialog";
 import { usePopover } from "./use-popover";
 
 const itemClass =
-  "flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm text-psp-ink-soft hover:bg-accent";
+  "flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-body text-psp-ink-soft hover:bg-accent";
 
 /** Account menu with a profile summary, shortcuts and sign-out. */
 export function UserMenu({
@@ -62,11 +62,11 @@ export function UserMenu({
         disabled={signingOut}
         className="flex items-center gap-3 border-l-2 border-psp-line-strong pl-4 text-left"
       >
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-[15px] font-bold text-white">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-title font-bold text-white">
           {user.initials}
         </span>
         <span className="hidden min-w-0 max-w-[130px] flex-col leading-tight lg:flex">
-          <span className="truncate text-[14.5px] font-semibold">{user.name}</span>
+          <span className="truncate text-body font-semibold">{user.name}</span>
         </span>
         <ChevronDown size={18} aria-hidden="true" className="hidden text-psp-faint sm:block" />
       </button>
@@ -74,11 +74,11 @@ export function UserMenu({
         <div
           role="menu"
           aria-label="Account"
-          className="absolute right-0 top-[54px] z-30 w-[min(310px,calc(100vw-2rem))] rounded-[14px] border border-psp-line bg-white p-1.5 shadow-[0_16px_40px_-12px_rgba(34,28,24,.25)]"
+          className="absolute right-0 top-[54px] z-30 w-[min(310px,calc(100vw-2rem))] rounded-xl border border-psp-line bg-white p-1.5 shadow-[0_16px_40px_-12px_rgba(34,28,24,.25)]"
         >
           <div className="mb-1 border-b border-psp-divider px-3 pb-3 pt-2.5">
             <p className="font-semibold">{user.name}</p>
-            <p className="text-[12.5px] text-psp-faint">{user.email}</p>
+            <p className="text-note text-psp-faint">{user.email}</p>
           </div>
           <button type="button" className={itemClass} onClick={() => openDialog("profile")}>
             <User size={18} aria-hidden="true" className="text-psp-faint" />
@@ -115,12 +115,12 @@ export function UserMenu({
         className="sm:max-w-[640px]"
       >
         <div className="flex items-center gap-3.5">
-          <span className="flex size-[52px] shrink-0 items-center justify-center rounded-full bg-primary text-[17px] font-bold text-white">
+          <span className="flex size-[52px] shrink-0 items-center justify-center rounded-full bg-primary text-title font-bold text-white">
             {user.initials}
           </span>
           <div className="flex min-w-0 flex-col">
-            <span className="font-heading text-xl font-bold">{user.name}</span>
-            <span className="text-[13px] text-psp-faint">{roleLine}</span>
+            <span className="font-heading text-heading font-bold">{user.name}</span>
+            <span className="text-note text-psp-faint">{roleLine}</span>
           </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -137,14 +137,14 @@ export function UserMenu({
               ["Status", user.status ? titleCase(user.status) : "—"],
             ] as const
           ).map(([label, value]) => (
-            <label key={label} className="block text-sm">
+            <label key={label} className="block text-body">
               {label}
               <input readOnly value={value} className={`${fieldClass} bg-psp-surface`} />
             </label>
           ))}
         </div>
         <div>
-          <span className="mr-auto flex items-center gap-1.5 text-[12.5px] text-psp-faint">
+          <span className="mr-auto flex items-center gap-1.5 text-note text-psp-faint">
             <History size={16} aria-hidden="true" />
             {canManageUsers
               ? "Change account details in Staff accounts"

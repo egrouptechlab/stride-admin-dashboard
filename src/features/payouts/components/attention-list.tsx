@@ -41,11 +41,11 @@ const columns: DataColumn<AttentionItem>[] = [
         <Link
           href={payoutHref(row.publicId)}
           onClick={(event) => event.stopPropagation()}
-          className="font-mono text-[13px] font-semibold text-primary underline-offset-2 hover:underline"
+          className="font-mono text-note font-semibold text-primary underline-offset-2 hover:underline"
         >
           {row.clientReference}
         </Link>
-        <span className="text-[12.5px] text-psp-body">{row.merchantName}</span>
+        <span className="text-note text-psp-body">{row.merchantName}</span>
       </span>
     ),
   },
@@ -58,7 +58,7 @@ const columns: DataColumn<AttentionItem>[] = [
       return (
         <span className="inline-flex flex-col items-start gap-1">
           <StatusBadge tone={look.tone}>{look.label}</StatusBadge>
-          <span className="text-[12.5px] whitespace-nowrap text-psp-body">
+          <span className="text-note whitespace-nowrap text-psp-body">
             Attempt {row.attempt.attemptNo}: {attempt.label}
           </span>
         </span>
@@ -79,7 +79,7 @@ const columns: DataColumn<AttentionItem>[] = [
         <span className="whitespace-nowrap">
           {row.attempt.submittedAt ? formatUpdated(row.attempt.submittedAt) : "—"}
         </span>
-        <span className="max-w-[180px] text-[12.5px] text-psp-body">
+        <span className="max-w-[180px] text-note text-psp-body">
           {row.attempt.statusCheckCount} {row.attempt.statusCheckCount === 1 ? "check" : "checks"}
           {row.attempt.lastStatusCheckAt &&
             ` · last ${formatDateTime(row.attempt.lastStatusCheckAt)}`}
@@ -93,7 +93,7 @@ const columns: DataColumn<AttentionItem>[] = [
     cell: (row) => (
       <span className="flex flex-col">
         <span className="whitespace-nowrap">{row.attempt.provider.name}</span>
-        <span className="text-[12.5px] whitespace-nowrap text-psp-body">
+        <span className="text-note whitespace-nowrap text-psp-body">
           {row.rail && `${labelOf(RAIL_LABELS, row.rail)} · `}
           <span className="font-mono">{row.attempt.requestId}</span>
         </span>
@@ -106,13 +106,11 @@ const columns: DataColumn<AttentionItem>[] = [
     cell: (row) =>
       row.attempt.resultCode || row.attempt.resultDesc ? (
         <span className="flex max-w-[220px] flex-col">
-          <span className="font-mono text-[13px] font-semibold">
-            {row.attempt.resultCode ?? "—"}
-          </span>
-          <span className="font-mono text-[12px] text-psp-body">{row.attempt.resultDesc}</span>
+          <span className="font-mono text-note font-semibold">{row.attempt.resultCode ?? "—"}</span>
+          <span className="font-mono text-caption text-psp-body">{row.attempt.resultDesc}</span>
         </span>
       ) : (
-        <span className="text-[13px] text-psp-muted">Nothing yet</span>
+        <span className="text-note text-psp-muted">Nothing yet</span>
       ),
   },
 ];
@@ -187,13 +185,13 @@ export function AttentionList({
             { value: "RETRYABLE", label: "Can retry", count: totals.RETRYABLE ?? 0 },
           ]}
         />
-        <p className="max-w-[520px] text-[13px] text-psp-body">
+        <p className="max-w-[520px] text-note text-psp-body">
           Only a status query settles an unknown payout. A retry is offered only after a failure the
           provider says is safe to retry, never while an attempt is live.
         </p>
       </div>
       {notice && <FormBanner tone={notice.tone}>{notice.text}</FormBanner>}
-      <section className="card-shade overflow-hidden rounded-2xl border border-psp-line bg-white">
+      <section className="overflow-hidden rounded-xl border border-psp-line bg-white">
         <DataTable
           framed={false}
           look="modern"

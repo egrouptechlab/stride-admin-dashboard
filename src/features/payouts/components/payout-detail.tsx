@@ -27,18 +27,18 @@ import {
 } from "../model";
 
 const empty = (text: string) => (
-  <p className="rounded-[14px] border border-psp-line bg-white p-[18px] text-sm text-psp-muted">
+  <p className="rounded-xl border border-psp-line bg-white p-[18px] text-body text-psp-muted">
     {text}
   </p>
 );
 
-const listClass = "divide-y divide-psp-divider rounded-[14px] border border-psp-line bg-white";
+const listClass = "divide-y divide-psp-divider rounded-xl border border-psp-line bg-white";
 const itemClass = "flex flex-wrap items-center justify-between gap-3 px-[18px] py-3";
 
 /** Where the payout stands, in words, when it hasn't simply finished. */
 function StateBanner({ payout }: { payout: PayoutDetail }) {
   const box = (tone: string, text: string) => (
-    <p role="status" className={`rounded-xl px-4 py-3 text-sm ${tone}`}>
+    <p role="status" className={`rounded-xl px-4 py-3 text-body ${tone}`}>
       {text}
     </p>
   );
@@ -48,7 +48,10 @@ function StateBanner({ payout }: { payout: PayoutDetail }) {
     case "FAILED":
     case "RETURNED":
       return (
-        <p role="alert" className="rounded-xl bg-psp-danger-soft px-4 py-3 text-sm text-psp-danger">
+        <p
+          role="alert"
+          className="rounded-xl bg-psp-danger-soft px-4 py-3 text-body text-psp-danger"
+        >
           <span className="font-mono font-semibold">{payout.failureCode}</span>
           {payout.failureDetail ? ` · ${payout.failureDetail}` : ""}.{" "}
           {payout.hold?.status === "RELEASED" && "The funds hold was released to the merchant."}
@@ -108,19 +111,17 @@ export function PayoutDetailView({
     <div className="flex flex-col gap-6">
       <section
         aria-label="Payout"
-        className="flex flex-wrap items-start justify-between gap-4 rounded-[16px] border border-psp-line bg-white p-5"
+        className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-psp-line bg-white p-5"
         style={{
           borderLeft: "4px solid var(--psp-workspace-payouts)",
-          backgroundImage:
-            "linear-gradient(135deg, color-mix(in srgb, var(--psp-workspace-payouts) 14%, white), white 70%)",
         }}
       >
         <div className="flex min-w-0 flex-col gap-1">
-          <p className="font-mono text-[13px] text-psp-body">{payout.clientReference}</p>
-          <p className="font-heading text-[26px] font-bold text-psp-ink">
+          <p className="font-mono text-note text-psp-body">{payout.clientReference}</p>
+          <p className="font-heading text-figure font-bold text-psp-ink">
             <Money amount={payout.amount} currency={payout.currency} />
           </p>
-          <p className="text-[13.5px] text-psp-body">
+          <p className="text-body text-psp-body">
             {payout.merchantName} → {payout.recipientName} ·{" "}
             <span className="font-mono">{payout.destinationMasked}</span>
             {payout.destinationInstitution && ` · ${payout.destinationInstitution}`}
@@ -287,10 +288,10 @@ export function PayoutDetailView({
           <ul className={listClass}>
             {payout.attempts.map((attempt) => (
               <li key={attempt.attemptNo} className="px-[18px] py-3">
-                <p className="mb-2 text-[13.5px] font-semibold text-psp-ink">
+                <p className="mb-2 text-body font-semibold text-psp-ink">
                   Attempt {attempt.attemptNo} · {labelOf(RAIL_LABELS, attempt.rail)}
                 </p>
-                <dl className="grid gap-x-5 gap-y-2 text-[13.5px] sm:grid-cols-3">
+                <dl className="grid gap-x-5 gap-y-2 text-body sm:grid-cols-3">
                   {(
                     [
                       ["Our request id", attempt.requestId],
@@ -316,8 +317,8 @@ export function PayoutDetailView({
                     ] as const
                   ).map(([label, value]) => (
                     <div key={label} className="flex min-w-0 flex-col">
-                      <dt className="text-[12px] text-psp-faint">{label}</dt>
-                      <dd className="break-words font-mono text-[13px]">{value}</dd>
+                      <dt className="text-caption text-psp-faint">{label}</dt>
+                      <dd className="break-words font-mono text-note">{value}</dd>
                     </div>
                   ))}
                 </dl>
@@ -336,7 +337,7 @@ export function PayoutDetailView({
                   <span className="font-semibold">
                     {titleCase(message.messageType)} · attempt {message.attemptNo}
                   </span>
-                  <span className="text-[12.5px] text-psp-body">
+                  <span className="text-note text-psp-body">
                     <span className="font-mono">{message.providerMessageId}</span> · received{" "}
                     {formatDateTime(message.receivedAt)}
                   </span>
@@ -368,7 +369,7 @@ export function PayoutDetailView({
                       </span>
                     )}
                   </span>
-                  <span className="text-[12.5px] text-psp-body">
+                  <span className="text-note text-psp-body">
                     {formatDateTime(approval.decidedAt)}
                     {approval.comment && ` · ${approval.comment}`}
                   </span>
@@ -401,7 +402,7 @@ export function PayoutDetailView({
                   <span className="font-semibold">
                     {labelOf(SCREENING_TYPE_LABELS, screening.screeningType)}
                   </span>
-                  <span className="text-[12.5px] text-psp-body">
+                  <span className="text-note text-psp-body">
                     {screening.vendor}
                     {screening.vendorReference && ` · ${screening.vendorReference}`} · checked{" "}
                     {formatDateTime(screening.checkedAt)}
@@ -425,7 +426,7 @@ export function PayoutDetailView({
               <li key={hook.id} className={itemClass}>
                 <span className="flex flex-col gap-0.5">
                   <span className="font-semibold">{titleCase(hook.eventType)}</span>
-                  <span className="text-[12.5px] text-psp-body">
+                  <span className="text-note text-psp-body">
                     Created {formatDateTime(hook.createdAt)} · {hook.attemptCount}{" "}
                     {hook.attemptCount === 1 ? "attempt" : "attempts"}
                     {hook.nextAttemptAt && ` · next try ${formatDateTime(hook.nextAttemptAt)}`}

@@ -104,9 +104,9 @@ function StaffForm({
         />
       </FormField>
       {staff ? (
-        <div className="flex flex-col text-[13.5px] font-semibold text-psp-ink-soft">
+        <div className="flex flex-col text-body font-semibold text-psp-ink-soft">
           Username
-          <span className="mt-1.5 flex min-h-11 items-center font-mono text-[14px] font-normal text-psp-body">
+          <span className="mt-1.5 flex min-h-11 items-center font-mono text-body font-normal text-psp-body">
             {staff.username}
           </span>
         </div>

@@ -42,7 +42,7 @@ const columns: DataColumn<MerchantBalance>[] = [
     cell: (row) => (
       <span className="flex flex-col">
         <span className="font-semibold">{row.merchantName}</span>
-        <span className="font-mono text-[12.5px] text-psp-body">{row.currency}</span>
+        <span className="font-mono text-note text-psp-body">{row.currency}</span>
       </span>
     ),
   },
@@ -73,7 +73,7 @@ const columns: DataColumn<MerchantBalance>[] = [
       row.activeHolds.count ? (
         <span className="flex flex-col">
           <span className="tabular-nums">{row.activeHolds.count}</span>
-          <span className="text-[12.5px] text-psp-body">
+          <span className="text-note text-psp-body">
             {formatMoney(row.activeHolds.amount, row.currency)}
           </span>
         </span>

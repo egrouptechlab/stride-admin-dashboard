@@ -104,7 +104,7 @@ export function ResetView({ email, code, onDone, onRequestNewCode }: ResetViewPr
           </div>
           <span
             role="status"
-            className={cn("text-[13px] font-semibold", password ? strength.text : "text-psp-faint")}
+            className={cn("text-note font-semibold", password ? strength.text : "text-psp-faint")}
           >
             {password ? strength.label : "Password strength"}
           </span>
@@ -117,7 +117,7 @@ export function ResetView({ email, code, onDone, onRequestNewCode }: ResetViewPr
               <li
                 key={rule.label}
                 className={cn(
-                  "flex items-center gap-1.5 text-[13.5px]",
+                  "flex items-center gap-1.5 text-body",
                   met ? "text-psp-success" : "text-psp-faint"
                 )}
               >
@@ -159,7 +159,7 @@ export function ResetDoneView({ onContinue }: { onContinue: () => void }) {
       <button
         type="button"
         onClick={onContinue}
-        className="h-12 rounded-[10px] bg-psp-ink text-base font-semibold text-white hover:bg-black"
+        className="h-12 rounded-[10px] bg-psp-ink text-title font-semibold text-white hover:bg-black"
       >
         Continue to sign in
       </button>

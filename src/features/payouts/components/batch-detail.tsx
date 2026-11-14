@@ -28,12 +28,12 @@ const errorColumns: DataColumn<BatchRowError>[] = [
   {
     id: "field",
     header: "Column",
-    cell: (row) => <span className="font-mono text-[13px]">{row.field}</span>,
+    cell: (row) => <span className="font-mono text-note">{row.field}</span>,
   },
   {
     id: "code",
     header: "Problem",
-    cell: (row) => <span className="font-mono text-[12.5px]">{row.code}</span>,
+    cell: (row) => <span className="font-mono text-note">{row.code}</span>,
   },
   { id: "message", header: "What to fix", cell: (row) => row.message },
 ];
@@ -73,19 +73,17 @@ export function BatchDetailView({
     <div className="flex flex-col gap-6">
       <section
         aria-label="Batch"
-        className="flex flex-wrap items-start justify-between gap-4 rounded-[16px] border border-psp-line bg-white p-5"
+        className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-psp-line bg-white p-5"
         style={{
           borderLeft: "4px solid var(--psp-workspace-payouts)",
-          backgroundImage:
-            "linear-gradient(135deg, color-mix(in srgb, var(--psp-workspace-payouts) 14%, white), white 70%)",
         }}
       >
         <div className="flex min-w-0 flex-col gap-1">
-          <p className="font-mono text-[13px] text-psp-body">{batch.clientBatchReference}</p>
-          <p className="font-heading text-[26px] font-bold text-psp-ink">
+          <p className="font-mono text-note text-psp-body">{batch.clientBatchReference}</p>
+          <p className="font-heading text-figure font-bold text-psp-ink">
             <Money amount={batch.totalAmount} currency={batch.currency} />
           </p>
-          <p className="text-[13.5px] text-psp-body">
+          <p className="text-body text-psp-body">
             {batch.merchantName} · {batch.itemCount} {batch.itemCount === 1 ? "payout" : "payouts"}{" "}
             · uploaded by {batch.createdBy.name}
           </p>
@@ -104,21 +102,27 @@ export function BatchDetailView({
       <FormBanner tone="success">{notice}</FormBanner>
 
       {rejected && batch.rejectedBy === "VALIDATION" && (
-        <p role="alert" className="rounded-xl bg-psp-danger-soft px-4 py-3 text-sm text-psp-danger">
+        <p
+          role="alert"
+          className="rounded-xl bg-psp-danger-soft px-4 py-3 text-body text-psp-danger"
+        >
           {validation.invalidRows} of {validation.rows} rows{" "}
           {validation.invalidRows === 1 ? "is" : "are"} invalid, so nothing was created. Fix the
           rows below and upload the file again.
         </p>
       )}
       {rejected && batch.rejectedBy === "APPROVER" && (
-        <p role="alert" className="rounded-xl bg-psp-danger-soft px-4 py-3 text-sm text-psp-danger">
+        <p
+          role="alert"
+          className="rounded-xl bg-psp-danger-soft px-4 py-3 text-body text-psp-danger"
+        >
           Rejected by an approver. Its payouts were cancelled and their holds released.
         </p>
       )}
       {batch.status === "PENDING_APPROVAL" && (
         <p
           role="status"
-          className="rounded-xl bg-psp-warning-soft px-4 py-3 text-sm text-psp-warning"
+          className="rounded-xl bg-psp-warning-soft px-4 py-3 text-body text-psp-warning"
         >
           Waiting in the approval queue for a second person. The funds are held meanwhile.
         </p>
@@ -171,15 +175,10 @@ export function BatchDetailView({
               ["Pending", summary.pending, "text-psp-body"],
             ] as const
           ).map(([label, figure, ink]) => (
-            <div
-              key={label}
-              className="card-shade rounded-[14px] border border-psp-line bg-white p-4"
-            >
-              <p className="text-[12.5px] text-psp-faint">{label}</p>
-              <p className={`font-heading text-[24px] font-bold tabular-nums ${ink}`}>
-                {figure.count}
-              </p>
-              <p className="text-[13px] text-psp-body">
+            <div key={label} className="rounded-xl border border-psp-line bg-white p-4">
+              <p className="text-note text-psp-faint">{label}</p>
+              <p className={`figures text-figure font-bold ${ink}`}>{figure.count}</p>
+              <p className="text-note text-psp-body">
                 {formatMoney(figure.amount, batch.currency)}
               </p>
             </div>
@@ -209,7 +208,7 @@ export function BatchDetailView({
             getRowId={(row) => `${row.row}-${row.field}-${row.code}`}
           />
         ) : (
-          <p className="rounded-[14px] border border-psp-line bg-white p-[18px] text-sm text-psp-muted">
+          <p className="rounded-xl border border-psp-line bg-white p-[18px] text-body text-psp-muted">
             Every row passed validation. Row numbers count from the first payout under the header.
           </p>
         )}

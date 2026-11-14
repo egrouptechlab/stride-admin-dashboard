@@ -15,8 +15,9 @@ import { cn } from "@/lib/utils";
 import { decideAdjustmentAction } from "../adjustment-actions";
 import { ADJUSTMENT_LOOKS, type Adjustment } from "../adjustments";
 import { ACCOUNT_LOOKS, ACCOUNT_TYPE_LABELS, entryHref, statementHref } from "../model";
+import { TABLE } from "@/components/ui/table-styles";
 
-const cell = "px-3 py-2.5";
+const cell = TABLE.cell;
 
 /**
  * FIN-06: one adjustment, its lines with each account as it stands now, and the decision. Another
@@ -57,7 +58,7 @@ export function AdjustmentDetail({
     ],
     [
       "Corrects",
-      <span key="ref" className="font-mono text-[13px] break-all">
+      <span key="ref" className="font-mono text-note break-all">
         {adjustment.sourceReference}
       </span>,
     ],
@@ -83,18 +84,18 @@ export function AdjustmentDetail({
   return (
     <div className="flex flex-col gap-5">
       {waiting && !adjustment.canDecide && (
-        <p className="rounded-xl border border-psp-warning-line bg-psp-warning-soft px-4 py-3 text-sm text-psp-ink">
+        <p className="rounded-xl border border-psp-warning-line bg-psp-warning-soft px-4 py-3 text-body text-psp-ink">
           {adjustment.cannotDecideReason ?? "You can't decide this adjustment"}; another person in
           Finance must approve or reject it.
         </p>
       )}
       {adjustment.decisionReason && (
-        <p className="rounded-xl border border-psp-line bg-psp-header px-4 py-3 text-sm text-psp-ink">
+        <p className="rounded-xl border border-psp-line bg-psp-header px-4 py-3 text-body text-psp-ink">
           Rejected: “{adjustment.decisionReason}”
         </p>
       )}
       {waiting && blocked.length > 0 && (
-        <p className="rounded-xl border border-psp-danger-line bg-psp-danger-soft px-4 py-3 text-sm text-psp-ink">
+        <p className="rounded-xl border border-psp-danger-line bg-psp-danger-soft px-4 py-3 text-body text-psp-ink">
           {blocked.map((line) => line.account.name).join(", ")}{" "}
           {blocked.length === 1 ? "is" : "are"} no longer active, so the ledger will refuse this
           adjustment until {blocked.length === 1 ? "it is" : "they are"} unfrozen. Reject it, or
@@ -102,12 +103,12 @@ export function AdjustmentDetail({
         </p>
       )}
 
-      <section className="card-shade rounded-2xl border border-psp-line bg-white px-5 py-4">
-        <p className="mb-3 text-[15px] text-psp-ink">{adjustment.description}</p>
-        <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-[14px] sm:grid-cols-2 xl:grid-cols-3">
+      <section className="rounded-xl border border-psp-line bg-white px-5 py-4">
+        <p className="mb-3 text-title text-psp-ink">{adjustment.description}</p>
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-body sm:grid-cols-2 xl:grid-cols-3">
           {facts.map(([label, value]) => (
             <div key={label} className="flex flex-col">
-              <dt className="text-[12.5px] text-psp-muted">{label}</dt>
+              <dt className="text-note text-psp-muted">{label}</dt>
               <dd className="text-psp-ink">{value}</dd>
             </div>
           ))}
@@ -116,11 +117,11 @@ export function AdjustmentDetail({
 
       <section
         aria-label="Lines"
-        className="card-shade overflow-hidden rounded-2xl border border-psp-line bg-white"
+        className="overflow-hidden rounded-xl border border-psp-line bg-white"
       >
         <div className="overflow-x-auto">
-          <table className="w-full text-[14px]">
-            <thead className="bg-psp-header text-left text-[12.5px] text-psp-muted">
+          <table className="w-full text-body">
+            <thead className={TABLE.head}>
               <tr>
                 <th className={cell}>Account</th>
                 <th className={cn(cell, "text-right")}>Balance now</th>
@@ -139,7 +140,7 @@ export function AdjustmentDetail({
                         className="flex flex-col hover:underline"
                       >
                         <span className="font-semibold text-primary">{line.account.name}</span>
-                        <span className="text-[12.5px] text-psp-body">
+                        <span className="text-note text-psp-body">
                           {ACCOUNT_TYPE_LABELS[line.account.accountType] ??
                             line.account.accountType}
                         </span>

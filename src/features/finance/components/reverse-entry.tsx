@@ -14,10 +14,11 @@ import { cn } from "@/lib/utils";
 import { reverseEntryAction } from "../adjustment-actions";
 import { mirrorLines } from "../adjustments";
 import { entryHref, type LedgerEntry } from "../model";
+import { TABLE } from "@/components/ui/table-styles";
 
 const REASON_MIN = 3;
 const REASON_MAX = 255;
-const cell = "px-3 py-2";
+const cell = TABLE.cell;
 
 /**
  * FIN-06: reverse an entry once, with a reason. The dialog shows the mirror lines it will post
@@ -79,14 +80,14 @@ function ReverseBody({ entry, onClose }: { entry: LedgerEntry; onClose: () => vo
       }}
     >
       {submit.error && (
-        <p role="alert" className="text-[13.5px] text-psp-danger">
+        <p role="alert" className="text-body text-psp-danger">
           {submit.error}
         </p>
       )}
       <div className="overflow-x-auto rounded-xl border border-psp-line">
-        <table className="w-full text-[13.5px]">
+        <table className="w-full text-body">
           <caption className="sr-only">Lines the reversal posts</caption>
-          <thead className="bg-psp-header text-left text-[12.5px] text-psp-muted">
+          <thead className={TABLE.head}>
             <tr>
               <th className={cell}>Account</th>
               <th className={cn(cell, "text-right")}>Debit</th>
@@ -122,7 +123,7 @@ function ReverseBody({ entry, onClose }: { entry: LedgerEntry; onClose: () => vo
           aria-invalid={submit.fieldErrors.reason ? true : undefined}
           className={cn(fieldClass, "resize-y")}
         />
-        <span className="mt-1 text-[12.5px] font-normal text-psp-muted">
+        <span className="mt-1 text-note font-normal text-psp-muted">
           {submit.fieldErrors.reason ??
             `At least ${REASON_MIN} characters. It becomes the reversal's description.`}
         </span>

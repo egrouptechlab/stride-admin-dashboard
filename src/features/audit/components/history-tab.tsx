@@ -17,18 +17,18 @@ export function HistoryTab({ entityType, entityId }: { entityType: string; entit
   );
   if (loading || error || !data)
     return <TableState loading={loading} error={error || undefined} onRetry={reload} />;
-  if (!data.length) return <p className="text-sm text-psp-muted">No recorded changes yet.</p>;
+  if (!data.length) return <p className="text-body text-psp-muted">No recorded changes yet.</p>;
   return (
     <ol className="flex flex-col gap-3">
       {data.map((entry: AuditEntryView) => (
         <li key={entry.id} className="rounded-xl border border-psp-line bg-white p-3.5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="text-[14px] font-semibold text-psp-ink">{actionLabel(entry.action)}</p>
-            <time dateTime={entry.createdAt} className="text-[12.5px] text-psp-muted">
+            <p className="text-body font-semibold text-psp-ink">{actionLabel(entry.action)}</p>
+            <time dateTime={entry.createdAt} className="text-note text-psp-muted">
               {formatDateTime(entry.createdAt)}
             </time>
           </div>
-          <p className="text-[12.5px] text-psp-body">
+          <p className="text-note text-psp-body">
             {entry.userName ? `By ${entry.userName}` : "By the system"}
             {entry.channel ? ` · ${entry.channel.replace("_", " ").toLowerCase()}` : ""}
           </p>

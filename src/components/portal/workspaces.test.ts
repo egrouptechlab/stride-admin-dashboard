@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 import { PERMISSIONS as P, ROLES } from "@/lib/auth/catalog";
 import type { EffectiveGrant } from "@/lib/auth/grants";
 import { navigationContext, navigationFor } from "./navigation";
-import { featuresFor, landingPath, openWorkspaces, workspaceAccess } from "./workspaces";
+import {
+  breadcrumbFor,
+  builtFeatures,
+  featuresFor,
+  landingPath,
+  openWorkspaces,
+  workspaceAccess,
+} from "./workspaces";
 
 /** The grants a set of platform roles gives, as the BFF resolves them. */
 function grantsOf(...codes: string[]): EffectiveGrant[] {
@@ -201,5 +208,35 @@ describe("workspaceAccess", () => {
 
   it("ignores role names it doesn't know", () => {
     expect(workspaceAccess("payouts", ["Someone else"])).toEqual({ roles: [], viewOnly: true });
+  });
+});
+
+describe("builtFeatures", () => {
+  it("lists only the pages that exist: a workspace home shows no 'coming soon' cards", () => {
+    const all = featuresFor("finance", grantsOf("PSP_FINANCE"));
+    const built = builtFeatures("finance", grantsOf("PSP_FINANCE"));
+    expect(built.length).toBeGreaterThan(0);
+    expect(built.every((feature) => feature.href)).toBe(true);
+    expect(built).toEqual(all.filter((feature) => feature.href));
+  });
+
+  it("lists nothing for a workspace the user can't open", () => {
+    expect(builtFeatures("admin", grantsOf("PSP_FINANCE"))).toEqual([]);
+  });
+});
+
+describe("breadcrumbFor", () => {
+  it("links a workspace to its home, and leaves the parts below it as text", () => {
+    expect(breadcrumbFor("Finance")).toEqual([{ label: "Finance", href: "/finance" }]);
+    expect(breadcrumbFor("Collections / Fee plans")).toEqual([
+      { label: "Collections", href: "/collections" },
+      { label: "Fee plans" },
+    ]);
+    expect(breadcrumbFor("Administration")).toEqual([{ label: "Administration", href: "/admin" }]);
+  });
+
+  it("links the picker, and leaves a section that isn't a workspace as text", () => {
+    expect(breadcrumbFor("Workspaces")).toEqual([{ label: "Workspaces", href: "/workspaces" }]);
+    expect(breadcrumbFor("Records")).toEqual([{ label: "Records" }]);
   });
 });

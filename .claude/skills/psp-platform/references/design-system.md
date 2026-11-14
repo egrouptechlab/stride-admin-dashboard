@@ -24,16 +24,26 @@ designing a new one; a new pattern is added there, once, with a test, and then u
   tab, period and page (orange text is `psp-accent-strong`), eyebrows, and the page's main create
   button (`Button variant="accent"`, filled `psp-accent-solid`). Never orange on alerts or badges,
   where it would read as a warning; no workspace accent is orange.
-- Cards are shaded, not flat: `card-shade` lifts every card off the canvas; stat tiles and dashboard
-  figures take a `tone` (brand for totals, the status tone for counts in a state) that washes the card
-  from the top-left and colours the icon disc; headers of a record or workspace wash in the workspace
-  accent. Table header rows and dashboard panel headings are `psp-header`, a warm stone
-  kept clear of the status tints and the orange highlight (guarded in design-tokens.test.ts).
+- Surfaces are flat (decided 2026-11-14): a white card with a `psp-line` border and one corner
+  radius, `rounded-xl`; no shadows, no gradient washes. The header's orange→blue stripe is the one
+  identity mark. A tile's `tone` colours only its icon; a record's header carries a 4px left edge in
+  the workspace accent. Table header rows and panel headings are `psp-header`, a warm stone kept
+  clear of the status tints and the orange highlight. All of this is guarded in
+  design-tokens.test.ts.
+- Type comes from seven steps, each with its line height: `text-caption` 12, `text-note` 13,
+  `text-body` 14, `text-title` 16, `text-heading` 20, `text-figure` 26, `text-display` 34. No pixel
+  sizes and no Tailwind steps (`text-sm`…) in components. Inter sets the interface; money and big
+  figures take the `figures` utility (IBM Plex Sans, tabular numerals): `Money` and `StatTile`
+  already do.
+- One component per pattern (guarded in shared-components.test.ts): `StatTile` for every figure
+  tile (lists, money cards, dashboards), `Panel` for every titled panel, and `TABLE` from
+  `components/ui/table-styles.ts` for static tables, matching `DataTable`.
 - Sidebar items carry their icon on a soft tile (solid brand when active), spaced `space-y-1.5`.
 - Brand colour marks identity and primary actions only. Status colours mean status only.
   Red is reserved for failure and destructive actions, never decoration.
-- Workspace accents (Onboarding, Collections, Payouts, Finance, Admin) identify *where* you are
-  (sidebar marker, page eyebrow), never status.
+- Workspace accents identify *where* you are (sidebar marker, record edge), never status, and
+  stay apart from each other and from the brand blue: Onboarding teal, Collections cerulean,
+  Payouts plum, Finance navy, Admin slate.
 - Light theme first; every token pair must keep WCAG AA contrast (4.5:1 text, 3:1 large text and UI).
   `src/test/design-tokens.test.ts` guards tokens: extend it for new ones.
 
@@ -41,8 +51,12 @@ designing a new one; a new pattern is added there, once, with a test, and then u
 
 Every page, top to bottom:
 
-1. `PageHeading`: eyebrow (workspace), title (the thing, plural for lists), one-line description.
+1. `PageHeading`: the title goes to the portal header; the page shows a breadcrumb whose workspace
+   links to its home and whose last step is the page (`aria-current`).
 2. Primary action (right of the heading) only when the user holds its permission.
+
+A workspace home lists only the pages that exist for the user (no spec ids, no "coming soon");
+under a dashboard they shrink to a compact "More in …" list.
 3. Filter bar (`ListToolbar`): search, status segmented filter, merchant, currency, date range.
    Active filters show as removable chips; "Clear filters" resets to the default (newest first).
 4. Content: table, board, or detail tabs.
@@ -140,8 +154,12 @@ Global search (X-03) lives in the header on every page; it shows what it detecte
 
 ## Dashboards
 
-- `MetricCard`s in a row, each a link to the filtered list behind it (COL-08, PAY-11 rule). Period
-  picker (`DashboardRange`) applies to every figure on the page.
+- `StatTile`s in a row, each a link to the filtered list behind it (COL-08, PAY-11, FIN-09 rule).
+  The period picker (`PeriodControls`) applies to the period figures; "now" figures ignore it.
+- What waits for someone now goes first, as `AttentionList` ("Needs attention"): a row per item
+  that needs someone (failures before queues) with its figure and age, opening the screen that
+  deals with it; items at zero fold into one linked "Nothing waiting in …" line, never a row of
+  zero tiles.
 - Rates show the numerator and denominator ("92% · 1,204 of 1,309"). Small samples are labelled.
 - Charts only where a trend matters; follow the `dataviz` skill for colour and form. Charts use
   Recharts (`features/collections/components/dashboard-charts.tsx` is the pattern): marks take token

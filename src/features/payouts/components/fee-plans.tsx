@@ -43,6 +43,7 @@ import {
   type PayoutFeeRoundingMode,
   labelOf,
 } from "../model";
+import { TABLE } from "@/components/ui/table-styles";
 
 const ROUNDING_LABELS: Record<PayoutFeeRoundingMode, string> = {
   HALF_UP: "Half up",
@@ -113,7 +114,7 @@ export function PayoutFeePlanRegister({
       cell: (row) => (
         <span className="flex flex-col">
           <span className="font-semibold">{row.name}</span>
-          <span className="font-mono text-[12.5px] text-psp-body">{row.code}</span>
+          <span className="font-mono text-note text-psp-body">{row.code}</span>
         </span>
       ),
     },
@@ -123,7 +124,7 @@ export function PayoutFeePlanRegister({
       id: "bands",
       header: "Bands",
       cell: (row) => (
-        <ul className="flex flex-col gap-0.5 text-[13px]">
+        <ul className="flex flex-col gap-0.5 text-note">
           {row.bands.map((band) => (
             <li key={band.minAmount}>
               <span className="text-psp-body">{rangeOf(band, row.currency)}:</span>{" "}
@@ -140,7 +141,7 @@ export function PayoutFeePlanRegister({
       cell: (row) => (
         <span className="flex flex-col text-right tabular-nums">
           <span>{row.currentUsage} current</span>
-          <span className="text-[12px] text-psp-body">{row.scheduledUsage} scheduled</span>
+          <span className="text-caption text-psp-body">{row.scheduledUsage} scheduled</span>
         </span>
       ),
     },
@@ -402,12 +403,12 @@ function PayoutFeePlanForm({
       }}
     >
       {submit.error && (
-        <p role="alert" className="text-[13.5px] text-psp-danger">
+        <p role="alert" className="text-body text-psp-danger">
           {submit.error}
         </p>
       )}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <label className="flex flex-col gap-1.5 text-sm font-semibold text-psp-ink-soft">
+        <label className="flex flex-col gap-1.5 text-body font-semibold text-psp-ink-soft">
           Code
           <input
             value={code}
@@ -417,7 +418,7 @@ function PayoutFeePlanForm({
           />
           {errors.code && <FieldError>{errors.code}</FieldError>}
         </label>
-        <label className="flex flex-col gap-1.5 text-sm font-semibold text-psp-ink-soft">
+        <label className="flex flex-col gap-1.5 text-body font-semibold text-psp-ink-soft">
           Name
           <input
             value={name}
@@ -427,7 +428,7 @@ function PayoutFeePlanForm({
           />
           {errors.name && <FieldError>{errors.name}</FieldError>}
         </label>
-        <label className="flex flex-col gap-1.5 text-sm font-semibold text-psp-ink-soft">
+        <label className="flex flex-col gap-1.5 text-body font-semibold text-psp-ink-soft">
           Currency
           <select
             value={currency}
@@ -442,7 +443,7 @@ function PayoutFeePlanForm({
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1.5 text-sm font-semibold text-psp-ink-soft">
+        <label className="flex flex-col gap-1.5 text-body font-semibold text-psp-ink-soft">
           Rounding mode
           <select
             value={roundingMode}
@@ -460,13 +461,13 @@ function PayoutFeePlanForm({
         </label>
       </div>
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1 text-sm font-semibold text-psp-ink-soft">
+        <legend className="mb-1 text-body font-semibold text-psp-ink-soft">
           Bands <span className="font-normal text-psp-body">· whole {currency}</span>
         </legend>
         {bands.map((band, index) => (
           <div key={index} className="rounded-xl border border-psp-line p-3">
             <div className="mb-2 flex items-center justify-between">
-              <span className="text-[13px] font-semibold">Band {index + 1}</span>
+              <span className="text-note font-semibold">Band {index + 1}</span>
               {bands.length > 1 && (
                 <Button
                   type="button"
@@ -485,7 +486,7 @@ function PayoutFeePlanForm({
                 return (
                   <label
                     key={field}
-                    className="flex flex-col gap-1 text-[12.5px] font-semibold text-psp-ink-soft"
+                    className="flex flex-col gap-1 text-note font-semibold text-psp-ink-soft"
                   >
                     {label}
                     <input
@@ -526,7 +527,7 @@ function PayoutFeePlanForm({
 }
 
 function FieldError({ children }: { children: string }) {
-  return <span className="text-[12.5px] font-normal text-psp-danger">{children}</span>;
+  return <span className="text-note font-normal text-psp-danger">{children}</span>;
 }
 
 export function PayoutFeePlanDetailView({
@@ -585,7 +586,7 @@ export function PayoutFeePlanDetailView({
       cell: (use) => (
         <span className="flex flex-col">
           <span>{formatDateTime(use.effectiveFrom)}</span>
-          <span className="text-[12.5px] text-psp-body">
+          <span className="text-note text-psp-body">
             through {use.effectiveTo ? formatDateTime(use.effectiveTo) : "No end date"}
           </span>
         </span>
@@ -607,17 +608,15 @@ export function PayoutFeePlanDetailView({
       <FormBanner tone="success">{notice}</FormBanner>
       <section
         aria-label="Plan"
-        className="flex flex-wrap items-start justify-between gap-4 rounded-[16px] border border-psp-line bg-white p-5"
+        className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-psp-line bg-white p-5"
         style={{
           borderLeft: "4px solid var(--psp-workspace-payouts)",
-          backgroundImage:
-            "linear-gradient(135deg, color-mix(in srgb, var(--psp-workspace-payouts) 14%, white), white 70%)",
         }}
       >
         <div className="flex min-w-0 flex-col gap-1">
-          <p className="font-mono text-[13px] text-psp-body">{plan.code}</p>
-          <p className="font-heading text-[24px] font-bold text-psp-ink">{plan.name}</p>
-          <p className="text-[13.5px] text-psp-body">
+          <p className="font-mono text-note text-psp-body">{plan.code}</p>
+          <p className="font-heading text-figure font-bold text-psp-ink">{plan.name}</p>
+          <p className="text-body text-psp-body">
             {plan.currency} · {ROUNDING_LABELS[plan.roundingMode]} rounding · {plan.currentUsage}{" "}
             current, {plan.scheduledUsage} scheduled · created {formatDate(plan.createdAt)}
           </p>
@@ -637,14 +636,14 @@ export function PayoutFeePlanDetailView({
 
       <section className="flex flex-col gap-3">
         <div>
-          <h2 className="font-heading text-lg font-bold text-psp-ink">Bands</h2>
-          <p className="text-[13px] text-psp-body">
+          <h2 className="font-heading text-heading font-bold text-psp-ink">Bands</h2>
+          <p className="text-note text-psp-body">
             Fixed once created · calculated by the payout service
           </p>
         </div>
-        <div className="overflow-x-auto rounded-[14px] border border-psp-line bg-white">
-          <table className="w-full text-[14px]">
-            <thead className="bg-psp-header text-left text-[13px] text-psp-ink-soft">
+        <div className="overflow-x-auto rounded-xl border border-psp-line bg-white">
+          <table className="w-full text-body">
+            <thead className={TABLE.head}>
               <tr>
                 {["Amount", "Fixed fee", "Percent", "Minimum fee", "Maximum fee"].map((head) => (
                   <th key={head} className="px-4 py-2.5 font-semibold">
@@ -676,16 +675,16 @@ export function PayoutFeePlanDetailView({
 
       <section className="flex flex-col gap-3">
         <div>
-          <h2 className="font-heading text-lg font-bold text-psp-ink">Fee preview</h2>
-          <p className="text-[13px] text-psp-body">
+          <h2 className="font-heading text-heading font-bold text-psp-ink">Fee preview</h2>
+          <p className="text-note text-psp-body">
             Calculated by the payout service using {ROUNDING_LABELS[plan.roundingMode]} rounding.
           </p>
         </div>
         <form
           onSubmit={askFee}
-          className="flex flex-wrap items-end gap-3 rounded-[14px] border border-psp-line bg-white p-[18px]"
+          className="flex flex-wrap items-end gap-3 rounded-xl border border-psp-line bg-white p-[18px]"
         >
-          <label className="flex flex-col gap-1.5 text-sm font-semibold text-psp-ink-soft">
+          <label className="flex flex-col gap-1.5 text-body font-semibold text-psp-ink-soft">
             Amount ({plan.currency})
             <input
               value={amount}
@@ -699,7 +698,7 @@ export function PayoutFeePlanDetailView({
             {asking ? "Asking…" : "Preview fee"}
           </Button>
           {preview && (
-            <div role="status" className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+            <div role="status" className="flex flex-wrap gap-x-5 gap-y-2 text-body">
               <span>
                 Payout amount: <Money amount={preview.amount} currency={preview.currency} />
               </span>
@@ -724,12 +723,12 @@ export function PayoutFeePlanDetailView({
             </div>
           )}
           {previewError && (
-            <p role="alert" className="text-sm text-psp-danger">
+            <p role="alert" className="text-body text-psp-danger">
               {previewError}
             </p>
           )}
         </form>
-        <p className="text-[12.5px] text-psp-body">
+        <p className="text-note text-psp-body">
           The fee is charged to the merchant on top of the payout amount.
         </p>
       </section>
@@ -737,13 +736,15 @@ export function PayoutFeePlanDetailView({
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 className="font-heading text-lg font-bold text-psp-ink">Merchant assignments</h2>
-            <p className="text-[13px] text-psp-body">
+            <h2 className="font-heading text-heading font-bold text-psp-ink">
+              Merchant assignments
+            </h2>
+            <p className="text-note text-psp-body">
               Exact destination assignments take precedence over all-destination assignments.
             </p>
           </div>
           {canOpenMerchant && (
-            <p className="text-[12.5px] text-psp-body">
+            <p className="text-note text-psp-body">
               Assignments are managed on each merchant&apos;s Payout profile.
             </p>
           )}

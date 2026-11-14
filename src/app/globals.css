@@ -4,11 +4,10 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* A soft lift for cards on the grey canvas, so they read as raised panels rather than outlines. */
-@utility card-shade {
-  box-shadow:
-    0 1px 2px rgb(16 24 40 / 0.04),
-    0 6px 16px -8px rgb(16 24 40 / 0.12);
+/* Money and big figures: Plex's squared tabular numerals, so columns of amounts line up. */
+@utility figures {
+  font-family: var(--font-figures);
+  font-variant-numeric: tabular-nums;
 }
 
 @theme inline {
@@ -17,6 +16,24 @@
   --font-sans: var(--font-inter);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-heading: var(--font-inter);
+  /* Money and big figures: IBM Plex Sans with tabular numerals (the `figures` utility). */
+  --font-figures: var(--font-plex), var(--font-inter);
+  /* The type scale: seven steps, each with its line height. Components use these names, never a
+     pixel size (guarded in design-tokens.test.ts). */
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-note: 13px;
+  --text-note--line-height: 18px;
+  --text-body: 14px;
+  --text-body--line-height: 20px;
+  --text-title: 16px;
+  --text-title--line-height: 22px;
+  --text-heading: 20px;
+  --text-heading--line-height: 26px;
+  --text-figure: 26px;
+  --text-figure--line-height: 32px;
+  --text-display: 34px;
+  --text-display--line-height: 40px;
   --color-psp-brand: var(--psp-brand);
   --color-psp-brand-strong: var(--psp-brand-strong);
   --color-psp-brand-soft: var(--psp-brand-soft);
@@ -153,7 +170,7 @@
      orange is the brand accent. */
   --psp-workspace-onboarding: #0e7c86;
   --psp-workspace-collections: #1f7fc9;
-  --psp-workspace-payouts: #2f62c0;
+  --psp-workspace-payouts: #7a3f97;
   --psp-workspace-finance: #243080;
   --psp-workspace-admin: #5f6984;
   --pillar-vawg: #b4552e;

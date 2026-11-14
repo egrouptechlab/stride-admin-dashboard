@@ -1,15 +1,15 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import type { EffectiveGrant } from "@/lib/auth/grants";
-import { StatusBadge } from "@/components/ui/status-badge";
+import { cn } from "@/lib/utils";
 import { PageHeading } from "./page-heading";
-import { featuresFor, type Workspace } from "./workspaces";
+import { builtFeatures, type Workspace } from "./workspaces";
 
 /**
- * A workspace's home: what the team can do here, as the spec's features the user's roles allow.
- * Built features link to their page; the rest are marked as coming, so nobody hunts for a page
- * that doesn't exist yet.
+ * A workspace's home: its pages the user's roles open, each with what it's for. Under a
+ * dashboard they shrink to a compact list (the sidebar already names them); on their own they
+ * are the page. Only pages that exist are listed.
  */
 export function WorkspaceHome({
   workspace,
@@ -18,10 +18,11 @@ export function WorkspaceHome({
 }: {
   workspace: Workspace;
   grants: readonly EffectiveGrant[];
-  /** Shown above its features, e.g. the collections dashboard. */
+  /** Shown above its pages, e.g. the collections dashboard. */
   lead?: ReactNode;
 }) {
-  const features = featuresFor(workspace.id, grants);
+  const features = builtFeatures(workspace.id, grants);
+  const compact = Boolean(lead);
   return (
     <>
       <PageHeading
@@ -30,52 +31,45 @@ export function WorkspaceHome({
         description={workspace.description}
       />
       {lead}
-      <h2 className="mb-3 text-[12px] font-semibold uppercase tracking-[.12em] text-psp-faint">
-        What you can do here
+      <h2 className="mb-3 font-heading text-title font-bold text-psp-ink">
+        {compact ? `More in ${workspace.name}` : `Pages in ${workspace.name}`}
       </h2>
       {features.length ? (
-        <ul className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">
-          {features.map((feature) => {
-            const body = (
-              <>
-                <span className="flex items-center justify-between gap-2">
-                  <span className="rounded-md bg-psp-neutral-soft px-2 py-0.5 font-mono text-[11.5px] font-semibold text-psp-body">
-                    {feature.id}
-                  </span>
-                  {feature.href ? (
-                    <ArrowRight aria-hidden="true" size={16} className="text-psp-faint" />
-                  ) : (
-                    <StatusBadge tone="neutral">Coming soon</StatusBadge>
-                  )}
-                </span>
-                <span className="font-heading text-[16px] font-bold text-psp-ink">
-                  {feature.name}
-                </span>
-                <span className="text-[13.5px] leading-snug text-psp-body">{feature.summary}</span>
-              </>
-            );
-            const frame =
-              "card-shade flex h-full flex-col gap-2 rounded-[14px] border border-psp-line bg-white p-4";
-            return (
-              <li key={feature.id}>
-                {feature.href ? (
-                  <Link
-                    href={feature.href}
-                    className={`${frame} hover:border-psp-brand-line focus-visible:outline-2 focus-visible:outline-primary`}
-                  >
-                    {body}
-                  </Link>
-                ) : (
-                  <div className={frame}>{body}</div>
+        <ul
+          className={cn(
+            "grid",
+            compact
+              ? "overflow-hidden rounded-xl border border-psp-line bg-white md:grid-cols-2 xl:grid-cols-3"
+              : "gap-3.5 md:grid-cols-2 xl:grid-cols-3"
+          )}
+        >
+          {features.map((feature) => (
+            <li key={feature.id} className={cn(compact && "border-b border-psp-divider")}>
+              <Link
+                href={feature.href!}
+                className={cn(
+                  "group flex h-full items-start gap-3 hover:bg-psp-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+                  compact ? "px-5 py-3" : "rounded-xl border border-psp-line bg-white p-4"
                 )}
-              </li>
-            );
-          })}
+              >
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="text-body font-semibold text-psp-ink group-hover:text-primary">
+                    {feature.name}
+                  </span>
+                  <span className="text-note text-psp-body">{feature.summary}</span>
+                </span>
+                <ChevronRight
+                  aria-hidden="true"
+                  size={16}
+                  className="mt-0.5 shrink-0 text-psp-faint group-hover:text-primary"
+                />
+              </Link>
+            </li>
+          ))}
         </ul>
       ) : (
-        <p className="rounded-[14px] border border-dashed border-psp-line-strong bg-white p-5 text-sm text-psp-body">
-          Your roles open this workspace but none of its features yet. Ask an Admin if you need
-          more.
+        <p className="rounded-xl border border-dashed border-psp-line-strong bg-white p-5 text-body text-psp-body">
+          Your roles open this workspace but none of its pages yet. Ask an Admin if you need more.
         </p>
       )}
     </>

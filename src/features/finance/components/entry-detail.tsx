@@ -11,8 +11,9 @@ import {
   statementHref,
   type LedgerEntry,
 } from "../model";
+import { TABLE } from "@/components/ui/table-styles";
 
-const cell = "px-3 py-2.5";
+const cell = TABLE.cell;
 
 /**
  * FIN-02: one entry with every line, where it came from, and its reversal links both ways. An
@@ -51,7 +52,7 @@ export function EntryDetail({
     ],
     [
       "Idempotency key",
-      <span key="key" className="font-mono text-[13px] break-all">
+      <span key="key" className="font-mono text-note break-all">
         {entry.idempotencyKey}
       </span>,
     ],
@@ -59,7 +60,7 @@ export function EntryDetail({
   return (
     <div className="flex flex-col gap-5">
       {(entry.reversesEntryId || entry.reversedByEntryId) && (
-        <p className="rounded-xl border border-psp-warning-line bg-psp-warning-soft px-4 py-3 text-sm text-psp-ink">
+        <p className="rounded-xl border border-psp-warning-line bg-psp-warning-soft px-4 py-3 text-body text-psp-ink">
           {entry.reversesEntryId ? (
             <>
               This entry reverses{" "}
@@ -86,7 +87,7 @@ export function EntryDetail({
         </p>
       )}
       {entry.adjustment && (
-        <p className="rounded-xl border border-psp-line bg-psp-header px-4 py-3 text-sm text-psp-ink">
+        <p className="rounded-xl border border-psp-line bg-psp-header px-4 py-3 text-body text-psp-ink">
           Posted from{" "}
           <Link
             href={adjustmentHref(entry.adjustment.id)}
@@ -98,16 +99,16 @@ export function EntryDetail({
         </p>
       )}
       {reverseNote && (
-        <p className="rounded-xl border border-psp-line bg-psp-header px-4 py-3 text-sm text-psp-body">
+        <p className="rounded-xl border border-psp-line bg-psp-header px-4 py-3 text-body text-psp-body">
           Can&apos;t be reversed here. {reverseNote}.
         </p>
       )}
-      <section className="card-shade rounded-2xl border border-psp-line bg-white px-5 py-4">
-        <p className="mb-3 text-[15px] text-psp-ink">{entry.description}</p>
-        <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-[14px] sm:grid-cols-2 xl:grid-cols-4">
+      <section className="rounded-xl border border-psp-line bg-white px-5 py-4">
+        <p className="mb-3 text-title text-psp-ink">{entry.description}</p>
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-body sm:grid-cols-2 xl:grid-cols-4">
           {facts.map(([label, value]) => (
             <div key={label} className="flex flex-col">
-              <dt className="text-[12.5px] text-psp-muted">{label}</dt>
+              <dt className="text-note text-psp-muted">{label}</dt>
               <dd className="text-psp-ink">{value}</dd>
             </div>
           ))}
@@ -115,11 +116,11 @@ export function EntryDetail({
       </section>
       <section
         aria-label="Lines"
-        className="card-shade overflow-hidden rounded-2xl border border-psp-line bg-white"
+        className="overflow-hidden rounded-xl border border-psp-line bg-white"
       >
         <div className="overflow-x-auto">
-          <table className="w-full text-[14px]">
-            <thead className="bg-psp-header text-left text-[12.5px] text-psp-muted">
+          <table className="w-full text-body">
+            <thead className={TABLE.head}>
               <tr>
                 <th className={cell}>Account</th>
                 <th className={cn(cell, "text-right")}>Debit</th>
@@ -136,7 +137,7 @@ export function EntryDetail({
                       className="flex flex-col hover:underline"
                     >
                       <span className="font-semibold text-primary">{line.account.name}</span>
-                      <span className="text-[12.5px] text-psp-body">
+                      <span className="text-note text-psp-body">
                         {ACCOUNT_TYPE_LABELS[line.account.accountType] ?? line.account.accountType}
                       </span>
                     </Link>

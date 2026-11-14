@@ -24,7 +24,7 @@ export function Identifier({
 }) {
   const [copied, setCopied] = useState(false);
   return (
-    <span className={cn("inline-flex items-center gap-1 font-mono text-[13px]", className)}>
+    <span className={cn("inline-flex items-center gap-1 font-mono text-note", className)}>
       <span title={value}>{middle(value, keep)}</span>
       <button
         type="button"

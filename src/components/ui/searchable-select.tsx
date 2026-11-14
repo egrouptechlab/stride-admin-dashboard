@@ -135,8 +135,8 @@ export function SearchableSelect({
       </div>
       <Combobox.Portal>
         <Combobox.Positioner sideOffset={4} className="z-[70] outline-none">
-          <Combobox.Popup className="max-h-72 w-[var(--anchor-width)] min-w-56 overflow-y-auto rounded-[10px] border border-psp-line bg-white py-1 text-[14px] shadow-lg">
-            <Combobox.Empty className="px-3 py-2 text-[13px] text-psp-faint empty:hidden">
+          <Combobox.Popup className="max-h-72 w-[var(--anchor-width)] min-w-56 overflow-y-auto rounded-[10px] border border-psp-line bg-white py-1 text-body shadow-lg">
+            <Combobox.Empty className="px-3 py-2 text-note text-psp-faint empty:hidden">
               No matches
             </Combobox.Empty>
             <Combobox.List>
@@ -144,7 +144,7 @@ export function SearchableSelect({
                 ? (group: ItemGroup) => (
                     <Combobox.Group key={group.value} items={group.items}>
                       {group.value && (
-                        <Combobox.GroupLabel className="px-3 pt-2 pb-1 text-[11.5px] font-bold uppercase tracking-[.06em] text-psp-faint">
+                        <Combobox.GroupLabel className="px-3 pt-2 pb-1 text-caption font-bold uppercase tracking-[.06em] text-psp-faint">
                           {group.value}
                         </Combobox.GroupLabel>
                       )}

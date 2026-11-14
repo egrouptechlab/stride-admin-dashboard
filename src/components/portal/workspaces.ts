@@ -461,6 +461,33 @@ export function featuresFor(
   );
 }
 
+/** The pages a workspace home lists: its features these grants use that exist as a page. */
+export function builtFeatures(
+  workspaceId: string,
+  grants: readonly EffectiveGrant[]
+): WorkspaceFeature[] {
+  return featuresFor(workspaceId, grants).filter((feature) => feature.href);
+}
+
+/** One step of a page's breadcrumb; with `href` it links back. */
+export interface Crumb {
+  label: string;
+  href?: string;
+}
+
+/**
+ * A page's breadcrumb from its section ("Collections / Fee plans"): the workspace links to its
+ * home and the picker to itself; the parts below are text, and the page itself follows them.
+ */
+export function breadcrumbFor(section: string): Crumb[] {
+  return section.split(" / ").map((label, index) => {
+    if (index > 0) return { label };
+    if (label === "Workspaces") return { label, href: "/workspaces" };
+    const workspace = WORKSPACES.find((item) => item.name === label);
+    return workspace ? { label, href: workspace.href } : { label };
+  });
+}
+
 /**
  * What a workspace card says about the user's access: which of their roles open it, and whether
  * those roles only let them look. Role names are the ones `/auth/me` returns.

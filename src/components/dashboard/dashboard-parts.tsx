@@ -1,23 +1,11 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import Link from "next/link";
-import {
-  AlertTriangle,
-  ArrowRight,
-  Minus,
-  TrendingDown,
-  TrendingUp,
-  type LucideIcon,
-} from "lucide-react";
-import { STAT_TONES, type StatTone } from "@/components/data-table/list-stats";
 import { DateRangePicker } from "@/components/portal/date-range-picker";
 import { SegmentedFilter } from "@/components/ui/segmented-filter";
-import type { Change } from "@/lib/dashboard-series";
-import { cn } from "@/lib/utils";
 
 /*
- * The parts the workspace dashboards share (COL-08, PAY-11): figure tiles that open their lists,
- * titled panels and the period picker. Figures always come from the BFF; nothing here adds up.
+ * The parts the workspace dashboards share (COL-08, PAY-11, FIN-09): the period, its picker and
+ * the empty and error lines. Tiles are `StatTile` and panels `Panel`, as on every screen. Figures always come from the BFF; nothing here adds up.
  */
 
 /** Inclusive EAT calendar days, `YYYY-MM-DD`. */
@@ -42,146 +30,8 @@ export function previousPeriodLabel(period: DashboardPeriod) {
   return days === 1 ? "previous day" : `previous ${days} days`;
 }
 
-/**
- * How a figure moved against the previous period. Green when it moved the way the business wants
- * (`good`), red when it moved the other way; the words carry the meaning, not the colour alone.
- */
-function ChangeLine({
-  change,
-  good,
-  against,
-}: {
-  change: Change;
-  good: "up" | "down";
-  against: string;
-}) {
-  const Icon =
-    change.direction === "up" ? TrendingUp : change.direction === "down" ? TrendingDown : Minus;
-  const tone =
-    change.direction === "flat"
-      ? "text-psp-muted"
-      : change.direction === good
-        ? "text-psp-success"
-        : "text-psp-danger";
-  return (
-    <span className={cn("flex items-center gap-1 text-[12.5px] font-semibold", tone)}>
-      <Icon size={14} aria-hidden="true" />
-      {change.text}
-      <span className="font-normal text-psp-muted">vs {against}</span>
-    </span>
-  );
-}
-
-const tileClass =
-  "card-shade flex items-center gap-4 rounded-2xl border border-psp-line bg-linear-to-br to-white to-75% px-5 py-4";
-
-/**
- * A dashboard figure. With `href` it is the link to its list (every count opens the list behind
- * it); without, it is a statistic that has no list of its own.
- */
-export function FigureTile({
-  href,
-  icon: Icon,
-  label,
-  value,
-  note,
-  warn = false,
-  tone = "brand",
-  change,
-  good = "up",
-  against,
-}: {
-  /** Against the previous period of equal length; null or absent when there is none. */
-  change?: Change | null;
-  /** Which way is better for the business: money and rates up, waiting times down. */
-  good?: "up" | "down";
-  /** The period compared with, e.g. "previous 7 days". */
-  against?: string;
-  href?: string;
-  icon: LucideIcon;
-  label: string;
-  value: ReactNode;
-  note?: string;
-  warn?: boolean;
-  /** What the figure counts, as on list stat tiles. */
-  tone?: StatTone;
-}) {
-  const body = (
-    <>
-      <span
-        aria-hidden="true"
-        className={cn(
-          "hidden size-11 shrink-0 items-center justify-center rounded-full bg-white ring-1 sm:flex",
-          STAT_TONES[tone].icon
-        )}
-      >
-        <Icon size={20} />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-[13px] text-psp-body">{label}</span>
-        <strong className="font-heading text-[26px] leading-tight font-bold tabular-nums text-psp-ink">
-          {value}
-        </strong>
-        {note && (
-          <span
-            className={cn(
-              "text-[12.5px]",
-              warn ? "flex items-center gap-1 font-semibold text-psp-danger" : "text-psp-body"
-            )}
-          >
-            {warn && <AlertTriangle size={13} aria-hidden="true" />}
-            {note}
-          </span>
-        )}
-        {change && against && <ChangeLine change={change} good={good} against={against} />}
-      </span>
-    </>
-  );
-  if (!href) return <div className={cn(tileClass, STAT_TONES[tone].card)}>{body}</div>;
-  return (
-    <Link
-      href={href}
-      className={cn(
-        tileClass,
-        "group transition-shadow hover:border-psp-brand-line hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary",
-        STAT_TONES[tone].card
-      )}
-    >
-      {body}
-      <ArrowRight
-        size={16}
-        aria-hidden="true"
-        className="shrink-0 text-psp-faint group-hover:text-primary"
-      />
-    </Link>
-  );
-}
-
-export function Panel({
-  title,
-  note,
-  children,
-}: {
-  title: string;
-  note?: string;
-  children: ReactNode;
-}) {
-  return (
-    <section
-      aria-label={title}
-      className="card-shade flex flex-col gap-3 overflow-hidden rounded-2xl border border-psp-line bg-white p-5"
-    >
-      <div className="-mx-5 -mt-5 mb-1 flex flex-wrap items-baseline justify-between gap-2 border-b border-psp-line bg-psp-header px-5 py-3.5">
-        <h3 className="font-heading text-[16px] font-bold text-psp-ink">{title}</h3>
-        {note && <span className="text-[12.5px] text-psp-muted">{note}</span>}
-      </div>
-      {children}
-    </section>
-  );
-}
-
 export const Empty = ({ children }: { children: ReactNode }) => (
-  <p className="text-sm text-psp-muted">{children}</p>
+  <p className="text-body text-psp-muted">{children}</p>
 );
 
 /** A row inside a panel that opens a list. */
@@ -284,7 +134,7 @@ export function PeriodControls({
 
 /** The error line a dashboard shows above its last good figures. */
 export const DashboardError = ({ message }: { message: string }) => (
-  <p role="alert" className="rounded-xl bg-psp-danger-soft px-4 py-3 text-sm text-psp-danger">
+  <p role="alert" className="rounded-xl bg-psp-danger-soft px-4 py-3 text-body text-psp-danger">
     {message}
   </p>
 );

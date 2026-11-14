@@ -74,7 +74,7 @@ const who = (row: { merchantName: string | null; serviceCode: string | null }) =
   row.merchantName ? (
     <span className="flex flex-col">
       <span className="font-semibold">{row.merchantName}</span>
-      <span className="text-[12.5px] text-psp-body">{row.serviceCode}</span>
+      <span className="text-note text-psp-body">{row.serviceCode}</span>
     </span>
   ) : (
     <span className="text-psp-muted">Not allocated</span>
@@ -86,8 +86,8 @@ const requestColumns: DataColumn<RequestSummary>[] = [
     header: "Transaction · reference",
     cell: (row) => (
       <span className="flex flex-col">
-        <span className="font-mono text-[13px]">{row.merchantTransactionId}</span>
-        <span className="font-mono text-[12.5px] whitespace-nowrap text-psp-body">
+        <span className="font-mono text-note">{row.merchantTransactionId}</span>
+        <span className="font-mono text-note whitespace-nowrap text-psp-body">
           {row.referenceCode ? groupReference(row.referenceCode) : "No reference"}
         </span>
       </span>
@@ -98,7 +98,7 @@ const requestColumns: DataColumn<RequestSummary>[] = [
     id: "payer",
     header: "Payer",
     cell: (row) => (
-      <span className="font-mono text-[13px] whitespace-nowrap">
+      <span className="font-mono text-note whitespace-nowrap">
         {formatPhoneInput(row.payerNumber, DEFAULT_PHONE_COUNTRY)}
       </span>
     ),
@@ -109,7 +109,7 @@ const requestColumns: DataColumn<RequestSummary>[] = [
     cell: (row) => (
       <span className="flex flex-col">
         <span className="font-semibold whitespace-nowrap">{row.provider.name}</span>
-        <span className="text-[12.5px] text-psp-body">{paymentModeLabel(row.paymentMode)}</span>
+        <span className="text-note text-psp-body">{paymentModeLabel(row.paymentMode)}</span>
       </span>
     ),
   },
@@ -165,16 +165,16 @@ const paymentColumns = (now: Date): DataColumn<PaymentSummary>[] => [
           <Link
             href={requestHref(row.request.publicId)}
             onClick={(event) => event.stopPropagation()}
-            className="font-mono text-[13px] text-primary underline-offset-2 hover:underline"
+            className="font-mono text-note text-primary underline-offset-2 hover:underline"
           >
             {row.request.merchantTransactionId}
           </Link>
-          <span className="font-mono text-[12.5px] whitespace-nowrap text-psp-body">
+          <span className="font-mono text-note whitespace-nowrap text-psp-body">
             {row.referenceCode ? groupReference(row.referenceCode) : "No reference"}
           </span>
         </span>
       ) : (
-        <span className="text-[13px] text-psp-muted">No request</span>
+        <span className="text-note text-psp-muted">No request</span>
       ),
   },
   {
@@ -182,10 +182,8 @@ const paymentColumns = (now: Date): DataColumn<PaymentSummary>[] => [
     header: "Paybill · source",
     cell: (row) => (
       <span className="flex flex-col">
-        <span className="font-mono text-[13px]">{row.paybill.shortcode}</span>
-        <span className="text-[12.5px] text-psp-body">
-          {SOURCE_LABELS[row.source] ?? row.source}
-        </span>
+        <span className="font-mono text-note">{row.paybill.shortcode}</span>
+        <span className="text-note text-psp-body">{SOURCE_LABELS[row.source] ?? row.source}</span>
       </span>
     ),
   },
@@ -216,7 +214,7 @@ const paymentColumns = (now: Date): DataColumn<PaymentSummary>[] => [
         <span className="flex flex-col items-start gap-1">
           <Status looks={PAYMENT_LOOKS} value={row.status} />
           {waiting && (
-            <span className="text-[12.5px] font-semibold text-psp-warning">
+            <span className="text-note font-semibold text-psp-warning">
               Not yet posted · {waiting}
             </span>
           )}
@@ -437,7 +435,7 @@ export function RequestRegister({
 }
 
 const filterChip =
-  "inline-flex h-11 items-center gap-1.5 rounded-[10px] border border-psp-brand-line bg-psp-brand-soft px-3 text-[13px] font-semibold text-primary";
+  "inline-flex h-11 items-center gap-1.5 rounded-[10px] border border-psp-brand-line bg-psp-brand-soft px-3 text-note font-semibold text-primary";
 
 /** COL-01 received payments list: money in, by push or paybill, posted or not. Read-only. */
 export function PaymentRegister({
@@ -657,11 +655,11 @@ const pushColumns: DataColumn<PushRow>[] = [
         <Link
           href={requestHref(row.request.publicId)}
           onClick={(event) => event.stopPropagation()}
-          className="font-mono text-[13px] text-primary underline-offset-2 hover:underline"
+          className="font-mono text-note text-primary underline-offset-2 hover:underline"
         >
           {row.request.merchantTransactionId}
         </Link>
-        <span className="text-[12.5px] text-psp-body">Attempt {row.attemptNo}</span>
+        <span className="text-note text-psp-body">Attempt {row.attemptNo}</span>
       </span>
     ),
   },
@@ -674,7 +672,7 @@ const pushColumns: DataColumn<PushRow>[] = [
     id: "payer",
     header: "Payer",
     cell: (row) => (
-      <span className="font-mono text-[13px] whitespace-nowrap">
+      <span className="font-mono text-note whitespace-nowrap">
         {formatPhoneInput(row.payerMsisdn, DEFAULT_PHONE_COUNTRY)}
       </span>
     ),
@@ -684,8 +682,8 @@ const pushColumns: DataColumn<PushRow>[] = [
     header: "Paybill · provider",
     cell: (row) => (
       <span className="flex flex-col">
-        <span className="font-mono text-[13px]">{row.paybill.shortcode}</span>
-        <span className="text-[12.5px] whitespace-nowrap text-psp-body">{row.provider.name}</span>
+        <span className="font-mono text-note">{row.paybill.shortcode}</span>
+        <span className="text-note whitespace-nowrap text-psp-body">{row.provider.name}</span>
       </span>
     ),
   },
@@ -706,9 +704,9 @@ const pushColumns: DataColumn<PushRow>[] = [
     cell: (row) =>
       row.resultCode || row.statusDescription ? (
         <span className="flex max-w-[260px] flex-col">
-          {row.resultCode && <span className="font-mono text-[13px]">{row.resultCode}</span>}
+          {row.resultCode && <span className="font-mono text-note">{row.resultCode}</span>}
           {row.statusDescription && (
-            <span className="truncate text-[12.5px] text-psp-body" title={row.statusDescription}>
+            <span className="truncate text-note text-psp-body" title={row.statusDescription}>
               {row.statusDescription}
             </span>
           )}

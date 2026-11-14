@@ -64,22 +64,22 @@ export function RecordDrawer({
           <div className="flex items-start gap-3.5">
             <span
               aria-hidden="true"
-              className="flex size-[52px] shrink-0 items-center justify-center rounded-full text-[17px] font-bold"
+              className="flex size-[52px] shrink-0 items-center justify-center rounded-full text-title font-bold"
               style={{ background: tint, color: accent }}
             >
               {initials}
             </span>
             <div className="min-w-0 flex-1">
               <p
-                className="text-[11.5px] font-bold uppercase tracking-[.08em]"
+                className="text-caption font-bold uppercase tracking-[.08em]"
                 style={{ color: accent }}
               >
                 {kind}
               </p>
-              <DialogTitle className="pr-0 font-heading text-[25px] font-bold leading-[1.1]">
+              <DialogTitle className="pr-0 font-heading text-figure font-bold leading-[1.1]">
                 {title}
               </DialogTitle>
-              <DialogDescription className="mt-0.5 text-[13.5px] text-psp-faint">
+              <DialogDescription className="mt-0.5 text-body text-psp-faint">
                 {subtitle ?? kind}
               </DialogDescription>
             </div>
@@ -110,7 +110,7 @@ export function RecordDrawer({
                   aria-selected={tab.id === current?.id}
                   aria-controls={`${baseId}-panel`}
                   onClick={() => setActive(tab.id)}
-                  className={`border-b-2 px-3 py-2.5 text-sm font-semibold ${tab.id === current?.id ? "border-psp-accent text-psp-accent-strong" : "border-transparent text-psp-body"}`}
+                  className={`border-b-2 px-3 py-2.5 text-body font-semibold ${tab.id === current?.id ? "border-psp-accent text-psp-accent-strong" : "border-transparent text-psp-body"}`}
                 >
                   {tab.label}
                 </button>
@@ -122,7 +122,7 @@ export function RecordDrawer({
           role="tabpanel"
           id={`${baseId}-panel`}
           aria-labelledby={tabs.length > 1 && current ? `${baseId}-tab-${current.id}` : undefined}
-          className="flex-1 overflow-y-auto bg-psp-surface px-6 pb-8 pt-[22px] text-sm"
+          className="flex-1 overflow-y-auto bg-psp-surface px-6 pb-8 pt-[22px] text-body"
         >
           {current?.content}
         </div>

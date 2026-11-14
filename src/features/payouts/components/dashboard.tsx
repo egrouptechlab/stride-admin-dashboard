@@ -13,14 +13,16 @@ import {
 import {
   DashboardError,
   Empty,
-  FigureTile,
-  Panel,
   PeriodControls,
   previousPeriodLabel,
   rowLink,
   useDashboardPeriod,
   type DashboardPeriod,
 } from "@/components/dashboard/dashboard-parts";
+import { Panel } from "@/components/ui/panel";
+import { type AttentionItem } from "@/components/dashboard/attention";
+import { AttentionList } from "@/components/dashboard/attention-list";
+import { StatTile } from "@/components/ui/stat-tile";
 import { MoneyLineChart, RateLineChart } from "@/components/dashboard/trend-charts";
 import { Money } from "@/components/ui/money";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -64,7 +66,7 @@ const Meter = ({ percent }: { percent: number }) => (
   </span>
 );
 
-const tableHead = "border-b border-psp-divider text-left text-[12.5px] text-psp-muted";
+const tableHead = "border-b border-psp-divider text-left text-note text-psp-muted";
 
 /**
  * PAY-11: the payouts dashboard at the top of the Payouts home. Period figures (payouts by
@@ -113,8 +115,8 @@ export function PayoutsDashboardView({
 
       {data && (
         <div className={cn("flex flex-col gap-5 transition-opacity", loading && "opacity-60")}>
+          <AttentionList items={attentionItems(data)} />
           <PeriodTiles data={data} list={list} against={against} />
-          <NowTiles data={data} />
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <Panel title="Money paid out" note={`Per ${data.series.unit}, against the ${against}`}>
@@ -181,18 +183,18 @@ function PeriodTiles({ data, list, against }: Part & { against: string }) {
   const { completionSeconds: time, successRate: rate } = data;
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <FigureTile
+      <StatTile
         href={main ? list(`status=SUCCESS&currency=${main.currency}`) : list("status=SUCCESS")}
         icon={Wallet}
         label="Paid out"
         value={main ? formatMoney(main.amount, main.currency) : "Nothing yet"}
         note={`${whole.format(main?.count ?? 0)} paid of ${whole.format(data.payouts.total)} created${
-          others ? ` · ${others} more ${others === 1 ? "currency" : "currencies"} below` : ""
+          others ? `. ${others} more ${others === 1 ? "currency" : "currencies"} below` : ""
         }`}
         change={main ? moneyChange(main.amount, before?.amount ?? "0") : null}
         against={against}
       />
-      <FigureTile
+      <StatTile
         icon={Receipt}
         label="Fees charged"
         value={main ? formatMoney(main.feeAmount, main.currency) : "—"}
@@ -200,7 +202,7 @@ function PeriodTiles({ data, list, against }: Part & { against: string }) {
         change={main ? moneyChange(main.feeAmount, before?.feeAmount ?? "0") : null}
         against={against}
       />
-      <FigureTile
+      <StatTile
         href={list("status=SUCCESS")}
         icon={CircleCheck}
         tone="success"
@@ -210,19 +212,19 @@ function PeriodTiles({ data, list, against }: Part & { against: string }) {
           rate.rateBps === null
             ? "No payouts ended yet"
             : `${whole.format(rate.success)} of ${whole.format(rate.ended)} ended${
-                smallSample(rate.ended) ? " · small sample" : ""
+                smallSample(rate.ended) ? ", a small sample" : ""
               }`
         }
         change={rateChange(rate.rateBps, data.previous.successRate.rateBps)}
         against={against}
       />
-      <FigureTile
+      <StatTile
         icon={Timer}
         label="Time to pay, median"
         value={formatSeconds(time.p50)}
         note={
           time.count
-            ? `95% within ${formatSeconds(time.p95)} · ${time.count} paid${
+            ? `95% within ${formatSeconds(time.p95)}, ${time.count} paid${
                 smallSample(time.count) ? ", small sample" : ""
               }`
             : "No paid payouts in the period"
@@ -240,50 +242,53 @@ function PeriodTiles({ data, list, against }: Part & { against: string }) {
 }
 
 /** What needs someone now, whatever the period. */
-function NowTiles({ data }: { data: PayoutsDashboard }) {
+function attentionItems(data: PayoutsDashboard): AttentionItem[] {
   const staff = data.approvals.STAFF;
-  return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <FigureTile
-        href="/payouts/approvals?queue=STAFF"
-        icon={UserCheck}
-        tone="warning"
-        label="Waiting for staff approval"
-        value={staff.count}
-        note={
-          staff.oldestWaitingSince
-            ? `Oldest waiting since ${formatUpdated(staff.oldestWaitingSince).toLowerCase()}`
-            : "Nothing waiting"
-        }
-      />
-      <FigureTile
-        href="/payouts/screening?state=OPEN"
-        icon={ShieldAlert}
-        tone="danger"
-        label="Open screening results"
-        value={data.screening.open}
-        note={`${data.screening.hit} ${data.screening.hit === 1 ? "hit" : "hits"} · ${data.screening.review} to review`}
-        warn={data.screening.hit > 0}
-      />
-      <FigureTile
-        href="/payouts/float"
-        icon={Landmark}
-        tone="warning"
-        label="Float below threshold"
-        value={data.float.belowThreshold}
-        note={`of ${data.float.accounts} funding accounts · ${data.float.stale} stale`}
-        warn={data.float.belowThreshold > 0}
-      />
-      <FigureTile
-        href="/payouts/webhooks?status=DEAD"
-        icon={Skull}
-        tone="danger"
-        label="Dead webhooks"
-        value={data.webhooks.dead}
-        note={`${data.webhooks.failed} failed, still retrying`}
-      />
-    </div>
-  );
+  const { screening, float, webhooks } = data;
+  return [
+    {
+      id: "approvals",
+      label: "Payouts waiting for staff approval",
+      href: "/payouts/approvals?queue=STAFF",
+      icon: UserCheck,
+      tone: "warning",
+      value: staff.count,
+      detail: staff.oldestWaitingSince
+        ? `The oldest has waited since ${formatUpdated(staff.oldestWaitingSince).toLowerCase()}`
+        : undefined,
+      waiting: staff.count > 0,
+    },
+    {
+      id: "screening",
+      label: "Open screening results",
+      href: "/payouts/screening?state=OPEN",
+      icon: ShieldAlert,
+      tone: screening.hit > 0 ? "danger" : "warning",
+      value: screening.open,
+      detail: `${screening.hit} ${screening.hit === 1 ? "hit" : "hits"} and ${screening.review} to review`,
+      waiting: screening.open > 0,
+    },
+    {
+      id: "float",
+      label: "Floats below threshold",
+      href: "/payouts/float",
+      icon: Landmark,
+      tone: "warning",
+      value: float.belowThreshold,
+      detail: `Of ${float.accounts} funding accounts${float.stale ? `; ${float.stale} with an old balance` : ""}`,
+      waiting: float.belowThreshold > 0,
+    },
+    {
+      id: "webhooks",
+      label: "Dead webhooks",
+      href: "/payouts/webhooks?status=DEAD",
+      icon: Skull,
+      tone: "danger",
+      value: webhooks.dead,
+      detail: webhooks.failed ? `${webhooks.failed} more failed and are still retrying` : undefined,
+      waiting: webhooks.dead > 0,
+    },
+  ];
 }
 
 function PaidLine({ data, against }: { data: PayoutsDashboard; against: string }) {
@@ -305,7 +310,7 @@ function PaidLine({ data, against }: { data: PayoutsDashboard; against: string }
       label="Paid out"
       previousLabel={`The ${against}`}
       caption={`${currency} per ${data.series.unit}${
-        others.size ? ` · ${[...others].join(", ")} not charted; see paid out by currency` : ""
+        others.size ? `. ${[...others].join(", ")} not charted; see paid out by currency` : ""
       }`}
     />
   );
@@ -326,7 +331,7 @@ function ByStatus({ data, list }: Part) {
               <StatusBadge tone={look.tone}>{look.label}</StatusBadge>
               <span className="font-semibold tabular-nums">
                 {whole.format(count)}
-                <span className="ml-2 text-[12.5px] font-normal text-psp-muted">
+                <span className="ml-2 text-note font-normal text-psp-muted">
                   {share(count, data.payouts.total)}
                 </span>
               </span>
@@ -356,19 +361,19 @@ function ByProvider({ data, list }: Part) {
         );
         return (
           <li key={row.provider.id} className="flex flex-col gap-1.5 px-2 py-1.5">
-            <span className="flex items-baseline justify-between gap-3 text-[14px]">
+            <span className="flex items-baseline justify-between gap-3 text-body">
               <Link href={list(provider)} className="font-semibold hover:underline">
                 {row.provider.name}
               </Link>
               <span className="font-semibold tabular-nums">
                 {row.successRateBps === null ? "None ended" : formatBps(row.successRateBps)}
                 {ended > 0 && smallSample(ended) && (
-                  <span className="ml-2 text-[12px] font-normal text-psp-muted">small sample</span>
+                  <span className="ml-2 text-caption font-normal text-psp-muted">small sample</span>
                 )}
               </span>
             </span>
             <Meter percent={(row.successRateBps ?? 0) / 100} />
-            <span className="flex flex-wrap gap-x-1.5 text-[12.5px] text-psp-body">
+            <span className="flex flex-wrap gap-x-1.5 text-note text-psp-body">
               {count("SUCCESS", row.success, "paid")} ·{count("FAILED", row.failed, "failed")} ·
               {count("RETURNED", row.returned, "returned")} ·
               {count("UNKNOWN", row.unknown, "unknown")}
@@ -392,7 +397,7 @@ function ByRail({ data, list }: Part) {
             href={list(`rail=${row.rail}`)}
             className={cn(rowLink, "flex-col items-stretch gap-1.5")}
           >
-            <span className="flex items-baseline justify-between gap-3 text-[14px]">
+            <span className="flex items-baseline justify-between gap-3 text-body">
               <span className="text-psp-ink-soft">{labelOf(RAIL_LABELS, row.rail)}</span>
               <span className="font-semibold tabular-nums">{whole.format(row.count)}</span>
             </span>
@@ -407,7 +412,7 @@ function ByRail({ data, list }: Part) {
 function TopMerchants({ data, list }: Part) {
   if (!data.topMerchants.length) return <Empty>Nothing paid out in the period.</Empty>;
   return (
-    <table className="w-full text-[14px]">
+    <table className="w-full text-body">
       <thead className={tableHead}>
         <tr>
           <th className="px-2 pb-1.5 font-normal">Merchant</th>
@@ -444,12 +449,12 @@ function Attention({ data }: { data: PayoutsDashboard }) {
         <li key={reason}>
           <Link href={`/payouts/attention?reason=${reason}`} className={rowLink}>
             <span className="flex flex-col">
-              <span className="text-[14px] text-psp-ink-soft">{label}</span>
-              <span className="text-[12.5px] text-psp-muted">{hint}</span>
+              <span className="text-body text-psp-ink-soft">{label}</span>
+              <span className="text-note text-psp-muted">{hint}</span>
             </span>
             <span
               className={cn(
-                "font-heading text-[20px] font-bold tabular-nums",
+                "figures text-heading font-bold",
                 data.attention[reason] > 0 ? "text-psp-warning" : "text-psp-ink"
               )}
             >
@@ -471,14 +476,14 @@ function Approvals({ data }: { data: PayoutsDashboard }) {
           <li key={queue}>
             <Link href={`/payouts/approvals?queue=${queue}`} className={rowLink}>
               <span className="flex flex-col">
-                <span className="text-[14px] text-psp-ink-soft">{label}</span>
-                <span className="text-[12.5px] text-psp-muted">
+                <span className="text-body text-psp-ink-soft">{label}</span>
+                <span className="text-note text-psp-muted">
                   {row.oldestWaitingSince
                     ? `Oldest waiting since ${formatUpdated(row.oldestWaitingSince).toLowerCase()}`
                     : "Nothing waiting"}
                 </span>
               </span>
-              <span className="font-heading text-[20px] font-bold tabular-nums">{row.count}</span>
+              <span className="figures text-heading font-bold">{row.count}</span>
             </Link>
           </li>
         );
@@ -494,7 +499,7 @@ function FailureCodes({ data, list }: Part) {
       {data.failureCodes.map((row) => (
         <li key={row.failureCode}>
           <Link href={list(`failure=${row.failureCode}`)} className={rowLink}>
-            <span className="font-mono text-[13px]">{row.failureCode}</span>
+            <span className="font-mono text-note">{row.failureCode}</span>
             <span className="font-semibold tabular-nums">{whole.format(row.count)}</span>
           </Link>
         </li>
@@ -506,7 +511,7 @@ function FailureCodes({ data, list }: Part) {
 function FailingWebhooks({ data }: { data: PayoutsDashboard }) {
   if (!data.webhooks.byMerchant.length) return <Empty>No failed or dead webhooks.</Empty>;
   return (
-    <table className="w-full text-[14px]">
+    <table className="w-full text-body">
       <thead className={tableHead}>
         <tr>
           <th className="px-2 pb-1.5 font-normal">Merchant</th>
@@ -541,7 +546,7 @@ function FailingWebhooks({ data }: { data: PayoutsDashboard }) {
 
 function PaidByCurrency({ data, list }: Part) {
   return (
-    <table className="w-full text-[14px]">
+    <table className="w-full text-body">
       <thead className={tableHead}>
         <tr>
           <th className="px-2 pb-1.5 font-normal">Currency</th>

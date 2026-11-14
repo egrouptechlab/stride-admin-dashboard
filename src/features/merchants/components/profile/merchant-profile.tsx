@@ -208,21 +208,19 @@ export function MerchantProfileView({
       <FormBanner tone="success">{notice}</FormBanner>
       <section
         aria-label="Merchant"
-        className="flex flex-wrap items-start justify-between gap-4 rounded-[16px] border border-psp-line bg-white p-5"
+        className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-psp-line bg-white p-5"
         style={{
           borderLeft: "4px solid var(--psp-workspace-onboarding)",
-          backgroundImage:
-            "linear-gradient(135deg, color-mix(in srgb, var(--psp-workspace-onboarding) 14%, white), white 70%)",
         }}
       >
         <div className="flex min-w-0 flex-col gap-1">
-          <h2 className="font-heading text-[24px] font-bold text-psp-ink">{profile.tradingName}</h2>
-          <p className="text-[13.5px] text-psp-body">
+          <h2 className="font-heading text-figure font-bold text-psp-ink">{profile.tradingName}</h2>
+          <p className="text-body text-psp-body">
             {profile.legalName}
             {profile.registrationNumber ? ` · ${profile.registrationNumber}` : ""}
             {profile.merchantCode ? ` · ${profile.merchantCode}` : ""}
           </p>
-          <p className="text-[12.5px] text-psp-muted">
+          <p className="text-note text-psp-muted">
             Captured {formatDate(profile.createdAt)}
             {profile.createdBy ? ` by ${profile.createdBy.name}` : ""}
             {profile.kybDecidedBy
@@ -275,7 +273,7 @@ export function MerchantProfileView({
               aria-controls={`${baseId}-${item.id}-panel`}
               onClick={() => setTab(item.id)}
               className={cn(
-                "-mb-px border-b-2 px-3.5 py-2.5 text-[14px] font-semibold",
+                "-mb-px border-b-2 px-3.5 py-2.5 text-body font-semibold",
                 tab === item.id
                   ? "border-psp-accent text-psp-accent-strong"
                   : "border-transparent text-psp-body hover:text-psp-ink"
@@ -337,7 +335,7 @@ function KybPanel({
     return (
       <section
         aria-label="KYB"
-        className="flex items-start gap-3 rounded-[14px] border border-psp-line bg-white px-5 py-4"
+        className="flex items-start gap-3 rounded-xl border border-psp-line bg-white px-5 py-4"
       >
         {profile.kybStatus === "ACTIVE" ? (
           <BadgeCheck aria-hidden="true" className="mt-0.5 shrink-0 text-psp-success" />
@@ -347,7 +345,7 @@ function KybPanel({
         <div>
           <StatusBadge tone={kyb.tone}>{kyb.label}</StatusBadge>
           {profile.kybStatusDescription && (
-            <p className="mt-1.5 text-[13.5px] text-psp-body">{profile.kybStatusDescription}</p>
+            <p className="mt-1.5 text-body text-psp-body">{profile.kybStatusDescription}</p>
           )}
         </div>
       </section>
@@ -356,12 +354,12 @@ function KybPanel({
   return (
     <section
       aria-label="KYB decision"
-      className="flex flex-wrap items-start justify-between gap-4 rounded-[14px] border border-psp-warning-line bg-psp-warning-soft px-5 py-4"
+      className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-psp-warning-line bg-psp-warning-soft px-5 py-4"
     >
       <div className="flex min-w-0 flex-col gap-1.5">
         <p className="font-semibold text-psp-ink">KYB decision pending</p>
         {blockers.length ? (
-          <ul className="flex flex-col gap-1 text-[13.5px] text-psp-warning">
+          <ul className="flex flex-col gap-1 text-body text-psp-warning">
             {blockers.map((blocker) => (
               <li key={blocker} className="flex items-center gap-1.5">
                 <CircleAlert size={15} aria-hidden="true" className="shrink-0" />
@@ -370,14 +368,14 @@ function KybPanel({
             ))}
           </ul>
         ) : (
-          <p className="text-[13.5px] text-psp-body">
+          <p className="text-body text-psp-body">
             Every document is reviewed and every subject&apos;s latest check passed.
           </p>
         )}
       </div>
       {can.approve &&
         (captured ? (
-          <p className="flex max-w-[360px] items-start gap-1.5 text-[13px] text-psp-body">
+          <p className="flex max-w-[360px] items-start gap-1.5 text-note text-psp-body">
             <ShieldOff size={15} aria-hidden="true" className="mt-0.5 shrink-0" />
             You captured this merchant, so another approver decides its KYB.
           </p>

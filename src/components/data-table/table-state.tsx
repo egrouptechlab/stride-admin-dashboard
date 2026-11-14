@@ -33,10 +33,10 @@ export function TableState({
     );
   return (
     <div role="status" className="p-12 text-center">
-      <h3 className="font-heading text-xl font-semibold">
+      <h3 className="font-heading text-heading font-semibold">
         {filtered ? "No matching records" : "No records yet"}
       </h3>
-      <p className="mt-2 text-sm text-muted-foreground">
+      <p className="mt-2 text-body text-muted-foreground">
         {filtered
           ? "Try changing or clearing your filters."
           : "Records will appear here when they are added."}

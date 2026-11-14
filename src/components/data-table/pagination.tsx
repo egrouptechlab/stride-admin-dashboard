@@ -65,7 +65,7 @@ export function Pagination({
     return (
       <nav
         aria-label="Pagination"
-        className="flex flex-wrap items-center justify-between gap-3 py-3 text-[13.5px] text-psp-faint"
+        className="flex flex-wrap items-center justify-between gap-3 py-3 text-body text-psp-faint"
       >
         <div className="flex flex-wrap items-center gap-2.5">
           <span aria-live="polite" className="tabular-nums">
@@ -122,7 +122,7 @@ export function Pagination({
   return (
     <nav
       aria-label="Pagination"
-      className="flex flex-wrap items-center justify-between gap-3 py-3 text-[13.5px] text-psp-faint"
+      className="flex flex-wrap items-center justify-between gap-3 py-3 text-body text-psp-faint"
     >
       <div className="flex flex-wrap items-center gap-2.5">
         <label className="flex items-center gap-2.5">

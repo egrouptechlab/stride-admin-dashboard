@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 export const CHART_HEIGHT = 220;
 /** Server render and first paint use this size, so there is no zero-size warning or layout jump. */
 export const CHART_INITIAL = { width: 560, height: CHART_HEIGHT };
-export const axisTick = { className: "fill-psp-muted text-[11.5px]" };
+export const axisTick = { className: "fill-psp-muted text-caption" };
 
 const compact = new Intl.NumberFormat("en-GB", { notation: "compact", maximumFractionDigits: 1 });
 
@@ -33,7 +33,7 @@ export function ChartTip({
   rows: { label: string; value: string; ink: string }[];
 }) {
   return (
-    <div className="rounded-xl border border-psp-line bg-white px-3 py-2 text-[12.5px] shadow-lg">
+    <div className="rounded-xl border border-psp-line bg-white px-3 py-2 text-note shadow-lg">
       <p className="mb-1 font-semibold text-psp-ink">{title}</p>
       {rows.map((row) => (
         <p key={row.label} className="flex items-center gap-2 text-psp-body">
@@ -53,7 +53,7 @@ export function ChartLegend({
   items: { label: string; ink: string; dashed?: boolean }[];
 }) {
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-psp-body">
+    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-note text-psp-body">
       {items.map((item) => (
         <li key={item.label} className="flex items-center gap-1.5">
           <span
@@ -162,7 +162,7 @@ export function MoneyLineChart({
           </LineChart>
         </ResponsiveContainer>
       </div>
-      <figcaption className="text-[12.5px] text-psp-muted">{caption}</figcaption>
+      <figcaption className="text-note text-psp-muted">{caption}</figcaption>
     </figure>
   );
 }
@@ -234,7 +234,7 @@ export function RateLineChart({
           </LineChart>
         </ResponsiveContainer>
       </div>
-      <figcaption className="text-[12.5px] text-psp-muted">{caption}</figcaption>
+      <figcaption className="text-note text-psp-muted">{caption}</figcaption>
     </figure>
   );
 }

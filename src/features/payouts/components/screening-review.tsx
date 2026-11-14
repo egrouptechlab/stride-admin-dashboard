@@ -44,11 +44,11 @@ const columns = (state: ScreeningQuery["state"]): DataColumn<ScreeningItem>[] =>
       <span className="flex flex-col">
         <Link
           href={payoutHref(row.payout.publicId)}
-          className="font-mono text-[13px] font-semibold text-primary underline-offset-2 hover:underline"
+          className="font-mono text-note font-semibold text-primary underline-offset-2 hover:underline"
         >
           {row.payout.clientReference}
         </Link>
-        <span className="text-[12.5px] text-psp-body">{row.payout.merchantName}</span>
+        <span className="text-note text-psp-body">{row.payout.merchantName}</span>
       </span>
     ),
   },
@@ -61,7 +61,7 @@ const columns = (state: ScreeningQuery["state"]): DataColumn<ScreeningItem>[] =>
           <span className="font-semibold">{labelOf(SCREENING_TYPE_LABELS, row.screeningType)}</span>
           {badge(SCREENING_LOOKS, row.result)}
         </span>
-        <span className="text-[12.5px] whitespace-nowrap text-psp-body">
+        <span className="text-note whitespace-nowrap text-psp-body">
           {row.vendor}
           {row.vendorReference && <span className="font-mono"> · {row.vendorReference}</span>}
         </span>
@@ -74,9 +74,7 @@ const columns = (state: ScreeningQuery["state"]): DataColumn<ScreeningItem>[] =>
     cell: (row) => (
       <span className="flex flex-col">
         <span className="font-semibold">{row.payout.recipientName}</span>
-        <span className="font-mono text-[12.5px] text-psp-body">
-          {row.payout.destinationMasked}
-        </span>
+        <span className="font-mono text-note text-psp-body">{row.payout.destinationMasked}</span>
       </span>
     ),
   },
@@ -95,7 +93,7 @@ const columns = (state: ScreeningQuery["state"]): DataColumn<ScreeningItem>[] =>
       <span className="inline-flex flex-col items-start gap-1">
         {badge(PAYOUT_LOOKS, row.payout.status)}
         {state === "OPEN" && row.otherOpen > 0 && (
-          <span className="text-[12px] whitespace-nowrap text-psp-warning">
+          <span className="text-caption whitespace-nowrap text-psp-warning">
             {row.otherOpen} more open
           </span>
         )}
@@ -114,7 +112,7 @@ const columns = (state: ScreeningQuery["state"]): DataColumn<ScreeningItem>[] =>
         cell: (row) => (
           <span className="inline-flex flex-col items-start gap-1">
             {row.reviewOutcome && badge(REVIEW_OUTCOME_LOOKS, row.reviewOutcome)}
-            <span className="text-[12.5px] whitespace-nowrap text-psp-body">
+            <span className="text-note whitespace-nowrap text-psp-body">
               by {row.reviewedBy ?? "—"}
             </span>
           </span>
@@ -184,12 +182,12 @@ export function ScreeningReview({
             </option>
           ))}
         </FilterSelect>
-        <p className="ml-auto max-w-[480px] text-[13px] text-psp-body">
+        <p className="ml-auto max-w-[480px] text-note text-psp-body">
           A payout with an open result is never sent. Its maker can&apos;t close it.
         </p>
       </div>
       <FormBanner tone="success">{notice}</FormBanner>
-      <section className="card-shade overflow-hidden rounded-2xl border border-psp-line bg-white">
+      <section className="overflow-hidden rounded-xl border border-psp-line bg-white">
         <DataTable
           framed={false}
           look="modern"
@@ -224,7 +222,7 @@ export function ScreeningReview({
                       </Button>
                     </span>
                   ) : (
-                    <span className="text-[12.5px] whitespace-nowrap text-psp-body">
+                    <span className="text-note whitespace-nowrap text-psp-body">
                       {row.cannotReviewReason}
                     </span>
                   )

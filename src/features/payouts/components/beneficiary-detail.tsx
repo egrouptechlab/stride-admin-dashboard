@@ -45,12 +45,12 @@ export function BeneficiaryDetailView({
         <div className="flex flex-col gap-2">
           <Link
             href="/payouts/beneficiaries"
-            className="text-[13px] font-semibold text-primary underline-offset-2 hover:underline"
+            className="text-note font-semibold text-primary underline-offset-2 hover:underline"
           >
             Back to beneficiaries
           </Link>
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-heading text-2xl font-bold">{beneficiary.displayName}</h2>
+            <h2 className="font-heading text-figure font-bold">{beneficiary.displayName}</h2>
             <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
             <StatusBadge tone={verification.tone}>{verification.label}</StatusBadge>
             {beneficiary.isSettlementAccount && (
@@ -60,7 +60,7 @@ export function BeneficiaryDetailView({
               </StatusBadge>
             )}
           </div>
-          <p className="text-[13.5px] text-psp-body">{beneficiary.merchantName}</p>
+          <p className="text-body text-psp-body">{beneficiary.merchantName}</p>
         </div>
         {canManage && (
           <div className="flex flex-wrap gap-2">
@@ -117,7 +117,7 @@ export function BeneficiaryDetailView({
           Name enquiry history
         </SectionTitle>
         {beneficiary.enquiries.length ? (
-          <ol className="flex flex-col divide-y divide-psp-divider rounded-[14px] border border-psp-line bg-white">
+          <ol className="flex flex-col divide-y divide-psp-divider rounded-xl border border-psp-line bg-white">
             {beneficiary.enquiries.map((enquiry) => {
               const look = statusLook(
                 {
@@ -136,11 +136,11 @@ export function BeneficiaryDetailView({
                     {enquiry.returnedName ?? "No name returned"}
                   </span>
                   {enquiry.matchScore !== null && (
-                    <span className="text-[12.5px] text-psp-body">
+                    <span className="text-note text-psp-body">
                       Match score {enquiry.matchScore}%
                     </span>
                   )}
-                  <span className="ml-auto text-[12.5px] text-psp-muted">
+                  <span className="ml-auto text-note text-psp-muted">
                     {enquiry.provider} · {formatDateTime(enquiry.requestedAt)}
                   </span>
                 </li>
@@ -148,7 +148,7 @@ export function BeneficiaryDetailView({
             })}
           </ol>
         ) : (
-          <p className="rounded-[14px] border border-psp-line bg-white p-4 text-[13.5px] text-psp-body">
+          <p className="rounded-xl border border-psp-line bg-white p-4 text-body text-psp-body">
             No name enquiries have been run.
           </p>
         )}

@@ -54,8 +54,8 @@ export function PortalHeader({
     () => "Ctrl+B"
   );
   return (
-    <header className="sticky top-0 z-20 flex flex-wrap items-center gap-3.5 bg-linear-to-r from-psp-accent-soft to-psp-brand-soft px-4 pt-3 pb-[15px] lg:h-[72px] lg:flex-nowrap lg:px-7 lg:py-0 lg:pb-[3px]">
-      {/* The logo's swoosh, orange into brand blue: a soft wash behind, a stripe along the edge. */}
+    <header className="sticky top-0 z-20 flex flex-wrap items-center gap-3.5 bg-white px-4 pt-3 pb-[15px] lg:h-[72px] lg:flex-nowrap lg:px-7 lg:py-0 lg:pb-[3px]">
+      {/* The logo's swoosh, orange into brand blue, as a stripe along the edge: the one identity mark. */}
       <span
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-linear-to-r from-psp-accent to-psp-brand"
@@ -101,7 +101,7 @@ export function PortalHeader({
             <span
               id="sidebar-toggle-tip"
               role="tooltip"
-              className="pointer-events-none absolute left-0 top-full z-50 mt-2 whitespace-nowrap rounded-md bg-psp-ink px-2.5 py-1.5 text-[12.5px] font-semibold text-white opacity-0 shadow-lg transition-opacity group-hover/toggle:opacity-100 group-has-[:focus-visible]/toggle:opacity-100"
+              className="pointer-events-none absolute left-0 top-full z-50 mt-2 whitespace-nowrap rounded-md bg-psp-ink px-2.5 py-1.5 text-note font-semibold text-white opacity-0 shadow-lg transition-opacity group-hover/toggle:opacity-100 group-has-[:focus-visible]/toggle:opacity-100"
             >
               {collapsed ? "Expand sidebar" : "Collapse sidebar"}
               <span className="ml-2 font-normal text-white/75">{shortcut}</span>
@@ -109,7 +109,9 @@ export function PortalHeader({
           </span>
         </>
       )}
-      <p className="min-w-0 flex-1 truncate font-heading text-xl font-bold lg:text-2xl">{title}</p>
+      <p className="min-w-0 flex-1 truncate font-heading text-heading font-bold lg:text-figure">
+        {title}
+      </p>
       <div className="flex items-center gap-3">
         {ledger && (
           <LedgerLight health={ledger} canOpen={hasPermission(grants, PERMISSIONS.ledgerView)} />

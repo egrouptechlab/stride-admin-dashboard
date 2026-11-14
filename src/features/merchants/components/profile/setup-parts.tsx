@@ -41,11 +41,11 @@ export function SetupCard({
   children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-3 rounded-[14px] border border-psp-line bg-white p-4">
+    <section className="flex flex-col gap-3 rounded-xl border border-psp-line bg-white p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <h3 className="text-[15px] font-semibold text-psp-ink">{title}</h3>
-          {description && <p className="text-[13px] text-psp-muted">{description}</p>}
+          <h3 className="text-title font-semibold text-psp-ink">{title}</h3>
+          {description && <p className="text-note text-psp-muted">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>
@@ -70,7 +70,7 @@ export function WaitingForService({
   const name = FEATURE_NAMES[feature];
   const row = profile.features.find((item) => item.feature === feature);
   return (
-    <div className="flex items-start gap-3 rounded-[14px] border border-psp-line bg-psp-surface px-4 py-4 text-[13.5px] text-psp-body">
+    <div className="flex items-start gap-3 rounded-xl border border-psp-line bg-psp-surface px-4 py-4 text-body text-psp-body">
       {row ? (
         <Loader2
           size={18}
@@ -102,7 +102,7 @@ export function WaitingForService({
 export function IdentityStrip({ copy }: { copy: IdentityCopy }) {
   const status = statusLook(EFFECTIVE_LOOKS, copy.identityStatus);
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-[12px] border border-dashed border-psp-line-strong px-4 py-2.5 text-[13px] text-psp-body">
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-[12px] border border-dashed border-psp-line-strong px-4 py-2.5 text-note text-psp-body">
       <span className="inline-flex items-center gap-1.5 font-semibold text-psp-ink-soft">
         <Lock size={13} aria-hidden="true" />
         Managed in identity
@@ -145,13 +145,13 @@ export function FeeWindowList({
   onEnd: (window: FeeWindowView) => void;
   empty: string;
 }) {
-  if (!windows.length) return <p className="text-[13px] text-psp-warning">{empty}</p>;
+  if (!windows.length) return <p className="text-note text-psp-warning">{empty}</p>;
   return (
     <ul className="flex flex-col divide-y divide-psp-line rounded-[10px] border border-psp-line">
       {windows.map((window) => (
         <li
           key={window.id}
-          className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-[13px]"
+          className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-note"
         >
           <span className="flex min-w-0 flex-wrap items-center gap-2">
             <span className="font-semibold text-psp-ink">
@@ -277,7 +277,7 @@ function AssignFeePlanForm({
       }}
     >
       {submit.error && (
-        <p role="alert" className="text-[13.5px] text-psp-danger">
+        <p role="alert" className="text-body text-psp-danger">
           {submit.error}
         </p>
       )}
@@ -431,7 +431,7 @@ function EndFeePlanForm({
       }}
     >
       {submit.error && (
-        <p role="alert" className="text-[13.5px] text-psp-danger">
+        <p role="alert" className="text-body text-psp-danger">
           {submit.error}
         </p>
       )}
@@ -478,14 +478,14 @@ export function CheckField({
           className="mt-0.5 size-4 shrink-0 accent-primary"
         />
         <span className="flex flex-col gap-0.5">
-          <span className="text-[13.5px] font-medium text-psp-ink">{label}</span>
+          <span className="text-body font-medium text-psp-ink">{label}</span>
           {hint && !errors[name] && (
-            <span id={`${name}-hint`} className="text-[12px] text-psp-faint">
+            <span id={`${name}-hint`} className="text-caption text-psp-faint">
               {hint}
             </span>
           )}
           {errors[name] && (
-            <span id={`${name}-error`} className="text-[12.5px] text-psp-danger">
+            <span id={`${name}-error`} className="text-note text-psp-danger">
               {errors[name]}
             </span>
           )}
@@ -509,8 +509,8 @@ export function AddButton({ onClick, children }: { onClick: () => void; children
 export function SettingRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <dt className="text-[12.5px] font-medium text-psp-muted">{label}</dt>
-      <dd className="text-[14px] text-psp-ink">{children}</dd>
+      <dt className="text-note font-medium text-psp-muted">{label}</dt>
+      <dd className="text-body text-psp-ink">{children}</dd>
     </div>
   );
 }

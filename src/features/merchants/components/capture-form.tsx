@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { captureMerchantAction } from "../actions";
 import type { MerchantOptions, Option } from "../model";
 import { capturedProfileHref } from "../landing";
+import { Panel } from "@/components/ui/panel";
 
 type Values = Record<string, string>;
 const emptyAddress = (type: string): Values => ({
@@ -99,7 +100,7 @@ export function CaptureForm({ options }: { options: MerchantOptions }) {
       {message && (
         <div
           role="alert"
-          className="rounded-[12px] border border-psp-danger-line bg-psp-danger-soft px-4 py-3 text-[14px] text-psp-danger"
+          className="rounded-[12px] border border-psp-danger-line bg-psp-danger-soft px-4 py-3 text-body text-psp-danger"
         >
           {message}
           {existing && (
@@ -113,7 +114,8 @@ export function CaptureForm({ options }: { options: MerchantOptions }) {
         </div>
       )}
 
-      <Section
+      <Panel
+        level={2}
         title="Organisation"
         note="As registered. Names, contacts and country are owned by identity."
       >
@@ -199,9 +201,10 @@ export function CaptureForm({ options }: { options: MerchantOptions }) {
             />
           </Field>
         </div>
-      </Section>
+      </Panel>
 
-      <Section
+      <Panel
+        level={2}
         title="Addresses"
         note="One of each type at most."
         error={errors.addresses}
@@ -275,9 +278,10 @@ export function CaptureForm({ options }: { options: MerchantOptions }) {
             </div>
           </Row>
         ))}
-      </Section>
+      </Panel>
 
-      <Section
+      <Panel
+        level={2}
         title="People"
         note="Directors, beneficial owners, signatories and contacts. Someone already known by ID, phone or email is reused."
         error={errors.people}
@@ -379,10 +383,10 @@ export function CaptureForm({ options }: { options: MerchantOptions }) {
             </div>
           </Row>
         ))}
-      </Section>
+      </Panel>
 
       <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-3">
-        <p className="mr-auto text-[13.5px] text-psp-body">
+        <p className="mr-auto text-body text-psp-body">
           Documents come next: once the merchant is captured, you upload their KYB documents on
           their profile.
         </p>
@@ -408,41 +412,6 @@ const setRow = (setter: RowsSetter, index: number, name: string) => (event: Chan
     rows.map((row, at) => (at === index ? { ...row, [name]: event.target.value } : row))
   );
 
-function Section({
-  title,
-  note,
-  error,
-  action,
-  children,
-}: {
-  title: string;
-  note: string;
-  error?: string;
-  action?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <section
-      aria-label={title}
-      className="flex flex-col gap-4 rounded-[16px] border border-psp-line bg-white p-5"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="font-heading text-[18px] font-bold text-psp-ink">{title}</h2>
-          <p className="text-[13px] text-psp-muted">{note}</p>
-          {error && (
-            <p role="alert" className="mt-1 text-[13px] text-psp-danger">
-              {error}
-            </p>
-          )}
-        </div>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
-}
-
 function Row({
   title,
   onRemove,
@@ -455,7 +424,7 @@ function Row({
   return (
     <div className="flex flex-col gap-3 rounded-[12px] border border-psp-divider bg-psp-surface p-4">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-[14px] font-semibold text-psp-ink-soft">{title}</h3>
+        <h3 className="text-body font-semibold text-psp-ink-soft">{title}</h3>
         {onRemove && (
           <Button
             type="button"
@@ -504,18 +473,18 @@ function Field({
   });
   return (
     <div className={cn("flex flex-col", className)}>
-      <label htmlFor={id} className="text-[13.5px] font-semibold text-psp-ink-soft">
+      <label htmlFor={id} className="text-body font-semibold text-psp-ink-soft">
         {label}
         {required && <span className="text-psp-danger"> *</span>}
       </label>
       {control}
       {error ? (
-        <span id={`${id}-error`} className="mt-1 text-[12.5px] text-psp-danger">
+        <span id={`${id}-error`} className="mt-1 text-note text-psp-danger">
           {error}
         </span>
       ) : (
         hint && (
-          <span id={`${id}-hint`} className="mt-1 text-[12.5px] text-psp-muted">
+          <span id={`${id}-hint`} className="mt-1 text-note text-psp-muted">
             {hint}
           </span>
         )

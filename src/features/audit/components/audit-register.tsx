@@ -98,7 +98,7 @@ export function AuditRegister({
             {query.userId && (
               <Link
                 href="/audit"
-                className="inline-flex h-11 items-center gap-1.5 rounded-[10px] border border-psp-brand-line bg-psp-brand-soft px-3 text-[13px] font-semibold text-primary"
+                className="inline-flex h-11 items-center gap-1.5 rounded-[10px] border border-psp-brand-line bg-psp-brand-soft px-3 text-note font-semibold text-primary"
               >
                 {actorName ?? `User #${query.userId}`}
                 <X size={14} aria-label="Clear person filter" />
@@ -168,9 +168,7 @@ export function AuditRegister({
               <div className="px-2 pb-2">
                 <ChangeList before={row.oldValues} after={row.newValues} />
                 {!row.oldValues && !row.newValues && (
-                  <p className="text-[12.5px] text-psp-muted">
-                    No values recorded for this action.
-                  </p>
+                  <p className="text-note text-psp-muted">No values recorded for this action.</p>
                 )}
               </div>
             ) : null

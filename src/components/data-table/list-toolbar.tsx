@@ -7,7 +7,7 @@ import { filterOptions } from "./filter-options";
 
 /** A filter select in a list toolbar: a soft filled box with its own placeholder option. */
 export const toolbarSelectClass =
-  "h-11 min-w-44 rounded-[10px] border border-psp-line bg-psp-canvas px-3 text-[13.5px] text-psp-ink-soft focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-psp-brand-line";
+  "h-11 min-w-44 rounded-[10px] border border-psp-line bg-psp-canvas px-3 text-body text-psp-ink-soft focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-psp-brand-line";
 
 /**
  * A toolbar filter that narrows its choices as the user types, so a long list (merchants,
@@ -74,7 +74,7 @@ export function ListToolbar({
               value={search.value}
               onChange={(event) => search.onChange(event.target.value)}
               placeholder={search.placeholder ?? "Search"}
-              className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-psp-faint"
+              className="min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-psp-faint"
             />
             <Search size={18} aria-hidden="true" className="shrink-0 text-psp-faint" />
           </label>

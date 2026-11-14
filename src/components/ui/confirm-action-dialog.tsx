@@ -111,7 +111,7 @@ function ConfirmBody({
       }}
     >
       {submit.error && (
-        <p role="alert" className="text-[13.5px] text-psp-danger">
+        <p role="alert" className="text-body text-psp-danger">
           {submit.error}
         </p>
       )}
@@ -130,7 +130,7 @@ function ConfirmBody({
             aria-invalid={submit.fieldErrors.reason ? true : undefined}
             className={cn(fieldClass, "resize-y")}
           />
-          <span className="mt-1 text-[12.5px] font-normal text-psp-muted">
+          <span className="mt-1 text-note font-normal text-psp-muted">
             {submit.fieldErrors.reason ?? `At least ${REASON_MIN} characters.`}
           </span>
         </label>

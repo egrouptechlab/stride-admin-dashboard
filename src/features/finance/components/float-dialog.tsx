@@ -20,6 +20,7 @@ import {
   type FloatAccount,
   type Sweep,
 } from "../float";
+import { TABLE } from "@/components/ui/table-styles";
 
 /** Which guided form is open, with the record it starts from. */
 export type FloatTask =
@@ -27,8 +28,8 @@ export type FloatTask =
   | { kind: "START_SWEEP"; clearing?: ClearingAccount }
   | { kind: "COMPLETE_SWEEP"; sweep: Sweep };
 
-const labelClass = "text-[13.5px] font-semibold text-psp-ink-soft";
-const cell = "px-3 py-2";
+const labelClass = "text-body font-semibold text-psp-ink-soft";
+const cell = TABLE.cell;
 
 const floatName = (row: FloatAccount) =>
   `${row.fundingAccount.name} ${row.fundingAccount.identifierMasked} (${row.currency})`;
@@ -176,7 +177,7 @@ function FloatForm({
       }}
     >
       {submit.error && (
-        <p role="alert" className="text-[13.5px] text-psp-danger">
+        <p role="alert" className="text-body text-psp-danger">
           {submit.error}
         </p>
       )}
@@ -280,9 +281,9 @@ function FloatForm({
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-psp-line">
-        <table className="w-full text-[13.5px]">
+        <table className="w-full text-body">
           <caption className="sr-only">Lines the ledger will post</caption>
-          <thead className="bg-psp-header text-left text-[12.5px] text-psp-muted">
+          <thead className={TABLE.head}>
             <tr>
               <th className={cell}>Account</th>
               <th className={cn(cell, "text-right")}>Debit</th>
@@ -313,7 +314,7 @@ function FloatForm({
         </table>
       </div>
       {shortfall && shortfall !== "0" && !shortfall.startsWith("-") && (
-        <p className="rounded-xl border border-psp-warning-line bg-psp-warning-soft px-4 py-3 text-sm text-psp-ink">
+        <p className="rounded-xl border border-psp-warning-line bg-psp-warning-soft px-4 py-3 text-body text-psp-ink">
           <Money amount={shortfall} currency={currency} /> stays in Float in transit after this.
           Clear it with an adjustment once you know where it went.
         </p>

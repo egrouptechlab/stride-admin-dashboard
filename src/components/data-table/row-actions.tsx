@@ -39,7 +39,7 @@ export function RowActions({ label, actions }: { label: string; actions: readonl
               disabled={action.disabled}
               variant={action.destructive ? "destructive" : "default"}
               onClick={action.onSelect}
-              className="gap-2.5 rounded-lg px-2.5 py-[9px] text-sm"
+              className="gap-2.5 rounded-lg px-2.5 py-[9px] text-body"
             >
               {action.icon && (
                 <action.icon

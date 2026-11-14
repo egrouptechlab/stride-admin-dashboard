@@ -28,8 +28,8 @@ const columns: DataColumn<Hold>[] = [
     header: "Hold · merchant",
     cell: (row) => (
       <span className="flex flex-col">
-        <span className="font-mono text-[13px]">{row.holdReference}</span>
-        <span className="text-[12.5px] text-psp-body">{row.merchantName}</span>
+        <span className="font-mono text-note">{row.holdReference}</span>
+        <span className="text-note text-psp-body">{row.merchantName}</span>
       </span>
     ),
   },
@@ -48,7 +48,7 @@ const columns: DataColumn<Hold>[] = [
           <Link
             href={payoutHref(row.payout.publicId)}
             onClick={(event) => event.stopPropagation()}
-            className="font-mono text-[13px] text-primary hover:underline"
+            className="font-mono text-note text-primary hover:underline"
           >
             {row.payout.clientReference}
           </Link>
@@ -77,7 +77,7 @@ const columns: DataColumn<Hold>[] = [
       <span className="flex flex-col whitespace-nowrap">
         <span>{formatDateTime(row.createdAt)}</span>
         {row.status === "ACTIVE" && (
-          <span className="text-[12.5px] text-psp-body">{formatUpdated(row.createdAt)}</span>
+          <span className="text-note text-psp-body">{formatUpdated(row.createdAt)}</span>
         )}
       </span>
     ),
@@ -163,7 +163,7 @@ export function HoldsRegister({
               <button
                 type="button"
                 onClick={() => list.filter({ merchantId: undefined })}
-                className="inline-flex h-11 items-center gap-1.5 rounded-[10px] border border-psp-brand-line bg-psp-brand-soft px-3 text-[13px] font-semibold text-primary"
+                className="inline-flex h-11 items-center gap-1.5 rounded-[10px] border border-psp-brand-line bg-psp-brand-soft px-3 text-note font-semibold text-primary"
               >
                 {merchantName ?? `Merchant #${query.merchantId}`}
                 <X size={14} aria-label="Clear merchant filter" />

@@ -80,7 +80,7 @@ export function PhoneField({
           placeholder={placeholder ?? (country === DEFAULT_PHONE_COUNTRY ? "0712 345 678" : "")}
           aria-invalid={message ? true : undefined}
           aria-describedby={message ? `${name}-error` : undefined}
-          className="min-w-0 flex-1 bg-transparent px-3 py-2 text-[14.5px] tabular-nums text-psp-ink shadow-none outline-none placeholder:text-psp-faint"
+          className="min-w-0 flex-1 bg-transparent px-3 py-2 text-body tabular-nums text-psp-ink shadow-none outline-none placeholder:text-psp-faint"
         />
       </div>
       {/* A number that won't store goes as typed, so the action can say what's wrong with it. */}

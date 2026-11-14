@@ -92,12 +92,12 @@ export function ApiKeysTab({
       >
         API keys ({clients.items.length})
       </SectionTitle>
-      <p className="text-[13px] text-psp-muted">
+      <p className="text-note text-psp-muted">
         For {profile.tradingName}&apos;s systems to call Onwards. Live keys need an active PSP
         feature; merchant admins create sandbox keys themselves once live.
       </p>
       {clients.items.length === 0 ? (
-        <div className="rounded-[14px] border border-dashed border-psp-line-strong px-4 py-6 text-center text-[13.5px] text-psp-body">
+        <div className="rounded-xl border border-dashed border-psp-line-strong px-4 py-6 text-center text-body text-psp-body">
           No API keys yet.
         </div>
       ) : (
@@ -211,10 +211,10 @@ function ClientCard({
   const idle = unusedDays(client.lastUsedAt, client.createdAt);
   const revoked = client.status === "REVOKED";
   return (
-    <li className="flex items-start justify-between gap-3 rounded-[14px] border border-psp-line bg-white p-4">
-      <div className="flex min-w-0 flex-col gap-1.5 text-[13.5px] text-psp-body">
+    <li className="flex items-start justify-between gap-3 rounded-xl border border-psp-line bg-white p-4">
+      <div className="flex min-w-0 flex-col gap-1.5 text-body text-psp-body">
         <p className="flex flex-wrap items-center gap-2">
-          <span className="text-[15px] font-semibold text-psp-ink">{client.name}</span>
+          <span className="text-title font-semibold text-psp-ink">{client.name}</span>
           <StatusBadge tone={environment.tone}>{environment.label}</StatusBadge>
           <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
         </p>
@@ -248,9 +248,9 @@ function ClientCard({
           </p>
         )}
         {client.statusDescription && (
-          <p className="text-[13px] text-psp-muted">Reason: {client.statusDescription}</p>
+          <p className="text-note text-psp-muted">Reason: {client.statusDescription}</p>
         )}
-        <p className="text-[12.5px] text-psp-faint">Created {formatEatDate(client.createdAt)}</p>
+        <p className="text-note text-psp-faint">Created {formatEatDate(client.createdAt)}</p>
       </div>
       {canEdit && !revoked && (
         <RowActions
@@ -370,7 +370,7 @@ function ClientForm({
       }}
     >
       {error && (
-        <p role="alert" className="text-[13.5px] text-psp-danger sm:col-span-2">
+        <p role="alert" className="text-body text-psp-danger sm:col-span-2">
           {error}
         </p>
       )}
@@ -445,7 +445,7 @@ function ClientForm({
         className="flex flex-col gap-1"
         aria-describedby={errors.roles ? "roles-error" : undefined}
       >
-        <legend className="text-[12.5px] font-medium text-psp-ink-soft before:mr-0.5 before:text-psp-danger before:content-['*']">
+        <legend className="text-note font-medium text-psp-ink-soft before:mr-0.5 before:text-psp-danger before:content-['*']">
           Roles
         </legend>
         {roles.map((role) => (
@@ -463,19 +463,19 @@ function ClientForm({
               className="mt-0.5 size-4 shrink-0 accent-primary"
             />
             <span className="flex flex-col gap-0.5">
-              <span className="text-[13.5px] font-medium text-psp-ink">{role.name}</span>
+              <span className="text-body font-medium text-psp-ink">{role.name}</span>
               {role.description && (
-                <span className="text-[12px] text-psp-faint">{role.description}</span>
+                <span className="text-caption text-psp-faint">{role.description}</span>
               )}
             </span>
           </label>
         ))}
         {errors.roles ? (
-          <span id="roles-error" className="text-[12.5px] text-psp-danger">
+          <span id="roles-error" className="text-note text-psp-danger">
             {errors.roles}
           </span>
         ) : (
-          <span className="text-[12px] text-psp-faint">
+          <span className="text-caption text-psp-faint">
             Integration apps never approve payouts.
           </span>
         )}
@@ -507,7 +507,7 @@ function SecretDialog({ secret, onClose }: { secret: Secret | null; onClose: () 
     >
       {secret && (
         <div className="flex flex-col gap-4">
-          <dl className="grid gap-3 text-[13.5px]">
+          <dl className="grid gap-3 text-body">
             <div className="flex flex-col gap-1">
               <dt className="font-medium text-psp-muted">Client ID</dt>
               <dd className="break-all font-mono text-psp-ink">{secret.clientId}</dd>
@@ -515,7 +515,7 @@ function SecretDialog({ secret, onClose }: { secret: Secret | null; onClose: () 
             <div className="flex flex-col gap-1">
               <dt className="font-medium text-psp-muted">Client secret</dt>
               <dd className="flex items-start gap-2">
-                <code className="min-w-0 flex-1 break-all rounded-[10px] border border-psp-line-strong bg-psp-surface px-3 py-2 font-mono text-[13px] text-psp-ink">
+                <code className="min-w-0 flex-1 break-all rounded-[10px] border border-psp-line-strong bg-psp-surface px-3 py-2 font-mono text-note text-psp-ink">
                   {secret.clientSecret}
                 </code>
                 <Button

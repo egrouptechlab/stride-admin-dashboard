@@ -39,6 +39,7 @@ import {
   type FeePreview,
 } from "../model";
 import { Card, MerchantName, Status } from "./parts";
+import { TABLE } from "@/components/ui/table-styles";
 
 export const feePlanHref = (id: number) => `/collections/fee-plans/${id}`;
 
@@ -89,7 +90,7 @@ export function FeePlanRegister({
       cell: (row) => (
         <span className="flex flex-col">
           <span className="font-semibold">{row.name}</span>
-          <span className="font-mono text-[12.5px] text-psp-body">{row.code}</span>
+          <span className="font-mono text-note text-psp-body">{row.code}</span>
         </span>
       ),
     },
@@ -98,7 +99,7 @@ export function FeePlanRegister({
       id: "bands",
       header: "Bands",
       cell: (row) => (
-        <ul className="flex flex-col gap-0.5 text-[13px]">
+        <ul className="flex flex-col gap-0.5 text-note">
           {row.bands.map((band) => (
             <li key={band.minAmount}>
               <span className="text-psp-body">{rangeOf(band, row.currency)}:</span>{" "}
@@ -366,12 +367,12 @@ function FeePlanForm({
       }}
     >
       {submit.error && (
-        <p role="alert" className="text-[13.5px] text-psp-danger">
+        <p role="alert" className="text-body text-psp-danger">
           {submit.error}
         </p>
       )}
       <div className="grid gap-3 sm:grid-cols-3">
-        <label className="flex flex-col gap-1.5 text-sm font-semibold text-psp-ink-soft">
+        <label className="flex flex-col gap-1.5 text-body font-semibold text-psp-ink-soft">
           Code
           <input
             value={code}
@@ -380,10 +381,10 @@ function FeePlanForm({
             className={cn(fieldClass, "font-mono")}
           />
           {errors.code && (
-            <span className="text-[12.5px] font-normal text-psp-danger">{errors.code}</span>
+            <span className="text-note font-normal text-psp-danger">{errors.code}</span>
           )}
         </label>
-        <label className="flex flex-col gap-1.5 text-sm font-semibold text-psp-ink-soft">
+        <label className="flex flex-col gap-1.5 text-body font-semibold text-psp-ink-soft">
           Name
           <input
             value={name}
@@ -392,10 +393,10 @@ function FeePlanForm({
             className={fieldClass}
           />
           {errors.name && (
-            <span className="text-[12.5px] font-normal text-psp-danger">{errors.name}</span>
+            <span className="text-note font-normal text-psp-danger">{errors.name}</span>
           )}
         </label>
-        <label className="flex flex-col gap-1.5 text-sm font-semibold text-psp-ink-soft">
+        <label className="flex flex-col gap-1.5 text-body font-semibold text-psp-ink-soft">
           Currency
           <select
             value={currency}
@@ -408,7 +409,7 @@ function FeePlanForm({
         </label>
       </div>
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1 text-sm font-semibold text-psp-ink-soft">
+        <legend className="mb-1 text-body font-semibold text-psp-ink-soft">
           Bands{" "}
           <span className="font-normal text-psp-body">
             · whole {currency}, no overlapping ranges
@@ -417,7 +418,7 @@ function FeePlanForm({
         {bands.map((band, index) => (
           <div key={index} className="rounded-xl border border-psp-line p-3">
             <div className="mb-2 flex items-center justify-between">
-              <span className="text-[13px] font-semibold">Band {index + 1}</span>
+              <span className="text-note font-semibold">Band {index + 1}</span>
               {bands.length > 1 && (
                 <Button
                   type="button"
@@ -436,7 +437,7 @@ function FeePlanForm({
                 return (
                   <label
                     key={field}
-                    className="flex flex-col gap-1 text-[12.5px] font-semibold text-psp-ink-soft"
+                    className="flex flex-col gap-1 text-note font-semibold text-psp-ink-soft"
                   >
                     {label}
                     <input
@@ -508,17 +509,15 @@ export function FeePlanDetailView({
       <FormBanner tone="success">{notice}</FormBanner>
       <section
         aria-label="Plan"
-        className="flex flex-wrap items-start justify-between gap-4 rounded-[16px] border border-psp-line bg-white p-5"
+        className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-psp-line bg-white p-5"
         style={{
           borderLeft: "4px solid var(--psp-workspace-collections)",
-          backgroundImage:
-            "linear-gradient(135deg, color-mix(in srgb, var(--psp-workspace-collections) 14%, white), white 70%)",
         }}
       >
         <div className="flex min-w-0 flex-col gap-1">
-          <p className="font-mono text-[13px] text-psp-body">{plan.code}</p>
-          <p className="font-heading text-[24px] font-bold text-psp-ink">{plan.name}</p>
-          <p className="text-[13.5px] text-psp-body">
+          <p className="font-mono text-note text-psp-body">{plan.code}</p>
+          <p className="font-heading text-figure font-bold text-psp-ink">{plan.name}</p>
+          <p className="text-body text-psp-body">
             {plan.currency} · {plan.currentUsage} merchant service
             {plan.currentUsage === 1 ? "" : "s"} on it now · created {formatDate(plan.createdAt)}
           </p>
@@ -539,9 +538,9 @@ export function FeePlanDetailView({
       </section>
 
       <Card title="Bands" note="Fixed once created">
-        <div className="overflow-x-auto rounded-[14px] border border-psp-line bg-white">
-          <table className="w-full text-[14px]">
-            <thead className="bg-psp-header text-left text-[13px] text-psp-ink-soft">
+        <div className="overflow-x-auto rounded-xl border border-psp-line bg-white">
+          <table className="w-full text-body">
+            <thead className={TABLE.head}>
               <tr>
                 {["Amount", "Fixed fee", "Percent", "Minimum fee", "Maximum fee"].map((head) => (
                   <th key={head} className="px-4 py-2.5 font-semibold">
@@ -574,9 +573,9 @@ export function FeePlanDetailView({
       <Card title="Fee preview" note="Calculated by the collection service">
         <form
           onSubmit={askFee}
-          className="flex flex-wrap items-end gap-3 rounded-[14px] border border-psp-line bg-white p-[18px]"
+          className="flex flex-wrap items-end gap-3 rounded-xl border border-psp-line bg-white p-[18px]"
         >
-          <label className="flex flex-col gap-1.5 text-sm font-semibold text-psp-ink-soft">
+          <label className="flex flex-col gap-1.5 text-body font-semibold text-psp-ink-soft">
             Amount ({plan.currency})
             <input
               value={amount}
@@ -590,7 +589,7 @@ export function FeePlanDetailView({
             {asking ? "Asking…" : "Preview fee"}
           </Button>
           {preview && (
-            <p role="status" className="text-sm">
+            <p role="status" className="text-body">
               Fee on <Money amount={preview.amount} currency={preview.currency} />:{" "}
               <strong>
                 <Money amount={preview.fee} currency={preview.currency} />
@@ -605,7 +604,7 @@ export function FeePlanDetailView({
             </p>
           )}
           {previewError && (
-            <p role="alert" className="text-sm text-psp-danger">
+            <p role="alert" className="text-body text-psp-danger">
               {previewError}
             </p>
           )}
@@ -626,7 +625,7 @@ export function FeePlanDetailView({
                     name={row.merchantName}
                     canOpen={canOpenMerchant}
                   />
-                  <span className="text-[12.5px] text-psp-body">{row.serviceCode}</span>
+                  <span className="text-note text-psp-body">{row.serviceCode}</span>
                 </span>
               ),
             },

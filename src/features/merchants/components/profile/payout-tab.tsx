@@ -175,7 +175,7 @@ function PayoutSetupView({
         }
       >
         {!canEnable && (
-          <p className="text-[13px] text-psp-muted">The CBO switches payouts on or off.</p>
+          <p className="text-note text-psp-muted">The CBO switches payouts on or off.</p>
         )}
       </SetupCard>
 
@@ -202,7 +202,7 @@ function PayoutSetupView({
           ) : undefined
         }
       >
-        {!canEnable && <p className="text-[13px] text-psp-muted">The CBO changes this.</p>}
+        {!canEnable && <p className="text-note text-psp-muted">The CBO changes this.</p>}
       </SetupCard>
 
       <SetupCard
@@ -254,7 +254,7 @@ function PayoutSetupView({
             {canViewBeneficiaries && (
               <Link
                 href={`/payouts/beneficiaries?merchant=${profile.id}`}
-                className="inline-flex h-9 items-center justify-center rounded-[9px] border border-psp-line-strong bg-white px-3.5 text-[13.5px] font-semibold text-psp-ink-soft hover:bg-accent"
+                className="inline-flex h-9 items-center justify-center rounded-[9px] border border-psp-line-strong bg-white px-3.5 text-body font-semibold text-psp-ink-soft hover:bg-accent"
               >
                 All beneficiaries
               </Link>
@@ -264,7 +264,7 @@ function PayoutSetupView({
         }
       >
         {setup.settlementAccounts.length === 0 ? (
-          <p className="text-[13.5px] text-psp-warning">No settlement account yet.</p>
+          <p className="text-body text-psp-warning">No settlement account yet.</p>
         ) : (
           <ul className="grid gap-2 md:grid-cols-2">
             {setup.settlementAccounts.map((account) => {
@@ -272,10 +272,10 @@ function PayoutSetupView({
               return (
                 <li
                   key={account.id}
-                  className="flex flex-col gap-2 rounded-[12px] border border-psp-line p-3 text-[13px] text-psp-body"
+                  className="flex flex-col gap-2 rounded-[12px] border border-psp-line p-3 text-note text-psp-body"
                 >
                   <p className="flex flex-wrap items-center gap-2">
-                    <span className="text-[14px] font-semibold text-psp-ink">
+                    <span className="text-body font-semibold text-psp-ink">
                       {account.displayName}
                     </span>
                     <StatusBadge tone={look.tone}>{look.label}</StatusBadge>
@@ -544,7 +544,7 @@ function PayoutSettingsForm({
       }}
     >
       {submit.error && (
-        <p role="alert" className="text-[13.5px] text-psp-danger sm:col-span-2">
+        <p role="alert" className="text-body text-psp-danger sm:col-span-2">
           {submit.error}
         </p>
       )}
@@ -647,12 +647,12 @@ function SettlementAccountForm({
       }}
     >
       {submit.error && (
-        <p role="alert" className="text-[13.5px] text-psp-danger">
+        <p role="alert" className="text-body text-psp-danger">
           {submit.error}
         </p>
       )}
       <fieldset className="flex flex-wrap gap-2">
-        <legend className="mb-1 text-[12.5px] font-medium text-psp-ink-soft">Account type</legend>
+        <legend className="mb-1 text-note font-medium text-psp-ink-soft">Account type</legend>
         {(["BANK_ACCOUNT", "MOBILE_MONEY"] as const).map((option) => (
           <label
             key={option}
@@ -666,7 +666,7 @@ function SettlementAccountForm({
               onChange={() => setType(option)}
               className="accent-primary"
             />
-            <span className="text-[13.5px] font-medium">{DESTINATION_NAMES[option]}</span>
+            <span className="text-body font-medium">{DESTINATION_NAMES[option]}</span>
           </label>
         ))}
       </fieldset>

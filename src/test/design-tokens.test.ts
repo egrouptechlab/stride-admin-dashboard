@@ -45,7 +45,7 @@ const tokens: Record<string, string> = {
   "psp-info-line": "#c7d7ef",
   "psp-workspace-onboarding": "#0e7c86",
   "psp-workspace-collections": "#1f7fc9",
-  "psp-workspace-payouts": "#2f62c0",
+  "psp-workspace-payouts": "#7a3f97",
   "psp-workspace-finance": "#243080",
   "psp-workspace-admin": "#5f6984",
 };
@@ -107,6 +107,72 @@ describe("design tokens", () => {
     expect(offenders).toEqual([]);
   });
 
+  describe("type scale and shape", () => {
+    // Seven steps, from caption to display. Each is a token with its own line height, so a
+    // size never drifts by half a pixel from screen to screen.
+    const scale: Record<string, [string, string]> = {
+      caption: ["12px", "16px"],
+      note: ["13px", "18px"],
+      body: ["14px", "20px"],
+      title: ["16px", "22px"],
+      heading: ["20px", "26px"],
+      figure: ["26px", "32px"],
+      display: ["34px", "40px"],
+    };
+    const offending = (pattern: RegExp) =>
+      sources(src).flatMap((file) =>
+        [...readFileSync(file, "utf8").matchAll(pattern)].map(
+          (match) => `${file.slice(src.length + 1)} ${match[0]}`
+        )
+      );
+
+    it.each(Object.entries(scale))("defines text-%s as %j", (name, [size, leading]) => {
+      expect(css).toContain(`--text-${name}: ${size};`);
+      expect(css).toContain(`--text-${name}--line-height: ${leading};`);
+    });
+
+    it("sizes text only from the scale: no pixel sizes, no Tailwind's own steps", () => {
+      expect(offending(/\btext-\[\d[\d.]*px\]/g)).toEqual([]);
+      expect(offending(/(?<![\w-])text-(?:xs|sm|base|lg|xl|[2-9]xl)(?![\w-])/g)).toEqual([]);
+    });
+
+    it("gives every card one corner radius", () => {
+      expect(offending(/\brounded-(?:2xl|3xl|\[(?:1[3-9]|[2-9]\d)px\])/g)).toEqual([]);
+    });
+
+    it("sets money and big figures in IBM Plex Sans with tabular numerals", () => {
+      const layout = readFileSync(join(src, "app/layout.tsx"), "utf8");
+      expect(layout).toMatch(/IBM_Plex_Sans/);
+      expect(css).toContain("--font-figures: var(--font-plex)");
+      expect(css).toMatch(
+        /@utility figures \{[^}]*font-family: var\(--font-figures\)[^}]*tabular-nums/
+      );
+    });
+  });
+
+  describe("flat surfaces", () => {
+    const lines = () =>
+      sources(src).flatMap((file) =>
+        readFileSync(file, "utf8")
+          .split("\n")
+          .map((line) => [file.slice(src.length + 1), line] as const)
+      );
+
+    it("lifts no card with a shadow: a border separates it from the canvas", () => {
+      expect(css).not.toContain("card-shade");
+      expect(lines().filter(([, line]) => line.includes("card-shade"))).toEqual([]);
+    });
+
+    it("washes no surface with a gradient; the orange-to-blue stripe is the one identity mark", () => {
+      const washed = lines().filter(
+        ([, line]) =>
+          line.includes("linear-gradient(") ||
+          (/bg-linear-to-/.test(line) && !line.includes("from-psp-accent to-psp-brand"))
+      );
+      expect(washed).toEqual([]);
+    });
+  });
+
   describe("palette (logo colours on neutral grey)", () => {
     const text = [
       "psp-ink",
@@ -161,6 +227,16 @@ describe("design tokens", () => {
         return b - r > 12;
       });
       expect(tinted).toEqual([]);
+    });
+
+    it("tells the workspaces apart, and none from the brand blue of buttons and links", () => {
+      const accents = [
+        "psp-brand",
+        ...Object.keys(tokens).filter((name) => name.startsWith("psp-workspace-")),
+      ];
+      for (const [i, a] of accents.entries())
+        for (const b of accents.slice(i + 1))
+          expect(tintDistance(tokens[a], tokens[b]), `${a} vs ${b}`).toBeGreaterThanOrEqual(7.5);
     });
 
     it("leaves orange to the brand: no workspace accent is orange, and each is visible on white", () => {

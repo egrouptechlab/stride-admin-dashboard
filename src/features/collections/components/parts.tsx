@@ -20,9 +20,7 @@ export function Status({
   return (
     <span className="inline-flex flex-col items-start gap-1">
       <StatusBadge tone={look.tone}>{look.label}</StatusBadge>
-      {description && (
-        <span className="text-[12.5px] font-normal text-psp-body">{description}</span>
-      )}
+      {description && <span className="text-note font-normal text-psp-body">{description}</span>}
     </span>
   );
 }
@@ -40,8 +38,8 @@ export function Card({
   return (
     <section aria-label={title} className="flex flex-col gap-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-heading text-lg font-bold text-psp-ink">{title}</h2>
-        {note && <span className="text-[13px] text-psp-muted">{note}</span>}
+        <h2 className="font-heading text-heading font-bold text-psp-ink">{title}</h2>
+        {note && <span className="text-note text-psp-muted">{note}</span>}
       </div>
       {children}
     </section>
@@ -75,12 +73,12 @@ export function RecordLink({
 export function WebhookList({ webhooks }: { webhooks: WebhookSummary[] }) {
   if (!webhooks.length)
     return (
-      <p className="rounded-[14px] border border-psp-line bg-white p-[18px] text-sm text-psp-muted">
+      <p className="rounded-xl border border-psp-line bg-white p-[18px] text-body text-psp-muted">
         No webhooks for this record. The merchant may not have a webhook URL set.
       </p>
     );
   return (
-    <ul className="divide-y divide-psp-divider rounded-[14px] border border-psp-line bg-white">
+    <ul className="divide-y divide-psp-divider rounded-xl border border-psp-line bg-white">
       {webhooks.map((hook) => (
         <li
           key={hook.id}
@@ -89,11 +87,11 @@ export function WebhookList({ webhooks }: { webhooks: WebhookSummary[] }) {
           <div className="flex min-w-0 flex-col gap-0.5">
             <Link
               href={`/collections/webhooks/${hook.id}`}
-              className="text-[14.5px] font-semibold text-primary underline-offset-2 hover:underline"
+              className="text-body font-semibold text-primary underline-offset-2 hover:underline"
             >
               {titleCase(hook.eventType)}
             </Link>
-            <span className="text-[12.5px] text-psp-body">
+            <span className="text-note text-psp-body">
               Created {formatDateTime(hook.createdAt)} · {hook.attemptCount}{" "}
               {hook.attemptCount === 1 ? "attempt" : "attempts"}
               {hook.nextAttemptAt && ` · next try ${formatDateTime(hook.nextAttemptAt)}`}

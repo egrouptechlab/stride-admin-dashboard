@@ -56,7 +56,7 @@ export function PortalSidebar({
       aria-current={active ? "page" : undefined}
       className={cn(
         "group/nav relative flex items-center gap-3 rounded-[10px] px-3 font-semibold text-psp-ink-soft hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-primary",
-        nested ? "min-h-8 py-1.5 text-[13.5px]" : "min-h-11 py-1.5 pl-2 text-[14.5px]",
+        nested ? "min-h-8 py-1.5 text-body" : "min-h-11 py-1.5 pl-2 text-body",
         active &&
           "bg-psp-brand-soft text-primary before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-psp-accent",
         collapsed && "justify-center px-2"
@@ -83,12 +83,12 @@ export function PortalSidebar({
     <div className="flex h-full flex-col bg-sidebar">
       <div
         className={cn(
-          "relative mb-1.5 flex items-center justify-center bg-linear-to-r from-psp-accent-soft to-psp-brand-soft",
+          "relative mb-1.5 flex items-center justify-center bg-white",
           "h-[72px] shrink-0 pb-[3px]",
           collapsed ? "px-0" : "px-5"
         )}
       >
-        {/* Continues the header's wash and stripe from their orange end; both are 72px tall. */}
+        {/* Continues the header's stripe from its orange end; both are 72px tall. */}
         <span
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-linear-to-r from-psp-accent to-psp-brand"
@@ -96,7 +96,7 @@ export function PortalSidebar({
         {collapsed ? (
           <span
             aria-label="Onwards PSP Back Office"
-            className="flex size-11 items-center justify-center rounded-xl bg-primary font-heading text-2xl font-bold text-white shadow-[inset_0_-3px_0_var(--psp-accent)]"
+            className="flex size-11 items-center justify-center rounded-xl bg-primary font-heading text-figure font-bold text-white shadow-[inset_0_-3px_0_var(--psp-accent)]"
           >
             O
           </span>
@@ -120,7 +120,7 @@ export function PortalSidebar({
           <section key={group.label} aria-label={group.label}>
             <h2
               className={cn(
-                "px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-[.12em] text-psp-faint",
+                "px-3 pb-1.5 text-caption font-semibold uppercase tracking-[.12em] text-psp-faint",
                 collapsed && "sr-only"
               )}
             >
@@ -157,13 +157,13 @@ export function PortalSidebar({
           </section>
         ))}
         {!groups.length && (
-          <p className="px-3 text-sm text-psp-muted">No pages in this workspace for your role.</p>
+          <p className="px-3 text-body text-psp-muted">No pages in this workspace for your role.</p>
         )}
       </nav>
       {collapsed && tip && (
         <span
           role="tooltip"
-          className="pointer-events-none fixed z-50 -translate-y-1/2 whitespace-nowrap rounded-md bg-psp-ink px-2.5 py-1.5 text-[13px] font-semibold text-white shadow-lg"
+          className="pointer-events-none fixed z-50 -translate-y-1/2 whitespace-nowrap rounded-md bg-psp-ink px-2.5 py-1.5 text-note font-semibold text-white shadow-lg"
           style={{ top: tip.top, left: tip.left }}
         >
           {tip.label}
@@ -179,7 +179,7 @@ export function PortalSidebar({
             onFocus={showTip("Switch workspace")}
             onBlur={hideTip}
             className={cn(
-              "flex min-h-10 items-center gap-3 rounded-[10px] px-3 py-2 text-[14px] font-semibold text-psp-ink-soft hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-primary",
+              "flex min-h-10 items-center gap-3 rounded-[10px] px-3 py-2 text-body font-semibold text-psp-ink-soft hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-primary",
               collapsed && "justify-center px-2"
             )}
           >

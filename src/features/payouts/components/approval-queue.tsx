@@ -51,8 +51,8 @@ function TodayMeter({ item }: { item: ApprovalItem }) {
     limit > BigInt(0) ? Math.min(100, Number((BigInt(debited) * BigInt(100)) / limit)) : 0;
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-[12.5px] text-psp-faint">Merchant today vs daily limit</span>
-      <span className={cn("text-[14px] font-semibold", over && "text-psp-danger")}>
+      <span className="text-note text-psp-faint">Merchant today vs daily limit</span>
+      <span className={cn("text-body font-semibold", over && "text-psp-danger")}>
         {formatMoney(debited, currency)}{" "}
         <span className="font-normal text-psp-body">of {formatMoney(dailyLimit, currency)}</span>
         {over && " · over the limit"}
@@ -81,7 +81,7 @@ function ApprovalCard({
   return (
     <article
       aria-label={`${item.subjectType === "BATCH" ? "Batch" : "Payout"} ${item.reference}`}
-      className="card-shade flex flex-col gap-4 rounded-2xl border border-psp-line bg-white p-5"
+      className="flex flex-col gap-4 rounded-xl border border-psp-line bg-white p-5"
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
@@ -92,30 +92,30 @@ function ApprovalCard({
             {item.subjectType === "PAYOUT" ? (
               <Link
                 href={payoutHref(item.publicId)}
-                className="font-mono text-[13.5px] font-semibold text-primary underline-offset-2 hover:underline"
+                className="font-mono text-body font-semibold text-primary underline-offset-2 hover:underline"
               >
                 {item.reference}
               </Link>
             ) : (
-              <span className="font-mono text-[13.5px] font-semibold">{item.reference}</span>
+              <span className="font-mono text-body font-semibold">{item.reference}</span>
             )}
           </span>
-          <span className="text-[13px] text-psp-body">
+          <span className="text-note text-psp-body">
             {item.merchantName} · {labelOf(ORIGIN_LABELS, item.originSystem)} · waiting since{" "}
             {formatUpdated(item.waitingSince).toLowerCase()}
           </span>
         </div>
         <div className="text-right">
-          <p className="text-[12.5px] text-psp-faint">Total debit</p>
-          <p className="font-heading text-[22px] font-bold">
+          <p className="text-note text-psp-faint">Total debit</p>
+          <p className="font-heading text-heading font-bold">
             <Money amount={item.totalDebit} currency={item.currency} />
           </p>
         </div>
       </header>
 
-      <dl className="grid gap-x-6 gap-y-3 text-[14px] sm:grid-cols-2 xl:grid-cols-4">
+      <dl className="grid gap-x-6 gap-y-3 text-body sm:grid-cols-2 xl:grid-cols-4">
         <div className="flex flex-col gap-0.5">
-          <dt className="text-[12.5px] text-psp-faint">Made by</dt>
+          <dt className="text-note text-psp-faint">Made by</dt>
           <dd className="font-semibold">
             {item.maker ? (
               <>
@@ -130,7 +130,7 @@ function ApprovalCard({
           </dd>
         </div>
         <div className="flex flex-col gap-0.5">
-          <dt className="text-[12.5px] text-psp-faint">Amount · fee</dt>
+          <dt className="text-note text-psp-faint">Amount · fee</dt>
           <dd className="font-semibold">
             <Money amount={item.amount} currency={item.currency} />{" "}
             <span className="font-normal text-psp-body">
@@ -139,14 +139,14 @@ function ApprovalCard({
           </dd>
         </div>
         <div className="flex flex-col gap-0.5">
-          <dt className="text-[12.5px] text-psp-faint">
+          <dt className="text-note text-psp-faint">
             {item.beneficiary ? "Beneficiary" : "Recipients"}
           </dt>
           <dd className="flex flex-col items-start gap-1">
             {item.beneficiary ? (
               <>
                 <span className="font-semibold">{item.beneficiary.recipientName}</span>
-                <span className="text-[12.5px] text-psp-body">
+                <span className="text-note text-psp-body">
                   <span className="font-mono">{item.beneficiary.destinationMasked}</span>
                   {item.beneficiary.destinationInstitution &&
                     ` · ${item.beneficiary.destinationInstitution}`}
@@ -156,7 +156,7 @@ function ApprovalCard({
                     {statusLook(VERIFICATION_LOOKS, verification).label}
                   </StatusBadge>
                 ) : (
-                  <span className="text-[12.5px] text-psp-muted">One-off destination</span>
+                  <span className="text-note text-psp-muted">One-off destination</span>
                 )}
               </>
             ) : (
@@ -168,7 +168,7 @@ function ApprovalCard({
       </dl>
 
       <div className="flex flex-col gap-1.5">
-        <span className="text-[12.5px] text-psp-faint">Screening</span>
+        <span className="text-note text-psp-faint">Screening</span>
         {item.screening.length ? (
           <ul className="flex flex-wrap gap-2">
             {item.screening.map((row) => {
@@ -184,7 +184,7 @@ function ApprovalCard({
             })}
           </ul>
         ) : (
-          <span className="text-[13.5px] text-psp-body">
+          <span className="text-body text-psp-body">
             {item.subjectType === "BATCH" ? "No open hits in the batch" : "Not screened yet"}
           </span>
         )}
@@ -194,7 +194,7 @@ function ApprovalCard({
         {item.canDecide ? (
           <>
             {item.screeningOpen && (
-              <span className="mr-auto flex items-center gap-1.5 text-[13px] font-semibold text-psp-warning">
+              <span className="mr-auto flex items-center gap-1.5 text-note font-semibold text-psp-warning">
                 <ShieldAlert size={15} aria-hidden="true" />
                 Approval waits until screening is closed
               </span>
@@ -212,7 +212,7 @@ function ApprovalCard({
             </Button>
           </>
         ) : (
-          <span className="text-[13.5px] text-psp-body">{item.cannotDecideReason}</span>
+          <span className="text-body text-psp-body">{item.cannotDecideReason}</span>
         )}
       </footer>
     </article>
@@ -265,7 +265,7 @@ export function ApprovalQueue({
             { value: "MERCHANT", label: "Merchants' own", count: page.totals?.MERCHANT },
           ]}
         />
-        <p className="text-[13px] text-psp-body">
+        <p className="text-note text-psp-body">
           {list.query.queue === "STAFF"
             ? "Made by staff or a platform job. The maker can't decide their own."
             : "Made by a merchant's users or apps: their own checkers decide. Read-only here."}
@@ -273,7 +273,10 @@ export function ApprovalQueue({
       </div>
       <FormBanner tone="success">{notice}</FormBanner>
       {list.error && (
-        <p role="alert" className="rounded-xl bg-psp-danger-soft px-4 py-3 text-sm text-psp-danger">
+        <p
+          role="alert"
+          className="rounded-xl bg-psp-danger-soft px-4 py-3 text-body text-psp-danger"
+        >
           {list.error}
         </p>
       )}
@@ -290,7 +293,7 @@ export function ApprovalQueue({
             />
           ))
         ) : (
-          <p className="card-shade rounded-2xl border border-psp-line bg-white p-6 text-sm text-psp-muted">
+          <p className="rounded-xl border border-psp-line bg-white p-6 text-body text-psp-muted">
             Nothing is waiting for approval here.
           </p>
         )}

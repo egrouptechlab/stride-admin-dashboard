@@ -106,7 +106,7 @@ function UploadBody({
       }}
     >
       {submit.error && (
-        <p role="alert" className="text-[13.5px] text-psp-danger">
+        <p role="alert" className="text-body text-psp-danger">
           {submit.error}
           {existing && (
             <>
@@ -164,12 +164,12 @@ function UploadBody({
             />
             <FileSpreadsheet aria-hidden="true" size={22} className="shrink-0 text-primary" />
             <span className="flex min-w-0 flex-col">
-              <span className="truncate text-[14px] font-semibold">
+              <span className="truncate text-body font-semibold">
                 {file ? file.name : "Choose a CSV file"}
               </span>
               <span
                 role={tooBig ? "alert" : undefined}
-                className={`text-[12.5px] ${tooBig ? "text-psp-danger" : "text-psp-faint"}`}
+                className={`text-note ${tooBig ? "text-psp-danger" : "text-psp-faint"}`}
               >
                 {tooBig
                   ? "Over 5 MB"
@@ -182,7 +182,7 @@ function UploadBody({
           <a
             href={BATCH_TEMPLATE_PATH}
             download
-            className="inline-flex items-center gap-1.5 self-start text-[13px] font-semibold text-primary underline-offset-2 hover:underline"
+            className="inline-flex items-center gap-1.5 self-start text-note font-semibold text-primary underline-offset-2 hover:underline"
           >
             <Download aria-hidden="true" size={14} />
             Download the template

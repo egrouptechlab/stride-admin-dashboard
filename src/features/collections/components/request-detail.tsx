@@ -54,19 +54,17 @@ export function RequestDetailView({
     <div className="flex flex-col gap-6">
       <section
         aria-label="Request"
-        className="flex flex-wrap items-start justify-between gap-4 rounded-[16px] border border-psp-line bg-white p-5"
+        className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-psp-line bg-white p-5"
         style={{
           borderLeft: "4px solid var(--psp-workspace-collections)",
-          backgroundImage:
-            "linear-gradient(135deg, color-mix(in srgb, var(--psp-workspace-collections) 14%, white), white 70%)",
         }}
       >
         <div className="flex min-w-0 flex-col gap-1">
-          <p className="font-mono text-[13px] text-psp-body">{request.merchantTransactionId}</p>
-          <p className="font-heading text-[26px] font-bold text-psp-ink">
+          <p className="font-mono text-note text-psp-body">{request.merchantTransactionId}</p>
+          <p className="font-heading text-figure font-bold text-psp-ink">
             <Money amount={request.customerAmount} currency={request.currency} />
           </p>
-          <p className="text-[13.5px] text-psp-body">
+          <p className="text-body text-psp-body">
             {request.merchantName} · {request.serviceCode} · payer{" "}
             <span className="font-mono">
               {formatPhoneInput(request.payerNumber, DEFAULT_PHONE_COUNTRY)}
@@ -83,7 +81,7 @@ export function RequestDetailView({
       {request.status === "PENDING" && (
         <p
           role="status"
-          className="rounded-xl bg-psp-warning-soft px-4 py-3 text-sm text-psp-warning"
+          className="rounded-xl bg-psp-warning-soft px-4 py-3 text-body text-psp-warning"
         >
           Waiting for the customer or the provider.
           {pending?.nextStatusCheckAt &&
@@ -192,7 +190,7 @@ export function RequestDetailView({
             ]}
           />
         ) : (
-          <p className="rounded-[14px] border border-psp-line bg-white p-[18px] text-sm text-psp-muted">
+          <p className="rounded-xl border border-psp-line bg-white p-[18px] text-body text-psp-muted">
             No reference was issued for this request.
           </p>
         )}
@@ -204,7 +202,7 @@ export function RequestDetailView({
 
       <Card title="Payment received">
         {request.receivedPayment ? (
-          <div className="rounded-[14px] border border-psp-line bg-white p-[18px]">
+          <div className="rounded-xl border border-psp-line bg-white p-[18px]">
             <RecordLink
               href={paymentHref(request.receivedPayment.publicId)}
               label={<span className="font-mono">{request.receivedPayment.receipt}</span>}
@@ -213,7 +211,7 @@ export function RequestDetailView({
             />
           </div>
         ) : (
-          <p className="rounded-[14px] border border-psp-line bg-white p-[18px] text-sm text-psp-muted">
+          <p className="rounded-xl border border-psp-line bg-white p-[18px] text-body text-psp-muted">
             No payment has been received for this request.
           </p>
         )}

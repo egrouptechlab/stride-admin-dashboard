@@ -61,9 +61,9 @@ export function ReferenceLookup({
       <form
         onSubmit={lookUp}
         noValidate
-        className="flex flex-wrap items-end gap-3 rounded-[16px] border border-psp-line bg-white p-5"
+        className="flex flex-wrap items-end gap-3 rounded-xl border border-psp-line bg-white p-5"
       >
-        <label className="flex flex-col gap-1.5 text-sm font-semibold text-psp-ink-soft">
+        <label className="flex flex-col gap-1.5 text-body font-semibold text-psp-ink-soft">
           Paybill
           <select
             value={paybillId}
@@ -78,7 +78,7 @@ export function ReferenceLookup({
             ))}
           </select>
         </label>
-        <label className="flex min-w-[220px] flex-1 flex-col gap-1.5 text-sm font-semibold text-psp-ink-soft">
+        <label className="flex min-w-[220px] flex-1 flex-col gap-1.5 text-body font-semibold text-psp-ink-soft">
           Reference code, as the customer typed it
           <input
             value={typed}
@@ -92,14 +92,14 @@ export function ReferenceLookup({
             placeholder="e.g. 482 913 859"
             aria-invalid={Boolean(error) || undefined}
             aria-describedby="reference-help reference-error"
-            className="h-10 rounded-[10px] border border-psp-line-strong bg-white px-3 font-mono text-[15px] font-normal text-psp-ink outline-none focus:border-psp-brand"
+            className="h-10 rounded-[10px] border border-psp-line-strong bg-white px-3 font-mono text-title font-normal text-psp-ink outline-none focus:border-psp-brand"
           />
         </label>
         <Button type="submit" disabled={busy}>
           <Search aria-hidden="true" />
           {busy ? "Looking up…" : "Look up"}
         </Button>
-        <p id="reference-help" className="w-full text-[12.5px] font-normal text-psp-body">
+        <p id="reference-help" className="w-full text-note font-normal text-psp-body">
           Spaces and dashes are ignored. Codes have 6 to 12 digits and a check digit, so most typos
           are caught before searching.
         </p>
@@ -107,7 +107,7 @@ export function ReferenceLookup({
           <p
             id="reference-error"
             role="alert"
-            className="w-full rounded-xl bg-psp-danger-soft px-4 py-3 text-sm text-psp-danger"
+            className="w-full rounded-xl bg-psp-danger-soft px-4 py-3 text-body text-psp-danger"
           >
             {error}
           </p>
@@ -130,18 +130,16 @@ function ReferenceResult({
     <>
       <section
         aria-label="Reference"
-        className="flex flex-wrap items-start justify-between gap-4 rounded-[16px] border border-psp-line bg-white p-5"
+        className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-psp-line bg-white p-5"
         style={{
           borderLeft: "4px solid var(--psp-workspace-collections)",
-          backgroundImage:
-            "linear-gradient(135deg, color-mix(in srgb, var(--psp-workspace-collections) 14%, white), white 70%)",
         }}
       >
         <div className="flex flex-col gap-1">
-          <p className="font-mono text-[26px] font-bold tracking-wide text-psp-ink">
+          <p className="font-mono text-figure font-bold tracking-wide text-psp-ink">
             {groupReference(reference.code)}
           </p>
-          <p className="text-[13.5px] text-psp-body">
+          <p className="text-body text-psp-body">
             Paybill {reference.paybill.shortcode} ·{" "}
             <MerchantName
               id={reference.merchantId}
@@ -180,7 +178,7 @@ function ReferenceResult({
       </Card>
 
       <Card title="Payment request">
-        <div className="rounded-[14px] border border-psp-line bg-white p-[18px] text-sm">
+        <div className="rounded-xl border border-psp-line bg-white p-[18px] text-body">
           {reference.request ? (
             <RecordLink
               href={requestHref(reference.request.publicId)}
@@ -196,7 +194,7 @@ function ReferenceResult({
 
       <Card title="Payments">
         {reference.payments.length ? (
-          <ul className="divide-y divide-psp-divider rounded-[14px] border border-psp-line bg-white">
+          <ul className="divide-y divide-psp-divider rounded-xl border border-psp-line bg-white">
             {reference.payments.map((payment) => (
               <li
                 key={payment.publicId}
@@ -208,7 +206,7 @@ function ReferenceResult({
                   looks={PAYMENT_LOOKS}
                   status={payment.status}
                 />
-                <span className="flex items-center gap-3 text-sm">
+                <span className="flex items-center gap-3 text-body">
                   <Money
                     amount={payment.amount}
                     currency={reference.currency}
@@ -222,7 +220,7 @@ function ReferenceResult({
             ))}
           </ul>
         ) : (
-          <p className="rounded-[14px] border border-psp-line bg-white p-[18px] text-sm text-psp-muted">
+          <p className="rounded-xl border border-psp-line bg-white p-[18px] text-body text-psp-muted">
             No payments with this reference yet.
           </p>
         )}

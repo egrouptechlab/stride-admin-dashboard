@@ -51,7 +51,7 @@ function WebhookStatus({ value, description }: { value: string; description?: st
   return (
     <span className="inline-flex flex-col items-start gap-1">
       <StatusBadge tone={look.tone}>{look.label}</StatusBadge>
-      {description && <span className="text-[12.5px] text-psp-body">{description}</span>}
+      {description && <span className="text-note text-psp-body">{description}</span>}
     </span>
   );
 }
@@ -74,7 +74,7 @@ function subjectLink(subject: PayoutWebhook["subject"]) {
   return (
     <Link
       href={href}
-      className="font-mono text-[13px] text-primary underline-offset-2 hover:underline"
+      className="font-mono text-note text-primary underline-offset-2 hover:underline"
       onClick={(event) => event.stopPropagation()}
     >
       {subject.label}
@@ -89,7 +89,7 @@ const columns: DataColumn<PayoutWebhook>[] = [
     cell: (row) => (
       <span className="flex flex-col">
         <span className="font-semibold">{titleCase(row.eventType)}</span>
-        <span className="text-[12.5px] text-psp-body">{row.merchantName}</span>
+        <span className="text-note text-psp-body">{row.merchantName}</span>
       </span>
     ),
   },
@@ -100,7 +100,7 @@ const columns: DataColumn<PayoutWebhook>[] = [
     cell: (row) => (
       <span className="flex flex-col">
         <span>{row.attemptCount}</span>
-        <span className="text-[12.5px] text-psp-body">
+        <span className="text-note text-psp-body">
           {row.lastAttempt ? attemptSummary(row.lastAttempt) : "Not tried yet"}
         </span>
       </span>
@@ -118,9 +118,7 @@ const columns: DataColumn<PayoutWebhook>[] = [
       <span className="flex flex-col whitespace-nowrap">
         <span>{formatDateTime(row.createdAt)}</span>
         {row.nextAttemptAt && (
-          <span className="text-[12.5px] text-psp-body">
-            Next {formatDateTime(row.nextAttemptAt)}
-          </span>
+          <span className="text-note text-psp-body">Next {formatDateTime(row.nextAttemptAt)}</span>
         )}
       </span>
     ),
@@ -184,7 +182,7 @@ export function PayoutWebhookRegister({
                 <button
                   type="button"
                   onClick={() => list.filter({ merchantId: undefined })}
-                  className="inline-flex h-11 items-center gap-1.5 rounded-[10px] border border-psp-brand-line bg-psp-brand-soft px-3 text-[13px] font-semibold text-primary"
+                  className="inline-flex h-11 items-center gap-1.5 rounded-[10px] border border-psp-brand-line bg-psp-brand-soft px-3 text-note font-semibold text-primary"
                 >
                   Merchant #{query.merchantId}
                   <X size={14} aria-label="Clear merchant filter" />
@@ -306,8 +304,8 @@ function Card({ title, note, children }: { title: string; note?: ReactNode; chil
   return (
     <section aria-label={title} className="flex flex-col gap-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-heading text-lg font-bold text-psp-ink">{title}</h2>
-        {note && <span className="text-[13px] text-psp-muted">{note}</span>}
+        <h2 className="font-heading text-heading font-bold text-psp-ink">{title}</h2>
+        {note && <span className="text-note text-psp-muted">{note}</span>}
       </div>
       {children}
     </section>
@@ -353,19 +351,17 @@ export function PayoutWebhookDetailView({
       <FormBanner tone="success">{notice}</FormBanner>
       <section
         aria-label="Payout webhook"
-        className="flex flex-wrap items-start justify-between gap-4 rounded-[16px] border border-psp-line bg-white p-5"
+        className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-psp-line bg-white p-5"
         style={{
           borderLeft: "4px solid var(--psp-workspace-payouts)",
-          backgroundImage:
-            "linear-gradient(135deg, color-mix(in srgb, var(--psp-workspace-payouts) 14%, white), white 70%)",
         }}
       >
         <div className="flex min-w-0 flex-col gap-1">
-          <p className="text-[13px] text-psp-body">{webhook.merchantName}</p>
-          <p className="font-heading text-[24px] font-bold text-psp-ink">
+          <p className="text-note text-psp-body">{webhook.merchantName}</p>
+          <p className="font-heading text-figure font-bold text-psp-ink">
             {titleCase(webhook.eventType)}
           </p>
-          <p className="text-[13.5px] break-all text-psp-body">
+          <p className="text-body break-all text-psp-body">
             To{" "}
             <span className="font-mono">{webhook.webhookUrl ?? "no payout webhook URL set"}</span>
           </p>
@@ -388,7 +384,7 @@ export function PayoutWebhookDetailView({
             </Button>
           )}
           {deadError && (
-            <span role="alert" className="text-sm text-psp-body">
+            <span role="alert" className="text-body text-psp-body">
               {deadError}
             </span>
           )}
@@ -421,14 +417,14 @@ export function PayoutWebhookDetailView({
 
       <Card title="Delivery attempts" note="Oldest first · times in East Africa Time">
         {webhook.attempts.length ? (
-          <ol className="divide-y divide-psp-divider rounded-[14px] border border-psp-line bg-white">
+          <ol className="divide-y divide-psp-divider rounded-xl border border-psp-line bg-white">
             {webhook.attempts.map((attempt) => (
               <li
                 key={attempt.attemptNo}
-                className="flex flex-wrap items-center justify-between gap-3 px-[18px] py-3 text-sm"
+                className="flex flex-wrap items-center justify-between gap-3 px-[18px] py-3 text-body"
               >
                 <span className="font-semibold">Attempt {attempt.attemptNo}</span>
-                <span className="font-mono text-[13px]">{attemptSummary(attempt)}</span>
+                <span className="font-mono text-note">{attemptSummary(attempt)}</span>
                 <span className="min-w-0 flex-1 text-psp-body">
                   {attempt.errorMessage ?? "Delivered"}
                 </span>
@@ -439,7 +435,7 @@ export function PayoutWebhookDetailView({
             ))}
           </ol>
         ) : (
-          <p className="rounded-[14px] border border-psp-line bg-white p-[18px] text-sm text-psp-muted">
+          <p className="rounded-xl border border-psp-line bg-white p-[18px] text-body text-psp-muted">
             Not tried yet.
           </p>
         )}

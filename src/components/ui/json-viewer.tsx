@@ -64,7 +64,7 @@ export function JsonViewer({
           <pre
             tabIndex={0}
             aria-label={title}
-            className="min-h-24 overflow-auto rounded-[10px] bg-psp-ink p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap break-words text-psp-line focus-visible:outline-2 focus-visible:outline-ring"
+            className="min-h-24 overflow-auto rounded-[10px] bg-psp-ink p-4 font-mono text-caption leading-relaxed whitespace-pre-wrap break-words text-psp-line focus-visible:outline-2 focus-visible:outline-ring"
           >
             {text}
           </pre>

@@ -3,9 +3,9 @@ import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const tray = "inline-flex gap-1 rounded-[14px] border border-psp-line bg-psp-canvas p-1.5";
+const tray = "inline-flex gap-1 rounded-xl border border-psp-line bg-psp-canvas p-1.5";
 const pill =
-  "flex shrink-0 items-center gap-2 whitespace-nowrap rounded-[10px] px-4 py-2 text-[14px] transition-colors focus-visible:outline-2 focus-visible:outline-primary";
+  "flex shrink-0 items-center gap-2 whitespace-nowrap rounded-[10px] px-4 py-2 text-body transition-colors focus-visible:outline-2 focus-visible:outline-primary";
 const chosen =
   "bg-white font-semibold text-psp-accent-strong shadow-[inset_0_-2px_0_var(--psp-accent),0_1px_2px_rgba(34,28,24,.08),0_2px_8px_-2px_rgba(34,28,24,.12)]";
 const idle = "font-medium text-psp-body hover:text-psp-ink";
@@ -59,7 +59,7 @@ export function SegmentedFilter({
               {option.count !== undefined && (
                 <span
                   className={cn(
-                    "rounded-full px-1.5 text-[12px] tabular-nums",
+                    "rounded-full px-1.5 text-caption tabular-nums",
                     active
                       ? "bg-psp-accent-soft text-psp-accent-strong"
                       : "bg-white/70 text-psp-faint"

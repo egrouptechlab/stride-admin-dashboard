@@ -23,14 +23,15 @@ import {
   type ReconciliationSummary,
 } from "../reconciliation";
 import { loadBreaksAction, loadReconciliationAction } from "../reconciliation-actions";
+import { TABLE } from "@/components/ui/table-styles";
 
-const cell = "px-3 py-2.5 align-top";
-const head = "bg-psp-header text-left text-[12.5px] text-psp-muted";
+const cell = `${TABLE.cell} align-top`;
+const head = TABLE.head;
 
 function Sides({ row }: { row: ReconciliationBreak }) {
   const { source, ledger } = breakLinks(row);
   return (
-    <span className="flex flex-col gap-1 text-[13px]">
+    <span className="flex flex-col gap-1 text-note">
       {[source, ledger].map(
         (link) =>
           link && (
@@ -50,7 +51,7 @@ function Kind({ kind }: { kind: string }) {
 function BreakTable({ check, rows }: { check: ReconciliationCheck; rows: ReconciliationBreak[] }) {
   if (check === "collections")
     return (
-      <table className="w-full text-[14px]">
+      <table className="w-full text-body">
         <thead className={head}>
           <tr>
             <th className={cell}>Break</th>
@@ -71,11 +72,11 @@ function BreakTable({ check, rows }: { check: ReconciliationCheck; rows: Reconci
                 </td>
                 <td className={cn(cell, "whitespace-nowrap")}>
                   {row.day}
-                  <span className="block font-mono text-[12.5px] text-psp-body">
+                  <span className="block font-mono text-note text-psp-body">
                     {row.paybill?.shortcode ?? "—"}
                   </span>
                 </td>
-                <td className={cn(cell, "font-mono text-[13px]")}>
+                <td className={cn(cell, "font-mono text-note")}>
                   {row.payment?.receipt ??
                     (row.entry ? `LE-${row.entry.id}` : "Every posted payment that day")}
                 </td>
@@ -99,7 +100,7 @@ function BreakTable({ check, rows }: { check: ReconciliationCheck; rows: Reconci
     );
   if (check === "suspense")
     return (
-      <table className="w-full text-[14px]">
+      <table className="w-full text-body">
         <thead className={head}>
           <tr>
             <th className={cell}>Paybill</th>
@@ -119,7 +120,7 @@ function BreakTable({ check, rows }: { check: ReconciliationCheck; rows: Reconci
                 </td>
                 <td className={cn(cell, "text-right")}>
                   <Money amount={row.openCases.amount} currency={row.currency} />
-                  <span className="block text-[12.5px] text-psp-body">
+                  <span className="block text-note text-psp-body">
                     {row.openCases.count} {row.openCases.count === 1 ? "case" : "cases"}
                   </span>
                 </td>
@@ -137,7 +138,7 @@ function BreakTable({ check, rows }: { check: ReconciliationCheck; rows: Reconci
     );
   if (check === "payout-holds")
     return (
-      <table className="w-full text-[14px]">
+      <table className="w-full text-body">
         <thead className={head}>
           <tr>
             <th className={cell}>Break</th>
@@ -158,8 +159,8 @@ function BreakTable({ check, rows }: { check: ReconciliationCheck; rows: Reconci
                   <Kind kind={row.kind} />
                 </td>
                 <td className={cell}>
-                  <span className="font-mono text-[13px]">{row.payout.clientReference}</span>
-                  <span className="block text-[12.5px] text-psp-body">{row.merchantName}</span>
+                  <span className="font-mono text-note">{row.payout.clientReference}</span>
+                  <span className="block text-note text-psp-body">{row.merchantName}</span>
                 </td>
                 <td className={cell}>
                   <StatusBadge tone={payoutLook.tone}>{payoutLook.label}</StatusBadge>
@@ -186,7 +187,7 @@ function BreakTable({ check, rows }: { check: ReconciliationCheck; rows: Reconci
       </table>
     );
   return (
-    <table className="w-full text-[14px]">
+    <table className="w-full text-body">
       <thead className={head}>
         <tr>
           <th className={cell}>Funding account</th>
@@ -202,7 +203,7 @@ function BreakTable({ check, rows }: { check: ReconciliationCheck; rows: Reconci
             <tr key={index} className="border-t border-psp-divider">
               <td className={cell}>
                 <span className="font-semibold">{row.fundingAccount.name}</span>
-                <span className="block font-mono text-[12.5px] text-psp-body">
+                <span className="block font-mono text-note text-psp-body">
                   {row.fundingAccount.identifierMasked}
                 </span>
               </td>
@@ -214,7 +215,7 @@ function BreakTable({ check, rows }: { check: ReconciliationCheck; rows: Reconci
                     <Money amount={row.providerBalance} currency={row.currency} />
                     <span
                       className={cn(
-                        "block text-[12.5px]",
+                        "block text-note",
                         row.stale ? "text-psp-warning" : "text-psp-body"
                       )}
                     >
@@ -298,7 +299,7 @@ export function ReconciliationView({
   return (
     <div className="flex flex-col gap-5" aria-busy={loading}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[13px] text-psp-body">
+        <p className="text-note text-psp-body">
           Checked {formatDateTime(summary.checkedAt)}. Collections and payouts cover the period;
           suspense and float are compared as they stand now.
         </p>
@@ -316,7 +317,10 @@ export function ReconciliationView({
       </div>
 
       {error && (
-        <p role="alert" className="rounded-xl bg-psp-danger-soft px-4 py-3 text-sm text-psp-danger">
+        <p
+          role="alert"
+          className="rounded-xl bg-psp-danger-soft px-4 py-3 text-body text-psp-danger"
+        >
           {error}
         </p>
       )}
@@ -336,14 +340,14 @@ export function ReconciliationView({
               onClick={() => show({ ...query, check: row.check, page: 1 })}
               aria-pressed={query.check === row.check}
               className={cn(
-                "card-shade flex flex-col gap-1 rounded-2xl border px-5 py-4 text-left transition-shadow hover:shadow-md",
+                "flex flex-col gap-1 rounded-xl border px-5 py-4 text-left transition-shadow hover:shadow-md",
                 clean
                   ? "border-psp-success-line bg-psp-success-soft"
                   : "border-psp-danger-line bg-psp-danger-soft",
                 query.check === row.check && "ring-2 ring-primary"
               )}
             >
-              <span className="flex items-center gap-2 text-[13px] font-semibold text-psp-ink">
+              <span className="flex items-center gap-2 text-note font-semibold text-psp-ink">
                 {clean ? (
                   <CircleCheck size={16} aria-hidden="true" className="text-psp-success" />
                 ) : (
@@ -351,10 +355,10 @@ export function ReconciliationView({
                 )}
                 {CHECK_NAMES[row.check].name}
               </span>
-              <strong className="font-heading text-[24px] leading-tight text-psp-ink">
+              <strong className="font-heading text-figure leading-tight text-psp-ink">
                 {clean ? "Clean" : `${row.breaks} ${row.breaks === 1 ? "break" : "breaks"}`}
               </strong>
-              <span className="text-[12.5px] text-psp-body">
+              <span className="text-note text-psp-body">
                 {row.compared} compared
                 {row.posting > 0 && ` · ${row.posting} still posting`}
               </span>
@@ -366,19 +370,19 @@ export function ReconciliationView({
       <section
         aria-label={CHECK_NAMES[query.check].name}
         className={cn(
-          "card-shade overflow-hidden rounded-2xl border border-psp-line bg-white",
+          "overflow-hidden rounded-xl border border-psp-line bg-white",
           loading && "opacity-60"
         )}
       >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-psp-line bg-psp-header px-5 py-3.5">
           <div>
-            <h2 className="font-heading text-[16px] font-bold text-psp-ink">
+            <h2 className="font-heading text-title font-bold text-psp-ink">
               {CHECK_NAMES[query.check].name}
             </h2>
-            <p className="text-[12.5px] text-psp-muted">{CHECK_NAMES[query.check].compares}</p>
+            <p className="text-note text-psp-muted">{CHECK_NAMES[query.check].compares}</p>
           </div>
           {Object.keys(breaks.totals).length > 0 && (
-            <p className="text-[12.5px] text-psp-body">
+            <p className="text-note text-psp-body">
               {Object.entries(breaks.totals)
                 .map(([kind, count]) => `${count} ${(BREAK_LABELS[kind] ?? kind).toLowerCase()}`)
                 .join(" · ")}
@@ -390,7 +394,7 @@ export function ReconciliationView({
             <BreakTable check={query.check} rows={breaks.items} />
           </div>
         ) : (
-          <p className="px-5 py-6 text-sm text-psp-muted">
+          <p className="px-5 py-6 text-body text-psp-muted">
             {current?.breaks === 0
               ? "Nothing to reconcile: both sides agree."
               : "No breaks on this page."}

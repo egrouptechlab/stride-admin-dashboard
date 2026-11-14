@@ -20,7 +20,7 @@ export function Money({
   return (
     <span
       className={cn(
-        "whitespace-nowrap tabular-nums",
+        "figures whitespace-nowrap",
         problem && text.startsWith("−") && "font-semibold text-psp-danger",
         className
       )}

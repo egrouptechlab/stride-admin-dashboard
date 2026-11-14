@@ -68,12 +68,12 @@ export function UsersTab({
       >
         Users ({users.items.length})
       </SectionTitle>
-      <p className="text-[13px] text-psp-muted">
+      <p className="text-note text-psp-muted">
         People who sign in to Onwards for merchants for {profile.tradingName}. Roles apply at this
         merchant only; a merchant admin invites the rest of the team once the merchant is live.
       </p>
       {users.items.length === 0 ? (
-        <div className="rounded-[14px] border border-dashed border-psp-line-strong px-4 py-6 text-center text-[13.5px] text-psp-body">
+        <div className="rounded-xl border border-dashed border-psp-line-strong px-4 py-6 text-center text-body text-psp-body">
           No users yet. Invite the merchant&apos;s first admin.
         </div>
       ) : (
@@ -83,11 +83,11 @@ export function UsersTab({
             return (
               <li
                 key={user.id}
-                className="flex items-start justify-between gap-3 rounded-[14px] border border-psp-line bg-white p-4"
+                className="flex items-start justify-between gap-3 rounded-xl border border-psp-line bg-white p-4"
               >
-                <div className="flex min-w-0 flex-col gap-1 text-[13.5px] text-psp-body">
+                <div className="flex min-w-0 flex-col gap-1 text-body text-psp-body">
                   <p className="flex flex-wrap items-center gap-2">
-                    <span className="text-[15px] font-semibold text-psp-ink">{user.name}</span>
+                    <span className="text-title font-semibold text-psp-ink">{user.name}</span>
                     <StatusBadge tone={look.tone}>{look.label}</StatusBadge>
                     {user.owner && <StatusBadge tone="info">Owner</StatusBadge>}
                     {user.locked && <StatusBadge tone="danger">Locked</StatusBadge>}
@@ -107,9 +107,9 @@ export function UsersTab({
                     ))}
                   </p>
                   {user.statusDescription && (
-                    <p className="text-[13px] text-psp-muted">Reason: {user.statusDescription}</p>
+                    <p className="text-note text-psp-muted">Reason: {user.statusDescription}</p>
                   )}
-                  <p className="text-[12.5px] text-psp-faint">
+                  <p className="text-note text-psp-faint">
                     {user.invitedBy
                       ? `Invited by ${user.invitedBy.name} on ${formatEatDate(user.invitedBy.at)}`
                       : `Added ${formatEatDate(user.createdAt)}`}
@@ -281,7 +281,7 @@ function RoleChoices({
       className="flex flex-col gap-1 sm:col-span-2"
       aria-describedby={errors.roles ? "roles-error" : undefined}
     >
-      <legend className="text-[12.5px] font-medium text-psp-ink-soft before:mr-0.5 before:text-psp-danger before:content-['*']">
+      <legend className="text-note font-medium text-psp-ink-soft before:mr-0.5 before:text-psp-danger before:content-['*']">
         Roles
       </legend>
       <div className="grid gap-1 sm:grid-cols-2">
@@ -298,20 +298,20 @@ function RoleChoices({
               className="mt-0.5 size-4 shrink-0 accent-primary"
             />
             <span className="flex flex-col gap-0.5">
-              <span className="text-[13.5px] font-medium text-psp-ink">{role.name}</span>
+              <span className="text-body font-medium text-psp-ink">{role.name}</span>
               {role.description && (
-                <span className="text-[12px] text-psp-faint">{role.description}</span>
+                <span className="text-caption text-psp-faint">{role.description}</span>
               )}
             </span>
           </label>
         ))}
       </div>
       {errors.roles && (
-        <span id="roles-error" className="text-[12.5px] text-psp-danger">
+        <span id="roles-error" className="text-note text-psp-danger">
           {errors.roles}
         </span>
       )}
-      <span className="text-[12px] text-psp-faint">
+      <span className="text-caption text-psp-faint">
         Money and access stay apart: an admin manages users and keys but can&apos;t approve payouts.
       </span>
     </fieldset>
@@ -363,7 +363,7 @@ function UserForm({
       }}
     >
       {submit.error && (
-        <p role="alert" className="text-[13.5px] text-psp-danger sm:col-span-2">
+        <p role="alert" className="text-body text-psp-danger sm:col-span-2">
           {submit.error}
         </p>
       )}
