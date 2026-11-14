@@ -71,7 +71,20 @@ Decided with it:
 - The mock ledger now posts the provider's charge with each capture (`PAYOUT_PROVIDER_FEE`), as
   `capture_hold` does. The seeded returned payout's charge was never posted: a deliberate break.
 
-Next: FIN-07 float.
+FIN-07, built on `feature/04-finance-float` against contract → _Float funding and sweeps_
+(approved 2026-11-14): `/finance/float`, with float in transit (open amount, left over and their
+ages), sweeps on their way, payout floats and paybill clearing, and three guided forms (record
+funding, start a sweep, record a landing), each showing the two lines it posts.
+
+Decided with it:
+
+- One person in Finance posts; no second approver.
+- A sweep may land short; the shortfall stays in transit until an adjustment clears it.
+- The BFF keeps each sweep's reference and description (`float_sweep`); its two entries share
+  `source_reference` `float_sweep:<id>`.
+- The FIN-07 card is Finance's (a posting screen); ledger viewers read the page from the menu.
+
+Next: FIN-08 revenue and costs (PR #11), then brief 05.
 
 ## Build order
 

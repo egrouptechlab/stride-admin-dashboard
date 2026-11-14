@@ -155,6 +155,15 @@ describe("navigation", () => {
     // Reconciliation (FIN-04) reads with psp.ledger.view only, not with payout view.
     expect(hrefs("/finance", grantsOf("PSP_FINANCE"))).toContain("/finance/reconciliation");
     expect(hrefs("/finance", grantsWith(P.payoutView))).not.toContain("/finance/reconciliation");
+    // Float (FIN-07): ledger viewers read the page; the card is Finance's (psp.float.fund).
+    expect(hrefs("/finance", grantsOf("PSP_CEO"))).toContain("/finance/float");
+    expect(
+      featuresFor("finance", grantsOf("PSP_FINANCE")).find((feature) => feature.id === "FIN-07")
+        ?.href
+    ).toBe("/finance/float");
+    expect(featuresFor("finance", grantsOf("PSP_CEO")).map((feature) => feature.id)).not.toContain(
+      "FIN-07"
+    );
     // Adjustments (FIN-06): ledger viewers read the list; Finance prepares and decides.
     expect(hrefs("/finance", grantsOf("PSP_CEO"))).toContain("/finance/adjustments");
     expect(hrefs("/finance", grantsWith(P.payoutView))).not.toContain("/finance/adjustments");

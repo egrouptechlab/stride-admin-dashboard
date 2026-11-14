@@ -2565,6 +2565,96 @@ What counts, and when:
   `charge_difference` = provider charges − ledger provider expense. Either non-zero is a break.
 - All amounts are whole-unit strings; `net_revenue` and the differences may be negative.
 
+### Float funding and sweeps — `/ledger/float` (FIN-07)
+
+**Status: approved 2026-11-14.** Recording money put into the payout float and moved from paybills
+to it. These routes post ledger entries for transfers made outside the portal (at the bank or the
+provider); they move no money themselves. Built on `post_ledger_entry` (`docs/sql/ledger_schema.sql`)
+with the chart of accounts in spec → Finance features.
+
+Decided with it (2026-11-14):
+- **One person posts**, Finance (`psp.float.fund`), with no second approver: the entries record
+  transfers already made, touch only platform accounts, and FIN-04's float check compares the
+  result with the provider's reported balance.
+- **A sweep may land short.** Completion records the amount that arrived, up to the amount sent;
+  the sweep closes and the shortfall stays in `FLOAT_IN_TRANSIT`, shown with its age, until
+  finance clears it with an adjustment (FIN-06).
+
+| Call | Query or body | Permission | Notes |
+| --- | --- | --- | --- |
+| GET `/ledger/float` | — | `psp.ledger.view` | The float position (below) |
+| POST `/ledger/float/fundings` | `{ float_account_id, amount, reference, description }` | `psp.float.fund` | Posts `FLOAT_FUNDING`: Dr that `PAYOUT_FLOAT`, Cr `FLOAT_FUNDING` (same currency). 201 with the entry detail (FIN-02). Idempotency-Key required |
+| POST `/ledger/float/sweeps` | `{ clearing_account_id, amount, reference, description }` | `psp.float.fund` | Starts a sweep: `FLOAT_SWEEP`, Dr `FLOAT_IN_TRANSIT`, Cr that paybill's `COLLECTION_CLEARING`. 201 with the sweep (below). Idempotency-Key required |
+| POST `/ledger/float/sweeps/:id/completion` | `{ float_account_id, amount, description }` | `psp.float.fund` | Completes it when the money lands: `FLOAT_SWEEP`, Dr that `PAYOUT_FLOAT`, Cr `FLOAT_IN_TRANSIT`, for `amount`, what arrived (1 to the amount sent). 201 with the sweep. Idempotency-Key required |
+
+#### Float position
+
+```json
+{
+  "float_accounts": [
+    { "ledger_account_id": 12, "funding_account": { "id": 1, "name": "M-Pesa B2C account", "identifier_masked": "••••••0100" }, "currency": "KES", "balance": "4310000", "status": "ACTIVE" }
+  ],
+  "clearing_accounts": [
+    { "ledger_account_id": 3, "paybill": { "id": 1, "shortcode": "400200", "name": "Onwards collections" }, "currency": "KES", "balance": "512500", "status": "ACTIVE" }
+  ],
+  "in_transit": [
+    { "ledger_account_id": 5, "currency": "KES", "balance": "200150", "open_amount": "200000", "oldest_open_since": "2026-11-13T07:00:00Z", "left_over": "150", "left_over_since": "2026-11-10T09:30:00Z" }
+  ],
+  "open_sweeps": [ { "...": "a sweep, below" } ]
+}
+```
+
+- `in_transit` has one row per currency with a `FLOAT_IN_TRANSIT` account. Its `balance` should
+  be "0" once every sweep has completed (spec FIN-07). `open_amount` is what open sweeps account
+  for, and `oldest_open_since` is the start of the oldest (null when none is open). `left_over` =
+  balance − open amount: money no open sweep explains, such as a shortfall. `left_over_since` is the
+  completion time of the oldest completed sweep with a shortfall, null when `left_over` is "0" (an
+  approximation once adjustments have cleared part of it).
+- `open_sweeps` are the sweeps started and not completed, oldest first.
+
+#### Sweep
+
+```json
+{
+  "id": 7,
+  "status": "IN_TRANSIT",
+  "currency": "KES",
+  "amount": "200000",
+  "landed_amount": null,
+  "shortfall": null,
+  "reference": "FT2631700042",
+  "description": "Weekly sweep to the B2C float",
+  "paybill": { "id": 1, "shortcode": "400200", "name": "Onwards collections" },
+  "float_account": null,
+  "start_entry_id": 80412,
+  "completion_entry_id": null,
+  "started_by": { "id": 9, "name": "Peter Omondi" },
+  "started_at": "2026-11-13T07:00:00Z",
+  "completed_by": null,
+  "completed_at": null
+}
+```
+
+- A sweep is the pair of `FLOAT_SWEEP` entries sharing `source_reference` `float_sweep:<id>`
+  (idempotency keys `float_sweep:<id>:start` and `float_sweep:<id>:complete`); the BFF numbers
+  them and keeps each sweep's reference and description with its number (a BFF-owned
+  `float_sweep` table). `status` is `IN_TRANSIT` until completed, then `COMPLETED`.
+- `landed_amount`, `shortfall` (= amount − landed amount), `float_account`, `completion_entry_id`,
+  `completed_by` and `completed_at` are set on completion.
+
+Rules (422 `VALIDATION` on the field unless a code is named):
+- `amount` a whole number from 1 (`^[1-9]\d{0,12}$`); `reference` 3–80 characters (the bank or
+  provider transfer reference; it becomes the funding entry's `source_reference`); `description`
+  3–255 characters.
+- Each account named must be of the right type (`float_account_id` a `PAYOUT_FLOAT`,
+  `clearing_account_id` a `COLLECTION_CLEARING`), and every account in the entry `ACTIVE`
+  (422 `ACCOUNT_NOT_ACTIVE`).
+- A sweep's float account is in the sweep's currency (422 on `float_account_id`).
+- Starting a sweep for more than the paybill's clearing balance → 422 `ck_la_no_overdraft`.
+- Completing with more than the sweep's amount → 422 on `amount`. Completing a completed sweep →
+  409 `SWEEP_COMPLETED`.
+- Audited as `FLOAT_FUNDED`, `FLOAT_SWEEP_STARTED` and `FLOAT_SWEEP_COMPLETED`.
+
 ## Permission codes
 
 Staff grants are global. Merchant roles are assigned per merchant (`role_assignment.organisation_id`,

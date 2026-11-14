@@ -14,6 +14,7 @@ import {
   GitCompareArrows,
   LayoutDashboard,
   Lock,
+  PiggyBank,
   MessageSquareText,
   Plus,
   RadioTower,
@@ -264,6 +265,12 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           href: "/finance/revenue",
           permissions: [PERMISSIONS.ledgerView],
           icon: ChartColumn,
+        },
+        {
+          label: "Float",
+          href: "/finance/float",
+          permissions: [PERMISSIONS.ledgerView],
+          icon: PiggyBank,
         },
         {
           label: "Holds",

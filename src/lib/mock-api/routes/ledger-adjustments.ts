@@ -36,7 +36,7 @@ const AMOUNT = /^[1-9]\d{0,12}$/;
 const formatKes = (currency: string, amount: bigint) =>
   `${currency} ${String(amount).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`;
 
-function staffName(store: MockStore, userId: number) {
+export function staffName(store: MockStore, userId: number) {
   const user = store.user_account.find((row) => row.id === userId);
   const person = user && store.person.find((row) => row.id === user.person_id);
   return person ? `${person.first_name} ${person.last_name}` : `Staff ${userId}`;
@@ -56,7 +56,7 @@ function creatorOf(store: MockStore, createdBy: string) {
  * Posts a balanced entry as the ledger's `_post_lines` does, or returns the ledger's refusal. The
  * same idempotency key returns the entry already posted.
  */
-function postEntry(
+export function postEntry(
   store: MockStore,
   spec: Omit<
     LedgerEntryRow,
@@ -142,7 +142,7 @@ function reverseCheck(store: MockStore, entry: LedgerEntryRow, grants: Grants) {
 }
 
 /** FIN-02 entry detail, with whether it can be reversed and the adjustment it came from. */
-function entryDetail(store: MockStore, entry: LedgerEntryRow, grants: Grants) {
+export function entryDetail(store: MockStore, entry: LedgerEntryRow, grants: Grants) {
   const cannot = reverseCheck(store, entry, grants);
   const adjustment = store.ledger_adjustment.find(
     (row) => row.ledger_entry_id === entry.ledger_entry_id

@@ -451,7 +451,8 @@ Chart of accounts the screens use:
 
 ### FIN-07 Float funding and sweeps
 
-- **Users:** finance controller (`psp.float.fund`).
+- **Users:** Finance (`psp.float.fund`); ledger viewers read the float.
+- **Decided 2026-11-14:** one person posts, with no second approver (the entries record transfers already made and touch only platform accounts; FIN-04 checks the float against the provider). A sweep may land short: completion records what arrived, and the shortfall stays in `FLOAT_IN_TRANSIT`, shown with its age, until an adjustment clears it. Contract → Float funding and sweeps.
 - **Actions:**
   1. **Fund the float:** `FLOAT_FUNDING` entry, debit `PAYOUT_FLOAT` of the funding account, credit `FLOAT_FUNDING`.
   2. **Start a sweep** from a paybill: `FLOAT_SWEEP` entry, debit `FLOAT_IN_TRANSIT`, credit that paybill's `COLLECTION_CLEARING`.

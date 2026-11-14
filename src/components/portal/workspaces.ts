@@ -411,7 +411,9 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       id: "FIN-07",
       name: "Float funding and sweeps",
       summary: "Fund the float, start and complete sweeps",
+      // A posting screen: the card is Finance's. Ledger viewers read the page from the menu.
       opensWith: [P.floatFund],
+      href: "/finance/float",
     },
     {
       id: "FIN-08",

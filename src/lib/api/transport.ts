@@ -123,6 +123,11 @@ export const API_ROUTE_TEMPLATES = [
   "/ledger/adjustments/:id/decision",
   "/ledger/entries",
   "/ledger/entries/:id/reversal",
+  // Float funding and sweeps (contract → Float funding and sweeps, FIN-07).
+  "/ledger/float",
+  "/ledger/float/fundings",
+  "/ledger/float/sweeps",
+  "/ledger/float/sweeps/:id/completion",
   // Reconciliation (contract → Reconciliation, FIN-04).
   "/ledger/reconciliation",
   "/ledger/reconciliation/:check",
