@@ -44,7 +44,22 @@ Decided with it:
 - `PSP_FINANCE_ANALYST` gains `psp.collection.view`, read-only, to open the collections side of a
   break; Collections is now `readByOtherTeams`.
 
-Next: FIN-08 revenue and costs, then phase 3 (FIN-06 adjustments and reversals, FIN-07 float).
+FIN-06, built on `feature/04-finance-adjustments` against contract → _Adjustments and reversals_
+(approved 2026-11-14): `/finance/adjustments` (waiting, posted, rejected, reversals),
+`/finance/adjustments/new` (the balanced-entry editor), `/finance/adjustments/[id]` (approve or
+reject), and "Reverse entry" / "Prepare adjustment" on the entry page.
+
+Decided with it:
+
+- Adjustments are maker-checker: one person in Finance prepares, another approves, and only
+  approval posts (`ck_adj_four_eyes`). Reversals post at once, with a reason.
+- Entries tied to a payout hold can't be reversed (`HOLD_ENTRY`); they're fixed through the payout.
+- Each account appears once in an adjustment. The posted entry's `created_by` is the preparer; the
+  approver is on the adjustment.
+- The FIN-06 card is Finance's (a posting screen); ledger viewers reach the read-only list from the
+  menu.
+
+Next: FIN-08 revenue and costs, then FIN-07 float.
 
 ## Build order
 
@@ -86,5 +101,5 @@ roles are checked in the browser, reconciliation links open both sides, and the 
 
 ## Raise these; don't decide them alone
 
-Who may unfreeze; whether adjustments need maker-checker (the spec doesn't say); report periods and
+Who may unfreeze; report periods and
 fiscal calendar; which accounts allow negative balances; export formats finance needs.

@@ -27,7 +27,7 @@ const byAmount = (a: string, b: string) => {
 };
 
 /** `received_payment:<id>` or `payout:<id>` as the record's public id, for links (FIN-02). */
-function sourceOf(store: MockStore, reference: string) {
+export function sourceOf(store: MockStore, reference: string) {
   const [kind, id] = reference.split(":");
   if (kind === "received_payment") {
     const row = store.received_payment.find((payment) => payment.id === Number(id));
@@ -355,55 +355,8 @@ export function handleLedger(ctx: MockContext): ApiEnvelope<unknown> | undefined
     });
   }
 
-  if (parts[1] === "entries" && parts.length === 3 && isGet) {
-    if (!ledgerView) return envelope(403);
-    const id = Number(parts[2]);
-    const entry = store.ledger_entry.find((row) => row.ledger_entry_id === id);
-    if (!entry) return envelope(404);
-    const [creator, staffId] = entry.created_by.split(":");
-    const staff =
-      creator === "staff"
-        ? store.user_account.find((row) => row.id === Number(staffId))
-        : undefined;
-    const person = staff && store.person.find((row) => row.id === staff.person_id);
-    return envelope(200, {
-      id: entry.ledger_entry_id,
-      entry_type: entry.entry_type,
-      source_system: entry.source_system,
-      source_reference: entry.source_reference,
-      source: sourceOf(store, entry.source_reference),
-      idempotency_key: entry.idempotency_key,
-      currency: entry.currency,
-      total_amount: entry.amount,
-      description: entry.description,
-      effective_date: entry.effective_date,
-      created_by:
-        creator === "staff"
-          ? {
-              kind: "STAFF",
-              id: Number(staffId),
-              name: person ? `${person.first_name} ${person.last_name}` : `Staff ${staffId}`,
-            }
-          : { kind: "SERVICE", name: entry.created_by },
-      created_at: entry.created_at,
-      reverses_entry_id: entry.reverses_entry_id,
-      reversed_by_entry_id:
-        store.ledger_entry.find((row) => row.reverses_entry_id === entry.ledger_entry_id)
-          ?.ledger_entry_id ?? null,
-      lines: store.ledger_entry_line
-        .filter((line) => line.ledger_entry_id === entry.ledger_entry_id)
-        .map((line) => {
-          const account = store.ledger_account.find((row) => row.id === line.ledger_account_id)!;
-          return {
-            line_id: line.id,
-            account: { id: account.id, name: account.name, account_type: account.account_type },
-            debit: line.debit,
-            credit: line.credit,
-            balance_after: line.balance_after,
-          };
-        }),
-    });
-  }
+  // Entry detail (FIN-02) lives with FIN-06 in ledger-adjustments.ts: it says whether it can be
+  // reversed.
 
   if (parts[1] === "merchant-balances" && parts.length === 2 && isGet) {
     if (!moneyView) return envelope(403);

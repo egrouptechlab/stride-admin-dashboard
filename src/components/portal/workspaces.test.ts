@@ -110,6 +110,10 @@ describe("featuresFor", () => {
       "FIN-04": "/finance/reconciliation",
       "FIN-05": "/finance/holds",
     });
+    expect(
+      featuresFor("finance", grantsOf("PSP_FINANCE")).find((feature) => feature.id === "FIN-06")
+        ?.href
+    ).toBe("/finance/adjustments");
   });
 });
 
@@ -150,6 +154,9 @@ describe("navigation", () => {
     // Reconciliation (FIN-04) reads with psp.ledger.view only, not with payout view.
     expect(hrefs("/finance", grantsOf("PSP_FINANCE"))).toContain("/finance/reconciliation");
     expect(hrefs("/finance", grantsWith(P.payoutView))).not.toContain("/finance/reconciliation");
+    // Adjustments (FIN-06): ledger viewers read the list; Finance prepares and decides.
+    expect(hrefs("/finance", grantsOf("PSP_CEO"))).toContain("/finance/adjustments");
+    expect(hrefs("/finance", grantsWith(P.payoutView))).not.toContain("/finance/adjustments");
   });
 
   it("has no menu on the picker", () => {

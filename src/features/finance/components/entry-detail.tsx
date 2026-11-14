@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Money } from "@/components/ui/money";
 import { formatDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
+import { adjustmentHref } from "../adjustments";
 import {
   ACCOUNT_TYPE_LABELS,
   ENTRY_TYPE_LABELS,
@@ -13,8 +14,18 @@ import {
 
 const cell = "px-3 py-2.5";
 
-/** FIN-02: one entry with every line, where it came from, and its reversal links both ways. */
-export function EntryDetail({ entry }: { entry: LedgerEntry }) {
+/**
+ * FIN-02: one entry with every line, where it came from, and its reversal links both ways. An
+ * entry posted from an approved adjustment (FIN-06) names who prepared and who approved it.
+ */
+export function EntryDetail({
+  entry,
+  reverseNote,
+}: {
+  entry: LedgerEntry;
+  /** Why Finance can't reverse it here (a payout hold entry), from the BFF. */
+  reverseNote?: string | null;
+}) {
   const href = sourceHref(entry.source);
   const facts: [string, React.ReactNode][] = [
     ["Type", ENTRY_TYPE_LABELS[entry.entryType] ?? entry.entryType],
@@ -72,6 +83,23 @@ export function EntryDetail({ entry }: { entry: LedgerEntry }) {
               ; it can&apos;t be reversed again.
             </>
           )}
+        </p>
+      )}
+      {entry.adjustment && (
+        <p className="rounded-xl border border-psp-line bg-psp-header px-4 py-3 text-sm text-psp-ink">
+          Posted from{" "}
+          <Link
+            href={adjustmentHref(entry.adjustment.id)}
+            className="font-semibold text-primary hover:underline"
+          >
+            adjustment ADJ-{entry.adjustment.id}
+          </Link>
+          : prepared by {entry.adjustment.requestedBy}, approved by {entry.adjustment.decidedBy}.
+        </p>
+      )}
+      {reverseNote && (
+        <p className="rounded-xl border border-psp-line bg-psp-header px-4 py-3 text-sm text-psp-body">
+          Can&apos;t be reversed here. {reverseNote}.
         </p>
       )}
       <section className="card-shade rounded-2xl border border-psp-line bg-white px-5 py-4">

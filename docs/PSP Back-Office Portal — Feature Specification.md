@@ -444,7 +444,8 @@ Chart of accounts the screens use:
 
 ### FIN-06 Adjustments and reversals
 
-- **Users:** finance controller (`psp.ledger.adjust`).
+- **Users:** Finance (`psp.ledger.adjust`); ledger viewers read the list.
+- **Decided 2026-11-14:** an adjustment is prepared by one person in Finance and posted only when another approves it (nobody approves their own); a rejection needs a reason. A reversal posts at once. Entries tied to a payout hold (reserve, capture, release) aren't reversed here; they are corrected through the payout (PAY-04). Contract → Adjustments and reversals.
 - **Actions:** reverse an entry, with a reason (posts its mirror image as a REVERSAL); post an ADJUSTMENT entry: pick accounts, enter debit and credit lines, a description and the source reference it corrects.
 - **Rules:** an entry balances (total debits = total credits), has at least two lines, uses one currency, whole numbers only, and only ACTIVE accounts. Each line is a debit or a credit, never both. An entry can be reversed once. A balance may not go negative unless the account allows it. The form sends one idempotency key per submission, so a double click posts once. `created_by` is the staff user id. Entries are never edited or deleted.
 

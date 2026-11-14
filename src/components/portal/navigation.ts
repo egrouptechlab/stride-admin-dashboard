@@ -8,6 +8,7 @@ import {
   ClipboardCheck,
   Coins,
   FileQuestionMark,
+  FilePenLine,
   FileSpreadsheet,
   GitCompareArrows,
   LayoutDashboard,
@@ -250,6 +251,12 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           href: "/finance/reconciliation",
           permissions: [PERMISSIONS.ledgerView],
           icon: GitCompareArrows,
+        },
+        {
+          label: "Adjustments",
+          href: "/finance/adjustments",
+          permissions: [PERMISSIONS.ledgerView],
+          icon: FilePenLine,
         },
         {
           label: "Holds",

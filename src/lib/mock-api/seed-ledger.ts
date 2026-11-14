@@ -295,4 +295,54 @@ export function addLedgerSeed(tables: MockTables): void {
   tables.ledger_account = accounts;
   tables.ledger_entry = entries;
   tables.ledger_entry_line = lines;
+
+  // FIN-06: one adjustment waiting for a second person in Finance, and one they rejected.
+  const staffId = (username: string) =>
+    tables.user_account.find((row) => row.username === username)!.id;
+  const merchant = accounts.find(
+    (row) => row.account_type === "MERCHANT_AVAILABLE" && BigInt(row.balance) > BigInt(0)
+  );
+  const payment = entries.find((entry) => entry.entry_type === "PAYMENT_RECEIVED");
+  if (merchant && payment) {
+    const waiting = iso(Date.now() - 2 * 3_600_000);
+    const rejected = iso(Date.now() - 2 * DAY);
+    tables.ledger_adjustment = [
+      {
+        id: 1,
+        status: "REJECTED",
+        currency,
+        description: "Refund a fee the merchant disputed",
+        source_reference: payment.source_reference,
+        lines: [
+          { ledger_account_id: feeRevenue.id, debit: "1500", credit: "0" },
+          { ledger_account_id: merchant.id, debit: "0", credit: "1500" },
+        ],
+        requested_by: staffId("joseph.mwangi"),
+        decided_by: staffId("grace.akinyi"),
+        decided_at: iso(Date.parse(rejected) + 3_600_000),
+        decision_reason: "The fee was right; the plan charges KES 1,500 on this tier",
+        ledger_entry_id: null,
+        created_at: rejected,
+        updated_at: iso(Date.parse(rejected) + 3_600_000),
+      },
+      {
+        id: 2,
+        status: "PENDING_APPROVAL",
+        currency,
+        description: "Fee charged twice on one payment",
+        source_reference: payment.source_reference,
+        lines: [
+          { ledger_account_id: feeRevenue.id, debit: "150", credit: "0" },
+          { ledger_account_id: merchant.id, debit: "0", credit: "150" },
+        ],
+        requested_by: staffId("lucy.chebet"),
+        decided_by: null,
+        decided_at: null,
+        decision_reason: null,
+        ledger_entry_id: null,
+        created_at: waiting,
+        updated_at: waiting,
+      },
+    ];
+  }
 }

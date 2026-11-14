@@ -2382,6 +2382,128 @@ any non-zero difference. An account never reported is `NOT_REPORTED`.
 `difference` = provider_balance − ledger_balance. `stale` follows PAY-07 (no report within an
 hour).
 
+### Adjustments and reversals — `/ledger/adjustments`, `/ledger/entries` (FIN-06)
+
+**Status: approved 2026-11-14.** Corrections to the ledger: a reversal posts the mirror image of an
+entry; an adjustment posts a balanced ADJUSTMENT entry. Entries are never edited or deleted. Built on
+`ledger_entry` and `ledger_entry_line` (`docs/sql/ledger_schema.sql`: `post_ledger_entry`,
+`reverse_ledger_entry`, `uq_le_reverses`, `ck_la_no_overdraft`) and a BFF-owned
+`ledger_adjustment` table holding adjustments until they are approved.
+
+Decided with it (2026-11-14):
+- **Adjustments are maker-checker.** Finance (`psp.ledger.adjust`) prepares one; another holder of
+  `psp.ledger.adjust` approves it, and only then is the entry posted. Nobody decides their own
+  (403 `ck_adj_four_eyes`). An adjustment can credit a merchant's available balance, which the
+  merchant can then pay out.
+- **Reversals post at once**, by one holder of `psp.ledger.adjust` with a reason: a reversal only
+  mirrors an entry that already exists, and an entry is reversed once.
+- **Entries tied to a payout hold are not reversed here** (`PAYOUT_RESERVE`, `PAYOUT_CAPTURE`,
+  `PAYOUT_RELEASE`): the hold would disagree with the books. 422 `HOLD_ENTRY`; fix it through the
+  payout (PAY-04). Every other type, a reversal included, can be reversed once.
+
+| Call | Query or body | Permission | Notes |
+| --- | --- | --- | --- |
+| GET `/ledger/adjustments` | list params; `status` (`PENDING_APPROVAL` default, `POSTED`, `REJECTED`), `currency`, `from`, `to` (on `created_at`) | `psp.ledger.view` | Adjustment rows (below). Waiting oldest first, others newest first; no other `sort`. `totals` per status (whole list) |
+| GET `/ledger/adjustments/:id` | — | `psp.ledger.view` | The adjustment (below) |
+| POST `/ledger/adjustments` | `{ currency, description, source_reference, lines: [{ account_id, debit } \| { account_id, credit }] }` | `psp.ledger.adjust` | 201 with the adjustment, `PENDING_APPROVAL`. Nothing is posted yet. Idempotency-Key required |
+| POST `/ledger/adjustments/:id/decision` | `{ decision: "APPROVED" \| "REJECTED", reason?, updated_at }` | `psp.ledger.adjust` | APPROVED posts the entry; 200 with the adjustment. Idempotency-Key required |
+| GET `/ledger/entries` | list params; `entry_type` (`REVERSAL` or `ADJUSTMENT`), `from`, `to` (on `created_at`) | `psp.ledger.view` | Entry rows (below), newest first |
+| POST `/ledger/entries/:id/reversal` | `{ reason }` | `psp.ledger.adjust` | Posts the mirror entry; 201 with its entry detail. Idempotency-Key required |
+
+#### Adjustment
+
+```json
+{
+  "id": 12,
+  "status": "PENDING_APPROVAL",
+  "currency": "KES",
+  "total_amount": "500",
+  "description": "Fee charged twice on SJK3L9XQ2P",
+  "source_reference": "received_payment:8812",
+  "lines": [
+    { "account": { "id": 7, "name": "Fee revenue (KES)", "account_type": "FEE_REVENUE", "balance": "48150", "status": "ACTIVE" }, "debit": "500", "credit": "0" },
+    { "account": { "id": 31, "name": "Acme Traders available (KES)", "account_type": "MERCHANT_AVAILABLE", "balance": "182500", "status": "ACTIVE" }, "debit": "0", "credit": "500" }
+  ],
+  "requested_by": { "id": 14, "name": "Lucy Chebet" },
+  "created_at": "2026-11-14T07:30:00Z",
+  "decided_by": null,
+  "decided_at": null,
+  "decision_reason": null,
+  "ledger_entry_id": null,
+  "updated_at": "2026-11-14T07:30:00Z",
+  "can_decide": true,
+  "cannot_decide_reason": null
+}
+```
+
+- Lines keep the order they were sent in. `account.balance` and `account.status` are as they stand
+  now, so the approver sees what the entry will move.
+- `total_amount` is the sum of the debits (= the sum of the credits), from the BFF.
+- `ledger_entry_id` is set once POSTED. `decision_reason` is the rejection reason.
+- `can_decide` is for the caller: false, with `cannot_decide_reason`, when the caller prepared it
+  ("You prepared this adjustment"), it is no longer waiting, or the caller lacks
+  `psp.ledger.adjust`. The BFF refuses those cases anyway.
+- The adjustment row in lists is the same record without `lines`, with `line_count`.
+
+Preparing an adjustment (422 `VALIDATION`, each on its field):
+- `currency` `^[A-Z]{3}$`; `description` 3–255 characters; `source_reference` 3–80 characters,
+  the record it corrects (e.g. `received_payment:8812`, `ledger_entry:70412`, a bank reference).
+- `lines`: 2 to 20. Each has exactly one of `debit` or `credit`, a whole number from 1 to
+  9999999999999 as a string (`lines.N.debit` / `lines.N.credit`).
+- Each `account_id` exists (`lines.N.account_id`), is in `currency`, is `ACTIVE`, and appears once.
+- Total debits equal total credits (`lines`: "Debits and credits differ by KES 500").
+
+Deciding:
+- `updated_at` must be current (409 `STALE_VERSION` with the fresh adjustment), so two approvers
+  can't both decide. A decided adjustment is never decided again.
+- The preparer → 403 `ck_adj_four_eyes`.
+- REJECTED needs a `reason` of 3–255 characters (422 `VALIDATION` on `reason`).
+- APPROVED calls `post_ledger_entry` with `entry_type` ADJUSTMENT, `source_system` OPS, the
+  `source_reference` and description, `idempotency_key` `ADJUSTMENT:<id>`, and `created_by` the
+  preparer. The ledger may refuse; the adjustment then stays `PENDING_APPROVAL` and the reply
+  carries the refusal: 422 `ck_la_no_overdraft` ("Would take Acme Traders available (KES) below
+  zero"), or 422 `ACCOUNT_NOT_ACTIVE` (an account was frozen or closed since).
+- Audited as `LEDGER_ADJUSTMENT_PREPARED`, `LEDGER_ADJUSTMENT_APPROVED` (with the entry id) and
+  `LEDGER_ADJUSTMENT_REJECTED` (with the reason).
+
+Reversing an entry:
+- `reason` 3–255 characters (422 `VALIDATION`); it becomes the reversal's description.
+- Already reversed → 409 `uq_le_reverses`. A hold entry → 422 `HOLD_ENTRY`. A line's account
+  not active → 422 `ACCOUNT_NOT_ACTIVE`. A balance would go below zero where the account doesn't
+  allow it → 422 `ck_la_no_overdraft`, naming the account.
+- Posted by `reverse_ledger_entry`: `entry_type` REVERSAL, `source_system` LEDGER, the original's
+  `source_reference`, `created_by` the caller. Audited as `LEDGER_ENTRY_REVERSED` with the reason.
+
+Entry detail (FIN-02) gains three fields:
+
+```json
+{
+  "can_reverse": false,
+  "cannot_reverse_reason": "Reversed by LE-70501",
+  "adjustment": { "id": 12, "requested_by": "Lucy Chebet", "decided_by": "Peter Omondi" }
+}
+```
+
+`can_reverse` is for the caller (false without `psp.ledger.adjust`, once reversed, or for a hold
+entry, with the reason). `adjustment` is set on an ADJUSTMENT entry posted from an approved
+adjustment, otherwise null.
+
+#### Entry row
+
+```json
+{
+  "id": 70501,
+  "entry_type": "REVERSAL",
+  "currency": "KES",
+  "total_amount": "12500",
+  "description": "Posted to the wrong merchant",
+  "source_reference": "received_payment:8812",
+  "reverses_entry_id": 70412,
+  "created_by": { "kind": "STAFF", "id": 9, "name": "Peter Omondi" },
+  "created_at": "2026-11-14T08:00:00Z"
+}
+```
+
 ## Permission codes
 
 Staff grants are global. Merchant roles are assigned per merchant (`role_assignment.organisation_id`,
@@ -2396,7 +2518,8 @@ controller, auditor, PSP administrator). Every role but the Admin reads every ar
   nobody approves their own work (`ck_appr_four_eyes`);
 - the COO both works and resolves suspense cases, and resends webhooks one at a time or in bulk;
   the old agent/supervisor split is gone;
-- Finance posts adjustments and funds float; the old analyst/controller split is gone;
+- Finance prepares and approves adjustments (never their own, FIN-06), reverses entries and funds
+  float; the old analyst/controller split is gone;
 - the CEO replaces the auditor as the read-only role;
 - the Admin manages staff and roles but never their own access (`SELF_ACCESS`) or a role they hold
   (`SELF_ROLE`), as before.
