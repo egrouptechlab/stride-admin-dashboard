@@ -416,8 +416,10 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
     {
       id: "FIN-08",
       name: "Revenue and costs",
-      summary: "Fees earned and provider charges for a period",
-      opensWith: [P.reportView],
+      summary: "Fees earned and provider charges for a period, checked against the ledger",
+      // Ledger figures: psp.ledger.view, like the rest of Finance. Export needs psp.report.view.
+      opensWith: [P.ledgerView],
+      href: "/finance/revenue",
     },
   ],
   admin: [

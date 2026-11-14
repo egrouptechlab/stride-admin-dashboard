@@ -59,7 +59,19 @@ Decided with it:
 - The FIN-06 card is Finance's (a posting screen); ledger viewers reach the read-only list from the
   menu.
 
-Next: FIN-08 revenue and costs, then FIN-07 float.
+FIN-08, built on `feature/04-finance-revenue` against contract → _Revenue and costs_ (approved
+2026-11-14): `/finance/revenue`, the three tables, net revenue per currency and the breaks against
+`FEE_REVENUE` and `PROVIDER_FEE_EXPENSE`, each linking to that account's statement for the period.
+
+Decided with it:
+
+- Opens on this month to date (EAT); up to 366 days.
+- Reading needs `psp.ledger.view` (the FIN-08 card moved from `psp.report.view`); CSV export also
+  needs `psp.report.view`.
+- The mock ledger now posts the provider's charge with each capture (`PAYOUT_PROVIDER_FEE`), as
+  `capture_hold` does. The seeded returned payout's charge was never posted: a deliberate break.
+
+Next: FIN-07 float.
 
 ## Build order
 
@@ -101,5 +113,5 @@ roles are checked in the browser, reconciliation links open both sides, and the 
 
 ## Raise these; don't decide them alone
 
-Who may unfreeze; report periods and
-fiscal calendar; which accounts allow negative balances; export formats finance needs.
+Who may unfreeze; a fiscal calendar beyond calendar months (FIN-08 opens on this month to date);
+which accounts allow negative balances; export formats finance needs.

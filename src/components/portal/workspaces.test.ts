@@ -109,6 +109,7 @@ describe("featuresFor", () => {
       "FIN-02": "/finance/accounts",
       "FIN-04": "/finance/reconciliation",
       "FIN-05": "/finance/holds",
+      "FIN-08": "/finance/revenue",
     });
     expect(
       featuresFor("finance", grantsOf("PSP_FINANCE")).find((feature) => feature.id === "FIN-06")
@@ -157,6 +158,13 @@ describe("navigation", () => {
     // Adjustments (FIN-06): ledger viewers read the list; Finance prepares and decides.
     expect(hrefs("/finance", grantsOf("PSP_CEO"))).toContain("/finance/adjustments");
     expect(hrefs("/finance", grantsWith(P.payoutView))).not.toContain("/finance/adjustments");
+
+    // Revenue and costs (FIN-08) reads with psp.ledger.view; report view alone doesn't open it.
+    expect(hrefs("/finance", grantsOf("PSP_CEO"))).toContain("/finance/revenue");
+    expect(hrefs("/finance", grantsWith(P.reportView))).not.toContain("/finance/revenue");
+    expect(
+      featuresFor("finance", grantsWith(P.reportView)).map((feature) => feature.id)
+    ).not.toContain("FIN-08");
   });
 
   it("has no menu on the picker", () => {

@@ -126,6 +126,8 @@ export const API_ROUTE_TEMPLATES = [
   // Reconciliation (contract → Reconciliation, FIN-04).
   "/ledger/reconciliation",
   "/ledger/reconciliation/:check",
+  // Revenue and costs (contract → Revenue and costs, FIN-08).
+  "/ledger/revenue",
   // Payouts dashboard (contract → Payouts dashboard, PAY-11).
   "/payouts/dashboard",
   // STK pushes (contract → STK pushes).

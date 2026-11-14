@@ -460,7 +460,8 @@ Chart of accounts the screens use:
 
 ### FIN-08 Revenue and costs
 
-- **Users:** finance analyst, controller.
+- **Users:** ledger viewers (`psp.ledger.view`); CSV export with `psp.report.view`.
+- **Decided 2026-11-14:** opens on this month to date (EAT); any period of up to 366 days. Collection fees count when the payment posts, payout fees when the payout succeeds, provider charges when the successful attempt completes. Contract → Revenue and costs.
 - **Data:** `FEE_REVENUE` and `PROVIDER_FEE_EXPENSE` lines; `received_payment.fee_amount`; `payout.fee_amount`; `payout_attempt.provider_fee`.
 - **Screen:** for a period: collection fees by merchant and service; payout fees by merchant and destination type; provider charges by provider and rail; net revenue.
 - **Rules:** totals here equal the ledger's `FEE_REVENUE` and `PROVIDER_FEE_EXPENSE` movements for the same period; a difference is shown as a break.

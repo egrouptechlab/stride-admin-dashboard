@@ -5,6 +5,7 @@ import {
   BanknoteArrowUp,
   BellRing,
   BookOpen,
+  ChartColumn,
   ClipboardCheck,
   Coins,
   FileQuestionMark,
@@ -257,6 +258,12 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           href: "/finance/adjustments",
           permissions: [PERMISSIONS.ledgerView],
           icon: FilePenLine,
+        },
+        {
+          label: "Revenue and costs",
+          href: "/finance/revenue",
+          permissions: [PERMISSIONS.ledgerView],
+          icon: ChartColumn,
         },
         {
           label: "Holds",

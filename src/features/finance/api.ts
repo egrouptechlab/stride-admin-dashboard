@@ -31,6 +31,7 @@ import type {
   ReconciliationQuery,
   ReconciliationSummary,
 } from "./reconciliation";
+import type { RevenueQuery, RevenueReport } from "./revenue";
 
 // The ledger (contract → Ledger). Every reply is parsed here: a balance with cents, a float or an
 // unknown shape is refused before it reaches a screen.
@@ -245,6 +246,58 @@ const holdRow = z.object({
 
 const writeReply = createEnvelopeSchema(z.unknown());
 
+// Revenue and costs (contract → Revenue and costs, FIN-08). Whole units; net revenue and the
+// differences may be negative.
+const ref = z.object({ id: z.number(), name: z.string() });
+const revenue = z.object({
+  from: z.string(),
+  to: z.string(),
+  checked_at: z.string(),
+  collection_fees: z.array(
+    z.object({
+      merchant: ref,
+      service: z.object({ id: z.number(), code: z.string() }).nullable(),
+      currency: z.string(),
+      count: z.number().int(),
+      amount: money,
+      fees: money,
+    })
+  ),
+  payout_fees: z.array(
+    z.object({
+      merchant: ref,
+      destination_type: z.string(),
+      currency: z.string(),
+      count: z.number().int(),
+      amount: money,
+      fees: money,
+    })
+  ),
+  provider_charges: z.array(
+    z.object({
+      provider: ref,
+      rail: z.string(),
+      currency: z.string(),
+      count: z.number().int(),
+      charges: money,
+    })
+  ),
+  totals: z.array(
+    z.object({
+      currency: z.string(),
+      collection_fees: money,
+      payout_fees: money,
+      fees: money,
+      provider_charges: money,
+      net_revenue: balance,
+      ledger_fee_revenue: balance,
+      fee_difference: balance,
+      ledger_provider_expense: balance,
+      charge_difference: balance,
+    })
+  ),
+});
+
 // Reconciliation (contract → Reconciliation, FIN-04). Float figures may carry provider cents.
 const decimal = z.string().regex(/^-?\d+(\.\d{1,2})?$/);
 const paybillRef = z.object({ id: z.number(), shortcode: z.string() });
@@ -425,6 +478,40 @@ export function createFinanceApi(client: ApiClient, token: string) {
   };
 
   return {
+    /** FIN-08: fees earned and provider charges for a period of EAT days, `toDay` included. */
+    async revenue(query: RevenueQuery): Promise<RevenueReport> {
+      const data = must(
+        await get(
+          "/ledger/revenue",
+          "/ledger/revenue",
+          revenue,
+          eatDayToUtcRange(query.fromDay, query.toDay)
+        )
+      );
+      return {
+        from: data.from,
+        to: data.to,
+        checkedAt: data.checked_at,
+        collectionFees: data.collection_fees,
+        payoutFees: data.payout_fees.map(({ destination_type, ...row }) => ({
+          ...row,
+          destinationType: destination_type,
+        })),
+        providerCharges: data.provider_charges,
+        totals: data.totals.map((row) => ({
+          currency: row.currency,
+          collectionFees: row.collection_fees,
+          payoutFees: row.payout_fees,
+          fees: row.fees,
+          providerCharges: row.provider_charges,
+          netRevenue: row.net_revenue,
+          ledgerFeeRevenue: row.ledger_fee_revenue,
+          feeDifference: row.fee_difference,
+          ledgerProviderExpense: row.ledger_provider_expense,
+          chargeDifference: row.charge_difference,
+        })),
+      };
+    },
     /** FIN-04: the four checks for a period of EAT days, `toDay` included. */
     async reconciliation(query: ReconciliationQuery): Promise<ReconciliationSummary> {
       const data = must(
@@ -648,6 +735,7 @@ const api = () => withSessionApi(createFinanceApi);
 /** Server-side reads for the finance pages. */
 export const financeApi = {
   reconciliation: async (query: ReconciliationQuery) => (await api()).reconciliation(query),
+  revenue: async (query: RevenueQuery) => (await api()).revenue(query),
   breaks: async (query: BreakQuery) => (await api()).breaks(query),
   health: async () => (await api()).health(),
   controls: async () => (await api()).controls(),

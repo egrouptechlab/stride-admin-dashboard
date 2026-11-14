@@ -2504,6 +2504,67 @@ adjustment, otherwise null.
 }
 ```
 
+### Revenue and costs — `/ledger/revenue` (FIN-08)
+
+**Status: approved 2026-11-14.** The page opens on this month to date (EAT, decided
+2026-11-14). What the platform earned and what providers charged for a period, from
+the records that earn or cost money, checked against the ledger's `FEE_REVENUE` and
+`PROVIDER_FEE_EXPENSE` movements for the same period. Read-only, `psp.ledger.view`. The BFF
+aggregates and compares; the portal only shows what it returns.
+
+| Call | Query | Permission | Notes |
+| --- | --- | --- | --- |
+| GET `/ledger/revenue` | `from`, `to` (EAT days sent as instants, `to` exclusive; at most 366 days) | `psp.ledger.view` | The report (below). 422 `VALIDATION` on a missing or reversed period |
+
+What counts, and when:
+- **Collection fees:** `received_payment.fee_amount` of payments credited to a merchant, by
+  `ledger_posted_at`. Payments in suspense or not yet posted earn nothing yet (FIN-04 shows them).
+- **Payout fees:** `payout.fee_amount` of payouts that ended `SUCCESS`, by `completed_at` (the
+  capture). Failed, cancelled and rejected payouts release their fee back to the merchant.
+- **Provider charges:** `payout_attempt.provider_fee` of successful attempts, by the attempt's
+  `completed_at` (posted with the capture as `PAYOUT_PROVIDER_FEE`).
+- **Ledger movements:** per currency, `FEE_REVENUE` credits minus debits and
+  `PROVIDER_FEE_EXPENSE` debits minus credits, over entries created in the period. They include
+  adjustments and reversals (FIN-06), which is why they can differ from the records.
+
+```json
+{
+  "from": "2026-10-31T21:00:00Z",
+  "to": "2026-11-14T21:00:00Z",
+  "checked_at": "2026-11-14T09:00:00Z",
+  "collection_fees": [
+    { "merchant": { "id": 1, "name": "Acme Traders" }, "service": { "id": 3, "code": "SALES" }, "currency": "KES", "count": 412, "amount": "8240000", "fees": "61800" }
+  ],
+  "payout_fees": [
+    { "merchant": { "id": 4, "name": "Mama Mboga Fresh" }, "destination_type": "MOBILE_MONEY", "currency": "KES", "count": 37, "amount": "2210000", "fees": "5550" }
+  ],
+  "provider_charges": [
+    { "provider": { "id": 2, "name": "M-Pesa B2C" }, "rail": "MOBILE_MONEY", "currency": "KES", "count": 37, "charges": "1221" }
+  ],
+  "totals": [
+    {
+      "currency": "KES",
+      "collection_fees": "61800",
+      "payout_fees": "5550",
+      "fees": "67350",
+      "provider_charges": "1221",
+      "net_revenue": "66129",
+      "ledger_fee_revenue": "67200",
+      "fee_difference": "150",
+      "ledger_provider_expense": "1221",
+      "charge_difference": "0"
+    }
+  ]
+}
+```
+
+- Rows are grouped as named, largest `fees` (or `charges`) first; `count` is the number of
+  records and `amount` what they moved. `service` is null for a payment with no merchant service.
+- `totals` has one row per currency that appears anywhere. `fees` = collection + payout fees;
+  `net_revenue` = fees − provider charges. `fee_difference` = fees − ledger fee revenue;
+  `charge_difference` = provider charges − ledger provider expense. Either non-zero is a break.
+- All amounts are whole-unit strings; `net_revenue` and the differences may be negative.
+
 ## Permission codes
 
 Staff grants are global. Merchant roles are assigned per merchant (`role_assignment.organisation_id`,

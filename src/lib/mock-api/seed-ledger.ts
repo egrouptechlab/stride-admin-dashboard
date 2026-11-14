@@ -6,7 +6,7 @@ import type { LedgerAccountRow, LedgerEntryRow, MockTables } from "@/types/db";
  * stored balance equals the sum of its lines. Entries post in time order:
  *  - opening balances on migration, for merchants that send payouts, and float funding;
  *  - each posted received payment: to the merchant (net of its fee) or to suspense;
- *  - each payout hold: reserve, then capture or release.
+ *  - each payout hold: reserve, then capture (with the provider's charge) or release.
  * Payouts and holds changed later by mock routes don't post here; reconciliation (FIN-04) will
  * show those as breaks.
  */
@@ -72,7 +72,7 @@ export function addLedgerSeed(tables: MockTables): void {
   const feeRevenue = platform("FEE_REVENUE", "Fee revenue");
   const floatFunding = platform("FLOAT_FUNDING", "Float funding");
   platform("FLOAT_IN_TRANSIT", "Float in transit");
-  platform("PROVIDER_FEE_EXPENSE", "Provider fee expense");
+  const providerFeeExpense = platform("PROVIDER_FEE_EXPENSE", "Provider fee expense");
   platform("REFUND_PAYABLE", "Refund payable");
   const clearing = (paybillId: number) => {
     const paybill = tables.collection_account.find((row) => row.id === paybillId);
@@ -228,6 +228,22 @@ export function addLedgerSeed(tables: MockTables): void {
             : []),
         ],
       });
+      // What the provider charged us, posted with the capture as `capture_hold` does.
+      const charge = tables.payout_attempt.find(
+        (attempt) => attempt.payout_id === payoutId && attempt.status === "SUCCESS"
+      )?.provider_fee;
+      if (charge && BigInt(charge) > BigInt(0))
+        specs.push({
+          ...base,
+          entry_type: "PAYOUT_PROVIDER_FEE",
+          idempotency_key: `payout:provider_fee:${payoutId}`,
+          description: `Provider charge on payout ${payout.client_reference}`,
+          created_at: hold.closed_at,
+          lines: [
+            { account: providerFeeExpense, debit: charge },
+            { account: float(route?.payout_account_id ?? 1), credit: charge },
+          ],
+        });
     } else
       specs.push({
         ...base,
