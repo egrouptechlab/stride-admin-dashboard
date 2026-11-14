@@ -45,7 +45,7 @@ const merchantOf = (store: MockStore, id: number) => ({
   name: store.organisation.find((org) => org.id === id)?.trading_name ?? `Merchant ${id}`,
 });
 
-function report(store: MockStore, range: Range) {
+export function report(store: MockStore, range: Range) {
   const collection = grouped(
     store.received_payment.filter(
       (row) =>

@@ -467,6 +467,14 @@ Chart of accounts the screens use:
 - **Screen:** for a period: collection fees by merchant and service; payout fees by merchant and destination type; provider charges by provider and rail; net revenue.
 - **Rules:** totals here equal the ledger's `FEE_REVENUE` and `PROVIDER_FEE_EXPENSE` movements for the same period; a difference is shown as a break.
 
+### FIN-09 Finance dashboard
+
+- **Users:** ledger viewers (`psp.ledger.view`), at the top of the Finance home.
+- **Decided 2026-11-14:** only what finance acts on; opens on today (EAT) with the same period choices as COL-08 and PAY-11. Left out: ledger controls (the header light), payout approvals, float thresholds and screening (PAY-11), frozen accounts and merchant funds held. Contract → Finance dashboard.
+- **Shows, for a chosen period:** net revenue, fees earned and provider charges (FIN-08's figures), each against the previous period of equal length, and net revenue per hour, day or week.
+- **Shows, as it stands now:** reconciliation breaks over the last 7 days (FIN-04's default); adjustments waiting for approval and the oldest; holds past expiry, the money they hold and the oldest; money left in float in transit with its age, and the sweeps on their way.
+- **Rules:** every figure opens the screen that shows it (FIN-08 for the period, FIN-04, FIN-06, FIN-05 with expired holds, FIN-07). A currency whose records differ from the ledger is flagged on net revenue. Net revenue is compared in percent only against a previous period that earned more than it was charged.
+
 ## Merchant portal features
 
 > **Draft (2026-11-11).** Added when the merchant portal came into scope. Feature lists, roles and permission codes below are proposals for review; open points are listed at the end of the section.

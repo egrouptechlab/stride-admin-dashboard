@@ -26,6 +26,7 @@ import { handleSuspense } from "./routes/suspense";
 import { handleWebhooks } from "./routes/webhooks";
 import { handleLedger } from "./routes/ledger";
 import { handleLedgerAdjustments } from "./routes/ledger-adjustments";
+import { handleLedgerDashboard } from "./routes/ledger-dashboard";
 import { handleLedgerFloat } from "./routes/ledger-float";
 import { handleReconciliation } from "./routes/reconciliation";
 import { handleRevenue } from "./routes/revenue";
@@ -60,6 +61,7 @@ const routes: MockRoute[] = [
   // Before the ledger reads: entries and adjustments take writes.
   handleLedgerAdjustments,
   handleLedgerFloat,
+  handleLedgerDashboard,
   handleRevenue,
   handleLedger,
   handlePayoutDashboard,

@@ -2655,6 +2655,96 @@ Rules (422 `VALIDATION` on the field unless a code is named):
   409 `SWEEP_COMPLETED`.
 - Audited as `FLOAT_FUNDED`, `FLOAT_SWEEP_STARTED` and `FLOAT_SWEEP_COMPLETED`.
 
+### Finance dashboard — `/ledger/dashboard` (FIN-09)
+
+**Status: approved 2026-11-14.** Shown at the top of the Finance home, opening on today (EAT), as
+COL-08 and PAY-11 are on theirs. Read-only, `psp.ledger.view`. Every figure is counted or summed
+by the BFF with the rules of the screen it opens; the portal never adds figures up.
+
+Decided with it (2026-11-14), keeping only what finance acts on:
+- **In:** the period's revenue (net revenue, fees, provider charges) against the previous period,
+  one trend of net revenue, and four things waiting for finance now: reconciliation breaks,
+  adjustments to approve, expired holds and money left in float in transit.
+- **Out:** ledger controls (the header light shows them to every team); payout approvals, float
+  thresholds and screening (on the Payouts home, and payout figures rather than the ledger's);
+  frozen accounts and merchant funds held (positions, not tasks).
+
+| Call | Query | Permission | Notes |
+| --- | --- | --- | --- |
+| GET `/ledger/dashboard` | `from`, `to` (EAT days sent as instants, `to` exclusive; at most 366 days) | `psp.ledger.view` | The dashboard (below). 422 `VALIDATION` on a missing, reversed or longer period |
+
+```json
+{
+  "checked_at": "2026-11-14T09:00:00Z",
+  "revenue": [
+    { "currency": "KES", "collection_fees": "61800", "payout_fees": "5550", "fees": "67350",
+      "provider_charges": "1221", "net_revenue": "66129", "matches_ledger": false }
+  ],
+  "series": {
+    "unit": "hour",
+    "buckets": [{ "start": "2026-11-13T21:00:00Z", "net_revenue": [{ "currency": "KES", "amount": "4200" }] }]
+  },
+  "previous": {
+    "from": "2026-11-12T21:00:00Z",
+    "to": "2026-11-13T21:00:00Z",
+    "revenue": [{ "currency": "KES", "...": "the same fields" }],
+    "series": { "buckets": [{ "start": "2026-11-12T21:00:00Z", "net_revenue": [] }] }
+  },
+  "reconciliation": {
+    "breaks": 7,
+    "checks": [
+      { "check": "collections", "breaks": 3 },
+      { "check": "suspense", "breaks": 1 },
+      { "check": "payout-holds", "breaks": 2 },
+      { "check": "float", "breaks": 1 }
+    ]
+  },
+  "adjustments": { "waiting": 2, "oldest_prepared_at": "2026-11-13T07:00:00Z" },
+  "expired_holds": {
+    "count": 1,
+    "held": [{ "currency": "KES", "amount": "25050" }],
+    "oldest_expired_at": "2026-11-10T09:00:00Z"
+  },
+  "in_transit": [
+    { "currency": "KES", "left_over": "2000", "left_over_since": "2026-11-12T10:00:00Z",
+      "open_sweeps": 1, "open_amount": "200000", "oldest_open_since": "2026-11-14T06:00:00Z" }
+  ]
+}
+```
+
+Period figures:
+- `revenue`: FIN-08's `totals` for the period, by its rules (what counts, and when), one row per
+  currency, largest `fees` first. `matches_ledger` is false when FIN-08 shows a break for that
+  currency (`fee_difference` or `charge_difference` not "0"). `net_revenue` may be negative.
+- `series`: buckets as COL-08's (`hour` for one EAT day, `day` up to 92 days, `week` beyond;
+  every bucket present, oldest first). `net_revenue` per currency with anything earned or charged
+  in the bucket, by FIN-08's timing rules.
+- `previous`: `revenue` and `series.buckets` (same unit and count) for the period of equal length
+  that ends where this one starts. The portal shows the change in percent against a previous net
+  revenue above zero, and no change against zero or a loss.
+
+State now, whatever the period:
+- `reconciliation`: FIN-04's summary for the reconciliation page's default period, the last 7 EAT
+  days with today, suspense and float as they stand. `breaks` is the sum over the four checks.
+- `adjustments`: adjustments `PENDING_APPROVAL`, as FIN-06's waiting list counts them;
+  `oldest_prepared_at` is the earliest `created_at`, null when none waits.
+- `expired_holds`: ACTIVE holds past `expires_at`, as FIN-05 lists them with `expired=true`;
+  `held` per currency; `oldest_expired_at` the earliest `expires_at`, null when none.
+- `in_transit`: per currency, FIN-07's `left_over`, `left_over_since`, `open_amount` and
+  `oldest_open_since`, with `open_sweeps`, the number of sweeps on their way.
+
+#### Links
+
+| Figure | Opens |
+| --- | --- |
+| Net revenue, fees, provider charges | FIN-08, `/finance/revenue` for the dashboard's period |
+| `reconciliation` | FIN-04, `/finance/reconciliation` (its default: the same 7 days) |
+| `adjustments` | FIN-06, `/finance/adjustments` (waiting for approval) |
+| `expired_holds` | FIN-05, `/finance/holds?expired=true` |
+| `in_transit` | FIN-07, `/finance/float` |
+
+`series` and `previous` describe the periods and have no list of their own.
+
 ## Permission codes
 
 Staff grants are global. Merchant roles are assigned per merchant (`role_assignment.organisation_id`,

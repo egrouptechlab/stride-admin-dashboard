@@ -63,7 +63,7 @@ function sweepView(store: MockStore, row: FloatSweepRow) {
   };
 }
 
-function position(store: MockStore) {
+export function position(store: MockStore) {
   const ofType = (type: string) => store.ledger_account.filter((row) => row.account_type === type);
   const open = store.float_sweep
     .filter((row) => row.status === "IN_TRANSIT")

@@ -9,7 +9,7 @@ import type { MockStore, ReceivedPaymentRow } from "@/types/db";
 // `/ledger/reconciliation` (contract → Reconciliation, FIN-04). Four read-only checks, each listing
 // its breaks with both sides. A break is fixed at its source or by an adjustment, never here.
 
-const CHECKS = ["collections", "suspense", "payout-holds", "float"] as const;
+export const CHECKS = ["collections", "suspense", "payout-holds", "float"] as const;
 type Check = (typeof CHECKS)[number];
 type Row = Record<string, unknown> & { kind: string; sort: string };
 type Result = { rows: Row[]; posting: number; compared: number };
@@ -269,7 +269,7 @@ function float(store: MockStore): Result {
   return { rows, posting: 0, compared: store.payout_account.length };
 }
 
-function run(store: MockStore, check: Check, from: number, to: number): Result {
+export function run(store: MockStore, check: Check, from: number, to: number): Result {
   if (check === "collections") return collections(store, from, to, Date.now());
   if (check === "suspense") return suspense(store);
   if (check === "payout-holds") return payoutHolds(store, from, to);
