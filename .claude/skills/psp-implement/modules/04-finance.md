@@ -1,7 +1,7 @@
 # Module brief 04: finance (FIN-01 … FIN-08)
 
 Folder `src/features/finance/`. Workspace Finance; balances and holds viewable by payouts; the FIN-03
-light is visible to every signed-in team. Sources: spec → *Finance features* and the chart of
+light is visible to every signed-in team. Sources: spec → _Finance features_ and the chart of
 accounts; `docs/sql/ledger_schema.sql` (`ledger_account` with `version`, `ledger_entry`,
 `ledger_entry_line` with `balance_after`, `ledger_hold`); reconciliation compares against collection
 and payout data through the BFF.
@@ -13,8 +13,9 @@ figures appear only to reconcile against it.
 
 ## Progress
 
-Phase 1, "read the books", built on `feature/04-finance-ledger` against contract → *Ledger*
+Phase 1, "read the books", built on `feature/04-finance-ledger` against contract → _Ledger_
 (approved 2026-11-13):
+
 - **FIN-03:** `/finance/controls` plus the header light for every signed-in staff member.
 - **FIN-02:** `/finance/accounts`, `/finance/accounts/[id]` (statement) and `/finance/entries/[id]`.
   Global search `LE-…` lands on the entry.
@@ -22,16 +23,28 @@ Phase 1, "read the books", built on `feature/04-finance-ledger` against contract
 - **FIN-05:** `/finance/holds`.
 
 Decided with it:
+
 - `psp.payout.view` reads balances and holds. The Finance workspace opens read-only for payout
   viewers (`readsWith`) without changing where they land.
 - The controller freezes and unfreezes with a reason; no second person.
 - The light is for all staff; the controls page is for ledger viewers only.
 
 The mock ledger is derived from the seeded payments and payouts. Payout writes made later in mock
-mode don't post entries; FIN-04 will show those as breaks.
+mode don't post entries; FIN-04 shows those as breaks.
 
-Next: phase 2 (FIN-04 reconciliation, FIN-08 revenue and costs), then phase 3 (FIN-06 adjustments
-and reversals, FIN-07 float).
+FIN-04, built on `feature/04-finance-reconciliation` (stacked on phase 1) against contract →
+_Reconciliation_ (approved 2026-11-13): `/finance/reconciliation`, the four checks as tiles and each
+check's breaks with links to both sides. Linked from Ledger controls and the Finance menu.
+
+Decided with it:
+
+- The period defaults to the last 7 EAT days, today included. Suspense and float are compared as
+  they stand now.
+- A payment under 15 minutes old counts as "posting", not a break. Float is compared to the cent.
+- `PSP_FINANCE_ANALYST` gains `psp.collection.view`, read-only, to open the collections side of a
+  break; Collections is now `readByOtherTeams`.
+
+Next: FIN-08 revenue and costs, then phase 3 (FIN-06 adjustments and reversals, FIN-07 float).
 
 ## Build order
 
@@ -60,11 +73,11 @@ and reversals, FIN-07 float).
 
 ## Decided design
 
-| Concern | Design |
-|---|---|
+| Concern    | Design                                                                                                                          |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | Arithmetic | The adjustment editor's running totals use `BigInt` on whole-unit strings; the BFF/ledger is the authority and its refusal wins |
-| Statements | Server-paged lines; opening and closing from the BFF, never summed across pages in the browser |
-| Exports | CSV of the current filter built from the BFF's rows (existing `export-button`), only with `psp.report.view` |
+| Statements | Server-paged lines; opening and closing from the BFF, never summed across pages in the browser                                  |
+| Exports    | CSV of the current filter built from the BFF's rows (existing `export-button`), only with `psp.report.view`                     |
 
 ## Done when
 

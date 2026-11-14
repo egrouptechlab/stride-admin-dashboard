@@ -9,6 +9,7 @@ import {
   Coins,
   FileQuestionMark,
   FileSpreadsheet,
+  GitCompareArrows,
   LayoutDashboard,
   Lock,
   MessageSquareText,
@@ -243,6 +244,12 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           href: "/finance/accounts",
           permissions: [PERMISSIONS.ledgerView],
           icon: BookOpen,
+        },
+        {
+          label: "Reconciliation",
+          href: "/finance/reconciliation",
+          permissions: [PERMISSIONS.ledgerView],
+          icon: GitCompareArrows,
         },
         {
           label: "Holds",

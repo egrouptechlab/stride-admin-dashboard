@@ -24,6 +24,13 @@ import {
   type Statement,
   type StatementQuery,
 } from "./model";
+import type {
+  BreakPage,
+  BreakQuery,
+  ReconciliationBreak,
+  ReconciliationQuery,
+  ReconciliationSummary,
+} from "./reconciliation";
 
 // The ledger (contract → Ledger). Every reply is parsed here: a balance with cents, a float or an
 // unknown shape is refused before it reaches a screen.
@@ -196,6 +203,149 @@ const holdRow = z.object({
 
 const writeReply = createEnvelopeSchema(z.unknown());
 
+// Reconciliation (contract → Reconciliation, FIN-04). Float figures may carry provider cents.
+const decimal = z.string().regex(/^-?\d+(\.\d{1,2})?$/);
+const paybillRef = z.object({ id: z.number(), shortcode: z.string() });
+const summary = z.object({
+  checked_at: z.string(),
+  from: z.string(),
+  to: z.string(),
+  checks: z.array(
+    z.object({
+      check: z.enum(["collections", "suspense", "payout-holds", "float"]),
+      breaks: z.number().int(),
+      posting: z.number().int(),
+      compared: z.number().int(),
+    })
+  ),
+});
+const collectionBreak = z.object({
+  kind: z.string(),
+  day: z.string(),
+  paybill: paybillRef.nullable(),
+  currency: z.string(),
+  clearing_account_id: z.number().nullable(),
+  payment: z
+    .object({ public_id: z.string(), receipt: z.string(), amount: money, received_at: z.string() })
+    .nullable(),
+  entry: z.object({ id: z.number(), amount: money, created_at: z.string() }).nullable(),
+  source_amount: money,
+  ledger_amount: money,
+  difference: balance,
+});
+const suspenseBreak = z.object({
+  kind: z.string(),
+  paybill: paybillRef,
+  currency: z.string(),
+  suspense_account_id: z.number(),
+  ledger_balance: balance,
+  open_cases: z.object({ count: z.number().int(), amount: money }),
+  difference: balance,
+});
+const holdBreak = z.object({
+  kind: z.string(),
+  payout: z.object({
+    public_id: z.string(),
+    client_reference: z.string(),
+    status: z.string(),
+    merchant_id: z.number(),
+    merchant_name: z.string(),
+    total_debit: money,
+    currency: z.string(),
+  }),
+  hold: z
+    .object({ id: z.number(), reference: z.string(), status: z.string(), amount: money })
+    .nullable(),
+});
+const floatBreak = z.object({
+  kind: z.string(),
+  funding_account: z.object({ id: z.number(), name: z.string(), identifier_masked: z.string() }),
+  currency: z.string(),
+  float_account_id: z.number().nullable(),
+  provider_balance: decimal.nullable(),
+  reported_at: z.string().nullable(),
+  stale: z.boolean(),
+  ledger_balance: balance,
+  difference: decimal.nullable(),
+});
+
+/** One break as the screen reads it; the check decides its shape. */
+function toBreak(check: BreakQuery["check"], row: unknown): ReconciliationBreak {
+  if (check === "collections") {
+    const item = collectionBreak.parse(row);
+    return {
+      check,
+      kind: item.kind,
+      day: item.day,
+      paybill: item.paybill,
+      currency: item.currency,
+      clearingAccountId: item.clearing_account_id,
+      payment: item.payment && {
+        publicId: item.payment.public_id,
+        receipt: item.payment.receipt,
+        amount: item.payment.amount,
+        receivedAt: item.payment.received_at,
+      },
+      entry: item.entry && {
+        id: item.entry.id,
+        amount: item.entry.amount,
+        createdAt: item.entry.created_at,
+      },
+      sourceAmount: item.source_amount,
+      ledgerAmount: item.ledger_amount,
+      difference: item.difference,
+    };
+  }
+  if (check === "suspense") {
+    const item = suspenseBreak.parse(row);
+    return {
+      check,
+      kind: item.kind,
+      paybill: item.paybill,
+      paybillId: item.paybill.id,
+      currency: item.currency,
+      suspenseAccountId: item.suspense_account_id,
+      ledgerBalance: item.ledger_balance,
+      openCases: item.open_cases,
+      difference: item.difference,
+    };
+  }
+  if (check === "payout-holds") {
+    const item = holdBreak.parse(row);
+    return {
+      check,
+      kind: item.kind,
+      payoutPublicId: item.payout.public_id,
+      merchantId: item.payout.merchant_id,
+      merchantName: item.payout.merchant_name,
+      payout: {
+        clientReference: item.payout.client_reference,
+        status: item.payout.status,
+        totalDebit: item.payout.total_debit,
+        currency: item.payout.currency,
+      },
+      hold: item.hold,
+    };
+  }
+  const item = floatBreak.parse(row);
+  return {
+    check,
+    kind: item.kind,
+    fundingAccount: {
+      id: item.funding_account.id,
+      name: item.funding_account.name,
+      identifierMasked: item.funding_account.identifier_masked,
+    },
+    currency: item.currency,
+    floatAccountId: item.float_account_id,
+    providerBalance: item.provider_balance,
+    reportedAt: item.reported_at,
+    stale: item.stale,
+    ledgerBalance: item.ledger_balance,
+    difference: item.difference,
+  };
+}
+
 /** List paging, sort and the filters that are set, as the BFF's query. */
 function listParams(
   query: { page?: number; pageSize?: number; sort?: AccountQuery["sort"] },
@@ -233,6 +383,33 @@ export function createFinanceApi(client: ApiClient, token: string) {
   };
 
   return {
+    /** FIN-04: the four checks for a period of EAT days, `toDay` included. */
+    async reconciliation(query: ReconciliationQuery): Promise<ReconciliationSummary> {
+      const data = must(
+        await get(
+          "/ledger/reconciliation",
+          "/ledger/reconciliation",
+          summary,
+          eatDayToUtcRange(query.fromDay, query.toDay)
+        )
+      );
+      return { checkedAt: data.checked_at, from: data.from, to: data.to, checks: data.checks };
+    },
+    async breaks(query: BreakQuery): Promise<BreakPage> {
+      const data = must(
+        await get(
+          `/ledger/reconciliation/${query.check}`,
+          "/ledger/reconciliation/:check",
+          createPaginatedSchema(z.unknown()).extend({ totals: z.record(z.string(), z.number()) }),
+          {
+            ...eatDayToUtcRange(query.fromDay, query.toDay),
+            page: query.page ?? 1,
+            pageSize: query.pageSize ?? 25,
+          }
+        )
+      );
+      return { ...data, items: data.items.map((row) => toBreak(query.check, row)) };
+    },
     /** The header light (FIN-03), for every signed-in staff member. */
     async health(): Promise<LedgerHealth> {
       const data = must(
@@ -456,6 +633,8 @@ const api = () => withSessionApi(createFinanceApi);
 
 /** Server-side reads for the finance pages. */
 export const financeApi = {
+  reconciliation: async (query: ReconciliationQuery) => (await api()).reconciliation(query),
+  breaks: async (query: BreakQuery) => (await api()).breaks(query),
   health: async () => (await api()).health(),
   controls: async () => (await api()).controls(),
   accounts: async (query: AccountQuery) => (await api()).accounts(query),

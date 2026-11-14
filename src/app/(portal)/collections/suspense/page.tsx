@@ -6,7 +6,7 @@ import { hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
 import { collectionsApi } from "@/features/collections/api";
 import { SuspenseQueue } from "@/features/collections/components/suspense-queue";
-import { enumParam } from "@/lib/url-params";
+import { enumParam, idParam } from "@/lib/url-params";
 import { SUSPENSE_STATUS_LOOKS, type SuspenseListQuery } from "@/features/collections/model";
 
 export default async function SuspenseQueuePage({
@@ -20,6 +20,8 @@ export default async function SuspenseQueuePage({
   const initialQuery: SuspenseListQuery = {
     page: 1,
     pageSize: 25,
+    // Reconciliation opens the queue on one paybill (FIN-04).
+    paybillId: idParam(params.paybill),
     ...(overdue
       ? { overdue: true }
       : { status: enumParam(params.status, Object.keys(SUSPENSE_STATUS_LOOKS)) ?? "OPEN" }),

@@ -71,7 +71,15 @@ export function LedgerControlsView({ data }: { data: LedgerControls }) {
             Checked {formatDateTime(data.checkedAt)}.{" "}
             {data.healthy
               ? "Every currency's debits equal its credits, every entry balances, and every account matches its lines."
-              : "Fix each break at its source or with an adjustment; this page never changes the ledger."}
+              : "Fix each break at its source or with an adjustment; this page never changes the ledger."}{" "}
+            To compare the ledger with collections, payouts and float, open{" "}
+            <Link
+              href="/finance/reconciliation"
+              className="font-semibold text-primary hover:underline"
+            >
+              Reconciliation
+            </Link>
+            .
           </span>
         </div>
       </div>
