@@ -117,6 +117,12 @@ export const API_ROUTE_TEMPLATES = [
   "/ledger/merchant-balances",
   "/ledger/merchant-balances/:merchantId/:currency/status",
   "/ledger/holds",
+  // Adjustments and reversals (contract → Adjustments and reversals, FIN-06).
+  "/ledger/adjustments",
+  "/ledger/adjustments/:id",
+  "/ledger/adjustments/:id/decision",
+  "/ledger/entries",
+  "/ledger/entries/:id/reversal",
   // Reconciliation (contract → Reconciliation, FIN-04).
   "/ledger/reconciliation",
   "/ledger/reconciliation/:check",

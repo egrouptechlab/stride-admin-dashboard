@@ -131,6 +131,11 @@ export interface LedgerEntry {
   createdAt: string;
   reversesEntryId: number | null;
   reversedByEntryId: number | null;
+  /** For the caller, from the BFF (FIN-06): false once reversed, for a hold entry, or without the permission. */
+  canReverse: boolean;
+  cannotReverseReason: string | null;
+  /** The approved adjustment an ADJUSTMENT entry was posted from. */
+  adjustment: { id: number; requestedBy: string; decidedBy: string } | null;
   lines: {
     lineId: number;
     account: { id: number; name: string; accountType: string };

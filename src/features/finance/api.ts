@@ -127,7 +127,8 @@ const statement = createPaginatedSchema(statementLine).extend({
   closing_balance: balance,
 });
 
-const entry = z.object({
+/** FIN-02 entry detail; FIN-06 reverses it. */
+export const entry = z.object({
   id: z.number(),
   entry_type: z.string(),
   source_system: z.string(),
@@ -146,6 +147,11 @@ const entry = z.object({
   created_at: z.string(),
   reverses_entry_id: z.number().nullable(),
   reversed_by_entry_id: z.number().nullable(),
+  can_reverse: z.boolean(),
+  cannot_reverse_reason: z.string().nullable(),
+  adjustment: z
+    .object({ id: z.number(), requested_by: z.string(), decided_by: z.string() })
+    .nullable(),
   lines: z.array(
     z.object({
       line_id: z.number(),
@@ -155,6 +161,42 @@ const entry = z.object({
       balance_after: balance,
     })
   ),
+});
+
+/** FIN-02 entry detail as the screens use it. */
+export const toEntry = (data: z.infer<typeof entry>): LedgerEntry => ({
+  id: data.id,
+  entryType: data.entry_type,
+  sourceSystem: data.source_system,
+  sourceReference: data.source_reference,
+  source: toSource(data.source),
+  idempotencyKey: data.idempotency_key,
+  currency: data.currency,
+  totalAmount: data.total_amount,
+  description: data.description,
+  effectiveDate: data.effective_date,
+  createdBy: data.created_by,
+  createdAt: data.created_at,
+  reversesEntryId: data.reverses_entry_id,
+  reversedByEntryId: data.reversed_by_entry_id,
+  canReverse: data.can_reverse,
+  cannotReverseReason: data.cannot_reverse_reason,
+  adjustment: data.adjustment && {
+    id: data.adjustment.id,
+    requestedBy: data.adjustment.requested_by,
+    decidedBy: data.adjustment.decided_by,
+  },
+  lines: data.lines.map((line) => ({
+    lineId: line.line_id,
+    account: {
+      id: line.account.id,
+      name: line.account.name,
+      accountType: line.account.account_type,
+    },
+    debit: line.debit,
+    credit: line.credit,
+    balanceAfter: line.balance_after,
+  })),
 });
 
 const balanceRow = z.object({
@@ -507,35 +549,7 @@ export function createFinanceApi(client: ApiClient, token: string) {
     },
     async entry(id: number): Promise<LedgerEntry | null> {
       const data = await get(`/ledger/entries/${id}`, "/ledger/entries/:id", entry);
-      return (
-        data && {
-          id: data.id,
-          entryType: data.entry_type,
-          sourceSystem: data.source_system,
-          sourceReference: data.source_reference,
-          source: toSource(data.source),
-          idempotencyKey: data.idempotency_key,
-          currency: data.currency,
-          totalAmount: data.total_amount,
-          description: data.description,
-          effectiveDate: data.effective_date,
-          createdBy: data.created_by,
-          createdAt: data.created_at,
-          reversesEntryId: data.reverses_entry_id,
-          reversedByEntryId: data.reversed_by_entry_id,
-          lines: data.lines.map((line) => ({
-            lineId: line.line_id,
-            account: {
-              id: line.account.id,
-              name: line.account.name,
-              accountType: line.account.account_type,
-            },
-            debit: line.debit,
-            credit: line.credit,
-            balanceAfter: line.balance_after,
-          })),
-        }
-      );
+      return data && toEntry(data);
     },
     async balances(query: BalanceQuery): Promise<BalancePage> {
       const data = must(

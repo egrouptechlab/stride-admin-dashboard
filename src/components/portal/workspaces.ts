@@ -402,8 +402,10 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
     {
       id: "FIN-06",
       name: "Adjustments and reversals",
-      summary: "Balanced adjustment entries and one-time reversals",
+      summary: "Balanced adjustments approved by a second person, and one-time reversals",
+      // A posting screen: the card is Finance's. Ledger viewers read the list from the menu.
       opensWith: [P.ledgerAdjust],
+      href: "/finance/adjustments",
     },
     {
       id: "FIN-07",

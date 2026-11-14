@@ -858,6 +858,27 @@ export interface LedgerEntryLineRow {
   balance_after: string;
 }
 
+/**
+ * A FIN-06 adjustment waiting for, or past, its second person (BFF-owned, contract → Adjustments
+ * and reversals). Only approval posts the ledger entry.
+ */
+export interface LedgerAdjustmentRow {
+  id: number;
+  status: "PENDING_APPROVAL" | "POSTED" | "REJECTED";
+  currency: string;
+  description: string;
+  source_reference: string;
+  /** In the order sent; each line has one side, the other "0". */
+  lines: { ledger_account_id: number; debit: string; credit: string }[];
+  requested_by: number;
+  decided_by: number | null;
+  decided_at: string | null;
+  decision_reason: string | null;
+  ledger_entry_id: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface MockTables {
   person: Person[];
   user_account: UserAccount[];
@@ -915,6 +936,7 @@ export interface MockTables {
   ledger_entry: LedgerEntryRow[];
   ledger_account: LedgerAccountRow[];
   ledger_entry_line: LedgerEntryLineRow[];
+  ledger_adjustment: LedgerAdjustmentRow[];
 }
 
 /** A password that passed and is waiting for its one-time code. */
