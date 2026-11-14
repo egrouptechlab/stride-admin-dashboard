@@ -33,7 +33,7 @@ const input = z.object({
 async function setStatus(kind: "provider" | "paybill", raw: unknown): Promise<ActionResult> {
   const session = await requireSession();
   if (!hasPermission(session.grants, PERMISSIONS.providerManage))
-    return actionResult(403, "Only a collections supervisor changes providers and paybills");
+    return actionResult(403, "Only the COO changes providers and paybills");
   const parsed = input.safeParse(raw);
   if (!parsed.success) return invalidInput(parsed.error, "Give a reason");
   const value = parsed.data;

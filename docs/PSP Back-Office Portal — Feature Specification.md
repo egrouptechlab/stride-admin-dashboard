@@ -46,41 +46,38 @@ Identifiers across services: a merchant is `identity.organisation.id` (collectio
 
 Every portal user is a staff member: `user_account.user_type = 'STAFF'`, logging in on channel `BACK_OFFICE`. What they can see and do comes only from permissions, resolved through `role_assignment` → `role` → `role_permission` → `permission`, filtered to the `psp` product. Roles are platform-defined; the portal never lets users invent roles.
 
-| Role code | Team | Can do |
+Staff roles (decided 2026-11-13; they replace the ten team roles):
+
+| Role code | Remit | Can do |
 | --- | --- | --- |
-| `PSP_ONBOARDING_OFFICER` | Onboarding | Capture merchants, upload and review documents, run checks, set up collection and payout, invite merchant users, issue API keys |
-| `PSP_ONBOARDING_APPROVER` | Onboarding | Everything the officer can, plus approve or reject KYB and switch PSP features on or off |
-| `PSP_COLLECTIONS_AGENT` | Collections | Search and view collections, work suspense cases, resend webhooks |
-| `PSP_COLLECTIONS_SUPERVISOR` | Collections | Agent rights, plus resolve suspense cases, disable providers and paybills, manage fee plans |
-| `PSP_PAYOUT_OPERATOR` | Payout | View payouts and batches, upload batch files, run status queries, manage beneficiaries and routes, resend one failed or dead payout webhook |
-| `PSP_PAYOUT_APPROVER` | Payout | Approve or reject payouts and batches, close screening hits, enable payouts for a merchant; inherits operator rights and can bulk-resend dead payout webhooks |
-| `PSP_FINANCE_ANALYST` | Finance | View balances, statements, controls, reconciliations and reports |
-| `PSP_FINANCE_CONTROLLER` | Finance | Analyst rights, plus post adjustments and reversals and record float funding |
-| `PSP_AUDITOR` | Any | Read-only access to every screen, including the audit log |
-| `PSP_ADMIN` | Platform | Create staff accounts, assign roles, block channels, view the audit log |
+| `PSP_CEO` | Oversight | See every area, its dashboards and reports, and the audit log; change nothing |
+| `PSP_COO` | Daily operations | See every area; work and resolve suspense cases, resend webhooks, manage providers, paybills, routes and funding accounts, upload payouts, run status queries, manage beneficiaries |
+| `PSP_CBO` | Business: merchants, rules, fees, charges | See every area; capture and edit merchants, review and decide KYB, switch PSP features, manage collection and payout fee plans, enable payouts |
+| `PSP_FINANCE` | Financial operations and approvals | See every area; approve or reject payouts and batches, close screening hits, post adjustments and reversals, record float funding |
+| `PSP_SUPER_ADMIN` | Everything | Every staff permission |
+| `PSP_ADMIN` | Staff and roles | Create staff accounts, assign roles, edit roles, block channels, view the audit log; never their own access or a role they hold |
+
+The merchant's own users hold merchant roles (viewer, maker, checker, admin), described under *Merchant users, roles and permissions*.
 
 Permission codes follow `psp.<area>.<action>`. The portal checks a permission on every API call, not only by hiding buttons.
 
 | Permission | Granted to |
 | --- | --- |
-| `psp.merchant.view`, `psp.merchant.edit`, `psp.kyb.review` | Onboarding officer, approver |
-| `psp.kyb.approve`, `psp.feature.manage` | Onboarding approver |
-| `psp.collection.view`, `psp.suspense.work`, `psp.webhook.resend` | Collections agent, supervisor |
-| `psp.suspense.resolve`, `psp.provider.manage`, `psp.fee.manage` | Collections supervisor |
-| `psp.payout.view`, `psp.payout.upload`, `psp.payout.status_query`, `psp.beneficiary.manage`, `psp.route.manage` | Payout operator, approver |
-| `psp.payout.webhook_resend` | Payout operator, approver |
-| `psp.payout.webhook_bulk_resend` | Payout approver |
-| `psp.payout.approve`, `psp.screening.review`, `psp.payout.enable, psp.payout.fee_manage` | Payout approver |
-| `psp.ledger.view`, `psp.report.view` | Finance analyst, controller |
-| `psp.ledger.adjust`, `psp.float.fund` | Finance controller |
-| `psp.audit.view` | Auditor, admin |
-| `psp.staff.manage` | Admin |
+| `psp.merchant.view`, `psp.collection.view`, `psp.payout.view`, `psp.ledger.view`, `psp.report.view` | CEO, COO, CBO, Finance |
+| `psp.merchant.edit`, `psp.kyb.review`, `psp.kyb.approve`, `psp.feature.manage`, `psp.fee.manage`, `psp.payout.fee_manage`, `psp.payout.enable` | CBO |
+| `psp.suspense.work`, `psp.suspense.resolve`, `psp.webhook.resend`, `psp.webhook.bulk_resend`, `psp.provider.manage` | COO |
+| `psp.payout.upload`, `psp.payout.status_query`, `psp.beneficiary.manage`, `psp.route.manage`, `psp.payout.webhook_resend`, `psp.payout.webhook_bulk_resend` | COO |
+| `psp.payout.approve`, `psp.screening.review`, `psp.ledger.adjust`, `psp.float.fund` | Finance |
+| `psp.audit.view` | CEO, Admin |
+| `psp.staff.manage`, `psp.role.manage` | Admin |
+
+The Super admin holds every code above.
 
 Separation of duties the portal enforces:
 
 - **Payouts and batches:** the approver can never be the maker. `payout_approval` rejects it (`ck_appr_four_eyes`), and a rejection needs a comment.
 - **KYB:** the user approving (`organisation.kyb_approved_by`) must not be the user who created the organisation (`organisation.created_by`).
-- **Suspense:** an agent investigates (`IN_REVIEW`); only a supervisor sets the resolution (`suspense_case.resolved_by`).
+- **Access:** nobody changes their own status, roles or channel access, or a role they hold.
 
 ## Cross-cutting features
 

@@ -3,6 +3,7 @@ vi.mock("server-only", () => ({}));
 import { getEffectiveGrants } from "./permissions";
 import { getMockStore, resetMockStore } from "../mock-api/store";
 import { DEMO_STAFF } from "../mock-api/seed";
+import { ROLES } from "./catalog";
 
 beforeEach(() => resetMockStore());
 
@@ -14,19 +15,19 @@ const codes = (username: string) =>
 
 describe("effective grants", () => {
   it("are the permissions of the account's active roles, from the spec's matrix", () => {
-    expect(codes("brian.otieno")).toEqual([
-      "psp.kyb.review",
-      "psp.merchant.edit",
-      "psp.merchant.view",
-    ]);
+    expect(codes("brian.otieno")).toEqual(
+      [...ROLES.find((role) => role.code === "PSP_CBO")!.permissions].sort()
+    );
     expect(codes("joseph.mwangi")).toContain("psp.payout.approve");
     expect(codes("mercy.wambui")).not.toContain("psp.payout.approve");
   });
 
-  it("give bulk webhook resends to the collections supervisor only (decided 2026-11-12)", () => {
-    expect(codes("daniel.kiprop")).toContain("psp.webhook.bulk_resend");
-    expect(codes("faith.njeri")).toContain("psp.webhook.resend");
-    expect(codes("faith.njeri")).not.toContain("psp.webhook.bulk_resend");
+  it("give webhook resends, one or bulk, to the COO and not to Finance (decided 2026-11-13)", () => {
+    expect(codes("faith.njeri")).toEqual(
+      expect.arrayContaining(["psp.webhook.resend", "psp.webhook.bulk_resend"])
+    );
+    expect(codes("peter.omondi")).not.toContain("psp.webhook.resend");
+    expect(codes("peter.omondi")).not.toContain("psp.webhook.bulk_resend");
   });
 
   it("join several roles without duplicates", () => {
@@ -35,7 +36,7 @@ describe("effective grants", () => {
     expect(nancy).toEqual(expect.arrayContaining(["psp.payout.view", "psp.ledger.view"]));
   });
 
-  it("give the auditor every view code and no write code", () => {
+  it("give the CEO every view code and the audit log, and no write code", () => {
     expect(codes("samuel.kariuki")).toEqual([
       "psp.audit.view",
       "psp.collection.view",
@@ -85,7 +86,7 @@ describe("effective grants", () => {
     assignment.is_deleted = true;
     expect(codes("mercy.wambui")).toEqual([]);
 
-    const approver = store.role.find((row) => row.code === "PSP_PAYOUT_APPROVER")!;
+    const approver = store.role.find((row) => row.code === "PSP_FINANCE")!;
     const approve = store.permission.find((row) => row.code === "psp.payout.approve")!;
     store.role_permission.find(
       (row) => row.role_id === approver.id && row.permission_id === approve.id

@@ -14,7 +14,9 @@ vi.mock("@/lib/api/session-api", async (original) => {
     }) as typeof actual.withSessionApi,
   };
 });
+import { PERMISSIONS } from "@/lib/auth/catalog";
 import { DEMO_STAFF } from "@/lib/mock-api/seed";
+import { giveCustomRole } from "@/test/custom-role";
 import { getMockStore, issueMockToken, resetMockStore } from "@/lib/mock-api/store";
 import {
   loadBalancesPageAction,
@@ -36,6 +38,8 @@ beforeEach(() => {
 
 describe("finance reads (FIN-01, FIN-02, FIN-05)", () => {
   it("open balances and holds to payout viewers, statements to ledger viewers only", async () => {
+    // Payout view without ledger view: no built-in role has it, so a custom role.
+    giveCustomRole("mercy.wambui", [PERMISSIONS.payoutView]);
     signInAs("mercy.wambui");
     expect((await loadBalancesPageAction({})).success).toBe(true);
     expect((await loadHoldsPageAction({})).success).toBe(true);
@@ -44,7 +48,7 @@ describe("finance reads (FIN-01, FIN-02, FIN-05)", () => {
       (await loadStatementAction({ accountId: 1, fromDay: "2026-11-01", toDay: "2026-11-13" }))
         .success
     ).toBe(false);
-    signInAs("brian.otieno");
+    signInAs("john.doe");
     expect((await loadBalancesPageAction({})).success).toBe(false);
     expect(sessionApi.calls).toBe(0);
   });
@@ -86,9 +90,9 @@ describe("freezing a merchant's accounts (FIN-01)", () => {
     return (await loadBalancesPageAction({})).data!.items[0];
   };
 
-  it("refuses anyone but a controller before calling the BFF", async () => {
+  it("refuses anyone without psp.ledger.adjust before calling the BFF", async () => {
     const row = await current();
-    signInAs("peter.omondi");
+    signInAs("samuel.kariuki"); // the CEO reads, changes nothing
     sessionApi.calls = 0;
     const reply = await setMerchantAccountsStatusAction({
       merchantId: row.merchantId,

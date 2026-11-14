@@ -62,11 +62,11 @@ describe("staff list and detail", () => {
     expect(
       (suspended.data as { items: { username: string }[] }).items.map((row) => row.username)
     ).toEqual(["tom.ochieng"]);
-    const approvers = await call("GET", "/staff", "/staff", {
-      query: { role_code: "PSP_PAYOUT_APPROVER" },
+    const coos = await call("GET", "/staff", "/staff", {
+      query: { role_code: "PSP_COO" },
     });
-    // joseph.mwangi and lucy.chebet, plus super.admin, which holds every staff role.
-    expect((approvers.data as { totalItems: number }).totalItems).toBe(3);
+    // faith.njeri, daniel.kiprop, mercy.wambui, nancy.atieno and the suspended tom.ochieng.
+    expect((coos.data as { totalItems: number }).totalItems).toBe(5);
   });
 
   it("is refused without psp.staff.manage, and 404s for a merchant's user", async () => {
@@ -194,7 +194,7 @@ describe("status, roles and channel access", () => {
         body: { status: "SUSPENDED", reason: "Testing", updated_at: self.updated_at },
       }),
       await call("POST", `/staff/${ADMIN}/roles`, "/staff/:id/roles", {
-        body: { role_code: "PSP_AUDITOR" },
+        body: { role_code: "PSP_CEO" },
       }),
       await call("DELETE", `/staff/${ADMIN}/roles/PSP_ADMIN`, "/staff/:id/roles/:roleCode"),
       await call("POST", `/staff/${ADMIN}/channel-access`, "/staff/:id/channel-access", {
@@ -247,32 +247,27 @@ describe("status, roles and channel access", () => {
     ).toMatchObject({ resultCode: 422, errorCode: "STAFF_ROLE_ONLY" });
     expect(
       await call("POST", `/staff/${id}/roles`, "/staff/:id/roles", {
-        body: { role_code: "PSP_ONBOARDING_OFFICER" },
+        body: { role_code: "PSP_CBO" },
       })
     ).toMatchObject({ resultCode: 422, errorCode: "DUPLICATE" });
     expect(
       (
         await call("POST", `/staff/${id}/roles`, "/staff/:id/roles", {
-          body: { role_code: "PSP_AUDITOR" },
+          body: { role_code: "PSP_CEO" },
         })
       ).resultCode
     ).toBe(200);
-    expect((await staffRow(id)).roles.map((role) => role.code)).toEqual([
-      "PSP_ONBOARDING_OFFICER",
-      "PSP_AUDITOR",
-    ]);
+    expect((await staffRow(id)).roles.map((role) => role.code)).toEqual(["PSP_CBO", "PSP_CEO"]);
     expect(
-      (await call("DELETE", `/staff/${id}/roles/PSP_AUDITOR`, "/staff/:id/roles/:roleCode"))
-        .resultCode
+      (await call("DELETE", `/staff/${id}/roles/PSP_CEO`, "/staff/:id/roles/:roleCode")).resultCode
     ).toBe(200);
     expect(
-      (await call("DELETE", `/staff/${id}/roles/PSP_AUDITOR`, "/staff/:id/roles/:roleCode"))
-        .resultCode
+      (await call("DELETE", `/staff/${id}/roles/PSP_CEO`, "/staff/:id/roles/:roleCode")).resultCode
     ).toBe(404);
     // Re-adding a removed role restores its row rather than creating another (spec rule 10).
     const before = getMockStore().role_assignment.length;
     await call("POST", `/staff/${id}/roles`, "/staff/:id/roles", {
-      body: { role_code: "PSP_AUDITOR" },
+      body: { role_code: "PSP_CEO" },
     });
     expect(getMockStore().role_assignment.length).toBe(before);
   });
@@ -307,7 +302,7 @@ describe("roles", () => {
   it("lists the platform roles with their audience and permissions, read-only", async () => {
     const reply = await call("GET", "/roles", "/roles");
     const roles = reply.data as { code: string; audience: string; permissions: string[] }[];
-    expect(roles.find((role) => role.code === "PSP_PAYOUT_APPROVER")).toMatchObject({
+    expect(roles.find((role) => role.code === "PSP_FINANCE")).toMatchObject({
       audience: "STAFF",
     });
     expect(roles.find((role) => role.code === "MERCHANT_MAKER")).toMatchObject({

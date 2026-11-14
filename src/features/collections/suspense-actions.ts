@@ -86,7 +86,7 @@ export async function loadAllocationOptionsAction(
   search: string
 ): Promise<{ success: boolean; message: string; data: AllocationOption[] | null }> {
   if (!(await can(P.suspenseResolve)))
-    return { success: false, message: "Only a collections supervisor allocates", data: null };
+    return { success: false, message: "Only the COO allocates", data: null };
   if (!Number.isSafeInteger(caseId) || caseId < 1 || typeof search !== "string")
     return { success: false, message: "Invalid case", data: null };
   try {
@@ -155,11 +155,11 @@ export async function takeCaseAction(input: unknown) {
   );
 }
 
-/** Supervisor: the payment goes to an eligible merchant service and the case closes. */
+/** psp.suspense.resolve: the payment goes to an eligible merchant service and the case closes. */
 export async function allocateCaseAction(input: unknown) {
   return act(
     P.suspenseResolve,
-    "Only a collections supervisor allocates",
+    "Only the COO allocates",
     allocateInput,
     input,
     "allocate",
@@ -171,11 +171,11 @@ export async function allocateCaseAction(input: unknown) {
   );
 }
 
-/** Supervisor: a refund payout to the customer; the case waits for it. */
+/** psp.suspense.resolve: a refund payout to the customer; the case waits for it. */
 export async function refundCaseAction(input: unknown) {
   return act(
     P.suspenseResolve,
-    "Only a collections supervisor refunds",
+    "Only the COO refunds",
     noteInput,
     input,
     "refund",
@@ -184,11 +184,11 @@ export async function refundCaseAction(input: unknown) {
   );
 }
 
-/** Supervisor: closes the case without moving the money, with a reason. */
+/** psp.suspense.resolve: closes the case without moving the money, with a reason. */
 export async function writeOffCaseAction(input: unknown) {
   return act(
     P.suspenseResolve,
-    "Only a collections supervisor writes off",
+    "Only the COO writes off",
     reasonInput,
     input,
     "write-off",

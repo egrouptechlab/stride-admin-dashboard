@@ -123,8 +123,7 @@ const apiField: Record<string, string> = {
 };
 
 export async function createPayoutFeePlanAction(input: unknown): Promise<ActionResult> {
-  if (!(await canManage()))
-    return actionResult(403, "Only payout approvers manage payout fee plans");
+  if (!(await canManage())) return actionResult(403, "Only the CBO manages payout fee plans");
   const parsed = createInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Check the highlighted fields");
   const value = parsed.data;
@@ -192,8 +191,7 @@ const statusInput = z.object({
 });
 
 export async function setPayoutFeePlanStatusAction(input: unknown): Promise<ActionResult> {
-  if (!(await canManage()))
-    return actionResult(403, "Only payout approvers change payout fee plans");
+  if (!(await canManage())) return actionResult(403, "Only the CBO changes payout fee plans");
   const parsed = statusInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Give a reason");
   const value = parsed.data;

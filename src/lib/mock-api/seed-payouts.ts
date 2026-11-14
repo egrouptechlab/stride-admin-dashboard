@@ -2,7 +2,7 @@ import type { MockTables, PrincipalType } from "@/types/db";
 
 // Payouts for the seeded merchants (contract → Payouts, PAY-01). Every name, number and reference
 // is invented. Merchants: 1 Acme Traders, 2 Baraka Hardware, 4 Mama Mboga Fresh (payout enabled).
-// Staff: 8 mercy.wambui (payout operator), 9 joseph.mwangi and 10 lucy.chebet (payout approvers).
+// Staff: 8 mercy.wambui (COO, who prepares), 9 joseph.mwangi and 10 lucy.chebet (Finance, who approve).
 // Awaiting approval: 502 and 512 (made by the operator; 512 has a PEP screen in review), 515 (a
 // settlement job), batch 2 (made by joseph.mwangi: four eyes), 514 (Acme's ERP: Acme decides) and
 // 518 (made by joseph.mwangi, with an open sanctions hit and PEP review). Open screening: 512, 513, 518.

@@ -11,9 +11,10 @@ const tokenFor = (username: string) =>
   issueMockToken(DEMO_STAFF.findIndex((staff) => staff.username === username) + 1);
 
 const OPERATOR = "mercy.wambui";
-const COLLECTIONS_AGENT = "faith.njeri";
-const FINANCE_ANALYST = "peter.omondi";
-const ONBOARDING_OFFICER = "brian.otieno";
+const COO = "faith.njeri";
+const FINANCE = "peter.omondi";
+// An Admin: staff and roles only, no area.
+const ADMIN = "john.doe";
 
 function get(
   path: string,
@@ -50,15 +51,13 @@ beforeEach(() => resetMockStore());
 
 describe("payout routes need psp.payout.view and are read-only", () => {
   it("refuses a user without the code", async () => {
-    expect((await get("/payouts", "/payouts", {}, ONBOARDING_OFFICER)).resultCode).toBe(403);
-    expect(
-      (await get("/payouts/options", "/payouts/options", {}, ONBOARDING_OFFICER)).resultCode
-    ).toBe(403);
+    expect((await get("/payouts", "/payouts", {}, ADMIN)).resultCode).toBe(403);
+    expect((await get("/payouts/options", "/payouts/options", {}, ADMIN)).resultCode).toBe(403);
   });
 
   it("lets collections and finance read payouts (decided 2026-11-12)", async () => {
-    expect((await get("/payouts", "/payouts", {}, COLLECTIONS_AGENT)).resultCode).toBe(200);
-    expect((await get("/payouts", "/payouts", {}, FINANCE_ANALYST)).resultCode).toBe(200);
+    expect((await get("/payouts", "/payouts", {}, COO)).resultCode).toBe(200);
+    expect((await get("/payouts", "/payouts", {}, FINANCE)).resultCode).toBe(200);
   });
 
   it("refuses writes", async () => {

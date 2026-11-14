@@ -28,7 +28,7 @@ const toggleTo = (status: string) =>
 
 /**
  * COL-06: every provider and its paybills, with linked merchants and the reference-code length in
- * use. Supervisors disable or re-enable either, with a reason. Credentials are never shown here.
+ * use. The COO disables or re-enables either, with a reason. Credentials are never shown here.
  */
 export function ProvidersPage({
   providers,

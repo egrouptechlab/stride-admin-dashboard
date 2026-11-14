@@ -127,7 +127,7 @@ describe("merchant list and board (ONB-01)", () => {
   });
 
   it("is for holders of psp.merchant.view only", async () => {
-    expect((await call("mercy.wambui", "GET", "/merchants", "/merchants")).resultCode).toBe(403);
+    expect((await call("john.doe", "GET", "/merchants", "/merchants")).resultCode).toBe(403);
     expect((await call("samuel.kariuki", "GET", "/merchants", "/merchants")).resultCode).toBe(200);
   });
 });
@@ -232,7 +232,12 @@ describe("editing a merchant (ONB-02, ONB-03)", () => {
   it("keeps one address of each type: saving a type replaces it", async () => {
     const save = (line: string) =>
       call("brian.otieno", "POST", `/merchants/${TAUSI}/addresses`, "/merchants/:id/addresses", {
-        body: { address_type: "OPERATING", address_line1: line, city: "Mombasa", country_code: "KE" },
+        body: {
+          address_type: "OPERATING",
+          address_line1: line,
+          city: "Mombasa",
+          country_code: "KE",
+        },
       });
     await save("1 Nkrumah Road");
     await save("2 Nkrumah Road");
@@ -244,11 +249,28 @@ describe("editing a merchant (ONB-02, ONB-03)", () => {
 
   it("links a person once per role, and keeps at least one person", async () => {
     const director = (await profile(TAUSI)).people[0];
-    const add = await call("brian.otieno", "POST", `/merchants/${TAUSI}/people`, "/merchants/:id/people", {
-      body: { relationship: "DIRECTOR", first_name: "Neema", last_name: "Mollel", id_type: "NATIONAL_ID", id_number: "28123456" },
-    });
+    const add = await call(
+      "brian.otieno",
+      "POST",
+      `/merchants/${TAUSI}/people`,
+      "/merchants/:id/people",
+      {
+        body: {
+          relationship: "DIRECTOR",
+          first_name: "Neema",
+          last_name: "Mollel",
+          id_type: "NATIONAL_ID",
+          id_number: "28123456",
+        },
+      }
+    );
     expect(add).toMatchObject({ resultCode: 422, errorCode: "DUPLICATE" });
-    const remove = await call("brian.otieno", "DELETE", `/merchants/${TAUSI}/people/${director.link_id}`, "/merchants/:id/people/:linkId");
+    const remove = await call(
+      "brian.otieno",
+      "DELETE",
+      `/merchants/${TAUSI}/people/${director.link_id}`,
+      "/merchants/:id/people/:linkId"
+    );
     expect(remove.resultCode).toBe(422);
   });
 });
@@ -459,7 +481,8 @@ describe("KYB decision (ONB-05)", () => {
         .resultCode
     ).toBe(422);
     expect(
-      (await decide("brian.otieno", TAUSI, { decision: "APPROVE", updated_at })).resultCode
+      // The COO reads merchants but makes no KYB decision.
+      (await decide("faith.njeri", TAUSI, { decision: "APPROVE", updated_at })).resultCode
     ).toBe(403);
   });
 });
@@ -477,7 +500,7 @@ describe("PSP features (ONB-06)", () => {
     });
     expect(
       (
-        await feature("brian.otieno", ACME, {
+        await feature("faith.njeri", ACME, {
           feature: "COLLECTION",
           action: "SUSPEND",
           reason: "x",
@@ -569,8 +592,6 @@ describe("sorting and totals for the stat tiles (CREAW lists)", () => {
     });
     const data = reply.data as { totals: Record<string, number>; totalItems: number };
     expect(data.totals.LIVE).toBe(data.totalItems);
-    expect(Object.values(data.totals).reduce((a, b) => a + b, 0)).toBeGreaterThan(
-      data.totalItems
-    );
+    expect(Object.values(data.totals).reduce((a, b) => a + b, 0)).toBeGreaterThan(data.totalItems);
   });
 });

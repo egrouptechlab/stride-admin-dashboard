@@ -38,9 +38,9 @@ beforeEach(() => {
 
 describe("beneficiary actions (PAY-06)", () => {
   it("load the list for payout viewers, refusing unknown filters before any API call", async () => {
-    signInAs("brian.otieno");
+    signInAs("john.doe");
     expect((await loadBeneficiariesPageAction({})).success).toBe(false);
-    signInAs("faith.njeri");
+    signInAs("samuel.kariuki");
     expect((await loadBeneficiariesPageAction({ destinationType: "CASH" as "TILL" })).success).toBe(
       false
     );
@@ -51,7 +51,7 @@ describe("beneficiary actions (PAY-06)", () => {
   });
 
   it("refuse writes without psp.beneficiary.manage, before any API call", async () => {
-    signInAs("faith.njeri");
+    signInAs("samuel.kariuki");
     const peter = named("Peter Njoroge");
     expect(
       (

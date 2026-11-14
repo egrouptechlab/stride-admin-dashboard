@@ -9,7 +9,8 @@ const tokenFor = (username: string) =>
   issueMockToken(DEMO_STAFF.findIndex((staff) => staff.username === username) + 1);
 const OPERATOR = "mercy.wambui";
 const FINANCE = "peter.omondi";
-const READ_ONLY = "faith.njeri";
+// The CEO reads every area and changes nothing.
+const READ_ONLY = "samuel.kariuki";
 
 type Reply = Awaited<ReturnType<typeof handleMockRequest>> & {
   errorCode?: string;
@@ -86,7 +87,7 @@ describe("payout float mock BFF (PAY-07)", () => {
 
   it("allows finance read-only access but refuses reads without payout view", async () => {
     expect((await list(FINANCE)).resultCode).toBe(200);
-    expect((await list("brian.otieno")).resultCode).toBe(403);
+    expect((await list("john.doe")).resultCode).toBe(403);
   });
 
   it("returns balance history newest first and preserves cents", async () => {

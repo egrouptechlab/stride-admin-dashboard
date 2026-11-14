@@ -97,7 +97,7 @@ const columns: DataColumn<MerchantBalance>[] = [
 
 /**
  * FIN-01: each merchant's money in the ledger, per currency, with its active holds. Ledger and
- * payout viewers read it; a finance controller freezes or unfreezes, with a reason.
+ * payout viewers read it; Finance freezes or unfreezes, with a reason.
  */
 export function BalancesRegister({
   initial,

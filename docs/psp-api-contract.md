@@ -265,7 +265,7 @@ Staff row:
   "phone_number_masked": "••••••5521",
   "status": "ACTIVE",
   "status_description": null,
-  "roles": [{ "code": "PSP_PAYOUT_OPERATOR", "name": "Payout operator" }],
+  "roles": [{ "code": "PSP_COO", "name": "COO" }],
   "channel_access": [{ "channel": "BACK_OFFICE", "status": "ACTIVE", "status_description": null }],
   "created_at": "2026-11-02T08:15:00Z",
   "updated_at": "2026-11-10T12:40:11Z"
@@ -331,7 +331,7 @@ read needs the page's own view permission instead of `psp.audit.view`.
   "entity_type": "user_account",
   "entity_id": 21,
   "old_values": null,
-  "new_values": { "role_code": "PSP_PAYOUT_OPERATOR" },
+  "new_values": { "role_code": "PSP_COO" },
   "ip_address": "10.0.4.17",
   "user_agent": "Mozilla/5.0 …",
   "created_at": "2026-11-10T12:40:11Z"
@@ -2384,34 +2384,35 @@ hour).
 
 ## Permission codes
 
-From the spec's role table. Staff grants are global. Merchant roles are assigned per merchant
-(`role_assignment.organisation_id`, decided 2026-11-12): a merchant user holds the codes of the roles
-assigned at the merchant in use.
+Staff grants are global. Merchant roles are assigned per merchant (`role_assignment.organisation_id`,
+decided 2026-11-12): a merchant user holds the codes of the roles assigned at the merchant in use.
 
-`psp.webhook.bulk_resend` was added to the collections supervisor (decided 2026-11-12) so that only
-supervisors resend every DEAD webhook of a merchant at once (COL-05).
+**Staff roles, decided 2026-11-13.** Six staff roles replace the ten team roles (onboarding officer
+and approver, collections agent and supervisor, payout operator and approver, finance analyst and
+controller, auditor, PSP administrator). Every role but the Admin reads every area: the view codes
+`psp.merchant.view`, `psp.collection.view`, `psp.payout.view`, `psp.ledger.view` and
+`psp.report.view` (written "views" below). Decided with it:
+- payouts stay maker-checker across roles: the COO (or the merchant) prepares, Finance approves, and
+  nobody approves their own work (`ck_appr_four_eyes`);
+- the COO both works and resolves suspense cases, and resends webhooks one at a time or in bulk;
+  the old agent/supervisor split is gone;
+- Finance posts adjustments and funds float; the old analyst/controller split is gone;
+- the CEO replaces the auditor as the read-only role;
+- the Admin manages staff and roles but never their own access (`SELF_ACCESS`) or a role they hold
+  (`SELF_ROLE`), as before.
 
-`psp.payout.webhook_resend` is held by payout operators and approvers for one FAILED or DEAD payout
-webhook; `psp.payout.webhook_bulk_resend` is held by payout approvers for a merchant's DEAD payout
-webhooks (PAY-10, decided 2026-11-13).
-
-`psp.merchant.view` was added to the collections supervisor and the payout approver (decided
-2026-11-12) so they can open the merchant profile for the parts of ONB-07 and ONB-08 the spec gives
-them: collection fee plans (`psp.fee.manage`), payout fee plans (`psp.payout.fee_manage`) and
-enabling payouts (`psp.payout.enable`).
+The identity service creates these role codes and moves existing staff onto them: onboarding roles →
+`PSP_CBO`; collections roles and the payout operator → `PSP_COO`; the payout approver and finance
+roles → `PSP_FINANCE`; the auditor → `PSP_CEO`; `PSP_ADMIN` keeps its code.
 
 | Role | Audience | Permissions |
 | --- | --- | --- |
-| `PSP_ONBOARDING_OFFICER` | STAFF | `psp.merchant.view`, `psp.merchant.edit`, `psp.kyb.review` |
-| `PSP_ONBOARDING_APPROVER` | STAFF | officer + `psp.kyb.approve`, `psp.feature.manage` |
-| `PSP_COLLECTIONS_AGENT` | STAFF | `psp.collection.view`, `psp.suspense.work`, `psp.webhook.resend`, `psp.payout.view` (read-only, decided 2026-11-12) |
-| `PSP_COLLECTIONS_SUPERVISOR` | STAFF | agent + `psp.suspense.resolve`, `psp.provider.manage`, `psp.fee.manage`, `psp.merchant.view`, `psp.webhook.bulk_resend` |
-| `PSP_PAYOUT_OPERATOR` | STAFF | `psp.payout.view`, `psp.payout.upload`, `psp.payout.status_query`, `psp.beneficiary.manage`, `psp.route.manage`, `psp.payout.webhook_resend` |
-| `PSP_PAYOUT_APPROVER` | STAFF | operator + `psp.payout.approve`, `psp.screening.review`, `psp.payout.enable`, `psp.payout.fee_manage`, `psp.payout.webhook_bulk_resend`, `psp.merchant.view` |
-| `PSP_FINANCE_ANALYST` | STAFF | `psp.ledger.view`, `psp.report.view`, `psp.payout.view` (read-only, decided 2026-11-12), `psp.collection.view` (read-only, for both sides of a break, decided 2026-11-13) |
-| `PSP_FINANCE_CONTROLLER` | STAFF | analyst + `psp.ledger.adjust`, `psp.float.fund` |
-| `PSP_AUDITOR` | STAFF | `psp.audit.view` + every `*.view` code (read-only everywhere) |
-| `PSP_ADMIN` | STAFF | `psp.staff.manage`, `psp.audit.view`, `psp.role.manage` |
+| `PSP_CEO` | STAFF | views + `psp.audit.view` |
+| `PSP_COO` | STAFF | views + `psp.suspense.work`, `psp.suspense.resolve`, `psp.webhook.resend`, `psp.webhook.bulk_resend`, `psp.provider.manage`, `psp.route.manage`, `psp.payout.upload`, `psp.payout.status_query`, `psp.beneficiary.manage`, `psp.payout.webhook_resend`, `psp.payout.webhook_bulk_resend` |
+| `PSP_CBO` | STAFF | views + `psp.merchant.edit`, `psp.kyb.review`, `psp.kyb.approve`, `psp.feature.manage`, `psp.fee.manage`, `psp.payout.fee_manage`, `psp.payout.enable` |
+| `PSP_FINANCE` | STAFF | views + `psp.payout.approve`, `psp.screening.review`, `psp.ledger.adjust`, `psp.float.fund` |
+| `PSP_SUPER_ADMIN` | STAFF | every staff code |
+| `PSP_ADMIN` | STAFF | `psp.staff.manage`, `psp.role.manage`, `psp.audit.view` |
 | `MERCHANT_VIEWER` | MERCHANT | `merchant.dashboard.view`, `merchant.collection.view`, `merchant.payout.view`, `merchant.statement.view` |
 | `MERCHANT_MAKER` | MERCHANT | viewer + `merchant.payout.create`, `merchant.payout.upload`, `merchant.beneficiary.manage`, `merchant.suspense.flag` |
 | `MERCHANT_CHECKER` | MERCHANT | viewer + `merchant.payout.approve` |
@@ -2436,8 +2437,8 @@ Merchant portal questions are listed in the spec → *Open points for the mercha
 3. **Role audience.** `identity.role` has no column saying whether a role is for staff or merchants;
    the BFF derives `audience`. Confirm how.
 4. **Ledger entry search syntax.** `LE-<digits>` is assumed; the spec doesn't define one.
-5. **Auditor's view codes.** The spec gives `PSP_AUDITOR` "read-only access to every screen"; assumed
-   to mean every `*.view` code plus `psp.ledger.view` and `psp.report.view`.
+5. **Auditor's view codes.** Resolved 2026-11-13: there is no auditor role; the CEO holds every view
+   code and `psp.audit.view`.
 6. **KYB columns.** Resolved 2026-11-12: no new columns; see *Onboarding — `/merchants`*. The spec's ONB-05 uses `organisation.kyb_status`, `kyb_approved_by`,
    `kyb_approved_at`, `risk_rating` and `created_by`; `identity.sql` has none of them on
    `organisation` (or `organisation_product`). Needed before brief 01.

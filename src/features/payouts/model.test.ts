@@ -37,7 +37,7 @@ describe("payout model (PAY-01)", () => {
     expect(originHref(null)).toBeNull();
   });
 
-  it("gives collections and finance read-only payout access (decided 2026-11-12)", () => {
+  it("lets the CEO and CBO read payouts without operating them (decided 2026-11-13)", () => {
     const actions = [
       "psp.payout.upload",
       "psp.payout.status_query",
@@ -46,12 +46,7 @@ describe("payout model (PAY-01)", () => {
       "psp.beneficiary.manage",
       "psp.route.manage",
     ];
-    for (const code of [
-      "PSP_COLLECTIONS_AGENT",
-      "PSP_COLLECTIONS_SUPERVISOR",
-      "PSP_FINANCE_ANALYST",
-      "PSP_FINANCE_CONTROLLER",
-    ]) {
+    for (const code of ["PSP_CEO", "PSP_CBO"]) {
       const role = ROLES.find((candidate) => candidate.code === code)!;
       expect(role.permissions, code).toContain("psp.payout.view");
       expect(

@@ -49,9 +49,9 @@ beforeEach(() => {
 
 describe("bulk payout file actions (PAY-02)", () => {
   it("load the list for payout viewers, refusing unknown filters before any API call", async () => {
-    signInAs("brian.otieno");
+    signInAs("john.doe");
     expect((await loadBatchesPageAction({})).success).toBe(false);
-    signInAs("faith.njeri");
+    signInAs("samuel.kariuki");
     expect(
       (await loadBatchesPageAction({ sort: { by: "file", order: "asc" } } as never)).success
     ).toBe(false);
@@ -63,7 +63,7 @@ describe("bulk payout file actions (PAY-02)", () => {
   });
 
   it("refuse an upload without psp.payout.upload, before any API call", async () => {
-    signInAs("faith.njeri");
+    signInAs("samuel.kariuki");
     expect(await uploadBatchAction(form(base(), csv(GOOD)))).toMatchObject({
       success: false,
       resultCode: 403,
@@ -122,7 +122,7 @@ describe("bulk payout file actions (PAY-02)", () => {
     expect((await cancelBatchAction(input)).fieldErrors).toMatchObject({
       reason: expect.any(String),
     });
-    signInAs("faith.njeri");
+    signInAs("samuel.kariuki");
     expect((await cancelBatchAction({ ...input, reason: "Wrong week" })).resultCode).toBe(403);
     signInAs("mercy.wambui");
     expect((await cancelBatchAction({ ...input, reason: "Wrong week" })).success).toBe(true);

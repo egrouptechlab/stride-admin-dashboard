@@ -66,8 +66,8 @@ beforeEach(() => resetMockStore());
 
 describe("GET /payouts/attention", () => {
   it("needs psp.payout.view", async () => {
-    expect((await list({}, "brian.otieno")).resultCode).toBe(403);
-    expect((await list({}, "faith.njeri")).resultCode).toBe(200);
+    expect((await list({}, "john.doe")).resultCode).toBe(403);
+    expect((await list({}, "samuel.kariuki")).resultCode).toBe(200);
   });
 
   it("lists unknown, stuck and retryable payouts, oldest attempt first, not recent ones", async () => {
@@ -105,7 +105,7 @@ describe("GET /payouts/attention", () => {
 
 describe("POST /payouts/:publicId/status-query", () => {
   it("needs psp.payout.status_query", async () => {
-    expect((await act("status-query", UNKNOWN, "faith.njeri")).resultCode).toBe(403);
+    expect((await act("status-query", UNKNOWN, "samuel.kariuki")).resultCode).toBe(403);
   });
 
   it("settles an unknown payout when the provider confirms it, capturing the hold", async () => {

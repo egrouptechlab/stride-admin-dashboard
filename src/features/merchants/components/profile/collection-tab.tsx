@@ -42,7 +42,7 @@ type Synced = Extract<CollectionSetup, { synced: true }>;
 /**
  * Collection setup (spec ONB-07): the merchant code customers type, MCC and webhook; services with
  * their limits and fee plans; and the shared paybills customers pay through. Identity's fields
- * are read-only here. Fee plans need psp.fee.manage (the collections supervisor).
+ * are read-only here. Fee plans need psp.fee.manage (the CBO).
  */
 export function CollectionTab({
   profile,
@@ -208,7 +208,7 @@ function CollectionSetupView({
                     windows={row.feePlans}
                     canManage={canManageFees}
                     onEnd={(window) => setEnding({ window, serviceId: row.id })}
-                    empty="No fee plan: the collections supervisor assigns one."
+                    empty="No fee plan: the CBO assigns one."
                   />
                 </li>
               );

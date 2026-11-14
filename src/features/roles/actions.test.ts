@@ -88,14 +88,14 @@ describe("role actions", () => {
 
   it("save the matrix, refusing a change to your own role with its code", async () => {
     signInAs("ian.mugo");
-    const officer = role("PSP_ONBOARDING_OFFICER");
+    const cbo = role("PSP_CBO");
     expect(
       await saveMatrixAction({
         changes: [
           {
-            role_id: officer.id,
-            updated_at: officer.updated_at,
-            grant: ["psp.collection.view"],
+            role_id: cbo.id,
+            updated_at: cbo.updated_at,
+            grant: ["psp.ledger.adjust"],
             revoke: [],
           },
         ],
@@ -120,20 +120,20 @@ describe("role actions", () => {
 
   it("rename and delete roles", async () => {
     signInAs("ian.mugo");
-    const officer = role("PSP_ONBOARDING_OFFICER");
+    const cbo = role("PSP_CBO");
     expect(
       await updateRoleAction({
-        roleId: officer.id,
+        roleId: cbo.id,
         name: "Onboarding analyst",
         description: "",
-        updatedAt: officer.updated_at,
+        updatedAt: cbo.updated_at,
         idempotencyKey: key(),
       })
     ).toMatchObject({ success: true });
     expect(
       await deleteRoleAction({
-        roleId: officer.id,
-        updatedAt: role("PSP_ONBOARDING_OFFICER").updated_at,
+        roleId: cbo.id,
+        updatedAt: role("PSP_CBO").updated_at,
         idempotencyKey: key(),
       })
     ).toMatchObject({ success: false, message: expect.stringContaining("(SYSTEM_ROLE)") });

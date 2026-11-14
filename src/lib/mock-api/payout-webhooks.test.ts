@@ -5,10 +5,13 @@ import { DEMO_STAFF } from "./seed";
 import { getMockStore, issueMockToken, resetMockStore } from "./store";
 import type { ApiRouteTemplate } from "../api/transport";
 
-const OPERATOR = "mercy.wambui";
-const APPROVER = "joseph.mwangi";
-const VIEWER = "faith.njeri";
-const NO_ACCESS = "brian.otieno";
+// Resending payout webhooks, one or a merchant's DEAD ones, is the COO's (decided 2026-11-13);
+// Finance reads them.
+const COO = "mercy.wambui";
+const FINANCE = "joseph.mwangi";
+// The CEO reads payouts and changes nothing; an Admin sees no area.
+const VIEWER = "samuel.kariuki";
+const NO_ACCESS = "john.doe";
 const idOf = (username: string) => DEMO_STAFF.findIndex((staff) => staff.username === username) + 1;
 type Reply = Awaited<ReturnType<typeof handleMockRequest>> & { errorCode?: string };
 type Row = Record<string, unknown> & { id: number; version: string };
@@ -17,7 +20,7 @@ function call(
   method: "GET" | "POST",
   path: string,
   routeTemplate: ApiRouteTemplate,
-  as = OPERATOR,
+  as = COO,
   extra: { query?: Record<string, string>; body?: unknown; key?: string } = {}
 ) {
   return handleMockRequest({
@@ -32,24 +35,24 @@ function call(
   }) as Promise<Reply>;
 }
 
-const list = (query: Record<string, string> = {}, as = OPERATOR) =>
+const list = (query: Record<string, string> = {}, as = COO) =>
   call("GET", "/payouts/webhooks", "/payouts/webhooks", as, { query });
-const detail = async (id: number, as = OPERATOR) =>
+const detail = async (id: number, as = COO) =>
   (await call("GET", `/payouts/webhooks/${id}`, "/payouts/webhooks/:id", as)).data as Row;
 const failed = () => getMockStore().payout_webhook.find((row) => row.status === "FAILED")!;
-const resend = (id: number, version: string, as = OPERATOR, key = crypto.randomUUID()) =>
+const resend = (id: number, version: string, as = COO, key = crypto.randomUUID()) =>
   call("POST", `/payouts/webhooks/${id}/resend`, "/payouts/webhooks/:id/resend", as, {
     body: { version },
     key,
   });
-const deadSummary = (merchantId: number, as = APPROVER) =>
+const deadSummary = (merchantId: number, as = COO) =>
   call(
     "GET",
     `/payouts/merchants/${merchantId}/webhooks/dead`,
     "/payouts/merchants/:merchantId/webhooks/dead",
     as
   );
-const resendDead = (merchantId: number, expectedCount: number, as = APPROVER) =>
+const resendDead = (merchantId: number, expectedCount: number, as = COO) =>
   call(
     "POST",
     `/payouts/merchants/${merchantId}/webhooks/resend-dead`,
@@ -86,14 +89,14 @@ describe("payout webhook mock BFF (PAY-10)", () => {
     ]);
   });
 
-  it("lets payout viewers read but only PAY-10 grants perform resend actions", async () => {
+  it("lets payout viewers read, and only the COO resend one or bulk-resend (PAY-10)", async () => {
     expect((await list({}, VIEWER)).resultCode).toBe(200);
     expect((await list({}, NO_ACCESS)).resultCode).toBe(403);
     expect((await resend(failed().id, "seed-v1", VIEWER)).resultCode).toBe(403);
 
-    const summary = await deadSummary(failed().organisation_id, OPERATOR);
+    const summary = await deadSummary(failed().organisation_id, FINANCE);
     expect(summary.resultCode).toBe(403);
-    expect((await resendDead(failed().organisation_id, 1, OPERATOR)).resultCode).toBe(403);
+    expect((await resendDead(failed().organisation_id, 1, FINANCE)).resultCode).toBe(403);
   });
 
   it("returns the payload, payout subject, opaque version, and every delivery attempt", async () => {
@@ -124,12 +127,12 @@ describe("payout webhook mock BFF (PAY-10)", () => {
   it("requeues a FAILED webhook once with its same payload and idempotency key", async () => {
     const row = failed();
     const before = await detail(row.id);
-    expect(await resend(row.id, before.version, OPERATOR, "")).toMatchObject({
+    expect(await resend(row.id, before.version, COO, "")).toMatchObject({
       resultCode: 422,
       errorCode: "IDEMPOTENCY_KEY_REQUIRED",
     });
     const key = crypto.randomUUID();
-    const reply = await resend(row.id, before.version, OPERATOR, key);
+    const reply = await resend(row.id, before.version, COO, key);
     expect(reply.resultCode).toBe(200);
     const after = await detail(row.id);
     expect(after).toMatchObject({
@@ -144,7 +147,7 @@ describe("payout webhook mock BFF (PAY-10)", () => {
     const auditCount = getMockStore().audit_log.filter(
       (entry) => entry.action === "PAYOUT_WEBHOOK_RESENT"
     ).length;
-    expect(await resend(row.id, before.version, OPERATOR, key)).toMatchObject({ resultCode: 200 });
+    expect(await resend(row.id, before.version, COO, key)).toMatchObject({ resultCode: 200 });
     expect(
       getMockStore().audit_log.filter((entry) => entry.action === "PAYOUT_WEBHOOK_RESENT")
     ).toHaveLength(auditCount);
@@ -175,7 +178,7 @@ describe("payout webhook mock BFF (PAY-10)", () => {
     });
   });
 
-  it("lets approvers confirm and bulk-resend the current DEAD count for one merchant", async () => {
+  it("lets the COO confirm and bulk-resend the current DEAD count for one merchant", async () => {
     const store = getMockStore();
     const deadRows = store.payout_webhook.filter(
       (row) =>

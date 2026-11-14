@@ -4,7 +4,7 @@ const RESENDABLE = new Set(["FAILED", "DEAD"]);
 
 /**
  * What the caller may do with a webhook: resend one that FAILED or is DEAD (`psp.webhook.resend`),
- * and resend every DEAD webhook of its merchant (`psp.webhook.bulk_resend`, supervisors only).
+ * and resend every DEAD webhook of its merchant (`psp.webhook.bulk_resend`, the COO).
  */
 export function webhookActions(
   status: string,

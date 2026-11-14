@@ -55,8 +55,8 @@ beforeEach(() => resetMockStore());
 
 describe("GET /payouts/screening", () => {
   it("needs psp.payout.view", async () => {
-    expect((await list({}, "brian.otieno")).resultCode).toBe(403);
-    expect((await list({}, "faith.njeri")).resultCode).toBe(200);
+    expect((await list({}, "john.doe")).resultCode).toBe(403);
+    expect((await list({}, "samuel.kariuki")).resultCode).toBe(200);
   });
 
   it("lists open HIT and REVIEW results, oldest first, and closed ones on their own tab", async () => {

@@ -55,7 +55,7 @@ describe("fee plan actions (COL-07)", () => {
         idempotencyKey: key(),
       })
     ).toMatchObject({ resultCode: 403 });
-    signInAs("daniel.kiprop");
+    signInAs("achieng.odera"); // the CBO
     const reply = await createFeePlanAction({
       code: "COL-X-KES",
       name: "X plan",
@@ -74,7 +74,7 @@ describe("fee plan actions (COL-07)", () => {
   });
 
   it("create a plan and list it with the others", async () => {
-    signInAs("daniel.kiprop");
+    signInAs("achieng.odera"); // the CBO
     expect(
       await createFeePlanAction({
         code: "COL-PROMO-KES",
@@ -89,7 +89,7 @@ describe("fee plan actions (COL-07)", () => {
   });
 
   it("pass PLAN_IN_USE through with its code", async () => {
-    signInAs("daniel.kiprop");
+    signInAs("achieng.odera"); // the CBO
     const standard = plan("COL-STD-KES");
     expect(
       await setFeePlanStatusAction({

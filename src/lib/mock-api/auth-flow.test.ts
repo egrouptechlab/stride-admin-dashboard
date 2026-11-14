@@ -85,7 +85,7 @@ describe("password step", () => {
 });
 
 describe("demo super admin (mock only)", () => {
-  it("prefills an account that holds every staff role, so every feature can be seen", async () => {
+  it("prefills the Super admin, who holds every staff permission, so every feature can be seen", async () => {
     expect(MOCK_DEMO_USERNAME).toBe("super.admin");
     const pair = (await verify(await challengeFor(MOCK_DEMO_USERNAME), MOCK_OTP_CODE)).data as {
       token: string;
@@ -95,7 +95,7 @@ describe("demo super admin (mock only)", () => {
       roles: string[];
     };
     const staffRoles = ROLES.filter((role) => role.audience === "STAFF");
-    expect(me.roles).toEqual(staffRoles.map((role) => role.name));
+    expect(me.roles).toEqual(["Super admin"]);
     const held = new Set(me.grants.map((grant) => grant.permissionCode));
     const missing = staffRoles
       .flatMap((role) => role.permissions)
@@ -131,7 +131,7 @@ describe("verification step", () => {
       resultCode: 200,
       data: {
         user: { first_name: "John", last_name: "Doe" },
-        roles: ["Auditor", "PSP administrator"],
+        roles: ["Admin"],
       },
     });
     expect((await verify(challengeId, MOCK_OTP_CODE)).resultCode).toBe(410);
@@ -288,7 +288,7 @@ describe("PSP sign-in rules (spec X-01)", () => {
         phone_number: "••••••0101",
         password_change_required: false,
       },
-      roles: ["Auditor", "PSP administrator"],
+      roles: ["Admin"],
     });
     expect(JSON.stringify(me.data)).not.toMatch(/254712000101|password_hash|onwards-demo/);
   });

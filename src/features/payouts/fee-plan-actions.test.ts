@@ -73,7 +73,7 @@ describe("payout fee plan actions (PAY-09)", () => {
   });
 
   it("validates bands and rounding mode before posting, then creates idempotently", async () => {
-    signInAs("joseph.mwangi");
+    signInAs("kevin.mutua");
     const invalid = await createPayoutFeePlanAction({
       code: "PAY-INVALID",
       name: "Invalid plan",
@@ -116,7 +116,7 @@ describe("payout fee plan actions (PAY-09)", () => {
   });
 
   it("shows service-calculated amount, fee and total debit, preserving refusal codes", async () => {
-    signInAs("joseph.mwangi");
+    signInAs("kevin.mutua");
     const id = plan("PAY-STD-KES").id;
     expect(await previewPayoutFeePlanAction(id, "1,000")).toMatchObject({
       success: true,
@@ -141,7 +141,7 @@ describe("payout fee plan actions (PAY-09)", () => {
   });
 
   it("passes the service's current-assignment disable refusal through with its code", async () => {
-    signInAs("joseph.mwangi");
+    signInAs("kevin.mutua");
     const current = plan("PAY-STD-KES");
     expect(
       await setPayoutFeePlanStatusAction({

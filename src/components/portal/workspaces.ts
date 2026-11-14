@@ -111,7 +111,7 @@ export const WORKSPACES: readonly Workspace[] = [
     id: "admin",
     tagline: "Staff, roles and the audit log",
     name: "Administration",
-    team: "Platform admins and auditors",
+    team: "Admins, with the CEO reading",
     description: "Staff accounts, roles and channel access, and the audit log of every change.",
     href: "/admin",
     opensWith: [P.staffManage, P.auditView, P.roleManage],
@@ -137,8 +137,8 @@ export const workspaceById = (id: string) => WORKSPACES.find((workspace) => work
 /**
  * Where a signed-in user starts: straight into their only workspace; otherwise the picker, which
  * also explains why a user with no workspace has nothing to open. A workspace other teams only
- * read doesn't count unless the user can act in it, so a collections agent still lands in
- * Collections although Payouts opens for them too.
+ * read doesn't count unless the user can act in it, so someone who works collections and reads
+ * payouts still lands in Collections.
  */
 export function landingPath(grants: readonly EffectiveGrant[]): string {
   const open = openWorkspaces(grants);

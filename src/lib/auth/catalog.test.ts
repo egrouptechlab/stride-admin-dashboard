@@ -1,0 +1,103 @@
+import { describe, expect, it } from "vitest";
+import { PERMISSIONS as P, ROLES, type PermissionCode } from "./catalog";
+
+// The platform's roles (decided 2026-11-13): CEO, COO, CBO, Finance, Super admin and Admin for
+// staff; the merchant's own four roles for its users. Contract → Permission codes.
+
+const codesOf = (code: string) => ROLES.find((role) => role.code === code)?.permissions ?? [];
+const holders = (permission: PermissionCode) =>
+  ROLES.filter((role) => role.permissions.includes(permission))
+    .map((role) => role.code)
+    .sort();
+
+const STAFF_CODES = Object.values(P).filter((code) => code.startsWith("psp.")) as PermissionCode[];
+const VIEWS = [P.merchantView, P.collectionView, P.payoutView, P.ledgerView, P.reportView];
+
+describe("platform roles", () => {
+  it("are the six staff roles and the merchant's four", () => {
+    expect(ROLES.filter((role) => role.audience === "STAFF").map((role) => role.code)).toEqual([
+      "PSP_CEO",
+      "PSP_COO",
+      "PSP_CBO",
+      "PSP_FINANCE",
+      "PSP_SUPER_ADMIN",
+      "PSP_ADMIN",
+    ]);
+    expect(ROLES.filter((role) => role.audience === "MERCHANT").map((role) => role.code)).toEqual([
+      "MERCHANT_VIEWER",
+      "MERCHANT_MAKER",
+      "MERCHANT_CHECKER",
+      "MERCHANT_ADMIN",
+    ]);
+  });
+
+  it("let the CEO read every area and the audit log, and change nothing", () => {
+    expect([...codesOf("PSP_CEO")].sort()).toEqual([...VIEWS, P.auditView].sort());
+  });
+
+  it("let the CEO, COO, CBO and Finance read every area", () => {
+    for (const role of ["PSP_CEO", "PSP_COO", "PSP_CBO", "PSP_FINANCE"])
+      expect(codesOf(role)).toEqual(expect.arrayContaining(VIEWS));
+  });
+
+  it("give the CBO merchants, KYB, features, fees and enabling payouts", () => {
+    for (const code of [
+      P.merchantEdit,
+      P.kybReview,
+      P.kybApprove,
+      P.featureManage,
+      P.feeManage,
+      P.payoutFeeManage,
+      P.payoutEnable,
+    ])
+      expect(holders(code)).toEqual(["PSP_CBO", "PSP_SUPER_ADMIN"]);
+  });
+
+  it("give the COO suspense, webhooks, providers, routes and preparing payouts", () => {
+    for (const code of [
+      P.suspenseWork,
+      P.suspenseResolve,
+      P.webhookResend,
+      P.webhookBulkResend,
+      P.providerManage,
+      P.routeManage,
+      P.payoutUpload,
+      P.payoutStatusQuery,
+      P.beneficiaryManage,
+      P.payoutWebhookResend,
+      P.payoutWebhookBulkResend,
+    ])
+      expect(holders(code)).toEqual(["PSP_COO", "PSP_SUPER_ADMIN"]);
+  });
+
+  it("give Finance payout approvals, screening, adjustments and float funding", () => {
+    for (const code of [P.payoutApprove, P.screeningReview, P.ledgerAdjust, P.floatFund])
+      expect(holders(code)).toEqual(["PSP_FINANCE", "PSP_SUPER_ADMIN"]);
+  });
+
+  it("keep payouts maker-checker across roles: the COO prepares, Finance approves", () => {
+    expect(codesOf("PSP_COO")).not.toContain(P.payoutApprove);
+    expect(codesOf("PSP_FINANCE")).not.toContain(P.payoutUpload);
+  });
+
+  it("give the Admin staff accounts, roles and the audit log only: no area, no money", () => {
+    expect([...codesOf("PSP_ADMIN")].sort()).toEqual(
+      [P.staffManage, P.roleManage, P.auditView].sort()
+    );
+    expect(holders(P.staffManage)).toEqual(["PSP_ADMIN", "PSP_SUPER_ADMIN"]);
+    expect(holders(P.roleManage)).toEqual(["PSP_ADMIN", "PSP_SUPER_ADMIN"]);
+  });
+
+  it("give the Super admin every staff permission and no merchant one", () => {
+    expect([...codesOf("PSP_SUPER_ADMIN")].sort()).toEqual([...STAFF_CODES].sort());
+  });
+
+  it("never mix audiences", () => {
+    for (const role of ROLES)
+      expect(
+        role.permissions.every((code) =>
+          code.startsWith(role.audience === "STAFF" ? "psp." : "merchant.")
+        )
+      ).toBe(true);
+  });
+});

@@ -109,7 +109,7 @@ describe("GET /collections/messages (COL-03)", () => {
         .resultCode
     ).toBe(422);
     expect(
-      (await call("/collections/messages", "/collections/messages", {}, "mercy.wambui")).resultCode
+      (await call("/collections/messages", "/collections/messages", {}, "john.doe")).resultCode
     ).toBe(403);
   });
 });

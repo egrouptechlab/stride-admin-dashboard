@@ -77,8 +77,8 @@ beforeEach(() => resetMockStore());
 
 describe("GET /payouts/approvals", () => {
   it("needs psp.payout.view, and lets read-only viewers see it (decided 2026-11-12)", async () => {
-    expect((await get({}, "brian.otieno")).resultCode).toBe(403);
-    expect((await get({}, "faith.njeri")).resultCode).toBe(200);
+    expect((await get({}, "john.doe")).resultCode).toBe(403);
+    expect((await get({}, "samuel.kariuki")).resultCode).toBe(200);
     expect((await get({}, OPERATOR)).resultCode).toBe(200);
   });
 

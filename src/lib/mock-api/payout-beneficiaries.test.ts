@@ -107,11 +107,10 @@ describe("GET /payouts/beneficiaries", () => {
 
   it("needs psp.payout.view; read-only viewers see it", async () => {
     expect(
-      (await call("brian.otieno", "GET", "/payouts/beneficiaries", "/payouts/beneficiaries"))
-        .resultCode
+      (await call("john.doe", "GET", "/payouts/beneficiaries", "/payouts/beneficiaries")).resultCode
     ).toBe(403);
     expect(
-      (await call("faith.njeri", "GET", "/payouts/beneficiaries", "/payouts/beneficiaries"))
+      (await call("samuel.kariuki", "GET", "/payouts/beneficiaries", "/payouts/beneficiaries"))
         .resultCode
     ).toBe(200);
   });
@@ -203,7 +202,7 @@ describe("POST /payouts/beneficiaries", () => {
       (
         await add(
           { destination_type: "TILL", display_name: "Cafe", business_shortcode: "5512345" },
-          "faith.njeri"
+          "samuel.kariuki"
         )
       ).resultCode
     ).toBe(403);
@@ -304,8 +303,14 @@ describe("POST /payouts/beneficiaries/:publicId/name-enquiry", () => {
   it("needs psp.beneficiary.manage and a type the provider can look up", async () => {
     const peter = await named("Peter Njoroge");
     expect(
-      (await act(peter.public_id, "name-enquiry", { updated_at: peter.updated_at }, "faith.njeri"))
-        .resultCode
+      (
+        await act(
+          peter.public_id,
+          "name-enquiry",
+          { updated_at: peter.updated_at },
+          "samuel.kariuki"
+        )
+      ).resultCode
     ).toBe(403);
     const kplc = await named("Kenya Power");
     expect(
@@ -344,7 +349,7 @@ describe("POST /payouts/beneficiaries/:publicId/status", () => {
           kplc.public_id,
           "status",
           { status: "DISABLED", reason: "Closed", updated_at: kplc.updated_at },
-          "faith.njeri"
+          "samuel.kariuki"
         )
       ).resultCode
     ).toBe(403);

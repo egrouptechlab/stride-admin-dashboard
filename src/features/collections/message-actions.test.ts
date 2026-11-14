@@ -29,7 +29,7 @@ beforeEach(() => {
 
 describe("paybill message actions (COL-03)", () => {
   it("refuse without psp.collection.view, and a malformed query, before any API call", async () => {
-    signInAs("mercy.wambui");
+    signInAs("john.doe"); // an Admin: no collections access
     expect(await loadMessagesPageAction({})).toMatchObject({ success: false, data: null });
     signInAs("faith.njeri");
     expect((await loadMessagesPageAction({ stage: "WHATEVER" as "VALIDATION" })).success).toBe(

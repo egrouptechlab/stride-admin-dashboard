@@ -49,7 +49,7 @@ function makerOf(store: MockStore, payout: PayoutRow) {
 function blocker(row: PayoutScreeningRow, payout: PayoutRow, userId: number, canReview: boolean) {
   if (!isOpen(row)) return "Already closed";
   if (ENDED.has(payout.status)) return "The payout has ended";
-  if (!canReview) return "Only a payout approver closes screening results";
+  if (!canReview) return "Only Finance closes screening results";
   if (madeBy(payout, userId)) return "You made this payout";
   return null;
 }

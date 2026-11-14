@@ -83,7 +83,7 @@ function login({ request, store }: MockContext): ApiEnvelope<unknown> {
     return refused(
       403,
       "CHANNEL_BLOCKED",
-      "Back office access is blocked for this account. Ask a PSP administrator."
+      "Back office access is blocked for this account. Ask an Admin."
     );
   const challengeId = crypto.randomUUID();
   store.loginChallenges.set(challengeId, {

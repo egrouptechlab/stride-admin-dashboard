@@ -39,9 +39,9 @@ describe("POST /search (spec X-03)", () => {
     expect(kindsOf((await search("samuel.kariuki", "SJL8P3ZK1D")).data!.results)).toEqual([
       "PAYOUT",
     ]);
-    // A payout operator can't see collections; an onboarding officer can't see payouts.
-    expect((await search("mercy.wambui", "SJK3L9XQ2P")).data!.results).toEqual([]);
-    expect((await search("brian.otieno", "SJL8P3ZK1D")).data!.results).toEqual([]);
+    // An Admin sees no area, so neither.
+    expect((await search("john.doe", "SJK3L9XQ2P")).data!.results).toEqual([]);
+    expect((await search("john.doe", "SJL8P3ZK1D")).data!.results).toEqual([]);
   });
 
   it("matches a phone however it was typed, and returns only masked numbers", async () => {
@@ -65,9 +65,9 @@ describe("POST /search (spec X-03)", () => {
     }
   });
 
-  it("finds ledger entries only for finance and auditors", async () => {
+  it("finds ledger entries only for ledger viewers", async () => {
     expect((await search("peter.omondi", "LE-70412")).data!.results).toHaveLength(1);
-    expect((await search("faith.njeri", "LE-70412")).data!.results).toEqual([]);
+    expect((await search("john.doe", "LE-70412")).data!.results).toEqual([]);
   });
 
   it("gives an administrator without team views no money results", async () => {

@@ -94,8 +94,7 @@ describe("GET /collections/providers (COL-06)", () => {
   it("is open to anyone with psp.collection.view, like an auditor", async () => {
     expect((await providers("samuel.kariuki")).length).toBe(2);
     expect(
-      (await call("GET", "/collections/providers", "/collections/providers", "mercy.wambui"))
-        .resultCode
+      (await call("GET", "/collections/providers", "/collections/providers", "john.doe")).resultCode
     ).toBe(403);
   });
 });
@@ -150,8 +149,8 @@ describe("disabling and re-enabling (supervisor)", () => {
   });
 
   it("is refused without psp.provider.manage", async () => {
-    expect((await setPaybill("400200", "DISABLED", "Agent trying", "faith.njeri")).resultCode).toBe(
-      403
-    );
+    expect(
+      (await setPaybill("400200", "DISABLED", "CEO trying", "samuel.kariuki")).resultCode
+    ).toBe(403);
   });
 });

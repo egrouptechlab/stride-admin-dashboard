@@ -29,7 +29,7 @@ beforeEach(() => {
 
 describe("payout actions (PAY-01)", () => {
   it("refuse without psp.payout.view, before any API call", async () => {
-    signInAs("brian.otieno");
+    signInAs("john.doe");
     expect(await loadPayoutsPageAction({})).toMatchObject({ success: false, data: null });
     expect(await loadPayoutAction("0193a2c0-5a6b-7c8d-9e0f-1a2b3c4d5e6f")).toMatchObject({
       success: false,
@@ -50,7 +50,7 @@ describe("payout actions (PAY-01)", () => {
   });
 
   it("load a page with totals and keep money as exact strings", async () => {
-    signInAs("faith.njeri");
+    signInAs("samuel.kariuki");
     const page = await loadPayoutsPageAction({ sort: { by: "amount", order: "desc" } });
     expect(page.success).toBe(true);
     const amounts = page.data!.items.map((row) => BigInt(row.amount));

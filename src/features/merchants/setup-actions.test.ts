@@ -84,9 +84,10 @@ describe("collection setup actions (ONB-07)", () => {
       toDay: "",
       idempotencyKey: key(),
     };
+    signInAs("faith.njeri"); // the COO: no fee plans
     expect((await assignFeePlanAction(input)).resultCode).toBe(403);
     expect(getMockStore().fee_plan_window.length).toBe(windows);
-    signInAs("daniel.kiprop");
+    signInAs("achieng.odera"); // the CBO
     const overlap = await assignFeePlanAction({ ...input, idempotencyKey: key() });
     expect(overlap.resultCode).toBe(422);
     expect(overlap.message).toMatch(/FEE_PLAN_OVERLAP|overlap/i);
@@ -133,7 +134,7 @@ describe("payout setup actions (ONB-08)", () => {
     };
     signInAs("mercy.wambui");
     expect((await switchPayoutsAction(input)).resultCode).toBe(403);
-    signInAs("joseph.mwangi");
+    signInAs("kevin.mutua"); // the CBO
     const noReason = await switchPayoutsAction(input);
     expect(noReason.fieldErrors?.reason).toBeTruthy();
     expect(merchant().payouts_enabled).toBe(true);
@@ -142,7 +143,7 @@ describe("payout setup actions (ONB-08)", () => {
     expect(merchant().payouts_enabled).toBe(false);
   });
 
-  it("switches automatic payouts only for a payout approver, with a reason both ways (PAY-02)", async () => {
+  it("switches automatic payouts only with psp.payout.enable, with a reason both ways (PAY-02)", async () => {
     const merchant = () => getMockStore().payout_merchant.find((row) => row.merchant_id === ACME)!;
     const input = {
       merchantId: ACME,
@@ -153,7 +154,7 @@ describe("payout setup actions (ONB-08)", () => {
     };
     signInAs("mercy.wambui");
     expect((await switchAutoApprovalAction(input)).resultCode).toBe(403);
-    signInAs("joseph.mwangi");
+    signInAs("kevin.mutua"); // the CBO
     expect((await switchAutoApprovalAction(input)).fieldErrors?.reason).toBeTruthy();
     expect(merchant().auto_approve_staff_payouts).toBe(false);
     const on = await switchAutoApprovalAction({ ...input, reason: "Trusted payroll partner" });
@@ -252,13 +253,14 @@ describe("user and API key actions (ONB-09, ONB-10)", () => {
   });
 
   it("won't send a write without its idempotency key", async () => {
+    signInAs("faith.njeri"); // the COO: no payout enabling
     const result = await switchPayoutsAction({
       merchantId: ACME,
       enabled: true,
       updatedAt: updatedAt(getMockStore().payout_merchant),
     });
     expect(result.resultCode).toBe(403);
-    signInAs("joseph.mwangi");
+    signInAs("kevin.mutua"); // the CBO
     const unsigned = await switchPayoutsAction({
       merchantId: ACME,
       enabled: true,

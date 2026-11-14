@@ -5,8 +5,10 @@ import { DEMO_STAFF } from "./seed";
 import { getMockStore, issueMockToken, resetMockStore } from "./store";
 import type { ApiRouteTemplate } from "../api/transport";
 
+// Collections work is the COO's (decided 2026-11-13); the CEO reads it and changes nothing.
 const AGENT = "faith.njeri";
 const SUPERVISOR = "daniel.kiprop";
+const CEO = "samuel.kariuki";
 const idOf = (username: string) => DEMO_STAFF.findIndex((staff) => staff.username === username) + 1;
 type Row = Record<string, unknown>;
 
@@ -94,7 +96,7 @@ describe("GET /collections/webhooks (COL-05)", () => {
   });
 
   it("is refused without psp.collection.view", async () => {
-    expect((await list({}, "mercy.wambui")).resultCode).toBe(403);
+    expect((await list({}, "john.doe")).resultCode).toBe(403);
   });
 });
 
@@ -129,14 +131,14 @@ describe("resending one webhook", () => {
   });
 });
 
-describe("resending a merchant's dead webhooks (supervisor)", () => {
+describe("resending a merchant's dead webhooks (COO)", () => {
   it("says how many would go and to which URL", async () => {
     expect((await dead(5)).data).toEqual({ count: 1, webhook_url: "https://pwani.example/hooks" });
   });
 
-  it("is refused to an agent", async () => {
-    expect((await dead(5, AGENT)).resultCode).toBe(403);
-    expect((await resendDead(5, 1, AGENT)).resultCode).toBe(403);
+  it("is refused without psp.webhook.bulk_resend", async () => {
+    expect((await dead(5, CEO)).resultCode).toBe(403);
+    expect((await resendDead(5, 1, CEO)).resultCode).toBe(403);
   });
 
   it("queues every DEAD webhook of that merchant only, when the count is what was confirmed", async () => {

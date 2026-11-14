@@ -69,7 +69,7 @@ const reviewInput = z
 /** Close one screening result as a false positive or a confirmed hit. */
 export async function reviewScreeningAction(input: unknown): Promise<ActionResult> {
   if (!(await can(PERMISSIONS.screeningReview)))
-    return actionResult(403, "Only a payout approver closes screening results");
+    return actionResult(403, "Only Finance closes screening results");
   const parsed = reviewInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Check the review");
   const value = parsed.data;

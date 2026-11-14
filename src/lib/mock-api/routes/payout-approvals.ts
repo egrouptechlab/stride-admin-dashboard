@@ -120,7 +120,7 @@ function alreadyDecided(store: MockStore, subject: Subject, userId: number) {
 /** Why this caller can't decide, or null when they can (the BFF refuses the same cases). */
 function blocker(store: MockStore, subject: Subject, userId: number, canApprove: boolean) {
   if (queueOf(subject) === "MERCHANT") return "The merchant's own checkers decide this";
-  if (!canApprove) return "Only a payout approver decides";
+  if (!canApprove) return "Only Finance decides";
   if (makerIdOf(subject) === userId)
     return subject.type === "PAYOUT" ? "You made this payout" : "You made this batch";
   if (alreadyDecided(store, subject, userId)) return "You already decided this";

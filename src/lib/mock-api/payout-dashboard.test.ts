@@ -10,7 +10,8 @@ import type { ApiRouteTemplate } from "../api/transport";
 // shows with the same filters; rates, percentiles and buckets follow the contract's rules.
 
 const OPERATOR = "mercy.wambui";
-const ONBOARDING_OFFICER = "brian.otieno";
+// An Admin: staff and roles only, no area.
+const ADMIN = "john.doe";
 const DAY = 86_400_000;
 const idOf = (username: string) => DEMO_STAFF.findIndex((staff) => staff.username === username) + 1;
 
@@ -95,7 +96,7 @@ describe("GET /payouts/dashboard: access and period", () => {
       routeTemplate: "/payouts/dashboard",
       query: PERIOD,
       correlationId: "payout-dashboard-test",
-      token: issueMockToken(idOf(ONBOARDING_OFFICER)),
+      token: issueMockToken(idOf(ADMIN)),
     });
     expect(reply.resultCode).toBe(403);
   });
