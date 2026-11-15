@@ -29,7 +29,7 @@ export const STAT_TONES: Record<StatTone, string> = {
  * How a figure moved against the previous period. Green when it moved the way the business wants
  * (`good`), red when it moved the other way; the words carry the meaning, not the colour alone.
  */
-function ChangeLine({
+export function ChangeLine({
   change,
   good,
   against,

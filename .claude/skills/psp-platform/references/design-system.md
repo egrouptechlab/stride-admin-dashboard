@@ -154,18 +154,27 @@ Global search (X-03) lives in the header on every page; it shows what it detecte
 
 ## Dashboards
 
-- `StatTile`s in a row, each a link to the filtered list behind it (COL-08, PAY-11, FIN-09 rule).
-  The period picker (`PeriodControls`) applies to the period figures; "now" figures ignore it.
-- What waits for someone now goes first, as `AttentionList` ("Needs attention"): a row per item
-  that needs someone (failures before queues) with its figure and age, opening the screen that
-  deals with it; items at zero fold into one linked "Nothing waiting in …" line, never a row of
-  zero tiles.
-- Rates show the numerator and denominator ("92% · 1,204 of 1,309"). Small samples are labelled.
-- Charts only where a trend matters; follow the `dataviz` skill for colour and form. Charts use
-  Recharts (`features/collections/components/dashboard-charts.tsx` is the pattern): marks take token
-  colours through `currentColor`, legends and tooltips are HTML in ink tokens, and every figure shown
-  is formatted from the BFF's exact string (the number is only the bar's height). Tables beat
-  charts for "which merchant/provider is failing".
+Every workspace dashboard (COL-08, PAY-11, FIN-09) has the same three bands, in this order
+(decided 2026-11-15; guarded in shared-components.test.ts):
+
+1. **Needs attention** (`AttentionList`): every figure someone must act on now, whatever the
+   period. A row per waiting item, failures before queues, with its figure, its age or worst case
+   ("Most at Baraka Hardware (3)") and a link to the screen that deals with it; items at zero fold
+   into one linked "Nothing waiting in …" line. A "now" figure never also gets a panel lower down.
+   Each feature builds its rows in `dashboard-attention.ts`.
+2. **This period** (`PeriodStatement`): the period picker on the band it changes, then the period's
+   headline figures side by side in one band, in Plex. Each figure has its change against the
+   previous period of equal length (percent for money, points for rates) and, where the BFF sends
+   buckets, its own trend line with the previous period dashed. Rates show their base ("1,204 of
+   1,309"); small samples are labelled. The full chart waits behind "Show the chart".
+3. **Breakdowns** (`BreakdownList` in `BreakdownGroup`s, "Where it came from / went" and "What went
+   wrong"): which merchants, paybills, statuses, rails, providers or failure codes, one row each
+   with its exact figure and a thin bar (a share of the total, a rate, or a size against the
+   largest). One tint for every bar; danger only for rows that count failures. Every row opens
+   the filtered list behind it.
+
+The BFF counts, sums and rates every figure; bars and trend lines only size marks
+(`components/dashboard/metrics.ts`). Tables beat charts for "which one is failing".
 
 ## Loading, empty, error and pending states
 

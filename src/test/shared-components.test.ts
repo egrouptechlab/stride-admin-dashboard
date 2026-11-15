@@ -41,3 +41,34 @@ describe("shared components", () => {
     expect(matching(/const cell = "/)).toEqual([]);
   });
 });
+
+describe("dashboards", () => {
+  const dashboards = [
+    "features/collections/components/dashboard.tsx",
+    "features/payouts/components/dashboard.tsx",
+    "features/finance/components/finance-dashboard.tsx",
+  ];
+  const read = (file: string) => readFileSync(join(src, file), "utf8");
+
+  it.each(dashboards)("%s states the period as one band, not tiles", (file) => {
+    expect(read(file)).toContain("<PeriodStatement");
+    expect(read(file)).not.toContain("<StatTile");
+  });
+
+  it.each(dashboards)("%s keeps 'now' figures in the attention list only", (file) => {
+    for (const title of [
+      "Needing attention",
+      "Approval queues",
+      "Failing webhooks by merchant",
+      "Not yet posted",
+    ])
+      expect(read(file)).not.toContain(`title="${title}"`);
+  });
+
+  it("draws every breakdown with BreakdownList", () => {
+    for (const file of dashboards.slice(0, 2)) {
+      expect(read(file)).toContain("<BreakdownList");
+      expect(read(file)).not.toMatch(/<table|function Meter|StatusRing/);
+    }
+  });
+});

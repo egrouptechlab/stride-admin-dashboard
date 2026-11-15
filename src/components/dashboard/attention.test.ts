@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Inbox } from "lucide-react";
-import { splitAttention, type AttentionItem } from "./attention";
+import { splitAttention, topBy, type AttentionItem } from "./attention";
 
 // The dashboards' "needs attention" list: what waits for someone comes first, failures before
 // queues; anything clear folds into one closing line rather than a row of zeros.
@@ -35,5 +35,18 @@ describe("splitAttention", () => {
     const { waiting, clear } = splitAttention([item("a", false), item("b", false)]);
     expect(waiting).toEqual([]);
     expect(clear.map((row) => row.id)).toEqual(["a", "b"]);
+  });
+});
+
+describe("topBy", () => {
+  it("picks the row with the most, and none when every row has nothing", () => {
+    const rows = [
+      { name: "Pwani Water", dead: 1 },
+      { name: "Baraka Hardware", dead: 3 },
+      { name: "Acme Traders", dead: 3 },
+    ];
+    expect(topBy(rows, (row) => row.dead)?.name).toBe("Baraka Hardware");
+    expect(topBy([{ name: "Quiet", dead: 0 }], (row) => row.dead)).toBeUndefined();
+    expect(topBy([], (row: { dead: number }) => row.dead)).toBeUndefined();
   });
 });

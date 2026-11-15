@@ -33,3 +33,11 @@ export function splitAttention(items: readonly AttentionItem[]) {
     clear: items.filter((item) => !item.waiting),
   };
 }
+
+/** The row with the most of something (the first on a tie), or none when no row has any. */
+export function topBy<T>(rows: readonly T[], value: (row: T) => number): T | undefined {
+  return rows.reduce<T | undefined>(
+    (best, row) => (value(row) > (best ? value(best) : 0) ? row : best),
+    undefined
+  );
+}

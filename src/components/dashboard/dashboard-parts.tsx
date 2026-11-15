@@ -34,10 +34,6 @@ export const Empty = ({ children }: { children: ReactNode }) => (
   <p className="text-body text-psp-muted">{children}</p>
 );
 
-/** A row inside a panel that opens a list. */
-export const rowLink =
-  "flex items-center justify-between gap-3 rounded-lg px-2 py-2 hover:bg-psp-surface";
-
 /**
  * The dashboard's period and its figures: the first render uses the server's figures for today;
  * each change of period loads them again through `load` (a Server Action).
