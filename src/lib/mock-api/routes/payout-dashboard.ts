@@ -2,7 +2,7 @@ import { PERMISSIONS as P } from "../../auth/catalog";
 import { hasPermission } from "../../auth/grants";
 import { type MockContext } from "../context";
 import { envelope } from "../core";
-import { bucketsFor, moneyRows, nearestRank, rateBps, topByAmount } from "./dashboard";
+import { bucketsFor, moneyRows, nearestRank, previousCut, rateBps, topByAmount } from "./dashboard";
 import { approvalQueues } from "./payout-approvals";
 import { attentionRows } from "./payout-attention";
 import { accountView } from "./payout-float";
@@ -158,8 +158,9 @@ export function handlePayoutDashboard(ctx: MockContext): ApiEnvelope<unknown> | 
   }));
 
   const figures = periodFigures(store, from, to);
-  const previousFrom = from - (to - from);
-  const previous = periodFigures(store, previousFrom, from);
+  const cut = previousCut(from, to);
+  const previous = periodFigures(store, cut.start, cut.end);
+  const previousSeries = periodFigures(store, cut.start, from).series;
 
   // The state now, whatever the period, counted by each queue's own rules.
   const attention: Record<string, number> = { UNKNOWN: 0, STUCK: 0, RETRYABLE: 0 };
@@ -213,12 +214,12 @@ export function handlePayoutDashboard(ctx: MockContext): ApiEnvelope<unknown> | 
     failure_codes: failureCodes,
     top_merchants: topMerchants,
     previous: {
-      from: new Date(previousFrom).toISOString(),
-      to: new Date(from).toISOString(),
+      from: new Date(cut.start).toISOString(),
+      to: new Date(cut.end).toISOString(),
       paid_out: previous.paid_out,
       success_rate: previous.success_rate,
       completion_seconds: previous.completion_seconds,
-      series: { buckets: previous.series.buckets.map(({ start, paid }) => ({ start, paid })) },
+      series: { buckets: previousSeries.buckets.map(({ start, paid }) => ({ start, paid })) },
     },
   });
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   bucketLabel,
+  comparisonLabel,
   countChange,
   formatSeconds,
   moneyChange,
@@ -105,5 +106,25 @@ describe("dashboard series", () => {
     expect(formatSeconds(3600)).toBe("1 h");
     expect(formatSeconds(7500)).toBe("2 h 5 min");
     expect(formatSeconds(null)).toBe("—");
+  });
+});
+
+describe("comparisonLabel", () => {
+  // The previous period ends where this one starts: 00:00 on 15 Nov in Nairobi.
+  const fullEnd = "2026-11-14T21:00:00.000Z";
+  const day = { from: "2026-11-13T21:00:00.000Z", to: fullEnd };
+  const week = { from: "2026-11-07T21:00:00.000Z", to: fullEnd };
+  it("names the whole previous period when it isn't cut", () => {
+    expect(comparisonLabel("previous day", day, fullEnd)).toBe("previous day");
+  });
+
+  it("says where a cut previous period stops, in EAT", () => {
+    // 07:40 UTC is 10:40 in Nairobi.
+    expect(
+      comparisonLabel("previous day", { ...day, to: "2026-11-14T07:40:00.000Z" }, fullEnd)
+    ).toBe("previous day to 10:40");
+    expect(
+      comparisonLabel("previous 7 days", { ...week, to: "2026-11-14T07:40:00.000Z" }, fullEnd)
+    ).toBe("previous 7 days to 10:40 on 14 Nov");
   });
 });

@@ -1188,6 +1188,13 @@ keep what the business acts on (decided with the product owner): `received_by_so
   (`from`, `to` given), and its `series.buckets` (same unit and count, `received` only) so the chart
   can draw it beside this period. The portal shows the change from these two values (percent for
   money, points for rates); it never sums them.
+- **Running periods** (approved 2026-11-15): while the period is still running (`to` after now),
+  the previous period's figures stop at the same elapsed time: at 10:40 today they cover
+  yesterday 00:00–10:40, not all of yesterday. `previous.from` stays where the previous period
+  starts; `previous.to` is where its figures stop. `previous.series.buckets` still cover the whole
+  previous period, so the dashed line keeps its shape. A closed period is compared with the whole
+  previous period (`previous.to` = this `from`). The portal labels the comparison "previous day to
+  10:40".
 - Links: `collected` → payments list for the period and `currency`; a top merchant → payments list
   for the period, `merchant_id` and `currency`. GET `/collections/payments` gains `currency` (exact)
   for these. Rates, time to pay and the series have no list of their own.
@@ -2040,6 +2047,13 @@ rate and `previous` are added.
   (`from`, `to` given), and its `series.buckets` (same unit and count, `paid` only) so the chart can
   draw it beside this period. The portal shows the change from these two values (percent for money,
   points for rates); it never sums them.
+- **Running periods** (approved 2026-11-15): while the period is still running (`to` after now),
+  the previous period's figures stop at the same elapsed time: at 10:40 today they cover
+  yesterday 00:00–10:40, not all of yesterday. `previous.from` stays where the previous period
+  starts; `previous.to` is where its figures stop. `previous.series.buckets` still cover the whole
+  previous period, so the dashed line keeps its shape. A closed period is compared with the whole
+  previous period (`previous.to` = this `from`). The portal labels the comparison "previous day to
+  10:40".
 
 #### Links
 
@@ -2722,6 +2736,13 @@ Period figures:
 - `previous`: `revenue` and `series.buckets` (same unit and count) for the period of equal length
   that ends where this one starts. The portal shows the change in percent against a previous net
   revenue above zero, and no change against zero or a loss.
+- **Running periods** (approved 2026-11-15): while the period is still running (`to` after now),
+  the previous period's figures stop at the same elapsed time: at 10:40 today they cover
+  yesterday 00:00–10:40, not all of yesterday. `previous.from` stays where the previous period
+  starts; `previous.to` is where its figures stop. `previous.series.buckets` still cover the whole
+  previous period, so the dashed line keeps its shape. A closed period is compared with the whole
+  previous period (`previous.to` = this `from`). The portal labels the comparison "previous day to
+  10:40".
 
 State now, whatever the period:
 - `reconciliation`: FIN-04's summary for the reconciliation page's default period, the last 7 EAT

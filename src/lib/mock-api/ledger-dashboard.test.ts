@@ -137,7 +137,9 @@ describe("revenue (FIN-08's figures)", () => {
   });
 
   it("compares with the period of equal length that ends where this one starts", async () => {
-    const range = days(shift(eatToday(), -29), eatToday());
+    // A closed period (the 30 days to yesterday): compared with the whole previous one. While a
+    // period runs, the previous one is cut to the same elapsed time (dashboard-previous.test.ts).
+    const range = days(shift(eatToday(), -30), shift(eatToday(), -1));
     const { previous } = (await dashboard(range)).data;
     const span = Date.parse(range.to) - Date.parse(range.from);
     expect(previous.to).toBe(range.from);

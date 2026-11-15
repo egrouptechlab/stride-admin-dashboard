@@ -311,9 +311,15 @@ describe("GET /collections/dashboard analytics fields (contract → Analytics fi
   });
 
   it("gives the previous period of equal length, with figures as if asked for it directly", async () => {
-    const data = await analytics(LAST_30);
+    // A closed period (ending yesterday): compared with the whole previous one. While a period
+    // runs, the previous one is cut to the same elapsed time (dashboard-previous.test.ts).
+    const closed = {
+      from: new Date(Date.parse(LAST_30.from) - DAY).toISOString(),
+      to: new Date(Date.parse(LAST_30.to) - DAY).toISOString(),
+    };
+    const data = await analytics(closed);
     const { previous } = data;
-    expect(previous.to).toBe(LAST_30.from);
+    expect(previous.to).toBe(closed.from);
     expect(Date.parse(previous.to) - Date.parse(previous.from)).toBe(30 * DAY);
     const asked = await analytics({ from: previous.from, to: previous.to });
     for (const key of ["collected", "auto_matched", "push_rate", "time_to_pay_seconds"] as const)

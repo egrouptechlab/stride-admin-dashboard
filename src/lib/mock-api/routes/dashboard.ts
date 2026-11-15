@@ -34,6 +34,17 @@ export function bucketsFor(from: number, to: number) {
   return { unit, step, starts, indexOf: (at: number) => Math.floor((at - first) / step) };
 }
 
+/**
+ * The previous period of equal length that ends where this one starts, and where its figures stop
+ * (contract → running periods, approved 2026-11-15): while this period runs, at the same elapsed
+ * time, so this morning is compared with yesterday morning; otherwise at its end. Its buckets
+ * still cover the whole previous period.
+ */
+export function previousCut(from: number, to: number, now: number = Date.now()) {
+  const start = from - (to - from);
+  return { start, end: now > from && now < to ? start + (now - from) : from };
+}
+
 /** Money per key and currency for a list of payments, as contract rows. */
 export function moneyRows<K extends string>(
   rows: { key: K; currency: string; amount: string }[]
@@ -243,8 +254,9 @@ export function handleDashboard(ctx: MockContext): ApiEnvelope<unknown> | undefi
   }));
 
   const figures = periodFigures(store, from, to);
-  const previousFrom = from - (to - from);
-  const previous = periodFigures(store, previousFrom, from);
+  const cut = previousCut(from, to);
+  const previous = periodFigures(store, cut.start, cut.end);
+  const previousSeries = periodFigures(store, cut.start, from).series;
 
   return envelope(200, {
     requests: { total: requests.length, by_status: byStatus },
@@ -300,14 +312,14 @@ export function handleDashboard(ctx: MockContext): ApiEnvelope<unknown> | undefi
     ...figures,
     top_merchants: topMerchants,
     previous: {
-      from: new Date(previousFrom).toISOString(),
-      to: new Date(from).toISOString(),
+      from: new Date(cut.start).toISOString(),
+      to: new Date(cut.end).toISOString(),
       collected: previous.collected,
       auto_matched: previous.auto_matched,
       push_rate: previous.push_rate,
       time_to_pay_seconds: previous.time_to_pay_seconds,
       series: {
-        buckets: previous.series.buckets.map(({ start, received: money }) => ({
+        buckets: previousSeries.buckets.map(({ start, received: money }) => ({
           start,
           received: money,
         })),

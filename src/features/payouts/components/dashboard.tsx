@@ -17,6 +17,7 @@ import { Money } from "@/components/ui/money";
 import { Panel } from "@/components/ui/panel";
 import { StatusBadge } from "@/components/ui/status-badge";
 import {
+  comparisonLabel,
   countChange,
   formatSeconds,
   moneyChange,
@@ -28,6 +29,7 @@ import {
 } from "@/lib/dashboard-series";
 import { formatMoney } from "@/lib/money";
 import { statusLook } from "@/lib/status";
+import { eatDayToUtcRange } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { formatBps } from "@/features/collections/fee-plans";
 import { loadPayoutDashboardAction } from "../dashboard-actions";
@@ -60,6 +62,10 @@ export function PayoutsDashboardView({
   const days = `from=${period.fromDay}&to=${period.toDay}`;
   const list = (filters = "") => `/payouts/list?${filters ? `${filters}&` : ""}${days}`;
   const against = previousPeriodLabel(period);
+  // While the period runs, the BFF compares with the previous one to the same elapsed time.
+  const comparedWith = data
+    ? comparisonLabel(against, data.previous, eatDayToUtcRange(period.fromDay, period.toDay).from)
+    : against;
   const controls = (
     <PeriodControls
       today={today}
@@ -88,7 +94,7 @@ export function PayoutsDashboardView({
 
           <PeriodStatement
             figures={statement(data, list)}
-            against={against}
+            against={comparedWith}
             controls={controls}
             chart={<PaidLine data={data} against={against} />}
           />

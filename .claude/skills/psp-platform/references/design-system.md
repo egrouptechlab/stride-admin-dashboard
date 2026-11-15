@@ -164,7 +164,8 @@ Every workspace dashboard (COL-08, PAY-11, FIN-09) has the same three bands, in 
    Each feature builds its rows in `dashboard-attention.ts`.
 2. **This period** (`PeriodStatement`): the period picker on the band it changes, then the period's
    headline figures side by side in one band, in Plex. Each figure has its change against the
-   previous period of equal length (percent for money, points for rates) and, where the BFF sends
+   previous period of equal length, cut to the same elapsed time while the period runs ("previous
+   day to 10:40"; percent for money, points for rates) and, where the BFF sends
    buckets, its own trend line with the previous period dashed. Rates show their base ("1,204 of
    1,309"); small samples are labelled. The full chart waits behind "Show the chart".
 3. **Breakdowns** (`BreakdownList` in `BreakdownGroup`s, "Where it came from / went" and "What went

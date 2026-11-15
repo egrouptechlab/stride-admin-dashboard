@@ -10,8 +10,9 @@ import {
 import { AttentionList } from "@/components/dashboard/attention-list";
 import { PeriodStatement, type StatementFigure } from "@/components/dashboard/period-statement";
 import { MoneyLineChart } from "@/components/dashboard/trend-charts";
-import { moneyChange, moneyLineColumns } from "@/lib/dashboard-series";
+import { comparisonLabel, moneyChange, moneyLineColumns } from "@/lib/dashboard-series";
 import { formatMoney } from "@/lib/money";
+import { eatDayToUtcRange } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { netRevenueChange, revenueHref, revenueTiles, type FinanceDashboard } from "../dashboard";
 import { loadFinanceDashboardAction } from "../dashboard-actions";
@@ -38,6 +39,10 @@ export function FinanceDashboardView({
     loadFinanceDashboardAction
   );
   const against = previousPeriodLabel(period);
+  // While the period runs, the BFF compares with the previous one to the same elapsed time.
+  const comparedWith = data
+    ? comparisonLabel(against, data.previous, eatDayToUtcRange(period.fromDay, period.toDay).from)
+    : against;
   const controls = (
     <PeriodControls
       today={today}
@@ -65,7 +70,7 @@ export function FinanceDashboardView({
           <AttentionList items={financeAttention(data)} />
           <PeriodStatement
             figures={statement(data, period)}
-            against={against}
+            against={comparedWith}
             controls={controls}
             chart={<NetRevenueLine data={data} against={against} />}
           />

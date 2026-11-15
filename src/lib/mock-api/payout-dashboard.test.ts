@@ -235,11 +235,15 @@ describe("GET /payouts/dashboard: period figures match the payouts list (PAY-01)
 
 describe("GET /payouts/dashboard: series (analytics)", () => {
   it("has a bucket per EAT day over 30 days, adding up to the period's figures", async () => {
-    const today = eatToday();
-    const first = new Date(Date.parse(`${today}T00:00:00.000Z`) - 29 * DAY)
+    // A closed period (the 30 days to yesterday): compared with the whole previous one. While a
+    // period runs, the previous one is cut to the same elapsed time (dashboard-previous.test.ts).
+    const yesterday = new Date(Date.parse(`${eatToday()}T00:00:00.000Z`) - DAY)
       .toISOString()
       .slice(0, 10);
-    const range = eatDayToUtcRange(first, today);
+    const first = new Date(Date.parse(`${yesterday}T00:00:00.000Z`) - 29 * DAY)
+      .toISOString()
+      .slice(0, 10);
+    const range = eatDayToUtcRange(first, yesterday);
     const data = await dashboard(range);
     expect(data.series.unit).toBe("day");
     expect(data.series.buckets).toHaveLength(30);
@@ -265,11 +269,15 @@ describe("GET /payouts/dashboard: series (analytics)", () => {
   });
 
   it("gives the previous period of equal length, with figures as if asked for it directly", async () => {
-    const today = eatToday();
-    const first = new Date(Date.parse(`${today}T00:00:00.000Z`) - 29 * DAY)
+    // A closed period (the 30 days to yesterday): compared with the whole previous one. While a
+    // period runs, the previous one is cut to the same elapsed time (dashboard-previous.test.ts).
+    const yesterday = new Date(Date.parse(`${eatToday()}T00:00:00.000Z`) - DAY)
       .toISOString()
       .slice(0, 10);
-    const range = eatDayToUtcRange(first, today);
+    const first = new Date(Date.parse(`${yesterday}T00:00:00.000Z`) - 29 * DAY)
+      .toISOString()
+      .slice(0, 10);
+    const range = eatDayToUtcRange(first, yesterday);
     const data = await dashboard(range);
     expect(data.previous.to).toBe(range.from);
     expect(Date.parse(data.previous.to) - Date.parse(data.previous.from)).toBe(30 * DAY);

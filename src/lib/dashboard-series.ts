@@ -140,3 +140,28 @@ export function formatSeconds(seconds: number | null): string {
   const minutes = Math.floor((seconds % 3600) / 60);
   return `${Math.floor(seconds / 3600)} h${minutes ? ` ${minutes} min` : ""}`;
 }
+
+const time = new Intl.DateTimeFormat("en-GB", {
+  timeZone: EAT,
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/**
+ * What a period is compared with. While a period runs the BFF cuts the previous one at the same
+ * elapsed time (contract → running periods); the label says where it stops, in EAT: "previous
+ * day to 10:40", "previous 7 days to 10:40 on 14 Nov". `fullEnd` is where the whole previous
+ * period would end: this period's start.
+ */
+export function comparisonLabel(
+  base: string,
+  previous: { from: string; to: string },
+  fullEnd: string
+): string {
+  const cut = Date.parse(previous.to);
+  if (cut >= Date.parse(fullEnd)) return base;
+  const at = new Date(cut);
+  const oneDay = Date.parse(fullEnd) - Date.parse(previous.from) <= 86_400_000;
+  return `${base} to ${time.format(at)}${oneDay ? "" : ` on ${day.format(at)}`}`;
+}

@@ -3,7 +3,7 @@ import { hasPermission } from "../../auth/grants";
 import { eatDayToUtcRange, eatToday } from "../../time";
 import { type MockContext } from "../context";
 import { envelope, invalid, sumMoney } from "../core";
-import { bucketsFor } from "./dashboard";
+import { bucketsFor, previousCut } from "./dashboard";
 import { position } from "./ledger-float";
 import { CHECKS, run } from "./reconciliation";
 import { report } from "./revenue";
@@ -112,16 +112,16 @@ export function handleLedgerDashboard(ctx: MockContext): ApiEnvelope<unknown> | 
   const to = Date.parse(query.get("to") ?? "");
   if (Number.isNaN(from) || Number.isNaN(to) || to <= from || to - from > MAX_DAYS * DAY)
     return invalid([{ field: "from", message: `Choose a period of 1 to ${MAX_DAYS} days` }]);
-  const before = from - (to - from);
-  const previous = series(store, before, from);
+  const cut = previousCut(from, to);
+  const previous = series(store, cut.start, from);
   return envelope(200, {
     checked_at: new Date().toISOString(),
     revenue: revenue(store, from, to),
     series: series(store, from, to),
     previous: {
-      from: new Date(before).toISOString(),
-      to: new Date(from).toISOString(),
-      revenue: revenue(store, before, from),
+      from: new Date(cut.start).toISOString(),
+      to: new Date(cut.end).toISOString(),
+      revenue: revenue(store, cut.start, cut.end),
       series: { buckets: previous.buckets },
     },
     reconciliation: reconciliation(store),
