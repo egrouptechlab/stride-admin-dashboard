@@ -13,8 +13,7 @@ import {
 } from "@/lib/api/action-result";
 import { withSessionApi } from "@/lib/api/session-api";
 import { PERMISSIONS } from "@/lib/auth/catalog";
-import { hasPermission } from "@/lib/auth/permissions";
-import { requireSession } from "@/lib/auth/session-server";
+import { sessionCan } from "@/lib/auth/session-server";
 import { createPayoutsApi } from "./api";
 import { PAYOUT_WEBHOOK_SORT_FIELDS } from "./model";
 import type { DeadPayoutWebhookSummary, PayoutWebhookListQuery, PayoutWebhookPage } from "./model";
@@ -59,17 +58,12 @@ const bulkInput = z.object({
   idempotencyKey: key,
 });
 
-async function can(code: string) {
-  const session = await requireSession();
-  return hasPermission(session.grants, code);
-}
-
 const refresh = () => revalidatePath("/payouts/webhooks", "layout");
 
 export async function loadPayoutWebhooksPageAction(
   query: PayoutWebhookListQuery
 ): Promise<{ success: boolean; message: string; data: PayoutWebhookPage | null }> {
-  if (!(await can(P.payoutView)))
+  if (!(await sessionCan(P.payoutView)))
     return { success: false, message: "You can't view payout webhooks", data: null };
   const parsed = listQuery.safeParse(query);
   if (!parsed.success) return { success: false, message: "Check the filters", data: null };
@@ -89,7 +83,7 @@ export async function loadDeadPayoutWebhooksAction(merchantId: number): Promise<
   message: string;
   data: DeadPayoutWebhookSummary | null;
 }> {
-  if (!(await can(P.payoutWebhookBulkResend)))
+  if (!(await sessionCan(P.payoutWebhookBulkResend)))
     return {
       success: false,
       message: "Only the COO resends webhooks in bulk",
@@ -112,7 +106,7 @@ export async function loadDeadPayoutWebhooksAction(merchantId: number): Promise<
 }
 
 export async function resendPayoutWebhookAction(input: unknown): Promise<ActionResult> {
-  if (!(await can(P.payoutWebhookResend)))
+  if (!(await sessionCan(P.payoutWebhookResend)))
     return actionResult(403, "You can't resend payout webhooks");
   const parsed = resendInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Refresh the page and try again");
@@ -132,7 +126,7 @@ export async function resendPayoutWebhookAction(input: unknown): Promise<ActionR
 }
 
 export async function resendDeadPayoutWebhooksAction(input: unknown): Promise<ActionResult> {
-  if (!(await can(P.payoutWebhookBulkResend)))
+  if (!(await sessionCan(P.payoutWebhookBulkResend)))
     return actionResult(403, "Only the COO resends webhooks in bulk");
   const parsed = bulkInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Nothing to resend");

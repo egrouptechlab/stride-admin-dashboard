@@ -14,8 +14,7 @@ import {
 } from "@/lib/api/action-result";
 import { withSessionApi } from "@/lib/api/session-api";
 import { PERMISSIONS } from "@/lib/auth/catalog";
-import { hasPermission } from "@/lib/auth/permissions";
-import { requireSession } from "@/lib/auth/session-server";
+import { sessionCan } from "@/lib/auth/session-server";
 import { batchDetailSchema, createPayoutsApi, toBatchDetail } from "./api";
 import {
   BATCH_SORT_FIELDS,
@@ -24,11 +23,6 @@ import {
   type BatchListQuery,
   type BatchPage,
 } from "./model";
-
-async function can(code: string) {
-  const session = await requireSession();
-  return hasPermission(session.grants, code);
-}
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const listQuery = z
@@ -57,7 +51,7 @@ export async function loadBatchesPageAction(query: BatchListQuery): Promise<{
   message: string;
   data: BatchPage | null;
 }> {
-  if (!(await can(PERMISSIONS.payoutView)))
+  if (!(await sessionCan(PERMISSIONS.payoutView)))
     return { success: false, message: "You can't view payouts", data: null };
   const parsed = listQuery.safeParse(query);
   if (!parsed.success) return { success: false, message: "Check the filters", data: null };
@@ -89,7 +83,7 @@ type UploadResult = ActionResult & {
 
 /** Uploads a CSV of payouts for a merchant; the batch (or the duplicate it clashes with) comes back. */
 export async function uploadBatchAction(form: FormData): Promise<UploadResult> {
-  if (!(await can(PERMISSIONS.payoutUpload)))
+  if (!(await sessionCan(PERMISSIONS.payoutUpload)))
     return actionResult(403, "Only the payout team uploads bulk files");
   const parsed = uploadInput.safeParse(
     Object.fromEntries([...form.entries()].filter(([, value]) => typeof value === "string"))
@@ -164,7 +158,7 @@ const cancelInput = z
 
 /** Cancels a batch before processing: its payouts are cancelled and their holds released. */
 export async function cancelBatchAction(input: unknown): Promise<ActionResult> {
-  if (!(await can(PERMISSIONS.payoutUpload)))
+  if (!(await sessionCan(PERMISSIONS.payoutUpload)))
     return actionResult(403, "Only the payout team cancels bulk files");
   const parsed = cancelInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Give a reason");

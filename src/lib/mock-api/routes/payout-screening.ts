@@ -14,6 +14,7 @@ import {
 } from "../core";
 import { type ApiEnvelope } from "@/types/api";
 import type { MockStore, PayoutRow, PayoutScreeningRow } from "@/types/db";
+import { userName } from "./accounts";
 
 // `/payouts/screening` (contract → Screening review, PAY-05). Open HIT and REVIEW results stop a
 // payout; a false positive lets it carry on, a confirmed hit cancels it and releases its hold. The
@@ -29,12 +30,6 @@ const madeBy = (payout: PayoutRow, userId: number) =>
   payout.requested_by_principal_type === "PLATFORM_STAFF" &&
   payout.requested_by_principal_id === userId;
 
-function personName(store: MockStore, userId: number) {
-  const user = store.user_account.find((candidate) => candidate.id === userId);
-  const person = user && store.person.find((candidate) => candidate.id === user.person_id);
-  return person ? `${person.first_name} ${person.last_name}` : `User ${userId}`;
-}
-
 function makerOf(store: MockStore, payout: PayoutRow) {
   const type = payout.requested_by_principal_type;
   const id = payout.requested_by_principal_id;
@@ -42,7 +37,7 @@ function makerOf(store: MockStore, payout: PayoutRow) {
   const name =
     type === "ORGANISATION_APP"
       ? (store.api_client.find((client) => client.id === id)?.name ?? `API client ${id}`)
-      : personName(store, id);
+      : userName(store, id);
   return { type, name };
 }
 
@@ -66,9 +61,7 @@ function itemOf(store: MockStore, row: PayoutScreeningRow, userId: number, canRe
     checked_at: row.checked_at,
     review_outcome: row.review_outcome,
     reviewed_by:
-      row.reviewed_by_principal_id === null
-        ? null
-        : personName(store, row.reviewed_by_principal_id),
+      row.reviewed_by_principal_id === null ? null : userName(store, row.reviewed_by_principal_id),
     payout: {
       public_id: payout.public_id,
       client_reference: payout.client_reference,

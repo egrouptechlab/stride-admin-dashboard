@@ -10,8 +10,7 @@ import {
 } from "@/lib/api/action-result";
 import { withSessionApi } from "@/lib/api/session-api";
 import { PERMISSIONS } from "@/lib/auth/catalog";
-import { hasPermission } from "@/lib/auth/permissions";
-import { requireSession } from "@/lib/auth/session-server";
+import { sessionCan } from "@/lib/auth/session-server";
 import { parseWholeAmount } from "@/lib/money";
 import { bandProblems, type BandInput } from "@/features/collections/fee-plans";
 import { createPayoutsApi } from "./api";
@@ -24,11 +23,6 @@ import {
 
 const P = PERMISSIONS;
 const api = () => withSessionApi(createPayoutsApi);
-
-async function canManage() {
-  const session = await requireSession();
-  return hasPermission(session.grants, P.payoutFeeManage);
-}
 
 const listQuery = z
   .object({
@@ -57,7 +51,7 @@ const listQuery = z
 export async function loadPayoutFeePlansPageAction(
   query: PayoutFeePlanListQuery
 ): Promise<{ success: boolean; message: string; data: PayoutFeePlanPage | null }> {
-  if (!(await canManage()))
+  if (!(await sessionCan(P.payoutFeeManage)))
     return { success: false, message: "You can't manage payout fee plans", data: null };
   const parsed = listQuery.safeParse(query);
   if (!parsed.success) return { success: false, message: "Check the filters", data: null };
@@ -123,7 +117,8 @@ const apiField: Record<string, string> = {
 };
 
 export async function createPayoutFeePlanAction(input: unknown): Promise<ActionResult> {
-  if (!(await canManage())) return actionResult(403, "Only the CBO manages payout fee plans");
+  if (!(await sessionCan(P.payoutFeeManage)))
+    return actionResult(403, "Only the CBO manages payout fee plans");
   const parsed = createInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Check the highlighted fields");
   const value = parsed.data;
@@ -191,7 +186,8 @@ const statusInput = z.object({
 });
 
 export async function setPayoutFeePlanStatusAction(input: unknown): Promise<ActionResult> {
-  if (!(await canManage())) return actionResult(403, "Only the CBO changes payout fee plans");
+  if (!(await sessionCan(P.payoutFeeManage)))
+    return actionResult(403, "Only the CBO changes payout fee plans");
   const parsed = statusInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Give a reason");
   const value = parsed.data;
@@ -218,7 +214,7 @@ export async function previewPayoutFeePlanAction(
   planId: number,
   typed: string
 ): Promise<{ success: boolean; message: string; data: PayoutFeePreview | null }> {
-  if (!(await canManage()))
+  if (!(await sessionCan(P.payoutFeeManage)))
     return { success: false, message: "You can't manage payout fee plans", data: null };
   if (!Number.isSafeInteger(planId) || planId < 1)
     return { success: false, message: "Invalid plan", data: null };

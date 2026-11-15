@@ -42,7 +42,8 @@ export const webhookHref = (id: number) => `/collections/webhooks/${id}`;
 const STATUSES = ["FAILED", "DEAD", "PENDING", "DELIVERED"] as const;
 
 /** "HTTP 503 · 1.2 s", "No response · 10 s" or the error alone. */
-export function attemptSummary(attempt: WebhookAttempt) {
+/** An attempt's answer in words: "HTTP 200 · 320 ms", "No response". */
+export function attemptSummary(attempt: Pick<WebhookAttempt, "httpStatus" | "responseMs">) {
   const answer = attempt.httpStatus ? `HTTP ${attempt.httpStatus}` : "No response";
   const time =
     attempt.responseMs === null

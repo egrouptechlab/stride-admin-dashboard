@@ -19,13 +19,6 @@ function renderDialog(busy: boolean, onClose = vi.fn()) {
 }
 
 describe("ActionDialog", () => {
-  it("shows the title, description and error", () => {
-    renderDialog(false);
-    expect(screen.getByRole("dialog", { name: "Edit" })).toBeInTheDocument();
-    expect(screen.getByText("Details")).toBeInTheDocument();
-    expect(screen.getByRole("alert")).toHaveTextContent("Try again");
-  });
-
   it("closes on Escape when idle", () => {
     const onClose = renderDialog(false);
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });

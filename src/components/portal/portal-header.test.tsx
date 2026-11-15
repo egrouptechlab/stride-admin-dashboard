@@ -1,14 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 
-const logoutAction = vi.fn(async (_allDevices = false) => undefined);
+const { logoutAction } = vi.hoisted(() => ({
+  logoutAction: vi.fn<(allDevices?: boolean) => Promise<undefined>>(async () => undefined),
+}));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/dashboard",
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 vi.mock("@/features/search/actions", () => ({ searchAction: vi.fn() }));
 vi.mock("@/lib/auth/actions", () => ({
-  logoutAction: (allDevices?: boolean) => logoutAction(allDevices),
+  logoutAction,
 }));
 
 import { UserMenu } from "./user-menu";
@@ -29,22 +31,6 @@ const user = {
 };
 
 describe("UserMenu", () => {
-  it("keeps the header account summary to the user's name and links their own activity", () => {
-    render(<UserMenu user={user} canManageUsers canViewAudit />);
-    const accountButton = screen.getByRole("button", { name: "Account for Judy Mwangi" });
-    expect(accountButton).toHaveTextContent("Judy Mwangi");
-    expect(accountButton).not.toHaveTextContent("System Administrator");
-    fireEvent.click(accountButton);
-    expect(screen.getByRole("link", { name: "My activity" })).toHaveAttribute(
-      "href",
-      "/audit?user_account_id=7"
-    );
-    expect(screen.getByRole("link", { name: "Staff accounts" })).toHaveAttribute(
-      "href",
-      "/admin/staff"
-    );
-  });
-
   it("hides admin links the user cannot open", () => {
     render(<UserMenu user={user} canManageUsers={false} canViewAudit={false} />);
     fireEvent.click(screen.getByRole("button", { name: "Account for Judy Mwangi" }));

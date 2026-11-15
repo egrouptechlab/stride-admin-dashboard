@@ -3,8 +3,7 @@
 import { z } from "zod";
 import { withSessionApi } from "@/lib/api/session-api";
 import { PERMISSIONS } from "@/lib/auth/catalog";
-import { hasPermission } from "@/lib/auth/permissions";
-import { requireSession } from "@/lib/auth/session-server";
+import { sessionCan } from "@/lib/auth/session-server";
 import { createFinanceApi } from "./api";
 import {
   RECONCILIATION_CHECKS,
@@ -37,15 +36,10 @@ const badPeriod = {
   data: null,
 } as const;
 
-async function canView() {
-  const { grants } = await requireSession();
-  return hasPermission(grants, PERMISSIONS.ledgerView);
-}
-
 export async function loadReconciliationAction(
   query: ReconciliationQuery
 ): Read<ReconciliationSummary> {
-  if (!(await canView())) return refused;
+  if (!(await sessionCan(PERMISSIONS.ledgerView))) return refused;
   const parsed = summaryQuery.safeParse(query);
   if (!parsed.success) return badPeriod;
   try {
@@ -57,7 +51,7 @@ export async function loadReconciliationAction(
 }
 
 export async function loadBreaksAction(query: BreakQuery): Read<BreakPage> {
-  if (!(await canView())) return refused;
+  if (!(await sessionCan(PERMISSIONS.ledgerView))) return refused;
   const parsed = breakQuery.safeParse(query);
   if (!parsed.success) return badPeriod;
   try {

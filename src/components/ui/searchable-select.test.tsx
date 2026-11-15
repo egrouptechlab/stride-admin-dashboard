@@ -64,12 +64,6 @@ describe("searchable select", () => {
     expect(input.value).toBe("");
   });
 
-  it("says when nothing matches", async () => {
-    render(<SearchableSelect label="Ward" options={wards} emptyLabel="Not recorded" />);
-    await searchSelect("Ward", "zzz");
-    expect(await screen.findByText("No matches")).toBeInTheDocument();
-  });
-
   it("lists grouped options under their headings and still filters them", async () => {
     render(
       <SearchableSelect

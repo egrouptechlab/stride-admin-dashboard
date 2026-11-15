@@ -22,6 +22,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { titleCase } from "@/lib/format";
 import { statusLook } from "@/lib/status";
 import { formatDateTime } from "@/lib/time";
+import { attemptSummary } from "@/features/collections/components/webhooks";
 import {
   loadDeadPayoutWebhooksAction,
   loadPayoutWebhooksPageAction,
@@ -36,7 +37,6 @@ import {
   payoutHref,
   type DeadPayoutWebhookSummary,
   type PayoutWebhook,
-  type PayoutWebhookAttempt,
   type PayoutWebhookDetail,
   type PayoutWebhookListQuery,
   type PayoutWebhookPage,
@@ -54,17 +54,6 @@ function WebhookStatus({ value, description }: { value: string; description?: st
       {description && <span className="text-note text-psp-body">{description}</span>}
     </span>
   );
-}
-
-function attemptSummary(attempt: PayoutWebhookAttempt) {
-  const answer = attempt.httpStatus ? `HTTP ${attempt.httpStatus}` : "No response";
-  const time =
-    attempt.responseMs === null
-      ? ""
-      : attempt.responseMs < 1000
-        ? ` · ${attempt.responseMs} ms`
-        : ` · ${(attempt.responseMs / 1000).toFixed(1)} s`;
-  return `${answer}${time}`;
 }
 
 function subjectLink(subject: PayoutWebhook["subject"]) {

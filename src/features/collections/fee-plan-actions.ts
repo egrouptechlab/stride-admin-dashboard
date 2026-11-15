@@ -14,8 +14,7 @@ import {
 } from "@/lib/api/action-result";
 import { withSessionApi } from "@/lib/api/session-api";
 import { PERMISSIONS } from "@/lib/auth/catalog";
-import { hasPermission } from "@/lib/auth/permissions";
-import { requireSession } from "@/lib/auth/session-server";
+import { sessionCan } from "@/lib/auth/session-server";
 import { parseWholeAmount } from "@/lib/money";
 import { createCollectionsApi } from "./api";
 import { bandProblems, type BandInput } from "./fee-plans";
@@ -28,11 +27,6 @@ import {
 
 const P = PERMISSIONS;
 const api = () => withSessionApi(createCollectionsApi);
-
-async function can(code: string) {
-  const session = await requireSession();
-  return hasPermission(session.grants, code);
-}
 
 const listQuery = z
   .object({
@@ -59,7 +53,7 @@ const listQuery = z
 export async function loadFeePlansPageAction(
   query: FeePlanListQuery
 ): Promise<{ success: boolean; message: string; data: FeePlanPage | null }> {
-  if (!(await can(P.collectionView)))
+  if (!(await sessionCan(P.collectionView)))
     return { success: false, message: "You can't view fee plans", data: null };
   const parsed = listQuery.safeParse(query);
   if (!parsed.success) return { success: false, message: "Check the filters", data: null };
@@ -108,7 +102,7 @@ const clean = (band: BandInput): BandInput => {
 };
 
 export async function createFeePlanAction(input: unknown): Promise<ActionResult> {
-  if (!(await can(P.feeManage))) return actionResult(403, "Only the CBO creates fee plans");
+  if (!(await sessionCan(P.feeManage))) return actionResult(403, "Only the CBO creates fee plans");
   const parsed = createInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Check the highlighted fields");
   const value = parsed.data;
@@ -182,7 +176,7 @@ const statusInput = z.object({
 });
 
 export async function setFeePlanStatusAction(input: unknown): Promise<ActionResult> {
-  if (!(await can(P.feeManage))) return actionResult(403, "Only the CBO changes fee plans");
+  if (!(await sessionCan(P.feeManage))) return actionResult(403, "Only the CBO changes fee plans");
   const parsed = statusInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Give a reason");
   const value = parsed.data;
@@ -206,7 +200,7 @@ export async function previewFeeAction(
   planId: number,
   typed: string
 ): Promise<{ success: boolean; message: string; data: FeePreview | null }> {
-  if (!(await can(P.collectionView)))
+  if (!(await sessionCan(P.collectionView)))
     return { success: false, message: "You can't view fee plans", data: null };
   if (!Number.isSafeInteger(planId) || planId < 1)
     return { success: false, message: "Invalid plan", data: null };

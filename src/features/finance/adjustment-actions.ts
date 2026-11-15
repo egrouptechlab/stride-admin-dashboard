@@ -15,8 +15,7 @@ import {
 } from "@/lib/api/action-result";
 import { withSessionApi } from "@/lib/api/session-api";
 import { PERMISSIONS } from "@/lib/auth/catalog";
-import { hasPermission } from "@/lib/auth/permissions";
-import { requireSession } from "@/lib/auth/session-server";
+import { sessionCan } from "@/lib/auth/session-server";
 import {
   MAX_LINES,
   adjustmentBody,
@@ -38,14 +37,6 @@ const id = z.number().int().positive().refine(Number.isSafeInteger);
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const reason = z.string().trim().min(3).max(255);
 
-async function canAdjust() {
-  const { grants } = await requireSession();
-  return hasPermission(grants, PERMISSIONS.ledgerAdjust);
-}
-async function canRead() {
-  const { grants } = await requireSession();
-  return hasPermission(grants, PERMISSIONS.ledgerView);
-}
 const refusedRead = { success: false, message: "You can't view the ledger", data: null } as const;
 
 /** The BFF names fields as the editor does (`lines.N.debit` …), so its refusals land on them. */
@@ -87,7 +78,8 @@ const prepareInput = z
 
 /** Saves the adjustment waiting for another person in Finance; nothing is posted yet. */
 export async function prepareAdjustmentAction(input: unknown): Promise<ActionResult> {
-  if (!(await canAdjust())) return actionResult(403, "Only Finance prepares adjustments");
+  if (!(await sessionCan(PERMISSIONS.ledgerAdjust)))
+    return actionResult(403, "Only Finance prepares adjustments");
   const parsed = prepareInput.safeParse(input);
   if (!parsed.success) return actionResult(422, "Check the adjustment and try again");
   const { draft } = parsed.data;
@@ -117,7 +109,8 @@ const decideInput = z
 
 /** Approve (posts the entry) or reject (with a reason). Nobody decides their own; the BFF refuses. */
 export async function decideAdjustmentAction(input: unknown): Promise<ActionResult> {
-  if (!(await canAdjust())) return actionResult(403, "Only Finance approves adjustments");
+  if (!(await sessionCan(PERMISSIONS.ledgerAdjust)))
+    return actionResult(403, "Only Finance approves adjustments");
   const parsed = decideInput.safeParse(input);
   if (!parsed.success) return actionResult(422, "Check the decision and try again");
   const value = parsed.data;
@@ -153,7 +146,8 @@ const reverseInput = z.object({ entryId: id, reason, idempotencyKey }).strict();
 
 /** Posts the entry's mirror image; the result's id is the reversal entry. */
 export async function reverseEntryAction(input: unknown): Promise<ActionResult> {
-  if (!(await canAdjust())) return actionResult(403, "Only Finance reverses entries");
+  if (!(await sessionCan(PERMISSIONS.ledgerAdjust)))
+    return actionResult(403, "Only Finance reverses entries");
   const parsed = reverseInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Give a reason of 3 to 255 characters");
   const value = parsed.data;
@@ -181,7 +175,7 @@ const listQuery = z
   .strict();
 
 export async function loadAdjustmentsPageAction(query: AdjustmentQuery): Read<AdjustmentPage> {
-  if (!(await canRead())) return refusedRead;
+  if (!(await sessionCan(PERMISSIONS.ledgerView))) return refusedRead;
   const parsed = listQuery.safeParse(query);
   if (!parsed.success) return { success: false, message: "Check the filters", data: null };
   try {
@@ -193,7 +187,7 @@ export async function loadAdjustmentsPageAction(query: AdjustmentQuery): Read<Ad
 }
 
 export async function loadReversalsPageAction(query: EntryQuery): Read<Page<EntryRow>> {
-  if (!(await canRead())) return refusedRead;
+  if (!(await sessionCan(PERMISSIONS.ledgerView))) return refusedRead;
   const parsed = listQuery.omit({ status: true }).safeParse(query);
   if (!parsed.success) return { success: false, message: "Check the filters", data: null };
   try {
@@ -213,7 +207,7 @@ export async function loadAdjustmentAccountsAction(query: {
   currency: string;
   search?: string;
 }): Read<LedgerAccount[]> {
-  if (!(await canRead())) return refusedRead;
+  if (!(await sessionCan(PERMISSIONS.ledgerView))) return refusedRead;
   const parsed = accountsQuery.safeParse(query);
   if (!parsed.success) return { success: false, message: "Choose a currency", data: null };
   try {

@@ -12,6 +12,7 @@ import { RowActions } from "@/components/data-table/row-actions";
 import { serverSortable } from "@/components/data-table/sorting";
 import { usePagedList } from "@/components/data-table/use-paged-list";
 import { ActionDialog } from "@/components/ui/action-dialog";
+import { FieldError } from "@/components/ui/field-error";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import { FormBanner } from "@/components/ui/form-banner";
@@ -24,7 +25,7 @@ import { formatDate } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 import { formatDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
-import { formatBps, type BandInput } from "@/features/collections/fee-plans";
+import { bandSummary, formatBps, type BandInput } from "@/features/collections/fee-plans";
 import {
   createPayoutFeePlanAction,
   loadPayoutFeePlansPageAction,
@@ -60,17 +61,6 @@ export const payoutFeePlanHref = (id: number) => `/payouts/fee-plans/${id}`;
 
 function rangeOf(band: PayoutFeePlan["bands"][number], currency: string) {
   return `${formatMoney(band.minAmount, currency)} – ${band.maxAmount ? formatMoney(band.maxAmount, currency) : "and above"}`;
-}
-
-function bandSummary(band: PayoutFeePlan["bands"][number], currency: string) {
-  const parts = [];
-  if (band.fixedFee !== "0") parts.push(formatMoney(band.fixedFee, currency));
-  if (band.percentBps) parts.push(formatBps(band.percentBps));
-  const caps =
-    band.minFee !== "0" || band.maxFee
-      ? ` · fee ${formatMoney(band.minFee, currency)}–${band.maxFee ? formatMoney(band.maxFee, currency) : "no max"}`
-      : "";
-  return `${parts.join(" + ") || "Free"}${caps}`;
 }
 
 function FeePlanStatus({ value }: { value: string }) {
@@ -416,7 +406,7 @@ function PayoutFeePlanForm({
             placeholder="e.g. PAY-PROMO-KES"
             className={cn(fieldClass, "font-mono")}
           />
-          {errors.code && <FieldError>{errors.code}</FieldError>}
+          <FieldError errors={errors} name="code" />
         </label>
         <label className="flex flex-col gap-1.5 text-body font-semibold text-psp-ink-soft">
           Name
@@ -426,7 +416,7 @@ function PayoutFeePlanForm({
             placeholder="e.g. Promotional (KES)"
             className={fieldClass}
           />
-          {errors.name && <FieldError>{errors.name}</FieldError>}
+          <FieldError errors={errors} name="name" />
         </label>
         <label className="flex flex-col gap-1.5 text-body font-semibold text-psp-ink-soft">
           Currency
@@ -457,7 +447,7 @@ function PayoutFeePlanForm({
             <option value="UP">Up</option>
             <option value="DOWN">Down</option>
           </select>
-          {errors.roundingMode && <FieldError>{errors.roundingMode}</FieldError>}
+          <FieldError errors={errors} name="roundingMode" />
         </label>
       </div>
       <fieldset className="flex flex-col gap-3">
@@ -497,7 +487,7 @@ function PayoutFeePlanForm({
                       aria-invalid={error ? true : undefined}
                       className={cn(fieldClass, "font-mono tabular-nums")}
                     />
-                    {error && <FieldError>{error}</FieldError>}
+                    <FieldError errors={errors} name={`bands.${index}.${field}`} />
                   </label>
                 );
               })}
@@ -524,10 +514,6 @@ function PayoutFeePlanForm({
       </div>
     </form>
   );
-}
-
-function FieldError({ children }: { children: string }) {
-  return <span className="text-note font-normal text-psp-danger">{children}</span>;
 }
 
 export function PayoutFeePlanDetailView({

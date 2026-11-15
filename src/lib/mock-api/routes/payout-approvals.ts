@@ -16,6 +16,7 @@ import {
 import { eatToday, eatDayToUtcRange } from "../../time";
 import { type ApiEnvelope } from "@/types/api";
 import type { MockStore, PayoutBatchRow, PayoutRow, PrincipalType } from "@/types/db";
+import { userName } from "./accounts";
 
 // `/payouts/approvals` (contract → Payout approval queue, PAY-03). Staff decide what staff or a
 // platform job made; merchants' own approvals show read-only. Four eyes, once per person, a
@@ -93,17 +94,12 @@ const screeningOpen = (store: MockStore, subject: Subject) =>
     (row) => OPEN_SCREENING.has(row.result) && row.review_outcome === null
   );
 
-function personName(store: MockStore, userId: number) {
-  const user = store.user_account.find((candidate) => candidate.id === userId);
-  const person = user && store.person.find((candidate) => candidate.id === user.person_id);
-  return person ? `${person.first_name} ${person.last_name}` : `User ${userId}`;
-}
 function principal(store: MockStore, type: PrincipalType | null, id: number | null) {
   if (!type || id === null) return null;
   const name =
     type === "ORGANISATION_APP"
       ? (store.api_client.find((client) => client.id === id)?.name ?? `API client ${id}`)
-      : personName(store, id);
+      : userName(store, id);
   return { type, name };
 }
 

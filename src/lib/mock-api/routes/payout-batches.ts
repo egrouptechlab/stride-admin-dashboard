@@ -18,6 +18,7 @@ import {
 import { listFilter, newest } from "./collections";
 import { type ApiEnvelope } from "@/types/api";
 import type { MockStore, PayoutBatchRow, PayoutRow } from "@/types/db";
+import { userName } from "./accounts";
 
 // `/payouts/batches` (contract → Bulk payout files, PAY-02). The mock stands in for the BFF, so it
 // parses and validates the CSV here; the portal never reads the file. CSV only, one template for
@@ -201,12 +202,6 @@ function validate(store: MockStore, merchantId: number, rows: Row[], perPayoutLi
   return errors;
 }
 
-function personName(store: MockStore, userId: number) {
-  const user = store.user_account.find((candidate) => candidate.id === userId);
-  const person = user && store.person.find((candidate) => candidate.id === user.person_id);
-  return person ? `${person.first_name} ${person.last_name}` : `User ${userId}`;
-}
-
 function batchRow(store: MockStore, batch: PayoutBatchRow) {
   const payouts = store.payout.filter((row) => row.payout_batch_id === batch.id);
   const sum = (rows: PayoutRow[]) =>
@@ -233,7 +228,7 @@ function batchRow(store: MockStore, batch: PayoutBatchRow) {
         batch.created_by_principal_type === "ORGANISATION_APP"
           ? (store.api_client.find((client) => client.id === batch.created_by_principal_id)?.name ??
             "API client")
-          : personName(store, batch.created_by_principal_id),
+          : userName(store, batch.created_by_principal_id),
     },
     summary: {
       succeeded: pick((row) => SUCCEEDED.has(row.status)),

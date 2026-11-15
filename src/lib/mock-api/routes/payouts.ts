@@ -5,6 +5,7 @@ import { envelope, pageOf, sortedBy, sumMoney } from "../core";
 import { countBy, listFilter, newest } from "./collections";
 import { type ApiEnvelope } from "@/types/api";
 import type { MockStore, PayoutAttemptRow, PayoutRow, PrincipalType } from "@/types/db";
+import { userName } from "./accounts";
 
 // `/payouts` (contract → Payouts, PAY-01): read-only, `psp.payout.view`. Destinations go out only
 // masked; raw provider payloads have phone and account numbers masked (decided 2026-11-12).
@@ -174,15 +175,9 @@ const attemptsOf = (store: MockStore, payoutId: number) =>
 export const lastAttempt = (store: MockStore, payoutId: number): PayoutAttemptRow | undefined =>
   attemptsOf(store, payoutId).at(-1);
 
-function providerRef(store: MockStore, id: number) {
+export function providerRef(store: MockStore, id: number) {
   const row = store.payout_provider.find((provider) => provider.id === id)!;
   return { id: row.id, code: row.provider_code, name: row.name };
-}
-
-function personName(store: MockStore, userId: number) {
-  const user = store.user_account.find((candidate) => candidate.id === userId);
-  const person = user && store.person.find((candidate) => candidate.id === user.person_id);
-  return person ? `${person.first_name} ${person.last_name}` : `User ${userId}`;
 }
 
 function principal(store: MockStore, type: PrincipalType | null, id: number | null) {
@@ -190,7 +185,7 @@ function principal(store: MockStore, type: PrincipalType | null, id: number | nu
   const name =
     type === "ORGANISATION_APP"
       ? (store.api_client.find((client) => client.id === id)?.name ?? `API client ${id}`)
-      : personName(store, id);
+      : userName(store, id);
   return { type, name };
 }
 
@@ -356,7 +351,7 @@ function payoutDetail(store: MockStore, row: PayoutRow) {
         reviewed_by:
           screening.reviewed_by_principal_id === null
             ? null
-            : personName(store, screening.reviewed_by_principal_id),
+            : userName(store, screening.reviewed_by_principal_id),
         checked_at: screening.checked_at,
       })),
     webhooks: store.payout_webhook

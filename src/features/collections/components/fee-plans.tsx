@@ -27,7 +27,7 @@ import {
   previewFeeAction,
   setFeePlanStatusAction,
 } from "../fee-plan-actions";
-import { formatBps, type BandInput } from "../fee-plans";
+import { bandSummary, formatBps, type BandInput } from "../fee-plans";
 import {
   ENABLED_LOOKS,
   FEE_PLAN_SORT_FIELDS,
@@ -44,16 +44,6 @@ import { TABLE } from "@/components/ui/table-styles";
 export const feePlanHref = (id: number) => `/collections/fee-plans/${id}`;
 
 /** "1.50% · fee 5–200" for one band; the plan's bands joined for the list. */
-function bandSummary(band: BandView, currency: string) {
-  const parts = [];
-  if (band.fixedFee !== "0") parts.push(formatMoney(band.fixedFee, currency));
-  if (band.percentBps) parts.push(formatBps(band.percentBps));
-  const caps =
-    band.minFee !== "0" || band.maxFee
-      ? ` · fee ${formatMoney(band.minFee, currency)}–${band.maxFee ? formatMoney(band.maxFee, currency) : "no max"}`
-      : "";
-  return `${parts.join(" + ") || "Free"}${caps}`;
-}
 const rangeOf = (band: BandView, currency: string) =>
   `${formatMoney(band.minAmount, currency)} – ${band.maxAmount ? formatMoney(band.maxAmount, currency) : "and above"}`;
 

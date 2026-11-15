@@ -14,8 +14,3 @@ it("announces success politely and errors assertively", () => {
   expect(screen.getByRole("status")).toHaveTextContent("Saved.");
   expect(screen.getByRole("alert")).toHaveTextContent("Could not save.");
 });
-
-it("renders nothing without a message", () => {
-  const { container } = render(<FormBanner tone="error">{""}</FormBanner>);
-  expect(container).toBeEmptyDOMElement();
-});

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { PERMISSIONS as P } from "../../auth/catalog";
 import { hasPermission } from "../../auth/grants";
 import { type MockContext } from "../context";
-import { envelope, idempotent, invalid, nowIso, refused, writeAudit } from "../core";
+import { envelope, idempotent, invalid, isRecord, nowIso, refused, writeAudit } from "../core";
 import { type ApiEnvelope } from "@/types/api";
 import type { MockStore, PayoutAccountRow } from "@/types/db";
 
@@ -57,10 +57,6 @@ export function accountView(store: MockStore, account: PayoutAccountRow) {
         }
       : null,
   };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
 export function handlePayoutFloat(ctx: MockContext): ApiEnvelope<unknown> | undefined {

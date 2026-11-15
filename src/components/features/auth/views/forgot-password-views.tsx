@@ -142,8 +142,8 @@ export function SentView({
   return (
     <>
       <AuthHeading title="Check your phone" icon={MailCheck} tone="success">
-        If <b className="text-psp-ink">{email}</b> matches a CREAW account, a verification code was
-        sent to {maskedPhone}. The code expires at{" "}
+        If <b className="text-psp-ink">{email}</b> matches an account, a verification code was sent
+        to {maskedPhone}. The code expires at{" "}
         {new Date(expiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.
       </AuthHeading>
       <form onSubmit={handleVerify} className="flex flex-col gap-[18px]" noValidate>

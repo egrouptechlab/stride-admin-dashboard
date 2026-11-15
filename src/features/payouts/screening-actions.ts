@@ -14,15 +14,9 @@ import {
 } from "@/lib/api/action-result";
 import { withSessionApi } from "@/lib/api/session-api";
 import { PERMISSIONS } from "@/lib/auth/catalog";
-import { hasPermission } from "@/lib/auth/permissions";
-import { requireSession } from "@/lib/auth/session-server";
+import { sessionCan } from "@/lib/auth/session-server";
 import { createPayoutsApi } from "./api";
 import type { ScreeningPage, ScreeningQuery } from "./model";
-
-async function can(code: string) {
-  const session = await requireSession();
-  return hasPermission(session.grants, code);
-}
 
 const listQuery = z
   .object({
@@ -41,7 +35,7 @@ export async function loadScreeningPageAction(query: ScreeningQuery): Promise<{
   message: string;
   data: ScreeningPage | null;
 }> {
-  if (!(await can(PERMISSIONS.payoutView)))
+  if (!(await sessionCan(PERMISSIONS.payoutView)))
     return { success: false, message: "You can't view payouts", data: null };
   const parsed = listQuery.safeParse(query);
   if (!parsed.success) return { success: false, message: "Check the filters", data: null };
@@ -68,7 +62,7 @@ const reviewInput = z
 
 /** Close one screening result as a false positive or a confirmed hit. */
 export async function reviewScreeningAction(input: unknown): Promise<ActionResult> {
-  if (!(await can(PERMISSIONS.screeningReview)))
+  if (!(await sessionCan(PERMISSIONS.screeningReview)))
     return actionResult(403, "Only Finance closes screening results");
   const parsed = reviewInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Check the review");

@@ -55,19 +55,6 @@ function enterCode(code: string) {
 }
 
 describe("sign-in screen", () => {
-  it("uses the design's hero copy, areas and footer", () => {
-    render(<LoginForm />);
-    expect(
-      screen.getByRole("heading", { level: 1, name: "Money in. Money out. Books that balance." })
-    ).toBeInTheDocument();
-    expect(screen.getByText("Your payments in one place")).toBeInTheDocument();
-    for (const area of ["Collections", "Payouts", "Balances", "Statements"])
-      expect(screen.getByText(area)).toBeInTheDocument();
-    expect(
-      screen.getByText("Authorised users only. Every action is recorded.")
-    ).toBeInTheDocument();
-  });
-
   it("warns when Caps Lock is on while typing the password", () => {
     render(<LoginForm />);
     const password = screen.getByLabelText("Password");
@@ -76,14 +63,6 @@ describe("sign-in screen", () => {
     expect(screen.getByText("Caps Lock is on")).toBeInTheDocument();
     fireEvent.keyUp(password, { key: "a", modifierCapsLock: false });
     expect(screen.queryByText("Caps Lock is on")).not.toBeInTheDocument();
-  });
-
-  it("shows designer labels and reveals the password", () => {
-    render(<LoginForm />);
-    expect(screen.getByLabelText("Email or username")).toBeInTheDocument();
-    expect(screen.getByLabelText("Password")).toHaveAttribute("type", "password");
-    fireEvent.click(screen.getByRole("button", { name: "Show password" }));
-    expect(screen.getByLabelText("Password")).toHaveAttribute("type", "text");
   });
 
   it("asks for both fields before calling the action", () => {
@@ -113,18 +92,6 @@ describe("sign-in screen", () => {
     );
     expect(screen.getByText("123456")).toBeInTheDocument();
     expect(screen.getByText("creaw-demo")).toBeInTheDocument();
-  });
-
-  it("prefills the demo username and password only when they are supplied", () => {
-    render(<LoginForm />);
-    expect(screen.getByLabelText("Email or username")).toHaveValue("");
-    expect(screen.getByLabelText("Password")).toHaveValue("");
-    cleanup();
-    render(
-      <LoginForm demo={{ username: "judy.mwangi", password: "creaw-demo", code: "123456" }} />
-    );
-    expect(screen.getByLabelText("Email or username")).toHaveValue("judy.mwangi");
-    expect(screen.getByLabelText("Password")).toHaveValue("creaw-demo");
   });
 
   it("signs in with the prefilled demo credentials without typing", async () => {

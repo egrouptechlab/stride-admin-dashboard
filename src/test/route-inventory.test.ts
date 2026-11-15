@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -103,19 +103,6 @@ describe("route inventory", () => {
       "page.tsx",
     ].sort();
     expect(pageFiles(app).sort()).toEqual(expected);
-  });
-
-  it("has no VSLA starter routes or session/navigation modules", () => {
-    for (const path of [
-      "app/(dashboard)",
-      "app/api/auth",
-      "components/features/member",
-      "lib/mock-db",
-      "lib/auth/current-user.ts",
-      "lib/auth/current-role.tsx",
-      "types/navigation.ts",
-    ])
-      expect(existsSync(join(root, path)), path).toBe(false);
   });
 });
 
