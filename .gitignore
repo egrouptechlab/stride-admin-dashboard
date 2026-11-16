@@ -15,6 +15,10 @@
 /.superpowers/
 /docs/superpowers/
 
+# local documentation and Claude Code configuration
+/docs/
+/.claude/
+
 # next.js
 /.next/
 /out/
