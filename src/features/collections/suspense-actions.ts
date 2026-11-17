@@ -15,8 +15,7 @@ import {
 } from "@/lib/api/action-result";
 import { withSessionApi } from "@/lib/api/session-api";
 import { PERMISSIONS } from "@/lib/auth/catalog";
-import { hasPermission } from "@/lib/auth/permissions";
-import { requireSession } from "@/lib/auth/session-server";
+import { sessionCan } from "@/lib/auth/session-server";
 import { SUSPENSE_SORT_FIELDS } from "./model";
 import { createCollectionsApi, type SuspenseAction } from "./api";
 import type { AllocationOption, SuspenseListQuery, SuspensePage } from "./model";
@@ -59,17 +58,12 @@ const listQuery = z
   })
   .strict();
 
-async function can(code: string) {
-  const session = await requireSession();
-  return hasPermission(session.grants, code);
-}
-
 export async function loadSuspensePageAction(query: SuspenseListQuery): Promise<{
   success: boolean;
   message: string;
   data: SuspensePage | null;
 }> {
-  if (!(await can(P.collectionView)))
+  if (!(await sessionCan(P.collectionView)))
     return { success: false, message: "You can't view the suspense queue", data: null };
   const parsed = listQuery.safeParse(query);
   if (!parsed.success) return { success: false, message: "Check the filters", data: null };
@@ -85,7 +79,7 @@ export async function loadAllocationOptionsAction(
   caseId: number,
   search: string
 ): Promise<{ success: boolean; message: string; data: AllocationOption[] | null }> {
-  if (!(await can(P.suspenseResolve)))
+  if (!(await sessionCan(P.suspenseResolve)))
     return { success: false, message: "Only the COO allocates", data: null };
   if (!Number.isSafeInteger(caseId) || caseId < 1 || typeof search !== "string")
     return { success: false, message: "Invalid case", data: null };
@@ -111,7 +105,7 @@ async function act(
   body: (value: never) => Record<string, unknown>,
   fields: Record<string, string>
 ): Promise<ActionResult> {
-  if (!(await can(code))) return actionResult(403, refusal);
+  if (!(await sessionCan(code))) return actionResult(403, refusal);
   const parsed = schema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Check the highlighted fields");
   const value = parsed.data;

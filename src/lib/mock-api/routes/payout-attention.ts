@@ -12,7 +12,7 @@ import {
   writeAudit,
   sumMoney,
 } from "../core";
-import { payoutRow } from "./payouts";
+import { payoutRow, providerRef } from "./payouts";
 import { type ApiEnvelope } from "@/types/api";
 import type { MockStore, PayoutAttemptRow, PayoutRow } from "@/types/db";
 
@@ -63,11 +63,6 @@ const lastCheck = (store: MockStore, attempt: PayoutAttemptRow) =>
     .map((row) => row.created_at)
     .sort()
     .at(-1) ?? null;
-
-function providerRef(store: MockStore, id: number) {
-  const row = store.payout_provider.find((provider) => provider.id === id)!;
-  return { id: row.id, code: row.provider_code, name: row.name };
-}
 
 function attemptView(store: MockStore, attempt: PayoutAttemptRow) {
   return {

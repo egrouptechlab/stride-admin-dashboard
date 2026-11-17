@@ -11,7 +11,7 @@ import {
 import { withSessionApi } from "@/lib/api/session-api";
 import { PERMISSIONS } from "@/lib/auth/catalog";
 import { hasPermission } from "@/lib/auth/permissions";
-import { requireSession } from "@/lib/auth/session-server";
+import { requireSession, sessionCan } from "@/lib/auth/session-server";
 import { createFinanceApi } from "./api";
 import {
   ACCOUNT_SORT_FIELDS,
@@ -48,13 +48,6 @@ const currency = z
   .optional();
 
 /** Balances and holds open to ledger viewers and the payout team (decided 2026-11-13). */
-async function can(kind: "ledger" | "money") {
-  const { grants } = await requireSession();
-  return (
-    hasPermission(grants, PERMISSIONS.ledgerView) ||
-    (kind === "money" && hasPermission(grants, PERMISSIONS.payoutView))
-  );
-}
 const refusedRead = { success: false, message: "You can't view the ledger", data: null } as const;
 
 const accountQuery = z
@@ -70,7 +63,7 @@ const accountQuery = z
   .strict();
 
 export async function loadAccountsPageAction(query: AccountQuery): Read<Page<LedgerAccount>> {
-  if (!(await can("ledger"))) return refusedRead;
+  if (!(await sessionCan(PERMISSIONS.ledgerView))) return refusedRead;
   const parsed = accountQuery.safeParse(query);
   if (!parsed.success) return { success: false, message: "Check the filters", data: null };
   try {
@@ -87,7 +80,7 @@ const statementQuery = z
   .refine((value) => value.toDay >= value.fromDay, { path: ["toDay"] });
 
 export async function loadStatementAction(query: StatementQuery): Read<Statement> {
-  if (!(await can("ledger"))) return refusedRead;
+  if (!(await sessionCan(PERMISSIONS.ledgerView))) return refusedRead;
   const parsed = statementQuery.safeParse(query);
   if (!parsed.success)
     return { success: false, message: "Choose a period: first day, then last day", data: null };
@@ -113,7 +106,7 @@ const balanceQuery = z
   .strict();
 
 export async function loadBalancesPageAction(query: BalanceQuery): Read<BalancePage> {
-  if (!(await can("money"))) return refusedRead;
+  if (!(await sessionCan(PERMISSIONS.ledgerView, PERMISSIONS.payoutView))) return refusedRead;
   const parsed = balanceQuery.safeParse(query);
   if (!parsed.success) return { success: false, message: "Check the filters", data: null };
   try {
@@ -138,7 +131,7 @@ const holdQuery = z
   .strict();
 
 export async function loadHoldsPageAction(query: HoldQuery): Read<HoldPage> {
-  if (!(await can("money"))) return refusedRead;
+  if (!(await sessionCan(PERMISSIONS.ledgerView, PERMISSIONS.payoutView))) return refusedRead;
   const parsed = holdQuery.safeParse(query);
   if (!parsed.success) return { success: false, message: "Check the filters", data: null };
   try {

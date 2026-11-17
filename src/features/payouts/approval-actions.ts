@@ -15,15 +15,9 @@ import {
 } from "@/lib/api/action-result";
 import { withSessionApi } from "@/lib/api/session-api";
 import { PERMISSIONS } from "@/lib/auth/catalog";
-import { hasPermission } from "@/lib/auth/permissions";
-import { requireSession } from "@/lib/auth/session-server";
+import { sessionCan } from "@/lib/auth/session-server";
 import { createPayoutsApi } from "./api";
 import type { ApprovalPage, ApprovalQuery } from "./model";
-
-async function can(code: string) {
-  const session = await requireSession();
-  return hasPermission(session.grants, code);
-}
 
 const queueQuery = z
   .object({
@@ -40,7 +34,7 @@ export async function loadApprovalsPageAction(query: ApprovalQuery): Promise<{
   message: string;
   data: ApprovalPage | null;
 }> {
-  if (!(await can(PERMISSIONS.payoutView)))
+  if (!(await sessionCan(PERMISSIONS.payoutView)))
     return { success: false, message: "You can't view payouts", data: null };
   const parsed = queueQuery.safeParse(query);
   if (!parsed.success) return { success: false, message: "Check the filters", data: null };
@@ -73,7 +67,7 @@ const decision = z
 
 /** Approve or reject one payout or batch in the staff queue. */
 export async function decideApprovalAction(input: unknown): Promise<ActionResult> {
-  if (!(await can(PERMISSIONS.payoutApprove)))
+  if (!(await sessionCan(PERMISSIONS.payoutApprove)))
     return actionResult(403, "Only Finance approves or rejects payouts");
   const parsed = decision.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Check the decision");

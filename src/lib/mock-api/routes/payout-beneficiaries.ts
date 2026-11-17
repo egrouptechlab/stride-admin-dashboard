@@ -18,6 +18,7 @@ import {
 import { listFilter, newest } from "./collections";
 import { type ApiEnvelope } from "@/types/api";
 import type { BeneficiaryRow, MockStore } from "@/types/db";
+import { userName } from "./accounts";
 
 // `/payouts/beneficiaries` (contract → Beneficiaries, PAY-06). Numbers only ever leave masked; the
 // full number arrives once, when adding, and the mock keeps it only to match duplicates (standing
@@ -41,12 +42,6 @@ const SORTS: Record<string, (row: BeneficiaryRow) => string> = {
 };
 const TYPES = new Set(["MOBILE_MONEY", "BANK_ACCOUNT", "PESALINK_PHONE", "TILL", "PAYBILL"]);
 const ENQUIRY_TYPES = new Set(["MOBILE_MONEY", "BANK_ACCOUNT", "PESALINK_PHONE"]);
-
-function personName(store: MockStore, userId: number) {
-  const user = store.user_account.find((candidate) => candidate.id === userId);
-  const person = user && store.person.find((candidate) => candidate.id === user.person_id);
-  return person ? `${person.first_name} ${person.last_name}` : `User ${userId}`;
-}
 
 function institutionOf(store: MockStore, row: BeneficiaryRow) {
   if (row.destination_type === "BANK_ACCOUNT") {
@@ -103,7 +98,7 @@ function beneficiaryRow(store: MockStore, row: BeneficiaryRow) {
               by === "ORGANISATION_APP"
                 ? (store.api_client.find((client) => client.id === byId)?.name ??
                   `API client ${byId}`)
-                : personName(store, byId),
+                : userName(store, byId),
           }
         : null,
     last_enquiry: last

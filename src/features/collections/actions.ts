@@ -6,8 +6,7 @@
 import { z } from "zod";
 import { withSessionApi } from "@/lib/api/session-api";
 import { PERMISSIONS } from "@/lib/auth/catalog";
-import { hasPermission } from "@/lib/auth/permissions";
-import { requireSession } from "@/lib/auth/session-server";
+import { sessionCan } from "@/lib/auth/session-server";
 import { createCollectionsApi } from "./api";
 import {
   PAYMENT_SORT_FIELDS,
@@ -71,15 +70,10 @@ const paymentQuery = z
 
 const refused = { success: false, message: "You can't view collections", data: null } as const;
 
-async function canView() {
-  const session = await requireSession();
-  return hasPermission(session.grants, PERMISSIONS.collectionView);
-}
-
 export async function loadRequestsPageAction(
   query: RequestListQuery
 ): Promise<{ success: boolean; message: string; data: RequestPage | null }> {
-  if (!(await canView())) return refused;
+  if (!(await sessionCan(PERMISSIONS.collectionView))) return refused;
   const parsed = requestQuery.safeParse(query);
   if (!parsed.success) return { success: false, message: "Check the filters", data: null };
   try {
@@ -93,7 +87,7 @@ export async function loadRequestsPageAction(
 export async function loadPaymentsPageAction(
   query: PaymentListQuery
 ): Promise<{ success: boolean; message: string; data: PaymentPage | null }> {
-  if (!(await canView())) return refused;
+  if (!(await sessionCan(PERMISSIONS.collectionView))) return refused;
   const parsed = paymentQuery.safeParse(query);
   if (!parsed.success) return { success: false, message: "Check the filters", data: null };
   try {
@@ -112,7 +106,7 @@ export async function lookupReferenceAction(
   paybillId: number,
   typed: string
 ): Promise<{ success: boolean; message: string; data: ReferenceDetail | null }> {
-  if (!(await canView())) return refused;
+  if (!(await sessionCan(PERMISSIONS.collectionView))) return refused;
   if (!Number.isSafeInteger(paybillId) || paybillId < 1)
     return { success: false, message: "Choose the paybill", data: null };
   const parsed = parseReference(typeof typed === "string" ? typed.slice(0, 40) : "");
@@ -136,7 +130,7 @@ export async function lookupReferenceAction(
 export async function loadPushesPageAction(
   query: PushListQuery
 ): Promise<{ success: boolean; message: string; data: PushPage | null }> {
-  if (!(await canView())) return refused;
+  if (!(await sessionCan(PERMISSIONS.collectionView))) return refused;
   const parsed = pushQuery.safeParse(query);
   if (!parsed.success) return { success: false, message: "Check the filters", data: null };
   try {

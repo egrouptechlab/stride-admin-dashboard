@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createPortalApiClient } from "@/lib/api/portal-client";
+import { hasPermission } from "./grants";
 import {
   SESSION_COOKIE_NAME,
   toPortalSessionUser,
@@ -78,4 +79,13 @@ export async function requireSession(): Promise<Session> {
 
 export async function getSessionUser(): Promise<SessionUser | null> {
   return (await getSession())?.user ?? null;
+}
+
+/**
+ * Whether the signed-in user holds any of `codes`: the check a Server Action makes before it
+ * calls the API (spec X-02, rule 14). `requireSession` is cached, so this adds no lookup.
+ */
+export async function sessionCan(...codes: string[]): Promise<boolean> {
+  const { grants } = await requireSession();
+  return codes.some((code) => hasPermission(grants, code));
 }

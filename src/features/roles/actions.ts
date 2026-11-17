@@ -14,8 +14,7 @@ import {
 } from "@/lib/api/action-result";
 import { withSessionApi } from "@/lib/api/session-api";
 import { PERMISSIONS } from "@/lib/auth/catalog";
-import { hasPermission } from "@/lib/auth/permissions";
-import { requireSession } from "@/lib/auth/session-server";
+import { sessionCan } from "@/lib/auth/session-server";
 import { createRolesApi, type RoleWriteReply } from "./api";
 
 const key = z.uuid("Refresh the page and try again");
@@ -68,11 +67,6 @@ const matrixInput = z.object({
   idempotencyKey: key,
 });
 
-async function canManage() {
-  const session = await requireSession();
-  return hasPermission(session.grants, PERMISSIONS.roleManage);
-}
-
 async function send(
   call: () => Promise<RoleWriteReply>,
   fields: Record<string, string> = {}
@@ -90,7 +84,7 @@ const api = () => withSessionApi(createRolesApi);
 const refusal = () => actionResult(403, "You can't change roles");
 
 export async function createRoleAction(input: unknown): Promise<ActionResult> {
-  if (!(await canManage())) return refusal();
+  if (!(await sessionCan(PERMISSIONS.roleManage))) return refusal();
   const parsed = createInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Check the highlighted fields");
   const value = parsed.data;
@@ -111,7 +105,7 @@ export async function createRoleAction(input: unknown): Promise<ActionResult> {
 }
 
 export async function updateRoleAction(input: unknown): Promise<ActionResult> {
-  if (!(await canManage())) return refusal();
+  if (!(await sessionCan(PERMISSIONS.roleManage))) return refusal();
   const parsed = updateInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Check the highlighted fields");
   const value = parsed.data;
@@ -127,7 +121,7 @@ export async function updateRoleAction(input: unknown): Promise<ActionResult> {
 }
 
 export async function deleteRoleAction(input: unknown): Promise<ActionResult> {
-  if (!(await canManage())) return refusal();
+  if (!(await sessionCan(PERMISSIONS.roleManage))) return refusal();
   const parsed = deleteInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Refresh the page and try again");
   const value = parsed.data;
@@ -138,7 +132,7 @@ export async function deleteRoleAction(input: unknown): Promise<ActionResult> {
 
 /** The matrix save: all changes or none. */
 export async function saveMatrixAction(input: unknown): Promise<ActionResult> {
-  if (!(await canManage())) return refusal();
+  if (!(await sessionCan(PERMISSIONS.roleManage))) return refusal();
   const parsed = matrixInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Nothing to save");
   const value = parsed.data;

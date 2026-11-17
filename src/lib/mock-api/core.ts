@@ -112,6 +112,11 @@ export const isCurrentVersion = (sent: unknown, stored: string) =>
 /** The clock the mock writes with, as an ISO string. */
 export const nowIso = () => new Date().toISOString();
 
+/** A request body that is a plain object, so its fields can be read. */
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
 /** Object keys sorted at every level, so the same body always compares equal. */
 function stable(value: unknown): string {
   return (

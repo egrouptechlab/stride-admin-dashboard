@@ -3,6 +3,7 @@
  * and the mock BFF. The portal checks a plan's shape; fees themselves are calculated only by the
  * collection service.
  */
+import { formatMoney } from "@/lib/money";
 
 /** A band as typed: whole-unit money strings; blank max amount or max fee means no upper end. */
 export interface BandInput {
@@ -73,3 +74,18 @@ export function bandProblems(bands: readonly BandInput[]): BandProblem[] {
 
 /** Basis points as a percentage: 150 → "1.50%". */
 export const formatBps = (bps: number) => `${(bps / 100).toFixed(2)}%`;
+
+/** A band's fee in words: "KES 50 + 1.50% · fee KES 20–KES 500", or "Free". */
+export function bandSummary(
+  band: { fixedFee: string; percentBps: number; minFee: string; maxFee: string | null },
+  currency: string
+) {
+  const parts = [];
+  if (band.fixedFee !== "0") parts.push(formatMoney(band.fixedFee, currency));
+  if (band.percentBps) parts.push(formatBps(band.percentBps));
+  const caps =
+    band.minFee !== "0" || band.maxFee
+      ? ` · fee ${formatMoney(band.minFee, currency)}–${band.maxFee ? formatMoney(band.maxFee, currency) : "no max"}`
+      : "";
+  return `${parts.join(" + ") || "Free"}${caps}`;
+}

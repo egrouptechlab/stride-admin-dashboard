@@ -6,8 +6,7 @@
 import { z } from "zod";
 import { withSessionApi } from "@/lib/api/session-api";
 import { PERMISSIONS } from "@/lib/auth/catalog";
-import { hasPermission } from "@/lib/auth/permissions";
-import { requireSession } from "@/lib/auth/session-server";
+import { sessionCan } from "@/lib/auth/session-server";
 import { createPayoutsApi } from "./api";
 import {
   DESTINATION_TYPE_LABELS,
@@ -62,17 +61,12 @@ const listQuery = z
 
 const refused = { success: false, message: "You can't view payouts", data: null } as const;
 
-async function canView() {
-  const session = await requireSession();
-  return hasPermission(session.grants, PERMISSIONS.payoutView);
-}
-
 export async function loadPayoutsPageAction(query: PayoutListQuery): Promise<{
   success: boolean;
   message: string;
   data: PayoutPage | null;
 }> {
-  if (!(await canView())) return refused;
+  if (!(await sessionCan(PERMISSIONS.payoutView))) return refused;
   const parsed = listQuery.safeParse(query);
   if (!parsed.success) return { success: false, message: "Check the filters", data: null };
   try {
@@ -91,7 +85,7 @@ export async function loadPayoutAction(publicId: string): Promise<{
   message: string;
   data: PayoutDetail | null;
 }> {
-  if (!(await canView())) return refused;
+  if (!(await sessionCan(PERMISSIONS.payoutView))) return refused;
   if (!/^[0-9a-f-]{8,40}$/i.test(publicId))
     return { success: true, message: "Not found", data: null };
   try {

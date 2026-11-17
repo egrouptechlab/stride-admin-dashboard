@@ -14,15 +14,9 @@ import {
 } from "@/lib/api/action-result";
 import { withSessionApi } from "@/lib/api/session-api";
 import { PERMISSIONS } from "@/lib/auth/catalog";
-import { hasPermission } from "@/lib/auth/permissions";
-import { requireSession } from "@/lib/auth/session-server";
+import { sessionCan } from "@/lib/auth/session-server";
 import { createPayoutsApi } from "./api";
 import type { AttentionPage, AttentionQuery } from "./model";
-
-async function can(code: string) {
-  const session = await requireSession();
-  return hasPermission(session.grants, code);
-}
 
 const listQuery = z
   .object({
@@ -38,7 +32,7 @@ export async function loadAttentionPageAction(query: AttentionQuery): Promise<{
   message: string;
   data: AttentionPage | null;
 }> {
-  if (!(await can(PERMISSIONS.payoutView)))
+  if (!(await sessionCan(PERMISSIONS.payoutView)))
     return { success: false, message: "You can't view payouts", data: null };
   const parsed = listQuery.safeParse(query);
   if (!parsed.success) return { success: false, message: "Check the filters", data: null };
@@ -59,7 +53,7 @@ const actInput = z
   .strict();
 
 async function act(action: "status-query" | "retry", input: unknown): Promise<ActionResult> {
-  if (!(await can(PERMISSIONS.payoutStatusQuery)))
+  if (!(await sessionCan(PERMISSIONS.payoutStatusQuery)))
     return actionResult(403, "Only the payout team runs status queries and retries");
   const parsed = actInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Refresh the page and try again");

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { PERMISSIONS as P } from "../../auth/catalog";
 import { hasPermission } from "../../auth/grants";
 import { type MockContext } from "../context";
-import { envelope, idempotent, invalid, refused, writeAudit } from "../core";
+import { envelope, idempotent, invalid, isRecord, refused, writeAudit } from "../core";
 import type { ApiEnvelope } from "@/types/api";
 import type { BankRow, PayoutAccountRow, PayoutProviderRow, PayoutRouteRow } from "@/types/db";
 
@@ -138,10 +138,6 @@ function routeOptions(ctx: MockContext) {
       .map((account) => accountView(ctx, account)),
     banks: [...ctx.store.bank].sort((a, b) => a.id - b.id).map(bankView),
   };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
 function parseRouteInput(

@@ -9,8 +9,7 @@ import { z } from "zod";
 import { actionResult, apiActionResult, type ActionResult } from "@/lib/api/action-result";
 import { withSessionApi } from "@/lib/api/session-api";
 import { PERMISSIONS } from "@/lib/auth/catalog";
-import { hasPermission } from "@/lib/auth/permissions";
-import { requireSession } from "@/lib/auth/session-server";
+import { sessionCan } from "@/lib/auth/session-server";
 import { parseWholeAmount } from "@/lib/money";
 import { floatAmountProblem } from "./float";
 import { createFloatApi } from "./float-api";
@@ -19,11 +18,6 @@ const FLOAT_PATH = "/finance/float";
 const id = z.number().int().positive().refine(Number.isSafeInteger);
 const text = z.string().max(1000);
 const idempotencyKey = z.string().min(8).max(200);
-
-async function canFund() {
-  const { grants } = await requireSession();
-  return hasPermission(grants, PERMISSIONS.floatFund);
-}
 
 /** The shared amount and text rules, as field errors (empty when fine). */
 function problems(value: { amount: string; description: string; reference?: string }) {
@@ -56,7 +50,8 @@ const fundInput = z
 
 /** Records money put into a funding account's float: Dr PAYOUT_FLOAT, Cr FLOAT_FUNDING. */
 export async function fundFloatAction(input: unknown): Promise<ActionResult> {
-  if (!(await canFund())) return actionResult(403, "Only Finance records float funding");
+  if (!(await sessionCan(PERMISSIONS.floatFund)))
+    return actionResult(403, "Only Finance records float funding");
   const parsed = fundInput.safeParse(input);
   if (!parsed.success) return actionResult(422, "Check the funding and try again");
   const value = parsed.data;
@@ -93,7 +88,8 @@ const sweepInput = z
 
 /** Starts a sweep from a paybill: Dr FLOAT_IN_TRANSIT, Cr its COLLECTION_CLEARING. */
 export async function startSweepAction(input: unknown): Promise<ActionResult> {
-  if (!(await canFund())) return actionResult(403, "Only Finance records sweeps");
+  if (!(await sessionCan(PERMISSIONS.floatFund)))
+    return actionResult(403, "Only Finance records sweeps");
   const parsed = sweepInput.safeParse(input);
   if (!parsed.success) return actionResult(422, "Check the sweep and try again");
   const value = parsed.data;
@@ -124,7 +120,8 @@ const completeInput = z
 
 /** Completes a sweep with what arrived: Dr PAYOUT_FLOAT, Cr FLOAT_IN_TRANSIT. */
 export async function completeSweepAction(input: unknown): Promise<ActionResult> {
-  if (!(await canFund())) return actionResult(403, "Only Finance records sweeps");
+  if (!(await sessionCan(PERMISSIONS.floatFund)))
+    return actionResult(403, "Only Finance records sweeps");
   const parsed = completeInput.safeParse(input);
   if (!parsed.success) return actionResult(422, "Check the sweep and try again");
   const value = parsed.data;
