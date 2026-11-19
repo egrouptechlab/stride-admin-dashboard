@@ -8,7 +8,11 @@ import { createSeed } from "./seed";
 // Bump the version in the key whenever MockStore gains or loses a field, or the seed
 // gains records a screen relies on (a new demo account), or a running dev server keeps
 // serving a store built from the old shape or seed.
+<<<<<<< HEAD
 const globalStore = globalThis as typeof globalThis & { __pspMockStoreV27?: MockStore };
+=======
+const globalStore = globalThis as typeof globalThis & { __pspMockStoreV25?: MockStore };
+>>>>>>> feature/04-finance-adjustments
 
 export const ACCESS_TOKEN_MS = 30 * 60_000;
 export const REFRESH_TOKEN_MS = 7 * 24 * 60 * 60_000;
@@ -109,8 +113,15 @@ export function revokeMockTokensEverywhere(userId: number): void {
 }
 
 export function getMockStore(): MockStore {
+<<<<<<< HEAD
   return (globalStore.__pspMockStoreV27 ??= createSeed());
 }
 export function resetMockStore(): MockStore {
   return (globalStore.__pspMockStoreV27 = createSeed());
+=======
+  return (globalStore.__pspMockStoreV25 ??= createSeed());
+}
+export function resetMockStore(): MockStore {
+  return (globalStore.__pspMockStoreV25 = createSeed());
+>>>>>>> feature/04-finance-adjustments
 }

@@ -879,6 +879,7 @@ export interface LedgerAdjustmentRow {
   updated_at: string;
 }
 
+<<<<<<< HEAD
 /**
  * A FIN-07 sweep from a paybill to the payout float (BFF-owned, contract → Float funding and
  * sweeps). Its two ledger entries share `source_reference` `float_sweep:<id>`.
@@ -901,6 +902,8 @@ export interface FloatSweepRow {
   completed_at: string | null;
 }
 
+=======
+>>>>>>> feature/04-finance-adjustments
 export interface MockTables {
   person: Person[];
   user_account: UserAccount[];
@@ -959,7 +962,10 @@ export interface MockTables {
   ledger_account: LedgerAccountRow[];
   ledger_entry_line: LedgerEntryLineRow[];
   ledger_adjustment: LedgerAdjustmentRow[];
+<<<<<<< HEAD
   float_sweep: FloatSweepRow[];
+=======
+>>>>>>> feature/04-finance-adjustments
 }
 
 /** A password that passed and is waiting for its one-time code. */
