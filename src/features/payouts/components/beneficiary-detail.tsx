@@ -171,7 +171,7 @@ export function BeneficiaryDetailView({
         open={enquiring}
         onClose={() => setEnquiring(false)}
         onStale={router.refresh}
-        title={`Run a name enquiry for ${beneficiary.displayName}?`}
+        question={`Run a name enquiry for ${beneficiary.displayName}?`}
         effect={`The payout provider checks who owns ${beneficiary.destinationMasked}. A match marks this beneficiary as verified.`}
         confirmLabel="Run name enquiry"
         successMessage="Name enquiry completed"
@@ -191,7 +191,7 @@ export function BeneficiaryDetailView({
         open={changingStatus}
         onClose={() => setChangingStatus(false)}
         onStale={router.refresh}
-        title={`${nextStatus === "DISABLED" ? "Disable" : "Re-enable"} ${beneficiary.displayName}?`}
+        question={`${nextStatus === "DISABLED" ? "Disable" : "Re-enable"} ${beneficiary.displayName}?`}
         effect={
           nextStatus === "DISABLED"
             ? "New payouts can't use this beneficiary. Payouts already in flight will finish. The active settlement account must be replaced first."

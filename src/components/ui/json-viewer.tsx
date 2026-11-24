@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Braces, Check, Copy } from "lucide-react";
 import { Button } from "./button";
-import { Dialog, DialogBand, DialogContent } from "./dialog";
+import { Dialog, DialogBand, DialogContent, DialogDescription } from "./dialog";
 
 /** Pretty JSON for a payload; a raw string that isn't JSON is shown exactly as received. */
 function pretty(value: unknown): string {
@@ -41,7 +41,6 @@ export function JsonViewer({
         <DialogContent className="flex max-h-[calc(100dvh-3rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[760px]">
           <DialogBand
             title={title}
-            description="Read-only, exactly as received."
             icon={Braces}
             aside={
               <Button
@@ -62,7 +61,8 @@ export function JsonViewer({
               </Button>
             }
           />
-          <div className="flex min-h-0 flex-1 flex-col p-5">
+          <div className="flex min-h-0 flex-1 flex-col gap-3 bg-white p-5">
+            <DialogDescription>Read-only, exactly as received.</DialogDescription>
             <pre
               tabIndex={0}
               aria-label={title}

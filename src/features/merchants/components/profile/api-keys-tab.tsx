@@ -160,7 +160,7 @@ export function ApiKeysTab({
       <ConfirmActionDialog
         open={acting !== null}
         onClose={() => setActing(null)}
-        title={copy?.title ?? ""}
+        question={copy?.title ?? ""}
         effect={copy?.effect ?? ""}
         confirmLabel={copy?.label ?? ""}
         successMessage={copy?.done ?? ""}

@@ -258,7 +258,7 @@ export function WebhookRegister({
         open={resending !== null}
         onClose={() => setResending(null)}
         onStale={() => void list.refresh()}
-        title={`Resend this ${resending ? titleCase(resending.eventType).toLowerCase() : ""} webhook?`}
+        question={`Resend this ${resending ? titleCase(resending.eventType).toLowerCase() : ""} webhook?`}
         effect={
           <>
             It goes again to{" "}
@@ -412,7 +412,7 @@ export function WebhookDetailView({
         open={dialog === "resend"}
         onClose={() => setDialog(null)}
         onStale={router.refresh}
-        title={`Resend this ${titleCase(webhook.eventType).toLowerCase()} webhook?`}
+        question={`Resend this ${titleCase(webhook.eventType).toLowerCase()} webhook?`}
         effect={
           <>
             It goes again to{" "}
@@ -436,7 +436,7 @@ export function WebhookDetailView({
         open={dialog === "bulk" && dead !== null}
         onClose={() => setDialog(null)}
         onStale={() => void openBulk()}
-        title={`Resend ${dead?.count ?? 0} dead webhook${dead?.count === 1 ? "" : "s"} for ${webhook.merchantName}?`}
+        question={`Resend ${dead?.count ?? 0} dead webhook${dead?.count === 1 ? "" : "s"} for ${webhook.merchantName}?`}
         effect={
           <>
             Every dead webhook goes again to{" "}

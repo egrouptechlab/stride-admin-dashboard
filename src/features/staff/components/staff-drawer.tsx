@@ -179,7 +179,7 @@ export function StaffDrawer({
           <ConfirmActionDialog
             open={pending?.kind === "status"}
             onClose={() => setPending(null)}
-            title={
+            question={
               pending?.kind === "status" && pending.to === "ACTIVE"
                 ? "Reactivate account?"
                 : staff.status === "PENDING"
@@ -220,7 +220,7 @@ export function StaffDrawer({
           <ConfirmActionDialog
             open={pending?.kind === "channel"}
             onClose={() => setPending(null)}
-            title={
+            question={
               pending?.kind === "channel" && pending.to === "ACTIVE"
                 ? "Unblock back office access?"
                 : "Block back office access?"
@@ -258,7 +258,7 @@ export function StaffDrawer({
           <ConfirmActionDialog
             open={pending?.kind === "remove-role"}
             onClose={() => setPending(null)}
-            title="Remove role?"
+            question="Remove role?"
             effect={
               pending?.kind === "remove-role"
                 ? `${staff.name} loses everything ${pending.role.name} allows, from their next request.`

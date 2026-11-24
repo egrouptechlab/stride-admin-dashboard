@@ -219,7 +219,7 @@ export function BatchDetailView({
         onClose={() => setCancelling(false)}
         onStale={router.refresh}
         tone="danger"
-        title={`Cancel batch ${batch.clientBatchReference}?`}
+        question={`Cancel batch ${batch.clientBatchReference}?`}
         effect={`Its ${batch.itemCount} payouts (${formatMoney(batch.totalAmount, batch.currency)}) are cancelled and the funds held for ${batch.merchantName} are released. This can't be undone.`}
         confirmLabel="Cancel batch"
         successMessage="Batch cancelled"

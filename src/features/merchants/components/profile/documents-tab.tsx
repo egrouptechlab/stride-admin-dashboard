@@ -5,7 +5,7 @@ import { Eye, FileText, FileUp, ShieldCheck } from "lucide-react";
 import { ActionDialog } from "@/components/ui/action-dialog";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
-import { Dialog, DialogBand, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogBand, DialogContent, DialogDescription } from "@/components/ui/dialog";
 import { fieldProps } from "@/components/ui/field-error";
 import { FormField } from "@/components/ui/form-field";
 import { SectionTitle } from "@/components/ui/record-parts";
@@ -249,7 +249,7 @@ export function DocumentsTab({
         onStale={router.refresh}
         open={reviewing !== null}
         onClose={() => setReviewing(null)}
-        title={
+        question={
           reviewing?.decision === "ACCEPTED" ? "Accept this document?" : "Reject this document?"
         }
         effect={
@@ -561,12 +561,11 @@ function PreviewDialog({
       }}
     >
       <DialogContent className="flex h-[min(86vh,900px)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[900px]">
-        <DialogBand
-          title={title}
-          icon={FileText}
-          description={doc ? `${doc.ownerName} · ${doc.documentNumber ?? "No number"}` : ""}
-        />
-        <div className="m-5 min-h-0 flex-1 overflow-hidden rounded-[10px] border border-psp-line bg-psp-canvas">
+        <DialogBand title={title} icon={FileText} />
+        <DialogDescription className="px-5 pt-4">
+          {doc ? `${doc.ownerName} · ${doc.documentNumber ?? "No number"}` : ""}
+        </DialogDescription>
+        <div className="mx-5 mt-3 mb-5 min-h-0 flex-1 overflow-hidden rounded-[10px] border border-psp-line bg-psp-canvas">
           {!current ? (
             <p className="p-4 text-body text-psp-muted">Opening…</p>
           ) : current.error ? (

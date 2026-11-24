@@ -365,7 +365,7 @@ function PayoutSetupView({
       <ConfirmActionDialog
         open={switching}
         onClose={() => setSwitching(false)}
-        title={setup.payoutsEnabled ? "Disable payouts?" : "Enable payouts?"}
+        question={setup.payoutsEnabled ? "Disable payouts?" : "Enable payouts?"}
         effect={
           setup.payoutsEnabled
             ? `${profile.tradingName} can't start new payouts. Payouts already in flight complete.`
@@ -394,7 +394,7 @@ function PayoutSetupView({
       <ConfirmActionDialog
         open={switchingAuto}
         onClose={() => setSwitchingAuto(false)}
-        title={
+        question={
           setup.autoApproveStaffPayouts
             ? "Require approval for staff payouts?"
             : "Allow automatic payouts for staff-made payouts?"
@@ -444,7 +444,7 @@ function PayoutSetupView({
       <ConfirmActionDialog
         open={enquiring !== null}
         onClose={() => setEnquiring(null)}
-        title="Run a name enquiry?"
+        question="Run a name enquiry?"
         effect={`Asks the provider whose name ${enquiring?.destinationMasked ?? "the account"} is in and compares it with "${enquiring?.displayName ?? ""}". A match verifies the account.`}
         confirmLabel="Run name enquiry"
         successMessage="Name enquiry done"
@@ -460,7 +460,7 @@ function PayoutSetupView({
       <ConfirmActionDialog
         open={designating !== null}
         onClose={() => setDesignating(null)}
-        title="Use this account for settlement?"
+        question="Use this account for settlement?"
         effect={`${profile.tradingName}'s settlements in ${designating?.countryCode ?? ""} go to ${designating?.displayName ?? ""} (${designating?.destinationMasked ?? ""})${
           settlement && settlement.countryCode === designating?.countryCode
             ? `, replacing ${settlement.displayName} (${settlement.destinationMasked})`

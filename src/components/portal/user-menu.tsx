@@ -166,7 +166,7 @@ export function UserMenu({
         open={dialog === "sign-out"}
         busy={signingOut}
         onClose={() => setDialog(null)}
-        title="Sign out?"
+        title="Sign out"
         description="Sign out on this device or end every active session? Unsaved changes will be lost."
         error={error}
       >

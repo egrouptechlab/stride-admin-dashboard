@@ -141,7 +141,7 @@ export function RolesPage({
         open={modal?.kind === "delete"}
         onClose={() => setModal(null)}
         onStale={router.refresh}
-        title={modal?.kind === "delete" ? `Delete ${modal.role.name}?` : ""}
+        question={modal?.kind === "delete" ? `Delete ${modal.role.name}?` : ""}
         effect="The role is removed for good. Only a custom role that nobody holds can be deleted."
         confirmLabel="Delete role"
         successMessage="Role deleted"

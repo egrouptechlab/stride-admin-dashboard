@@ -397,7 +397,7 @@ function KybPanel({
         onStale={router.refresh}
         open={pending === "APPROVE"}
         onClose={() => setPending(null)}
-        title={`Approve KYB for ${profile.tradingName}?`}
+        question={`Approve KYB for ${profile.tradingName}?`}
         effect={`${profile.legalName} becomes active, and its PSP features can then be switched on.`}
         confirmLabel="Approve KYB"
         successMessage={`KYB approved for ${profile.tradingName}`}
@@ -418,7 +418,7 @@ function KybPanel({
         onStale={router.refresh}
         open={pending === "REJECT"}
         onClose={() => setPending(null)}
-        title={`Reject KYB for ${profile.tradingName}?`}
+        question={`Reject KYB for ${profile.tradingName}?`}
         effect="The merchant can't go live. The reason is recorded on the merchant and in the audit log."
         confirmLabel="Reject KYB"
         successMessage={`KYB rejected for ${profile.tradingName}`}

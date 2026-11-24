@@ -315,7 +315,7 @@ export function ApprovalQueue({
         onClose={() => setDeciding(null)}
         onStale={list.refresh}
         tone={approve ? "default" : "danger"}
-        title={item ? `${approve ? "Approve" : "Reject"} ${kind} of ${describe(item)}?` : ""}
+        question={item ? `${approve ? "Approve" : "Reject"} ${kind} of ${describe(item)}?` : ""}
         effect={
           item && (
             <span className="flex flex-col gap-1.5">

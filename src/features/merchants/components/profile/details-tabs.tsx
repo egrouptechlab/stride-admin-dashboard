@@ -515,7 +515,7 @@ export function PeopleTab({
       <ConfirmActionDialog
         open={removing !== null}
         onClose={() => setRemoving(null)}
-        title={`Remove ${removing?.name ?? ""}?`}
+        question={`Remove ${removing?.name ?? ""}?`}
         effect={`${removing?.name ?? "This person"} is no longer linked to ${profile.tradingName} as ${removing ? optionName(options.relationships, removing.relationship).toLowerCase() : ""}. Their record and other merchants are unaffected.`}
         confirmLabel="Remove person"
         successMessage="Person removed"

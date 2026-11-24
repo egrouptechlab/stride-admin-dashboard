@@ -199,7 +199,7 @@ export function AdjustmentDetail({
       <ConfirmActionDialog
         open={deciding === "APPROVED"}
         onClose={() => setDeciding(null)}
-        title={`Approve and post ADJ-${adjustment.id}?`}
+        question={`Approve and post ADJ-${adjustment.id}?`}
         effect={`Posts ${amount} to the ledger across ${adjustment.lines.length} accounts, prepared by ${adjustment.requestedBy.name}. Balances change at once; a posted entry can only be corrected by reversing it.`}
         confirmLabel={`Post ${amount}`}
         successMessage={`ADJ-${adjustment.id} is posted`}
@@ -217,7 +217,7 @@ export function AdjustmentDetail({
       <ConfirmActionDialog
         open={deciding === "REJECTED"}
         onClose={() => setDeciding(null)}
-        title={`Reject ADJ-${adjustment.id}?`}
+        question={`Reject ADJ-${adjustment.id}?`}
         effect={`Nothing is posted. ${adjustment.requestedBy.name} sees your reason and can prepare a corrected adjustment.`}
         confirmLabel="Reject adjustment"
         successMessage={`ADJ-${adjustment.id} is rejected`}

@@ -200,7 +200,7 @@ export function UsersTab({
       <ConfirmActionDialog
         open={acting !== null}
         onClose={() => setActing(null)}
-        title={confirmText?.title ?? ""}
+        question={confirmText?.title ?? ""}
         effect={confirmText?.effect ?? ""}
         confirmLabel={confirmText?.label ?? ""}
         successMessage={confirmText?.done ?? ""}

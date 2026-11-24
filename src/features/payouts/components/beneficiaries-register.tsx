@@ -332,7 +332,7 @@ export function BeneficiariesRegister({
         open={enquiring !== null}
         onClose={() => setEnquiring(null)}
         onStale={list.refresh}
-        title={`Run a name enquiry for ${enquiring?.displayName ?? "this beneficiary"}?`}
+        question={`Run a name enquiry for ${enquiring?.displayName ?? "this beneficiary"}?`}
         effect={
           enquiring &&
           `The payout provider checks who owns ${enquiring.destinationMasked}. A match marks this beneficiary as verified.`
@@ -357,7 +357,7 @@ export function BeneficiariesRegister({
         open={changingStatus !== null}
         onClose={() => setChangingStatus(null)}
         onStale={list.refresh}
-        title={
+        question={
           changingStatus
             ? `${changingStatus.status === "DISABLED" ? "Disable" : "Re-enable"} ${changingStatus.row.displayName}?`
             : ""

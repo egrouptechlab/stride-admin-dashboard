@@ -306,7 +306,7 @@ function PlanStatusDialog({
       open={change !== null}
       onClose={onClose}
       onStale={onStale}
-      title={
+      question={
         change ? `${change.to === "DISABLED" ? "Disable" : "Re-enable"} ${change.plan.name}?` : ""
       }
       effect={
@@ -750,7 +750,9 @@ export function PayoutFeePlanDetailView({
       <ConfirmActionDialog
         open={change !== null}
         onClose={() => setChange(null)}
-        title={change ? `${change.to === "DISABLED" ? "Disable" : "Re-enable"} ${plan.name}?` : ""}
+        question={
+          change ? `${change.to === "DISABLED" ? "Disable" : "Re-enable"} ${plan.name}?` : ""
+        }
         effect={
           change?.to === "DISABLED"
             ? plan.currentUsage + plan.scheduledUsage > 0

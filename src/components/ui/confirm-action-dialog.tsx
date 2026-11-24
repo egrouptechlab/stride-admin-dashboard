@@ -28,7 +28,7 @@ const REASON_MAX = 255;
 export function ConfirmActionDialog({
   open,
   onClose,
-  title,
+  question,
   effect,
   confirmLabel,
   successMessage,
@@ -40,8 +40,10 @@ export function ConfirmActionDialog({
 }: {
   open: boolean;
   onClose: () => void;
-  title: string;
-  /** e.g. "Suspend Achieng Odera? They are signed out at once and can't sign in." */
+  /** The question in full, first in the body: "Suspend Achieng Odera?". The header shows
+   *  `confirmLabel`, so the title stays short. */
+  question: string;
+  /** e.g. "They are signed out at once and can't sign in." */
   effect: ReactNode;
   /** The action's name, e.g. "Suspend account". Never "OK". */
   confirmLabel: string;
@@ -59,7 +61,8 @@ export function ConfirmActionDialog({
     <ActionDialog
       open={open}
       onClose={onClose}
-      title={title}
+      title={confirmLabel}
+      summary={question}
       description={effect}
       tone={tone}
       icon={tone === "danger" ? TriangleAlert : ShieldCheck}

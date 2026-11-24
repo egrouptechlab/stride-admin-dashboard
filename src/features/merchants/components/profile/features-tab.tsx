@@ -148,7 +148,7 @@ export function FeaturesTab({
       <ConfirmActionDialog
         open={change !== null}
         onClose={() => setChange(null)}
-        title={change ? `${labels[change.action]}?` : ""}
+        question={change ? `${labels[change.action]}?` : ""}
         effect={change ? effects[change.action] : ""}
         confirmLabel={change ? labels[change.action] : ""}
         successMessage={

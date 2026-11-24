@@ -62,7 +62,7 @@ function DialogContent({
             render={
               <Button
                 variant="ghost"
-                className="absolute right-4 top-4 z-10 size-8 rounded-lg bg-white/75 text-psp-body shadow-sm hover:bg-white hover:text-psp-ink"
+                className="absolute right-3.5 top-3 z-10 size-8 rounded-lg bg-white/75 text-psp-body shadow-sm hover:bg-white hover:text-psp-ink"
                 size="icon-sm"
               />
             }
@@ -114,19 +114,18 @@ const BAND_BADGE = {
 
 /**
  * Every dialog's header: a band in the header's peach-to-blue wash with the brand stripe along its
- * foot, an optional icon badge (red for a dangerous action), the title and one line saying what
- * the dialog does. `aside` holds a header action, e.g. "Copy"; the close button sits top right.
+ * foot, an optional icon badge (red for a dangerous action) and a short title that names the
+ * action ("Approve payout"). What it means goes in the white body below, never here. `aside`
+ * holds a header action, e.g. "Copy"; the close button sits top right.
  */
 function DialogBand({
   title,
-  description,
   icon: Icon,
   tone = "default",
   aside,
   className,
 }: {
   title: React.ReactNode;
-  description?: React.ReactNode;
   icon?: React.ComponentType<{ size?: number; "aria-hidden"?: boolean }>;
   tone?: "default" | "danger";
   aside?: React.ReactNode;
@@ -136,7 +135,7 @@ function DialogBand({
     <div
       data-slot="dialog-band"
       className={cn(
-        "relative flex shrink-0 items-start gap-3 py-4 pr-16 pl-6",
+        "relative flex shrink-0 items-center gap-3 py-3.5 pr-16 pl-6",
         tone === "danger" ? "dialog-band-danger" : "dialog-band",
         className
       )}
@@ -145,17 +144,14 @@ function DialogBand({
         <span
           aria-hidden="true"
           className={cn(
-            "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg",
+            "flex size-8 shrink-0 items-center justify-center rounded-lg",
             BAND_BADGE[tone]
           )}
         >
-          <Icon size={18} aria-hidden />
+          <Icon size={16} aria-hidden />
         </span>
       )}
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <DialogTitle className="pr-0">{title}</DialogTitle>
-        {description && <DialogDescription>{description}</DialogDescription>}
-      </div>
+      <DialogTitle className="min-w-0 flex-1 truncate pr-0">{title}</DialogTitle>
       {aside && <div className="shrink-0">{aside}</div>}
       <span
         aria-hidden="true"
@@ -183,7 +179,7 @@ function DialogDescription({ className, ...props }: DialogPrimitive.Description.
     <DialogPrimitive.Description
       data-slot="dialog-description"
       className={cn(
-        "text-note text-psp-body *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
+        "text-body text-psp-body *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
         className
       )}
       {...props}

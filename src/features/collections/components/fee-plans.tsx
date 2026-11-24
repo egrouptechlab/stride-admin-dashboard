@@ -273,7 +273,7 @@ function PlanStatusDialog({
       open={change !== null}
       onClose={onClose}
       onStale={onStale}
-      title={
+      question={
         change ? `${change.to === "DISABLED" ? "Disable" : "Re-enable"} ${change.plan.name}?` : ""
       }
       effect={

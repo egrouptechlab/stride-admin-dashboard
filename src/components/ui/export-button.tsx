@@ -65,7 +65,7 @@ export function ExportButton({
         open={confirming}
         busy={pending}
         onClose={() => setConfirming(false)}
-        title="Download CSV?"
+        title="Download CSV"
         description="Exports the rows matching the current filters"
         error={error}
       >

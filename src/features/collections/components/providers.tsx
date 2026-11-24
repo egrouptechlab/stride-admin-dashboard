@@ -285,7 +285,7 @@ export function ProvidersPage({
         open={change !== null}
         onClose={() => setChange(null)}
         onStale={router.refresh}
-        title={
+        question={
           change
             ? `${change.to === "DISABLED" ? "Disable" : "Re-enable"} ${
                 change.kind === "provider"

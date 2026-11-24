@@ -247,7 +247,7 @@ export function AttentionList({
         open={retrying !== null}
         onClose={() => setRetrying(null)}
         onStale={list.refresh}
-        title={
+        question={
           retrying
             ? `Send ${retrying.clientReference} again: ${formatMoney(retrying.amount, retrying.currency)} to ${retrying.destinationMasked}?`
             : ""

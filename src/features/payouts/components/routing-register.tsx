@@ -362,7 +362,7 @@ export function RoutingRegister({ initial, options }: Props) {
         <ConfirmActionDialog
           open
           onClose={() => setStatusTarget(null)}
-          title={`${statusTarget.item.status === "ACTIVE" ? "Disable" : "Enable"} ${statusTarget.kind === "account" ? "funding account" : "provider"}?`}
+          question={`${statusTarget.item.status === "ACTIVE" ? "Disable" : "Enable"} ${statusTarget.kind === "account" ? "funding account" : "provider"}?`}
           effect={
             statusTarget.item.status === "ACTIVE"
               ? `${statusTarget.item.name} will be excluded from route previews and new payouts. Payouts already submitted are unaffected.`

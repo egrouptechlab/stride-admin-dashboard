@@ -191,7 +191,7 @@ export function SuspenseCaseView({
         open={dialog === "take"}
         onClose={() => setDialog(null)}
         onStale={router.refresh}
-        title={`Take case #${subject.id}?`}
+        question={`Take case #${subject.id}?`}
         effect="The case moves to In review under your name, so others know you're on it."
         confirmLabel="Take the case"
         successMessage={`Case #${subject.id} is yours`}
@@ -208,7 +208,7 @@ export function SuspenseCaseView({
         open={dialog === "refund"}
         onClose={() => setDialog(null)}
         onStale={router.refresh}
-        title={`Refund ${money} to the customer?`}
+        question={`Refund ${money} to the customer?`}
         effect={`A refund payout of ${money} is sent to the payer (${subject.payerMasked ?? "number on file"}). The case closes when it succeeds and can't be allocated meanwhile.`}
         confirmLabel={`Refund ${money}`}
         successMessage="Refund requested"
@@ -226,7 +226,7 @@ export function SuspenseCaseView({
         open={dialog === "write-off"}
         onClose={() => setDialog(null)}
         onStale={router.refresh}
-        title={`Write off ${money}?`}
+        question={`Write off ${money}?`}
         effect="The case closes for good without the money going to a merchant or back to the customer."
         confirmLabel={`Write off ${money}`}
         successMessage={`Case #${subject.id} written off`}

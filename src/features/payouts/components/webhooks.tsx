@@ -260,7 +260,7 @@ export function PayoutWebhookRegister({
         open={resending !== null}
         onClose={() => setResending(null)}
         onStale={() => void list.refresh()}
-        title={`Resend this ${resending ? titleCase(resending.eventType).toLowerCase() : ""} webhook?`}
+        question={`Resend this ${resending ? titleCase(resending.eventType).toLowerCase() : ""} webhook?`}
         effect={
           <>
             It goes again to{" "}
@@ -434,7 +434,7 @@ export function PayoutWebhookDetailView({
         open={dialog === "resend"}
         onClose={() => setDialog(null)}
         onStale={router.refresh}
-        title={`Resend this ${titleCase(webhook.eventType).toLowerCase()} webhook?`}
+        question={`Resend this ${titleCase(webhook.eventType).toLowerCase()} webhook?`}
         effect={
           <>
             It goes again to{" "}
@@ -458,7 +458,7 @@ export function PayoutWebhookDetailView({
         open={dialog === "bulk" && dead !== null}
         onClose={() => setDialog(null)}
         onStale={() => void openBulk()}
-        title={`Resend ${dead?.count ?? 0} dead payout webhook${dead?.count === 1 ? "" : "s"} for ${webhook.merchantName}?`}
+        question={`Resend ${dead?.count ?? 0} dead payout webhook${dead?.count === 1 ? "" : "s"} for ${webhook.merchantName}?`}
         effect={
           <>
             Every dead payout webhook goes again to{" "}

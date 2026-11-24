@@ -249,7 +249,7 @@ export function ScreeningReview({
         onClose={() => setReviewing(null)}
         onStale={list.refresh}
         tone={confirm ? "danger" : "default"}
-        title={
+        question={
           item
             ? confirm
               ? `Confirm the ${check} hit on ${item.payout.clientReference}?`

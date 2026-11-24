@@ -240,7 +240,7 @@ export function BalancesRegister({
       <ConfirmActionDialog
         open={changing !== null}
         onClose={() => setChanging(null)}
-        title={
+        question={
           changing
             ? `${freeze ? "Freeze" : "Unfreeze"} ${changing.merchantName}'s ${changing.currency} accounts?`
             : ""

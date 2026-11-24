@@ -374,7 +374,8 @@ export function EndFeePlanDialog({
     <ActionDialog
       open={window !== null}
       onClose={onClose}
-      title={`End ${window?.feePlanCode ?? "the fee plan"}?`}
+      title="End fee plan"
+      summary={`End ${window?.feePlanCode ?? "the fee plan"}?`}
       description="The plan stops applying after the last day you choose (East Africa Time). Fees already charged don't change."
     >
       {window && (

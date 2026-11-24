@@ -36,7 +36,8 @@ export function ReverseEntry({ entry }: { entry: LedgerEntry }) {
         open={open}
         onClose={() => setOpen(false)}
         size="wide"
-        title={`Reverse LE-${entry.id}?`}
+        title="Reverse entry"
+        summary={`Reverse LE-${entry.id}?`}
         description={`Posts a reversal of ${formatMoney(entry.totalAmount, entry.currency)}: every debit below becomes a credit and every credit a debit. An entry is reversed once, and the reversal can't be edited.`}
       >
         {open && <ReverseBody entry={entry} onClose={() => setOpen(false)} />}
