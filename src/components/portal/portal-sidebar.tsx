@@ -81,12 +81,12 @@ export function PortalSidebar({
     <div className="flex h-full flex-col bg-sidebar">
       <div
         className={cn(
-          "relative mb-1.5 flex items-center justify-center bg-white",
+          "relative mb-1.5 flex items-center justify-center bg-psp-accent-soft",
           "h-20 shrink-0 pb-px",
           collapsed ? "px-0" : "px-5"
         )}
       >
-        {/* The header's stripe, orange end first, under the logo: the logo area is 80px tall,
+        {/* On the peach the header's wash starts from; the header's stripe, orange end first, under the logo: the logo area is 80px tall,
             a step below the 64px header. */}
         <span
           aria-hidden="true"
