@@ -17,10 +17,7 @@ import { normalSide } from "../seed-ledger";
 import { sourceOf } from "./ledger";
 import { type ApiEnvelope } from "@/types/api";
 import type { LedgerAdjustmentRow, LedgerEntryRow, MockStore } from "@/types/db";
-<<<<<<< HEAD
 import { userName } from "./accounts";
-=======
->>>>>>> feature/04-finance-adjustments
 
 // FIN-06 (contract → Adjustments and reversals) and FIN-02's entry detail. Adjustments are
 // maker-checker: preparing saves a request, and only another person's approval posts the entry.
@@ -40,15 +37,7 @@ const AMOUNT = /^[1-9]\d{0,12}$/;
 const formatKes = (currency: string, amount: bigint) =>
   `${currency} ${String(amount).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`;
 
-<<<<<<< HEAD
 export const staffName = (store: MockStore, userId: number) => userName(store, userId, "Staff");
-=======
-function staffName(store: MockStore, userId: number) {
-  const user = store.user_account.find((row) => row.id === userId);
-  const person = user && store.person.find((row) => row.id === user.person_id);
-  return person ? `${person.first_name} ${person.last_name}` : `Staff ${userId}`;
-}
->>>>>>> feature/04-finance-adjustments
 const staffRef = (store: MockStore, userId: number | null) =>
   userId === null ? null : { id: userId, name: staffName(store, userId) };
 
@@ -64,11 +53,7 @@ function creatorOf(store: MockStore, createdBy: string) {
  * Posts a balanced entry as the ledger's `_post_lines` does, or returns the ledger's refusal. The
  * same idempotency key returns the entry already posted.
  */
-<<<<<<< HEAD
 export function postEntry(
-=======
-function postEntry(
->>>>>>> feature/04-finance-adjustments
   store: MockStore,
   spec: Omit<
     LedgerEntryRow,
@@ -154,11 +139,7 @@ function reverseCheck(store: MockStore, entry: LedgerEntryRow, grants: Grants) {
 }
 
 /** FIN-02 entry detail, with whether it can be reversed and the adjustment it came from. */
-<<<<<<< HEAD
 export function entryDetail(store: MockStore, entry: LedgerEntryRow, grants: Grants) {
-=======
-function entryDetail(store: MockStore, entry: LedgerEntryRow, grants: Grants) {
->>>>>>> feature/04-finance-adjustments
   const cannot = reverseCheck(store, entry, grants);
   const adjustment = store.ledger_adjustment.find(
     (row) => row.ledger_entry_id === entry.ledger_entry_id

@@ -87,11 +87,7 @@ export function EntryDetail({
         </p>
       )}
       {entry.adjustment && (
-<<<<<<< HEAD
         <p className="rounded-xl border border-psp-line bg-psp-header px-4 py-3 text-body text-psp-ink">
-=======
-        <p className="rounded-xl border border-psp-line bg-psp-header px-4 py-3 text-sm text-psp-ink">
->>>>>>> feature/04-finance-adjustments
           Posted from{" "}
           <Link
             href={adjustmentHref(entry.adjustment.id)}
@@ -103,7 +99,6 @@ export function EntryDetail({
         </p>
       )}
       {reverseNote && (
-<<<<<<< HEAD
         <p className="rounded-xl border border-psp-line bg-psp-header px-4 py-3 text-body text-psp-body">
           Can&apos;t be reversed here. {reverseNote}.
         </p>
@@ -111,15 +106,6 @@ export function EntryDetail({
       <section className="rounded-xl border border-psp-line bg-white px-5 py-4">
         <p className="mb-3 text-title text-psp-ink">{entry.description}</p>
         <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-body sm:grid-cols-2 xl:grid-cols-4">
-=======
-        <p className="rounded-xl border border-psp-line bg-psp-header px-4 py-3 text-sm text-psp-body">
-          Can&apos;t be reversed here. {reverseNote}.
-        </p>
-      )}
-      <section className="card-shade rounded-2xl border border-psp-line bg-white px-5 py-4">
-        <p className="mb-3 text-[15px] text-psp-ink">{entry.description}</p>
-        <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-[14px] sm:grid-cols-2 xl:grid-cols-4">
->>>>>>> feature/04-finance-adjustments
           {facts.map(([label, value]) => (
             <div key={label} className="flex flex-col">
               <dt className="text-note text-psp-muted">{label}</dt>

@@ -326,10 +326,7 @@ export function createSeed(): MockStore {
     ledger_account: [],
     ledger_entry_line: [],
     ledger_adjustment: [],
-<<<<<<< HEAD
     float_sweep: [],
-=======
->>>>>>> feature/04-finance-adjustments
     ...payoutSeed(),
     ...collectionSeed(),
     organisation_user: [],

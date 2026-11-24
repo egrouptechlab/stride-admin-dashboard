@@ -26,11 +26,8 @@ import { handleSuspense } from "./routes/suspense";
 import { handleWebhooks } from "./routes/webhooks";
 import { handleLedger } from "./routes/ledger";
 import { handleLedgerAdjustments } from "./routes/ledger-adjustments";
-<<<<<<< HEAD
 import { handleLedgerDashboard } from "./routes/ledger-dashboard";
 import { handleLedgerFloat } from "./routes/ledger-float";
-=======
->>>>>>> feature/04-finance-adjustments
 import { handleReconciliation } from "./routes/reconciliation";
 import { handleRevenue } from "./routes/revenue";
 import { handleMerchants } from "./routes/merchants";
@@ -63,12 +60,9 @@ const routes: MockRoute[] = [
   handleReconciliation,
   // Before the ledger reads: entries and adjustments take writes.
   handleLedgerAdjustments,
-<<<<<<< HEAD
   handleLedgerFloat,
   handleLedgerDashboard,
   handleRevenue,
-=======
->>>>>>> feature/04-finance-adjustments
   handleLedger,
   handlePayoutDashboard,
   handlePayoutApprovals,

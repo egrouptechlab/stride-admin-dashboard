@@ -14,18 +14,11 @@ import { cn } from "@/lib/utils";
 import { reverseEntryAction } from "../adjustment-actions";
 import { mirrorLines } from "../adjustments";
 import { entryHref, type LedgerEntry } from "../model";
-<<<<<<< HEAD
 import { TABLE } from "@/components/ui/table-styles";
 
 const REASON_MIN = 3;
 const REASON_MAX = 255;
 const cell = TABLE.cell;
-=======
-
-const REASON_MIN = 3;
-const REASON_MAX = 255;
-const cell = "px-3 py-2";
->>>>>>> feature/04-finance-adjustments
 
 /**
  * FIN-06: reverse an entry once, with a reason. The dialog shows the mirror lines it will post
@@ -87,24 +80,14 @@ function ReverseBody({ entry, onClose }: { entry: LedgerEntry; onClose: () => vo
       }}
     >
       {submit.error && (
-<<<<<<< HEAD
         <p role="alert" className="text-body text-psp-danger">
-=======
-        <p role="alert" className="text-[13.5px] text-psp-danger">
->>>>>>> feature/04-finance-adjustments
           {submit.error}
         </p>
       )}
       <div className="overflow-x-auto rounded-xl border border-psp-line">
-<<<<<<< HEAD
         <table className="w-full text-body">
           <caption className="sr-only">Lines the reversal posts</caption>
           <thead className={TABLE.head}>
-=======
-        <table className="w-full text-[13.5px]">
-          <caption className="sr-only">Lines the reversal posts</caption>
-          <thead className="bg-psp-header text-left text-[12.5px] text-psp-muted">
->>>>>>> feature/04-finance-adjustments
             <tr>
               <th className={cell}>Account</th>
               <th className={cn(cell, "text-right")}>Debit</th>
@@ -140,11 +123,7 @@ function ReverseBody({ entry, onClose }: { entry: LedgerEntry; onClose: () => vo
           aria-invalid={submit.fieldErrors.reason ? true : undefined}
           className={cn(fieldClass, "resize-y")}
         />
-<<<<<<< HEAD
         <span className="mt-1 text-note font-normal text-psp-muted">
-=======
-        <span className="mt-1 text-[12.5px] font-normal text-psp-muted">
->>>>>>> feature/04-finance-adjustments
           {submit.fieldErrors.reason ??
             `At least ${REASON_MIN} characters. It becomes the reversal's description.`}
         </span>
