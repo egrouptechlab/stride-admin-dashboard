@@ -73,12 +73,12 @@ export function RecordLink({
 export function WebhookList({ webhooks }: { webhooks: WebhookSummary[] }) {
   if (!webhooks.length)
     return (
-      <p className="rounded-xl border border-psp-line bg-white p-[18px] text-body text-psp-muted">
+      <p className="rounded-xl border border-psp-line surface-card p-[18px] text-body text-psp-muted">
         No webhooks for this record. The merchant may not have a webhook URL set.
       </p>
     );
   return (
-    <ul className="divide-y divide-psp-divider rounded-xl border border-psp-line bg-white">
+    <ul className="divide-y divide-psp-divider rounded-xl border border-psp-line surface-card">
       {webhooks.map((hook) => (
         <li
           key={hook.id}

@@ -211,7 +211,7 @@ function ClientCard({
   const idle = unusedDays(client.lastUsedAt, client.createdAt);
   const revoked = client.status === "REVOKED";
   return (
-    <li className="flex items-start justify-between gap-3 rounded-xl border border-psp-line bg-white p-4">
+    <li className="flex items-start justify-between gap-3 rounded-xl border border-psp-line surface-card p-4">
       <div className="flex min-w-0 flex-col gap-1.5 text-body text-psp-body">
         <p className="flex flex-wrap items-center gap-2">
           <span className="text-title font-semibold text-psp-ink">{client.name}</span>

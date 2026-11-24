@@ -448,7 +448,7 @@ function RoutePreview({ options }: { options: PayoutRoutingOptions }) {
   return (
     <section
       aria-labelledby="route-preview-heading"
-      className="flex flex-col gap-4 rounded-xl border border-psp-line bg-white p-5"
+      className="flex flex-col gap-4 rounded-xl border border-psp-line surface-card p-5"
     >
       <div>
         <h2 id="route-preview-heading" className="text-heading font-semibold">

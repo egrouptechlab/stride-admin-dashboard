@@ -21,7 +21,7 @@ export interface DonutSlice {
   hue?: Hue;
 }
 
-const SIZE = 176;
+const SIZE = 156;
 
 /**
  * "How the whole splits": a ring with the total in its middle and, beside it, a legend row per
@@ -66,15 +66,15 @@ export function DonutChart({
   }));
 
   return (
-    <div className="flex flex-col items-center gap-5 sm:flex-row xl:flex-col 2xl:flex-row">
+    <div className="flex flex-col items-center gap-4 sm:flex-row">
       <div className="relative shrink-0" style={{ width: SIZE, height: SIZE }}>
         <PieChart width={SIZE} height={SIZE}>
           <Pie
             data={coloured}
             dataKey="size"
             nameKey="name"
-            innerRadius={60}
-            outerRadius={84}
+            innerRadius={53}
+            outerRadius={74}
             paddingAngle={coloured.length > 1 ? 2 : 0}
             cornerRadius={4}
             stroke="none"
@@ -101,7 +101,7 @@ export function DonutChart({
           <span className="text-caption text-psp-muted">{centre.label}</span>
         </div>
       </div>
-      <ul className="flex w-full min-w-0 flex-col gap-2.5">
+      <ul className="flex w-full min-w-0 flex-col gap-2">
         {coloured.map((row) => (
           <li key={row.key} className="flex items-center gap-2.5 text-body">
             <span

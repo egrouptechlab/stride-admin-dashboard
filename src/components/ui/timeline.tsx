@@ -49,7 +49,7 @@ export function Timeline({
         const status = statusLook(looks, attempt.status);
         const events = [...attempt.events].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
         return (
-          <li key={attempt.id} className="rounded-xl border border-psp-line bg-white">
+          <li key={attempt.id} className="rounded-xl border border-psp-line surface-card">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-psp-divider px-4 py-3">
               <h3 className="text-body font-semibold text-psp-ink">{attempt.title}</h3>
               <StatusBadge tone={status.tone}>{status.label}</StatusBadge>

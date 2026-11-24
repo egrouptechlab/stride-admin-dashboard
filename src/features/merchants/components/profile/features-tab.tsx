@@ -71,7 +71,7 @@ export function FeaturesTab({
           return (
             <li
               key={feature}
-              className="flex flex-col gap-3 rounded-xl border border-psp-line bg-white p-4"
+              className="flex flex-col gap-3 rounded-xl border border-psp-line surface-card p-4"
             >
               <div className="flex items-start gap-3">
                 <span

@@ -232,7 +232,7 @@ export function FloatRegister({ initial, canQuery, canEditThreshold }: Props) {
           )}
         />
       ) : (
-        <div className="rounded-xl border border-psp-line bg-white p-8 text-center">
+        <div className="rounded-xl border border-psp-line surface-card p-8 text-center">
           <h2 className="font-semibold">No funding accounts</h2>
           <p className="mt-2 text-body text-psp-body">
             Payout funding accounts will appear here when they are configured.
@@ -242,7 +242,7 @@ export function FloatRegister({ initial, canQuery, canEditThreshold }: Props) {
       {history && (
         <section
           aria-labelledby="balance-history-heading"
-          className="rounded-xl border border-psp-line bg-white p-5"
+          className="rounded-xl border border-psp-line surface-card p-5"
         >
           <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
             <div>

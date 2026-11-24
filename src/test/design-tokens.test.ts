@@ -156,7 +156,7 @@ describe("design tokens", () => {
     });
   });
 
-  describe("flat surfaces", () => {
+  describe("surfaces", () => {
     const lines = () =>
       sources(src).flatMap((file) =>
         readFileSync(file, "utf8")
@@ -164,9 +164,19 @@ describe("design tokens", () => {
           .map((line) => [file.slice(src.length + 1), line] as const)
       );
 
-    it("lifts no card with a shadow: a border separates it from the canvas", () => {
+    it("shades and lifts cards only through the shared surface utilities", () => {
       expect(css).not.toContain("card-shade");
-      expect(lines().filter(([, line]) => line.includes("card-shade"))).toEqual([]);
+      expect(css).toMatch(/@utility surface-card \{[^}]*linear-gradient\(/);
+      expect(css).toMatch(/@utility page-wash \{/);
+      // A bordered card takes surface-card, never a flat white of its own.
+      const flat = lines().filter(
+        ([file, line]) =>
+          !file.startsWith("components/dashboard/") &&
+          line.includes("rounded-xl") &&
+          /\bborder\b/.test(line) &&
+          /(?<![\w:/-])bg-white(?![\w/-])/.test(line)
+      );
+      expect(flat).toEqual([]);
     });
 
     it("washes no surface with a gradient except the portal header and the dashboards' cards; the orange-to-blue stripe is the identity mark", () => {

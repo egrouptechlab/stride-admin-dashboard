@@ -594,7 +594,7 @@ export function PayoutFeePlanDetailView({
       <FormBanner tone="success">{notice}</FormBanner>
       <section
         aria-label="Plan"
-        className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-psp-line bg-white p-5"
+        className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-psp-line surface-card p-5"
         style={{
           borderLeft: "4px solid var(--psp-workspace-payouts)",
         }}
@@ -627,7 +627,7 @@ export function PayoutFeePlanDetailView({
             Fixed once created · calculated by the payout service
           </p>
         </div>
-        <div className="overflow-x-auto rounded-xl border border-psp-line bg-white">
+        <div className="overflow-x-auto rounded-xl border border-psp-line surface-card">
           <table className="w-full text-body">
             <thead className={TABLE.head}>
               <tr>
@@ -668,7 +668,7 @@ export function PayoutFeePlanDetailView({
         </div>
         <form
           onSubmit={askFee}
-          className="flex flex-wrap items-end gap-3 rounded-xl border border-psp-line bg-white p-[18px]"
+          className="flex flex-wrap items-end gap-3 rounded-xl border border-psp-line surface-card p-[18px]"
         >
           <label className="flex flex-col gap-1.5 text-body font-semibold text-psp-ink-soft">
             Amount ({plan.currency})

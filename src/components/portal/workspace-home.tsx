@@ -39,7 +39,7 @@ export function WorkspaceHome({
           className={cn(
             "grid",
             compact
-              ? "overflow-hidden rounded-xl border border-psp-line bg-white md:grid-cols-2 xl:grid-cols-3"
+              ? "overflow-hidden rounded-xl border border-psp-line surface-card md:grid-cols-2 xl:grid-cols-3"
               : "gap-3.5 md:grid-cols-2 xl:grid-cols-3"
           )}
         >
@@ -49,7 +49,7 @@ export function WorkspaceHome({
                 href={feature.href!}
                 className={cn(
                   "group flex h-full items-start gap-3 hover:bg-psp-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
-                  compact ? "px-5 py-3" : "rounded-xl border border-psp-line bg-white p-4"
+                  compact ? "px-5 py-3" : "rounded-xl border border-psp-line surface-card p-4"
                 )}
               >
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -68,7 +68,7 @@ export function WorkspaceHome({
           ))}
         </ul>
       ) : (
-        <p className="rounded-xl border border-dashed border-psp-line-strong bg-white p-5 text-body text-psp-body">
+        <p className="rounded-xl border border-dashed border-psp-line-strong surface-card p-5 text-body text-psp-body">
           Your roles open this workspace but none of its pages yet. Ask an Admin if you need more.
         </p>
       )}

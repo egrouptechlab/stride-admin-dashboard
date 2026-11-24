@@ -191,7 +191,7 @@ export function AttentionList({
         </p>
       </div>
       {notice && <FormBanner tone={notice.tone}>{notice.text}</FormBanner>}
-      <section className="overflow-hidden rounded-xl border border-psp-line bg-white">
+      <section className="overflow-hidden rounded-xl border border-psp-line surface-card">
         <DataTable
           framed={false}
           look="modern"

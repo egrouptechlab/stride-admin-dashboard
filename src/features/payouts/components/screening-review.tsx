@@ -187,7 +187,7 @@ export function ScreeningReview({
         </p>
       </div>
       <FormBanner tone="success">{notice}</FormBanner>
-      <section className="overflow-hidden rounded-xl border border-psp-line bg-white">
+      <section className="overflow-hidden rounded-xl border border-psp-line surface-card">
         <DataTable
           framed={false}
           look="modern"

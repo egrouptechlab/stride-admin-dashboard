@@ -208,7 +208,7 @@ export function MerchantProfileView({
       <FormBanner tone="success">{notice}</FormBanner>
       <section
         aria-label="Merchant"
-        className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-psp-line bg-white p-5"
+        className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-psp-line surface-card p-5"
         style={{
           borderLeft: "4px solid var(--psp-workspace-onboarding)",
         }}
@@ -335,7 +335,7 @@ function KybPanel({
     return (
       <section
         aria-label="KYB"
-        className="flex items-start gap-3 rounded-xl border border-psp-line bg-white px-5 py-4"
+        className="flex items-start gap-3 rounded-xl border border-psp-line surface-card px-5 py-4"
       >
         {profile.kybStatus === "ACTIVE" ? (
           <BadgeCheck aria-hidden="true" className="mt-0.5 shrink-0 text-psp-success" />

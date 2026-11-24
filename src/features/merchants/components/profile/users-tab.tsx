@@ -83,7 +83,7 @@ export function UsersTab({
             return (
               <li
                 key={user.id}
-                className="flex items-start justify-between gap-3 rounded-xl border border-psp-line bg-white p-4"
+                className="flex items-start justify-between gap-3 rounded-xl border border-psp-line surface-card p-4"
               >
                 <div className="flex min-w-0 flex-col gap-1 text-body text-psp-body">
                   <p className="flex flex-wrap items-center gap-2">

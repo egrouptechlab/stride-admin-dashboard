@@ -73,7 +73,7 @@ export function BatchDetailView({
     <div className="flex flex-col gap-6">
       <section
         aria-label="Batch"
-        className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-psp-line bg-white p-5"
+        className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-psp-line surface-card p-5"
         style={{
           borderLeft: "4px solid var(--psp-workspace-payouts)",
         }}
@@ -175,7 +175,7 @@ export function BatchDetailView({
               ["Pending", summary.pending, "text-psp-body"],
             ] as const
           ).map(([label, figure, ink]) => (
-            <div key={label} className="rounded-xl border border-psp-line bg-white p-4">
+            <div key={label} className="rounded-xl border border-psp-line surface-card p-4">
               <p className="text-note text-psp-faint">{label}</p>
               <p className={`figures text-figure font-bold ${ink}`}>{figure.count}</p>
               <p className="text-note text-psp-body">
@@ -208,7 +208,7 @@ export function BatchDetailView({
             getRowId={(row) => `${row.row}-${row.field}-${row.code}`}
           />
         ) : (
-          <p className="rounded-xl border border-psp-line bg-white p-[18px] text-body text-psp-muted">
+          <p className="rounded-xl border border-psp-line surface-card p-[18px] text-body text-psp-muted">
             Every row passed validation. Row numbers count from the first payout under the header.
           </p>
         )}

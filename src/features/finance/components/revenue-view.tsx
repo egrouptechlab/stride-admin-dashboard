@@ -37,7 +37,7 @@ function Table({
   return (
     <section
       aria-label={title}
-      className="overflow-hidden rounded-xl border border-psp-line bg-white"
+      className="overflow-hidden rounded-xl border border-psp-line surface-card"
     >
       <div className="border-b border-psp-divider px-5 py-3.5">
         <h2 className="text-title font-semibold text-psp-ink">{title}</h2>
@@ -188,7 +188,7 @@ export function RevenueView({
               <div
                 key={`${row.currency}:${label}`}
                 className={cn(
-                  "rounded-xl border border-psp-line bg-white px-5 py-4",
+                  "rounded-xl border border-psp-line surface-card px-5 py-4",
                   net && "border-psp-brand-line"
                 )}
               >
@@ -204,7 +204,7 @@ export function RevenueView({
           )}
         </section>
       ) : (
-        <p className="rounded-xl border border-psp-line bg-white px-5 py-6 text-body text-psp-muted">
+        <p className="rounded-xl border border-psp-line surface-card px-5 py-6 text-body text-psp-muted">
           No fees were earned and no provider charged anything in this period.
         </p>
       )}

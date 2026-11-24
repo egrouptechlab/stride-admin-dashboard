@@ -27,12 +27,12 @@ import {
 } from "../model";
 
 const empty = (text: string) => (
-  <p className="rounded-xl border border-psp-line bg-white p-[18px] text-body text-psp-muted">
+  <p className="rounded-xl border border-psp-line surface-card p-[18px] text-body text-psp-muted">
     {text}
   </p>
 );
 
-const listClass = "divide-y divide-psp-divider rounded-xl border border-psp-line bg-white";
+const listClass = "divide-y divide-psp-divider rounded-xl border border-psp-line surface-card";
 const itemClass = "flex flex-wrap items-center justify-between gap-3 px-[18px] py-3";
 
 /** Where the payout stands, in words, when it hasn't simply finished. */
@@ -111,7 +111,7 @@ export function PayoutDetailView({
     <div className="flex flex-col gap-6">
       <section
         aria-label="Payout"
-        className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-psp-line bg-white p-5"
+        className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-psp-line surface-card p-5"
         style={{
           borderLeft: "4px solid var(--psp-workspace-payouts)",
         }}

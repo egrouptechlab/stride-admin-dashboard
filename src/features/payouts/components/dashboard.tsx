@@ -4,6 +4,7 @@ import { CircleCheck, Receipt, Send, Timer } from "lucide-react";
 import {
   DashboardError,
   Empty,
+  PeriodBar,
   PeriodControls,
   periodLabel,
   previousPeriodLabel,
@@ -91,22 +92,19 @@ export function PayoutsDashboardView({
     >
       {/* The header already names the page; the heading stays for screen readers. */}
       <h2 className="sr-only">Payouts dashboard</h2>
+      <PeriodBar label={label} against={comparedWith} controls={controls} />
       {error && <DashboardError message={error} />}
-      {!data && controls}
 
       {data && (
         <div className={cn("flex flex-col gap-5 transition-opacity", loading && "opacity-60")}>
           <AttentionList items={payoutAttention(data)} />
 
-          <PeriodStatement
-            figures={statement(data, list)}
-            against={comparedWith}
-            controls={controls}
-          />
+          <PeriodStatement figures={statement(data, list)} against={comparedWith} />
 
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
             <ChartCard
               title="Money paid out"
+              hue="blue"
               period={label}
               className="xl:col-span-2"
               action={{ href: list("status=SUCCESS"), label: "View paid payouts" }}
@@ -115,6 +113,7 @@ export function PayoutsDashboardView({
             </ChartCard>
             <ChartCard
               title="Payouts by status"
+              hue="violet"
               period={label}
               note="Created in the period, status now"
               action={{ href: list(), label: "View all payouts" }}
@@ -126,6 +125,7 @@ export function PayoutsDashboardView({
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
             <ChartCard
               title="Outcomes by provider"
+              hue="teal"
               period={label}
               note="Paid against failed and returned"
             >
@@ -133,6 +133,7 @@ export function PayoutsDashboardView({
             </ChartCard>
             <ChartCard
               title="Success by provider"
+              hue="teal"
               period={label}
               note="Paid against failed and returned"
             >
@@ -143,13 +144,14 @@ export function PayoutsDashboardView({
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
             <ChartCard
               title="Top merchants"
+              hue="orange"
               period={label}
               note="By money paid out in the period"
               className="xl:col-span-2"
             >
               <TopMerchants data={data} list={list} />
             </ChartCard>
-            <ChartCard title="By rail" period={label} note="Rail of the latest attempt">
+            <ChartCard title="By rail" hue="amber" period={label} note="Rail of the latest attempt">
               <ByRail data={data} list={list} />
             </ChartCard>
           </div>
@@ -157,13 +159,19 @@ export function PayoutsDashboardView({
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
             <ChartCard
               title="Top failure codes"
+              hue="red"
               period={label}
               note="Failed and returned, in the period"
             >
               <FailureCodes data={data} list={list} />
             </ChartCard>
             {data.paidOut.length > 1 && (
-              <ChartCard title="By currency" period={label} note="Paid out in the period">
+              <ChartCard
+                title="By currency"
+                hue="blue"
+                period={label}
+                note="Paid out in the period"
+              >
                 <ByCurrency data={data} list={list} />
               </ChartCard>
             )}

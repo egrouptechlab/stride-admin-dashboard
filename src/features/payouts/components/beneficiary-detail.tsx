@@ -117,7 +117,7 @@ export function BeneficiaryDetailView({
           Name enquiry history
         </SectionTitle>
         {beneficiary.enquiries.length ? (
-          <ol className="flex flex-col divide-y divide-psp-divider rounded-xl border border-psp-line bg-white">
+          <ol className="flex flex-col divide-y divide-psp-divider rounded-xl border border-psp-line surface-card">
             {beneficiary.enquiries.map((enquiry) => {
               const look = statusLook(
                 {
@@ -148,7 +148,7 @@ export function BeneficiaryDetailView({
             })}
           </ol>
         ) : (
-          <p className="rounded-xl border border-psp-line bg-white p-4 text-body text-psp-body">
+          <p className="rounded-xl border border-psp-line surface-card p-4 text-body text-psp-body">
             No name enquiries have been run.
           </p>
         )}

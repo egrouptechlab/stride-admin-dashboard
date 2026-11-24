@@ -3,6 +3,7 @@ import { Banknote, Percent, RadioTower, Smartphone, Timer } from "lucide-react";
 import {
   DashboardError,
   Empty,
+  PeriodBar,
   PeriodControls,
   periodLabel,
   previousPeriodLabel,
@@ -87,8 +88,8 @@ export function CollectionsDashboardView({
     >
       {/* The header already names the page; the heading stays for screen readers. */}
       <h2 className="sr-only">Collections dashboard</h2>
+      <PeriodBar label={label} against={comparedWith} controls={controls} />
       {error && <DashboardError message={error} />}
-      {!data && controls}
 
       {data && (
         <div className={cn("flex flex-col gap-5 transition-opacity", loading && "opacity-60")}>
@@ -97,15 +98,12 @@ export function CollectionsDashboardView({
             <Outbox outbox={data.outbox} />
           </div>
 
-          <PeriodStatement
-            figures={statement(data, days)}
-            against={comparedWith}
-            controls={controls}
-          />
+          <PeriodStatement figures={statement(data, days)} against={comparedWith} />
 
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
             <ChartCard
               title="Money collected"
+              hue="blue"
               period={label}
               className="xl:col-span-2"
               action={{ href: `/collections/payments?${days}`, label: "View all payments" }}
@@ -114,6 +112,7 @@ export function CollectionsDashboardView({
             </ChartCard>
             <ChartCard
               title="Requests by status"
+              hue="violet"
               period={label}
               note="Created in the period, status now"
               action={{ href: `/collections/requests?${days}`, label: "View all requests" }}
@@ -125,6 +124,7 @@ export function CollectionsDashboardView({
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
             <ChartCard
               title="Push outcomes by paybill"
+              hue="teal"
               period={label}
               note="Paid against failed, timed out and cancelled"
             >
@@ -132,6 +132,7 @@ export function CollectionsDashboardView({
             </ChartCard>
             <ChartCard
               title="Push success by paybill"
+              hue="teal"
               period={label}
               note="Paid against failed, timed out and cancelled"
             >
@@ -142,13 +143,19 @@ export function CollectionsDashboardView({
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
             <ChartCard
               title="Top merchants"
+              hue="orange"
               period={label}
               note="By money collected in the period"
               className="xl:col-span-2"
             >
               <TopMerchants data={data} days={days} />
             </ChartCard>
-            <ChartCard title="Money by paybill" period={label} note="Money received in the period">
+            <ChartCard
+              title="Money by paybill"
+              hue="amber"
+              period={label}
+              note="Money received in the period"
+            >
               <ByPaybill data={data} days={days} />
             </ChartCard>
           </div>
@@ -404,7 +411,12 @@ function Outbox({ outbox }: { outbox: Record<string, number> }) {
   const pending = outbox.PENDING ?? 0;
   const failed = outbox.FAILED ?? 0;
   return (
-    <p className={cn(CARD_SURFACE, "flex items-center gap-2 px-4 py-2.5 text-note text-psp-muted")}>
+    <p
+      className={cn(
+        CARD_SURFACE,
+        "surface-card flex items-center gap-2 px-4 py-2.5 text-note text-psp-muted"
+      )}
+    >
       <RadioTower size={15} aria-hidden="true" className="shrink-0 text-psp-series-blue" />
       <span>
         Collection outbox: {pending} pending and{" "}

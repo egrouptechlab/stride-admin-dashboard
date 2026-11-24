@@ -4,7 +4,7 @@ import { CircleAlert, FileText } from "lucide-react";
 /** A record's facts as the design's white card: two columns of small label over bold value. */
 export function FieldGrid({ fields }: { fields: readonly (readonly [string, ReactNode])[] }) {
   return (
-    <dl className="grid gap-x-5 gap-y-4 rounded-xl border border-psp-line bg-white p-[18px] sm:grid-cols-2">
+    <dl className="grid gap-x-5 gap-y-4 rounded-xl border border-psp-line surface-card p-[18px] sm:grid-cols-2">
       {fields.map(([label, value]) => (
         <div key={label} className="flex min-w-0 flex-col gap-[3px]">
           <dt className="text-note text-psp-faint">{label}</dt>
@@ -45,7 +45,7 @@ export function DocumentRow({
   const Icon = missing ? CircleAlert : FileText;
   return (
     <div
-      className={`flex flex-wrap items-center gap-3.5 rounded-xl px-3.5 py-3 ${missing ? "border-[1.5px] border-dashed border-psp-warning-line bg-psp-surface" : "border border-psp-divider bg-white"}`}
+      className={`flex flex-wrap items-center gap-3.5 rounded-xl px-3.5 py-3 ${missing ? "border-[1.5px] border-dashed border-psp-warning-line bg-psp-surface" : "border border-psp-divider surface-card"}`}
     >
       <span
         aria-hidden="true"

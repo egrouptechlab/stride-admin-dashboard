@@ -28,7 +28,7 @@ export function Panel({
   return (
     <section
       aria-label={title}
-      className="flex flex-col overflow-hidden rounded-xl border border-psp-line bg-white"
+      className="flex flex-col overflow-hidden rounded-xl border border-psp-line surface-card"
     >
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 border-b border-psp-line bg-psp-header px-5 py-3.5">
         <div className="flex min-w-0 flex-col">

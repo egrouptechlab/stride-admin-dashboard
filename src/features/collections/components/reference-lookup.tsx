@@ -61,7 +61,7 @@ export function ReferenceLookup({
       <form
         onSubmit={lookUp}
         noValidate
-        className="flex flex-wrap items-end gap-3 rounded-xl border border-psp-line bg-white p-5"
+        className="flex flex-wrap items-end gap-3 rounded-xl border border-psp-line surface-card p-5"
       >
         <label className="flex flex-col gap-1.5 text-body font-semibold text-psp-ink-soft">
           Paybill
@@ -130,7 +130,7 @@ function ReferenceResult({
     <>
       <section
         aria-label="Reference"
-        className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-psp-line bg-white p-5"
+        className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-psp-line surface-card p-5"
         style={{
           borderLeft: "4px solid var(--psp-workspace-collections)",
         }}
@@ -178,7 +178,7 @@ function ReferenceResult({
       </Card>
 
       <Card title="Payment request">
-        <div className="rounded-xl border border-psp-line bg-white p-[18px] text-body">
+        <div className="rounded-xl border border-psp-line surface-card p-[18px] text-body">
           {reference.request ? (
             <RecordLink
               href={requestHref(reference.request.publicId)}
@@ -194,7 +194,7 @@ function ReferenceResult({
 
       <Card title="Payments">
         {reference.payments.length ? (
-          <ul className="divide-y divide-psp-divider rounded-xl border border-psp-line bg-white">
+          <ul className="divide-y divide-psp-divider rounded-xl border border-psp-line surface-card">
             {reference.payments.map((payment) => (
               <li
                 key={payment.publicId}
@@ -220,7 +220,7 @@ function ReferenceResult({
             ))}
           </ul>
         ) : (
-          <p className="rounded-xl border border-psp-line bg-white p-[18px] text-body text-psp-muted">
+          <p className="rounded-xl border border-psp-line surface-card p-[18px] text-body text-psp-muted">
             No payments with this reference yet.
           </p>
         )}

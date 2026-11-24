@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { CalendarRange } from "lucide-react";
 import { DateRangePicker } from "@/components/portal/date-range-picker";
 import { SegmentedFilter } from "@/components/ui/segmented-filter";
 
@@ -141,6 +142,49 @@ export function PeriodControls({
           }
         />
       )}
+    </div>
+  );
+}
+
+/**
+ * The dashboard's period as its own bar at the top: what is shown and what it is compared with on
+ * the left, the picker on the right. Tinted brand blue so it reads as the page's control row, not
+ * one more card.
+ */
+export function PeriodBar({
+  label,
+  against,
+  controls,
+}: {
+  /** "Today", "Last 7 days". */
+  label: string;
+  /** The comparison, e.g. "previous 7 days". */
+  against: string;
+  controls: ReactNode;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="Dashboard period"
+      className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-psp-brand-line bg-psp-brand-soft/80 px-4 py-2.5 backdrop-blur-sm"
+    >
+      <div className="flex min-w-0 items-center gap-3">
+        <span
+          aria-hidden="true"
+          className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-psp-brand text-white"
+        >
+          <CalendarRange size={16} />
+        </span>
+        <div className="flex min-w-0 flex-col">
+          <span className="text-body font-semibold text-psp-ink">
+            Showing {label.charAt(0).toLowerCase() + label.slice(1)}
+          </span>
+          <span className="text-caption text-psp-muted">
+            Figures and charts against the {against}. Needs attention is always as it stands now.
+          </span>
+        </div>
+      </div>
+      {controls}
     </div>
   );
 }
