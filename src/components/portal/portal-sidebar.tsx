@@ -1,11 +1,9 @@
 "use client";
 import { useState, type FocusEvent, type MouseEvent } from "react";
-import Image from "next/image";
 import Link from "next/link";
-// Imported, so the URL carries a hash of the file and a new logo is never served from cache.
-import logo from "../../../public/onwards-logo.png";
 import type { EffectiveGrant } from "@/lib/auth/grants";
 import { cn } from "@/lib/utils";
+import { BrandMark } from "./brand-mark";
 import { ArrowLeftRight } from "lucide-react";
 import { navigationContext, navigationFor, type NavigationItem } from "./navigation";
 import { openWorkspaces } from "./workspaces";
@@ -93,24 +91,7 @@ export function PortalSidebar({
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-linear-to-r from-psp-accent to-psp-brand"
         />
-        {collapsed ? (
-          <span
-            aria-label="Onwards PSP Back Office"
-            className="flex size-11 items-center justify-center rounded-xl bg-primary font-heading text-figure font-bold text-white shadow-[inset_0_-3px_0_var(--psp-accent)]"
-          >
-            O
-          </span>
-        ) : (
-          <Image
-            src={logo}
-            alt="Onwards PSP Back Office"
-            width={355}
-            height={120}
-            sizes="136px"
-            style={{ width: 136, height: "auto" }}
-            preload
-          />
-        )}
+        {collapsed ? <BrandMark size="md" markOnly /> : <BrandMark size="md" />}
       </div>
       <nav
         aria-label="Main navigation"

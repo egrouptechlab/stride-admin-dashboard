@@ -69,8 +69,8 @@ export function UsersTab({
         Users ({users.items.length})
       </SectionTitle>
       <p className="text-note text-psp-muted">
-        People who sign in to Onwards for merchants for {profile.tradingName}. Roles apply at this
-        merchant only; a merchant admin invites the rest of the team once the merchant is live.
+        People who sign in to Stride Pay for merchants for {profile.tradingName}. Roles apply at
+        this merchant only; a merchant admin invites the rest of the team once the merchant is live.
       </p>
       {users.items.length === 0 ? (
         <div className="rounded-xl border border-dashed border-psp-line-strong px-4 py-6 text-center text-body text-psp-body">

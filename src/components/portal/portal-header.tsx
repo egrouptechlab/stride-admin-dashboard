@@ -1,8 +1,5 @@
 "use client";
 import { useSyncExternalStore } from "react";
-import Image from "next/image";
-// Imported, so the URL carries a hash of the file and a new logo is never served from cache.
-import logo from "../../../public/onwards-logo.png";
 import { Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import type { SessionUser } from "@/lib/auth/session";
 import { hasPermission, type EffectiveGrant } from "@/lib/auth/grants";
@@ -13,6 +10,7 @@ import { UserMenu } from "./user-menu";
 import { openWorkspaces } from "./workspaces";
 import { SIDEBAR_SHORTCUT_LABEL } from "./sidebar-shortcut";
 import { LedgerLight } from "./ledger-light";
+import { BrandMark } from "./brand-mark";
 import type { LedgerHealth } from "@/features/finance/model";
 
 /** The workspaces the user can open, for the profile: "Payouts, Finance", or "—". */
@@ -60,16 +58,7 @@ export function PortalHeader({
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-linear-to-r from-psp-accent to-psp-brand"
       />
-      {!withSidebar && (
-        <Image
-          src={logo}
-          alt="Onwards PSP Back Office"
-          width={355}
-          height={120}
-          sizes="104px"
-          style={{ width: 104, height: "auto" }}
-        />
-      )}
+      {!withSidebar && <BrandMark size="sm" />}
       {withSidebar && (
         <>
           <Button
