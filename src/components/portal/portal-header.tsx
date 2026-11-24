@@ -37,7 +37,7 @@ export function PortalHeader({
 }) {
   const title = useHeaderTitle();
   return (
-    <header className="sticky top-0 z-20 flex flex-wrap items-center gap-3.5 bg-linear-to-r from-psp-accent-soft to-psp-brand-soft px-4 pt-3 pb-[13px] lg:h-[72px] lg:flex-nowrap lg:px-7 lg:py-0 lg:pb-px">
+    <header className="sticky top-0 z-20 flex flex-wrap items-center gap-3.5 bg-linear-to-r from-psp-accent-soft to-psp-brand-soft px-4 pt-2.5 pb-[11px] lg:h-[60px] lg:flex-nowrap lg:px-7 lg:py-0 lg:pb-px">
       {/* The logo's swoosh, orange into brand blue, as a stripe along the edge: the one identity mark. */}
       <span
         aria-hidden="true"
@@ -57,7 +57,7 @@ export function PortalHeader({
           </Button>
         </>
       )}
-      <p className="min-w-0 flex-1 truncate font-heading text-heading font-bold lg:text-figure">
+      <p className="min-w-0 flex-1 truncate font-heading text-title font-bold lg:text-heading">
         {title}
       </p>
       <div className="flex items-center gap-3">

@@ -86,7 +86,8 @@ export function PortalSidebar({
           collapsed ? "px-0" : "px-5"
         )}
       >
-        {/* Continues the header's stripe from its orange end; both are 72px tall. */}
+        {/* The header's stripe, orange end first, under the logo: the logo area stays 72px tall,
+            a step below the 60px header. */}
         <span
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-linear-to-r from-psp-accent to-psp-brand"
