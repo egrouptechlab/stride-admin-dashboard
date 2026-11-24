@@ -17,7 +17,7 @@ const plex = IBM_Plex_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Onwards PSP Back Office",
+  title: "Stride Pay Back Office",
   description:
     "Back office for onboarding merchants, running collections and payouts, and controlling the books.",
 };

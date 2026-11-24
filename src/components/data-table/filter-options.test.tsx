@@ -7,7 +7,7 @@ import { filterOptions } from "./filter-options";
 describe("filterOptions", () => {
   it("takes the empty option as what 'nothing chosen' is called, and the rest as choices", () => {
     const paybills = [
-      { id: 1, shortcode: "400200", name: "Onwards Collections 1" },
+      { id: 1, shortcode: "400200", name: "Stride Pay Collections 1" },
       { id: 4, shortcode: "500100", name: "Airtel Collections" },
     ];
     expect(
@@ -24,7 +24,7 @@ describe("filterOptions", () => {
     ).toEqual({
       emptyLabel: "All paybills",
       options: [
-        { value: "1", label: "400200 · Onwards Collections 1" },
+        { value: "1", label: "400200 · Stride Pay Collections 1" },
         { value: "4", label: "500100 · Airtel Collections" },
       ],
     });

@@ -173,7 +173,7 @@
 }
 
 :root {
-  /* Onwards palette, from the logo: about 60% neutral grey, 30% brand blue for actions and
+  /* Stride Pay palette, from the logo: about 60% neutral grey, 30% brand blue for actions and
      links, 10% logo orange for identity marks (header stripe, active nav marker, selected tab,
      eyebrows). Text tones pass WCAG AA (4.5:1) on white, canvas, surface and shade; accent and
      sky are for marks and decoration only, never text (orange text is accent-strong). */

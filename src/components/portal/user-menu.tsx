@@ -32,7 +32,7 @@ export function UserMenu({
   const [dialog, setDialog] = useState<"profile" | "sign-out" | null>(null);
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState("");
-  const roleLine = user.roles.length ? user.roles.join(" + ") : "Onwards PSP Back Office";
+  const roleLine = user.roles.length ? user.roles.join(" + ") : "Stride Pay Back Office";
 
   const openDialog = (next: "profile" | "sign-out") => {
     closeMenu();

@@ -5,7 +5,7 @@ import { LoginForm, type DemoCredentials } from "@/components/features/auth/logi
 import { MOCK_DEMO_USERNAME, MOCK_OTP_CODE, MOCK_PASSWORD } from "@/lib/mock-api/seed";
 
 export const metadata: Metadata = {
-  title: "Sign in | Onwards PSP Back Office",
+  title: "Sign in | Stride Pay Back Office",
 };
 
 export default async function LoginPage() {

@@ -93,7 +93,7 @@ export function ApiKeysTab({
         API keys ({clients.items.length})
       </SectionTitle>
       <p className="text-note text-psp-muted">
-        For {profile.tradingName}&apos;s systems to call Onwards. Live keys need an active PSP
+        For {profile.tradingName}&apos;s systems to call Stride Pay. Live keys need an active PSP
         feature; merchant admins create sandbox keys themselves once live.
       </p>
       {clients.items.length === 0 ? (

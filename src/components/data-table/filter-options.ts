@@ -2,7 +2,7 @@ import { Children, isValidElement, type ReactElement, type ReactNode } from "rea
 
 type OptionProps = { value?: string | number; children?: ReactNode };
 
-/** An option's visible words, however JSX split them ("400200", " · ", "Onwards …"). */
+/** An option's visible words, however JSX split them ("400200", " · ", "Stride Pay …"). */
 function textOf(node: ReactNode): string {
   if (typeof node === "string" || typeof node === "number") return String(node);
   if (Array.isArray(node)) return node.map(textOf).join("");

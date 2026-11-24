@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
-import Image from "next/image";
+import { BrandMark } from "@/components/portal/brand-mark";
 import { ShieldCheck } from "lucide-react";
-// Imported, so the URL carries a hash of the file and a new logo is never served from cache.
-import logo from "../../../../public/onwards-logo.png";
 
 /** What the portal covers, in terms that hold for PSP staff and merchant users alike. */
 const AREAS = [
@@ -25,14 +23,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
         <div className="pointer-events-none absolute -top-[170px] -right-[150px] h-[300px] w-[300px] rounded-full border-2 border-psp-accent/40" />
         <div className="pointer-events-none absolute -right-[90px] -bottom-[120px] h-60 w-60 rounded-full bg-psp-brand opacity-40" />
         <div className="relative self-start rounded-xl bg-white px-4 py-3">
-          <Image
-            src={logo}
-            alt="Onwards"
-            width={355}
-            height={120}
-            className="block h-auto w-40"
-            priority
-          />
+          <BrandMark size="lg" />
         </div>
         <div className="relative z-10 flex flex-col gap-[22px]">
           <p className="font-heading text-body font-bold tracking-[0.18em] text-psp-sky uppercase">
