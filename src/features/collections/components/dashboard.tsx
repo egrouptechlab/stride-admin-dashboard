@@ -1,5 +1,5 @@
 "use client";
-import { Banknote, Percent, Smartphone, Timer } from "lucide-react";
+import { Banknote, Percent, RadioTower, Smartphone, Timer } from "lucide-react";
 import {
   DashboardError,
   Empty,
@@ -12,7 +12,7 @@ import {
 import { AttentionList } from "@/components/dashboard/attention-list";
 import { GroupedBarChart } from "@/components/dashboard/bar-chart";
 import { BreakdownList } from "@/components/dashboard/breakdown-list";
-import { ChartCard } from "@/components/dashboard/chart-card";
+import { CARD_SURFACE, ChartCard } from "@/components/dashboard/chart-card";
 import { DonutChart } from "@/components/dashboard/donut-chart";
 import { PeriodStatement, type StatementFigure } from "@/components/dashboard/period-statement";
 import { RankedTable } from "@/components/dashboard/ranked-table";
@@ -92,7 +92,7 @@ export function CollectionsDashboardView({
 
       {data && (
         <div className={cn("flex flex-col gap-5 transition-opacity", loading && "opacity-60")}>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-3">
             <AttentionList items={collectionsAttention(data)} />
             <Outbox outbox={data.outbox} />
           </div>
@@ -404,11 +404,14 @@ function Outbox({ outbox }: { outbox: Record<string, number> }) {
   const pending = outbox.PENDING ?? 0;
   const failed = outbox.FAILED ?? 0;
   return (
-    <p className="px-1 text-note text-psp-muted">
-      Collection outbox: {pending} pending and{" "}
-      <span className={cn(failed > 0 && "font-semibold text-psp-danger")}>{failed} failed</span>{" "}
-      events still to publish. The collection service retries them; there is no list of them in the
-      portal.
+    <p className={cn(CARD_SURFACE, "flex items-center gap-2 px-4 py-2.5 text-note text-psp-muted")}>
+      <RadioTower size={15} aria-hidden="true" className="shrink-0 text-psp-series-blue" />
+      <span>
+        Collection outbox: {pending} pending and{" "}
+        <span className={cn(failed > 0 && "font-semibold text-psp-danger")}>{failed} failed</span>{" "}
+        events still to publish. The collection service retries them; there is no list of them in
+        the portal.
+      </span>
     </p>
   );
 }
