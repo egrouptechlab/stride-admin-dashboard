@@ -54,7 +54,7 @@ export function PortalHeader({
     () => "Ctrl+B"
   );
   return (
-    <header className="sticky top-0 z-20 flex flex-wrap items-center gap-3.5 bg-white px-4 pt-3 pb-[15px] lg:h-[72px] lg:flex-nowrap lg:px-7 lg:py-0 lg:pb-[3px]">
+    <header className="sticky top-0 z-20 flex flex-wrap items-center gap-3.5 bg-linear-to-r from-psp-accent-soft to-psp-brand-soft px-4 pt-3 pb-[15px] lg:h-[72px] lg:flex-nowrap lg:px-7 lg:py-0 lg:pb-[3px]">
       {/* The logo's swoosh, orange into brand blue, as a stripe along the edge: the one identity mark. */}
       <span
         aria-hidden="true"

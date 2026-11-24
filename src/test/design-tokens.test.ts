@@ -163,11 +163,14 @@ describe("design tokens", () => {
       expect(lines().filter(([, line]) => line.includes("card-shade"))).toEqual([]);
     });
 
-    it("washes no surface with a gradient; the orange-to-blue stripe is the one identity mark", () => {
+    it("washes no surface with a gradient except the portal header; the orange-to-blue stripe is the identity mark", () => {
+      const headerWash = "from-psp-accent-soft to-psp-brand-soft";
       const washed = lines().filter(
-        ([, line]) =>
+        ([file, line]) =>
           line.includes("linear-gradient(") ||
-          (/bg-linear-to-/.test(line) && !line.includes("from-psp-accent to-psp-brand"))
+          (/bg-linear-to-/.test(line) &&
+            !line.includes("from-psp-accent to-psp-brand") &&
+            !(file.endsWith("components/portal/portal-header.tsx") && line.includes(headerWash)))
       );
       expect(washed).toEqual([]);
     });
