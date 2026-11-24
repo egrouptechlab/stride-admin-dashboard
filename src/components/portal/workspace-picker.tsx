@@ -1,5 +1,5 @@
 "use client";
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, type CSSProperties } from "react";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, Lock, LogOut } from "lucide-react";
 import type { EffectiveGrant } from "@/lib/auth/grants";
@@ -139,19 +139,20 @@ function Greeting({
 }
 
 const cardFrame =
-  "group relative flex h-full overflow-hidden rounded-xl border surface-card transition-[box-shadow,border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-psp-brand-line hover:shadow-[0_14px_32px_-18px_rgba(20,26,58,.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none motion-reduce:hover:translate-y-0";
+  "group relative flex h-full overflow-hidden rounded-xl border workspace-shade transition-[box-shadow,border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-psp-brand-line hover:shadow-[0_14px_32px_-18px_rgba(20,26,58,.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none motion-reduce:hover:translate-y-0";
 
 function IconTile({ workspace, size }: { workspace: Workspace; size: number }) {
   return (
     <span
       aria-hidden="true"
-      className="relative flex shrink-0 items-center justify-center rounded-[12px]"
-      style={{ width: size, height: size, color: workspace.accent }}
+      className="relative flex shrink-0 items-center justify-center rounded-[12px] text-white"
+      style={{
+        width: size,
+        height: size,
+        backgroundColor: workspace.accent,
+        boxShadow: `0 10px 20px -10px ${workspace.accent}`,
+      }}
     >
-      <span
-        className="absolute inset-0 rounded-[12px] opacity-10"
-        style={{ backgroundColor: workspace.accent }}
-      />
       <workspace.icon size={Math.round(size / 2)} strokeWidth={2.2} />
     </span>
   );
@@ -177,9 +178,12 @@ function WorkspaceCard({ workspace, lastUsed }: { workspace: Workspace; lastUsed
         "min-h-[208px] flex-col gap-3 p-5 md:p-6",
         lastUsed ? "border-psp-brand-line ring-1 ring-psp-brand-line" : "border-psp-line"
       )}
-      style={{
-        borderLeft: `4px solid ${workspace.accent}`,
-      }}
+      style={
+        {
+          borderLeft: `4px solid ${workspace.accent}`,
+          "--ws-accent": workspace.accent,
+        } as CSSProperties
+      }
     >
       <span className="flex w-full items-start justify-between gap-4">
         <span className="flex min-w-0 items-center gap-4">
@@ -221,9 +225,12 @@ function AdminRow({ workspace, lastUsed }: { workspace: Workspace; lastUsed: boo
         "items-start gap-4 p-4 md:p-5",
         lastUsed ? "border-psp-brand-line ring-1 ring-psp-brand-line" : "border-psp-line"
       )}
-      style={{
-        borderLeft: `4px solid ${workspace.accent}`,
-      }}
+      style={
+        {
+          borderLeft: `4px solid ${workspace.accent}`,
+          "--ws-accent": workspace.accent,
+        } as CSSProperties
+      }
     >
       <IconTile workspace={workspace} size={48} />
       <span className="flex min-w-0 flex-1 flex-col gap-1.5">

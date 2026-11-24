@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import type { EffectiveGrant } from "@/lib/auth/grants";
@@ -36,10 +36,11 @@ export function WorkspaceHome({
       </h2>
       {features.length ? (
         <ul
+          style={{ "--ws-accent": workspace.accent } as CSSProperties}
           className={cn(
             "grid",
             compact
-              ? "overflow-hidden rounded-xl border border-psp-line surface-card md:grid-cols-2 xl:grid-cols-3"
+              ? "overflow-hidden rounded-xl border border-psp-line workspace-shade md:grid-cols-2 xl:grid-cols-3"
               : "gap-3.5 md:grid-cols-2 xl:grid-cols-3"
           )}
         >
@@ -48,8 +49,10 @@ export function WorkspaceHome({
               <Link
                 href={feature.href!}
                 className={cn(
-                  "group flex h-full items-start gap-3 hover:bg-psp-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
-                  compact ? "px-5 py-3" : "rounded-xl border border-psp-line surface-card p-4"
+                  "group flex h-full items-start gap-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+                  compact
+                    ? "px-5 py-3 hover:bg-white/60"
+                    : "rounded-xl border border-psp-line workspace-shade p-4 transition hover:-translate-y-0.5 hover:border-psp-brand-line"
                 )}
               >
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
