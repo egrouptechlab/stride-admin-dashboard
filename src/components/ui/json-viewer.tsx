@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Braces, Check, Copy } from "lucide-react";
 import { Button } from "./button";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./dialog";
+import { Dialog, DialogBand, DialogContent } from "./dialog";
 
 /** Pretty JSON for a payload; a raw string that isn't JSON is shown exactly as received. */
 function pretty(value: unknown): string {
@@ -38,36 +38,39 @@ export function JsonViewer({
         {label}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="flex max-h-[calc(100dvh-3rem)] flex-col gap-3 sm:max-w-[760px]">
-          <div className="flex items-start justify-between gap-3 pr-8">
-            <div>
-              <DialogTitle>{title}</DialogTitle>
-              <DialogDescription>Read-only, exactly as received.</DialogDescription>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(text);
-                  setCopied(true);
-                  setTimeout(() => setCopied(false), 1500);
-                } catch {
-                  setCopied(false);
-                }
-              }}
+        <DialogContent className="flex max-h-[calc(100dvh-3rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[760px]">
+          <DialogBand
+            title={title}
+            description="Read-only, exactly as received."
+            icon={Braces}
+            aside={
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(text);
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 1500);
+                  } catch {
+                    setCopied(false);
+                  }
+                }}
+              >
+                {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+                {copied ? "Copied" : "Copy"}
+              </Button>
+            }
+          />
+          <div className="flex min-h-0 flex-1 flex-col p-5">
+            <pre
+              tabIndex={0}
+              aria-label={title}
+              className="min-h-24 overflow-auto rounded-[10px] bg-psp-ink p-4 font-mono text-caption leading-relaxed whitespace-pre-wrap break-words text-psp-line focus-visible:outline-2 focus-visible:outline-ring"
             >
-              {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-              {copied ? "Copied" : "Copy"}
-            </Button>
+              {text}
+            </pre>
           </div>
-          <pre
-            tabIndex={0}
-            aria-label={title}
-            className="min-h-24 overflow-auto rounded-[10px] bg-psp-ink p-4 font-mono text-caption leading-relaxed whitespace-pre-wrap break-words text-psp-line focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            {text}
-          </pre>
         </DialogContent>
       </Dialog>
     </>
