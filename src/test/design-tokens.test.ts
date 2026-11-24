@@ -48,6 +48,12 @@ const tokens: Record<string, string> = {
   "psp-workspace-payouts": "#7a3f97",
   "psp-workspace-finance": "#243080",
   "psp-workspace-admin": "#5f6984",
+  "psp-series-blue": "#2f62c0",
+  "psp-series-teal": "#0e7c86",
+  "psp-series-violet": "#7a3f97",
+  "psp-series-orange": "#f05820",
+  "psp-series-amber": "#d79a1e",
+  "psp-series-grey": "#9aa0a8",
 };
 
 function sources(dir: string): string[] {
@@ -163,13 +169,14 @@ describe("design tokens", () => {
       expect(lines().filter(([, line]) => line.includes("card-shade"))).toEqual([]);
     });
 
-    it("washes no surface with a gradient except the portal header; the orange-to-blue stripe is the identity mark", () => {
+    it("washes no surface with a gradient except the portal header and the dashboards' cards; the orange-to-blue stripe is the identity mark", () => {
       const headerWash = "from-psp-accent-soft to-psp-brand-soft";
       const washed = lines().filter(
         ([file, line]) =>
           line.includes("linear-gradient(") ||
           (/bg-linear-to-/.test(line) &&
             !line.includes("from-psp-accent to-psp-brand") &&
+            !file.startsWith("components/dashboard/") &&
             !(file.endsWith("components/portal/portal-header.tsx") && line.includes(headerWash)))
       );
       expect(washed).toEqual([]);

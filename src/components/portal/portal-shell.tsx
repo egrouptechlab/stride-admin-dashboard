@@ -13,6 +13,9 @@ import { saveLastWorkspace } from "./last-workspace";
 import { PortalNavigationProvider } from "./portal-navigation";
 import { isSidebarShortcut } from "./sidebar-shortcut";
 
+/** The workspace homes that open on a dashboard (COL-08, PAY-11, FIN-09). */
+const OVERVIEW_PATHS = new Set(["/collections", "/payouts", "/finance"]);
+
 export function PortalShell({
   session,
   ledger = null,
@@ -31,6 +34,8 @@ export function PortalShell({
   // The workspace picker is where a user chooses a sidebar, so it has none of its own.
   const withSidebar = context.kind !== "picker";
   const workspaceId = context.kind === "workspace" ? context.workspace.id : null;
+  // The workspace overview pages with a dashboard sit on a soft wash; every other page is flat.
+  const overview = OVERVIEW_PATHS.has(pathname);
   // Remembered per browser for the picker's "Continue where you left off".
   useEffect(() => {
     if (workspaceId) saveLastWorkspace(workspaceId);
@@ -67,7 +72,7 @@ export function PortalShell({
                 <PortalSidebar {...sidebarProps} collapsed={collapsed} />
               </aside>
             )}
-            <div className="min-w-0 flex-1">
+            <div className={cn("min-w-0 flex-1", overview && "dashboard-wash")}>
               <PortalHeader
                 user={session.user}
                 collapsed={collapsed}

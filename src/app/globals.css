@@ -10,6 +10,17 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The workspace overview pages (the dashboards): a soft wash behind the cards, warm orange at
+   the top left, brand blue at the top right and a faint teal at the foot, echoing the header. */
+@utility dashboard-wash {
+  background:
+    radial-gradient(900px 520px at 0% -10%, rgb(240 88 32 / 0.09), transparent 60%),
+    radial-gradient(1000px 600px at 100% 0%, rgb(47 98 192 / 0.12), transparent 60%),
+    radial-gradient(800px 600px at 50% 110%, rgb(14 124 134 / 0.07), transparent 60%),
+    linear-gradient(180deg, #f9f7f4 0%, #f3f5f9 100%);
+  background-attachment: fixed;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -75,6 +86,12 @@
   --color-psp-workspace-payouts: var(--psp-workspace-payouts);
   --color-psp-workspace-finance: var(--psp-workspace-finance);
   --color-psp-workspace-admin: var(--psp-workspace-admin);
+  --color-psp-series-blue: var(--psp-series-blue);
+  --color-psp-series-teal: var(--psp-series-teal);
+  --color-psp-series-violet: var(--psp-series-violet);
+  --color-psp-series-orange: var(--psp-series-orange);
+  --color-psp-series-amber: var(--psp-series-amber);
+  --color-psp-series-grey: var(--psp-series-grey);
   --color-pillar-vawg: var(--pillar-vawg);
   --color-pillar-wee: var(--pillar-wee);
   --color-pillar-srhr: var(--pillar-srhr);
@@ -173,6 +190,14 @@
   --psp-workspace-payouts: #7a3f97;
   --psp-workspace-finance: #243080;
   --psp-workspace-admin: #5f6984;
+  /* Chart series (dashboards only): marks, swatches and tile badges, never text. Red stays
+     status: a failure slice or bar uses --psp-danger, not a series colour. */
+  --psp-series-blue: #2f62c0;
+  --psp-series-teal: #0e7c86;
+  --psp-series-violet: #7a3f97;
+  --psp-series-orange: #f05820;
+  --psp-series-amber: #d79a1e;
+  --psp-series-grey: #9aa0a8;
   --pillar-vawg: #b4552e;
   --pillar-wee: #d9772b;
   --pillar-srhr: #c9921f;

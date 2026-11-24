@@ -1,15 +1,19 @@
 "use client";
+import { Landmark, Receipt, Wallet } from "lucide-react";
 import {
   DashboardError,
   Empty,
   PeriodControls,
+  periodLabel,
   previousPeriodLabel,
   useDashboardPeriod,
   type DashboardPeriod,
 } from "@/components/dashboard/dashboard-parts";
 import { AttentionList } from "@/components/dashboard/attention-list";
 import { PeriodStatement, type StatementFigure } from "@/components/dashboard/period-statement";
-import { MoneyLineChart } from "@/components/dashboard/trend-charts";
+import { ChartCard } from "@/components/dashboard/chart-card";
+import { DonutChart } from "@/components/dashboard/donut-chart";
+import { MoneyAreaChart } from "@/components/dashboard/trend-charts";
 import { comparisonLabel, moneyChange, moneyLineColumns } from "@/lib/dashboard-series";
 import { formatMoney } from "@/lib/money";
 import { eatDayToUtcRange } from "@/lib/time";
@@ -39,6 +43,7 @@ export function FinanceDashboardView({
     loadFinanceDashboardAction
   );
   const against = previousPeriodLabel(period);
+  const label = periodLabel(preset, period);
   // While the period runs, the BFF compares with the previous one to the same elapsed time.
   const comparedWith = data
     ? comparisonLabel(against, data.previous, eatDayToUtcRange(period.fromDay, period.toDay).from)
@@ -58,7 +63,7 @@ export function FinanceDashboardView({
     <section
       aria-label="Finance dashboard"
       aria-busy={loading}
-      className="mb-8 flex flex-col gap-6"
+      className="mb-8 flex flex-col gap-5"
     >
       {/* The header already names the page; the heading stays for screen readers. */}
       <h2 className="sr-only">Finance dashboard</h2>
@@ -66,14 +71,27 @@ export function FinanceDashboardView({
       {!data && controls}
 
       {data && (
-        <div className={cn("flex flex-col gap-6 transition-opacity", loading && "opacity-60")}>
+        <div className={cn("flex flex-col gap-5 transition-opacity", loading && "opacity-60")}>
           <AttentionList items={financeAttention(data)} />
           <PeriodStatement
             figures={statement(data, period)}
             against={comparedWith}
             controls={controls}
-            chart={<NetRevenueLine data={data} against={against} />}
           />
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+            <ChartCard
+              title="Net revenue"
+              period={label}
+              note="Fees less provider charges"
+              className="xl:col-span-2"
+              action={{ href: revenueHref(period), label: "View revenue and costs" }}
+            >
+              <NetRevenueArea data={data} against={against} />
+            </ChartCard>
+            <ChartCard title="Where fees came from" period={label} note="Fees earned in the period">
+              <FeeSources data={data} />
+            </ChartCard>
+          </div>
         </div>
       )}
     </section>
@@ -98,6 +116,8 @@ function statement(data: FinanceDashboard, period: DashboardPeriod): StatementFi
     {
       id: "net",
       label: "Net revenue",
+      icon: Wallet,
+      hue: "blue",
       href,
       value: main ? formatMoney(main.netRevenue, main.currency) : "Nothing yet",
       note: [
@@ -118,6 +138,8 @@ function statement(data: FinanceDashboard, period: DashboardPeriod): StatementFi
     {
       id: "fees",
       label: "Fees earned",
+      icon: Receipt,
+      hue: "teal",
       href,
       value: main ? formatMoney(main.fees, main.currency) : "—",
       note: main
@@ -128,6 +150,8 @@ function statement(data: FinanceDashboard, period: DashboardPeriod): StatementFi
     {
       id: "charges",
       label: "Provider charges",
+      icon: Landmark,
+      hue: "orange",
       href,
       value: main ? formatMoney(main.providerCharges, main.currency) : "—",
       note: "Charged on successful payouts",
@@ -137,12 +161,12 @@ function statement(data: FinanceDashboard, period: DashboardPeriod): StatementFi
   ];
 }
 
-function NetRevenueLine({ data, against }: { data: FinanceDashboard; against: string }) {
+function NetRevenueArea({ data, against }: { data: FinanceDashboard; against: string }) {
   const { main, others } = revenueTiles(data);
   if (!main) return <Empty>Nothing earned or charged in the period.</Empty>;
   const currency = main.currency;
   return (
-    <MoneyLineChart
+    <MoneyAreaChart
       columns={moneyLineColumns(
         data.series.buckets,
         data.previous.series.buckets,
@@ -156,5 +180,42 @@ function NetRevenueLine({ data, against }: { data: FinanceDashboard; against: st
         others.length ? `. ${others.join(", ")} not charted; see revenue and costs` : ""
       }`}
     />
+  );
+}
+
+/** The period's fees in the main currency, split between collections and payouts. */
+function FeeSources({ data }: { data: FinanceDashboard }) {
+  const { main, others } = revenueTiles(data);
+  if (!main) return <Empty>No fees in the period.</Empty>;
+  return (
+    <>
+      <DonutChart
+        empty="No fees in the period."
+        centre={{ value: main.currency, label: "in fees" }}
+        slices={[
+          {
+            key: "collections",
+            name: "Collections",
+            label: "Collections",
+            size: Number(main.collectionFees),
+            display: formatMoney(main.collectionFees, main.currency),
+            hue: "blue",
+          },
+          {
+            key: "payouts",
+            name: "Payouts",
+            label: "Payouts",
+            size: Number(main.payoutFees),
+            display: formatMoney(main.payoutFees, main.currency),
+            hue: "violet",
+          },
+        ]}
+      />
+      {others.length > 0 && (
+        <p className="mt-3 text-note text-psp-muted">
+          {others.join(", ")} not charted; see revenue and costs
+        </p>
+      )}
+    </>
   );
 }

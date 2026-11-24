@@ -1,20 +1,22 @@
 "use client";
+import { useId } from "react";
 import {
+  Area,
+  AreaChart,
   CartesianGrid,
-  Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
 import { cn } from "@/lib/utils";
+import { HUE_INK, HUE_VAR, type Hue } from "./series";
 
 /*
- * The line reports the dashboards share (COL-08, PAY-11), drawn with Recharts. Colours come from
- * tokens through `currentColor`: a mark's class sets its colour, so no hex lives here. This period
- * is brand blue; the previous period is a quiet dashed line, so the eye compares without a legend
- * hunt. Every figure shown is formatted from the BFF's exact strings; numbers only place marks.
+ * The money-over-time chart the dashboards share (COL-08, PAY-11, FIN-09), drawn with Recharts.
+ * Colours come from tokens through `currentColor` and CSS variables, so no hex lives here. This
+ * period is a filled area in its series colour; the previous period is a quiet dashed line, so
+ * the eye compares without a legend hunt. Every figure shown is formatted from the BFF's exact strings; numbers only place marks.
  */
 
 export const CHART_HEIGHT = 220;
@@ -33,7 +35,7 @@ export function ChartTip({
   rows: { label: string; value: string; ink: string }[];
 }) {
   return (
-    <div className="rounded-xl border border-psp-line bg-white px-3 py-2 text-note shadow-lg">
+    <div className="rounded-xl border border-psp-line bg-white px-3.5 py-2.5 text-note shadow-lg">
       <p className="mb-1 font-semibold text-psp-ink">{title}</p>
       {rows.map((row) => (
         <p key={row.label} className="flex items-center gap-2 text-psp-body">
@@ -53,16 +55,16 @@ export function ChartLegend({
   items: { label: string; ink: string; dashed?: boolean }[];
 }) {
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-note text-psp-body">
+    <ul className="flex flex-wrap justify-end gap-x-4 gap-y-1 text-note text-psp-body">
       {items.map((item) => (
         <li key={item.label} className="flex items-center gap-1.5">
           <span
             aria-hidden="true"
             className={cn(
-              "w-4 border-t-2",
-              item.dashed ? "border-dashed" : "border-solid",
-              item.ink,
-              "border-current"
+              item.dashed
+                ? "w-4 border-t-2 border-dashed border-current"
+                : "size-2.5 rounded-full bg-current",
+              item.ink
             )}
           />
           {item.label}
@@ -72,17 +74,19 @@ export function ChartLegend({
   );
 }
 
-const lineProps = { type: "monotone" as const, dot: false, isAnimationActive: false };
+const curve = { type: "monotone" as const, isAnimationActive: false };
 
 /**
- * Money per bucket for this period, with the previous period's bucket at the same position as a
- * dashed line. `amount` and `previous` only place the lines; the tooltip shows the exact figures.
+ * Money per bucket for this period as a filled area, with the previous period's bucket at the same
+ * position as a quiet dashed line. `amount` and `previous` only place the marks; the hover card
+ * shows the exact figures.
  */
-export function MoneyLineChart({
+export function MoneyAreaChart({
   columns,
   label,
   previousLabel,
   caption,
+  hue = "blue",
 }: {
   columns: {
     label: string;
@@ -95,19 +99,31 @@ export function MoneyLineChart({
   label: string;
   previousLabel: string;
   caption: string;
+  hue?: Hue;
 }) {
+  const id = useId().replace(/:/g, "");
   return (
     <figure className="flex flex-col gap-2">
       <ChartLegend
         items={[
-          { label: "This period", ink: "text-psp-brand" },
+          { label: "This period", ink: HUE_INK[hue] },
           { label: previousLabel, ink: "text-psp-line-strong", dashed: true },
         ]}
       />
       <div style={{ height: CHART_HEIGHT }}>
         <ResponsiveContainer width="100%" height="100%" initialDimension={CHART_INITIAL}>
-          <LineChart data={columns} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-            <CartesianGrid vertical={false} className="[&_line]:stroke-psp-divider" />
+          <AreaChart data={columns} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+            <defs>
+              <linearGradient id={`area-${id}`} x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0%" style={{ stopColor: HUE_VAR[hue], stopOpacity: 0.28 }} />
+                <stop offset="100%" style={{ stopColor: HUE_VAR[hue], stopOpacity: 0 }} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid
+              vertical={false}
+              strokeDasharray="4 4"
+              className="[&_line]:stroke-psp-divider"
+            />
             <XAxis
               dataKey="label"
               tick={axisTick}
@@ -123,14 +139,14 @@ export function MoneyLineChart({
               tickFormatter={(value: number) => compact.format(value)}
             />
             <Tooltip
-              cursor={{ className: "stroke-psp-line" }}
+              cursor={{ className: "stroke-psp-line-strong" }}
               content={({ active, payload }) => {
                 const row = active && payload?.[0]?.payload;
                 return row ? (
                   <ChartTip
                     title={row.label}
                     rows={[
-                      { label, value: row.display, ink: "text-psp-brand" },
+                      { label, value: row.display, ink: HUE_INK[hue] },
                       {
                         label: previousLabel,
                         value: row.previousDisplay,
@@ -141,25 +157,28 @@ export function MoneyLineChart({
                 ) : null;
               }}
             />
-            <Line
-              {...lineProps}
+            <Area
+              {...curve}
               dataKey="previous"
               name={previousLabel}
               stroke="currentColor"
+              fill="none"
               strokeWidth={1.5}
               strokeDasharray="5 4"
               className="text-psp-line-strong"
+              activeDot={false}
             />
-            <Line
-              {...lineProps}
+            <Area
+              {...curve}
               dataKey="amount"
               name={label}
               stroke="currentColor"
-              strokeWidth={2.5}
-              className="text-psp-brand"
-              activeDot={{ r: 4, className: "fill-psp-brand stroke-white" }}
+              fill={`url(#area-${id})`}
+              strokeWidth={3}
+              className={HUE_INK[hue]}
+              activeDot={{ r: 5, strokeWidth: 3, className: "fill-current stroke-white" }}
             />
-          </LineChart>
+          </AreaChart>
         </ResponsiveContainer>
       </div>
       <figcaption className="text-note text-psp-muted">{caption}</figcaption>

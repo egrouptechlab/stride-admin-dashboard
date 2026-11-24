@@ -1,20 +1,24 @@
 "use client";
+import { Banknote, Percent, Smartphone, Timer } from "lucide-react";
 import {
   DashboardError,
   Empty,
   PeriodControls,
+  periodLabel,
   previousPeriodLabel,
   useDashboardPeriod,
   type DashboardPeriod,
 } from "@/components/dashboard/dashboard-parts";
 import { AttentionList } from "@/components/dashboard/attention-list";
-import { BreakdownGroup, BreakdownList } from "@/components/dashboard/breakdown-list";
-import { shareOf } from "@/components/dashboard/metrics";
+import { GroupedBarChart } from "@/components/dashboard/bar-chart";
+import { BreakdownList } from "@/components/dashboard/breakdown-list";
+import { ChartCard } from "@/components/dashboard/chart-card";
+import { DonutChart } from "@/components/dashboard/donut-chart";
 import { PeriodStatement, type StatementFigure } from "@/components/dashboard/period-statement";
-import { MoneyLineChart } from "@/components/dashboard/trend-charts";
-import { Panel } from "@/components/ui/panel";
+import { RankedTable } from "@/components/dashboard/ranked-table";
+import { statusHues } from "@/components/dashboard/series";
+import { MoneyAreaChart } from "@/components/dashboard/trend-charts";
 import { Money } from "@/components/ui/money";
-import { StatusBadge } from "@/components/ui/status-badge";
 import {
   comparisonLabel,
   countChange,
@@ -58,6 +62,7 @@ export function CollectionsDashboardView({
     loadDashboardAction
   );
   const days = `from=${period.fromDay}&to=${period.toDay}`;
+  const label = periodLabel(preset, period);
   const against = previousPeriodLabel(period);
   // While the period runs, the BFF compares with the previous one to the same elapsed time.
   const comparedWith = data
@@ -78,7 +83,7 @@ export function CollectionsDashboardView({
     <section
       aria-label="Collections dashboard"
       aria-busy={loading}
-      className="mb-8 flex flex-col gap-6"
+      className="mb-8 flex flex-col gap-5"
     >
       {/* The header already names the page; the heading stays for screen readers. */}
       <h2 className="sr-only">Collections dashboard</h2>
@@ -86,7 +91,7 @@ export function CollectionsDashboardView({
       {!data && controls}
 
       {data && (
-        <div className={cn("flex flex-col gap-6 transition-opacity", loading && "opacity-60")}>
+        <div className={cn("flex flex-col gap-5 transition-opacity", loading && "opacity-60")}>
           <div className="flex flex-col gap-2">
             <AttentionList items={collectionsAttention(data)} />
             <Outbox outbox={data.outbox} />
@@ -96,29 +101,56 @@ export function CollectionsDashboardView({
             figures={statement(data, days)}
             against={comparedWith}
             controls={controls}
-            chart={<CollectedLine data={data} against={against} />}
           />
 
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-            <BreakdownGroup title="Where it came from">
-              <Panel title="Top merchants" note="By money collected in the period">
-                <TopMerchants data={data} days={days} />
-              </Panel>
-              <Panel title="By paybill" note="Money received in the period">
-                <ByPaybill data={data} days={days} />
-              </Panel>
-              <Panel title="Payment requests by status" note="Created in the period, status now">
-                <ByStatus data={data} days={days} />
-              </Panel>
-            </BreakdownGroup>
-            <BreakdownGroup title="What went wrong">
-              <Panel
-                title="Push success by paybill"
-                note="Paid against failed, timed out and cancelled"
-              >
-                <PushByPaybill data={data} days={days} />
-              </Panel>
-            </BreakdownGroup>
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+            <ChartCard
+              title="Money collected"
+              period={label}
+              className="xl:col-span-2"
+              action={{ href: `/collections/payments?${days}`, label: "View all payments" }}
+            >
+              <CollectedArea data={data} against={against} />
+            </ChartCard>
+            <ChartCard
+              title="Requests by status"
+              period={label}
+              note="Created in the period, status now"
+              action={{ href: `/collections/requests?${days}`, label: "View all requests" }}
+            >
+              <ByStatus data={data} days={days} />
+            </ChartCard>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+            <ChartCard
+              title="Push outcomes by paybill"
+              period={label}
+              note="Paid against failed, timed out and cancelled"
+            >
+              <PushOutcomes data={data} />
+            </ChartCard>
+            <ChartCard
+              title="Push success by paybill"
+              period={label}
+              note="Paid against failed, timed out and cancelled"
+            >
+              <PushByPaybill data={data} days={days} />
+            </ChartCard>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+            <ChartCard
+              title="Top merchants"
+              period={label}
+              note="By money collected in the period"
+              className="xl:col-span-2"
+            >
+              <TopMerchants data={data} days={days} />
+            </ChartCard>
+            <ChartCard title="Money by paybill" period={label} note="Money received in the period">
+              <ByPaybill data={data} days={days} />
+            </ChartCard>
           </div>
         </div>
       )}
@@ -147,6 +179,8 @@ function statement(data: CollectionsDashboard, days: string): StatementFigure[] 
     {
       id: "collected",
       label: "Collected",
+      icon: Banknote,
+      hue: "blue",
       href: `/collections/payments?${days}${main ? `&currency=${main.currency}` : ""}`,
       value: main ? formatMoney(main.amount, main.currency) : "Nothing yet",
       note: main
@@ -165,6 +199,8 @@ function statement(data: CollectionsDashboard, days: string): StatementFigure[] 
     {
       id: "fees",
       label: "Fees charged",
+      icon: Percent,
+      hue: "teal",
       value: main ? formatMoney(main.feeAmount, main.currency) : "—",
       note: "On money collected in the period",
       change: main ? moneyChange(main.feeAmount, before?.feeAmount ?? "0") : null,
@@ -172,6 +208,8 @@ function statement(data: CollectionsDashboard, days: string): StatementFigure[] 
     {
       id: "push",
       label: "Push success",
+      icon: Smartphone,
+      hue: "violet",
       href: `/collections/requests?status=SUCCESS&${days}`,
       value: pushRate.rateBps === null ? "—" : formatBps(pushRate.rateBps),
       note:
@@ -190,6 +228,8 @@ function statement(data: CollectionsDashboard, days: string): StatementFigure[] 
     {
       id: "time",
       label: "Time to pay, median",
+      icon: Timer,
+      hue: "orange",
       value: formatSeconds(time.p50),
       note: time.count
         ? `95% within ${formatSeconds(time.p95)}, ${whole.format(time.count)} paid${
@@ -205,41 +245,58 @@ function statement(data: CollectionsDashboard, days: string): StatementFigure[] 
   ];
 }
 
-/** The money collected in a currency in the period: the base a row's share is drawn against. */
-const collectedIn = (data: CollectionsDashboard, currency: string) =>
-  data.collected.find((row) => row.currency === currency)?.amount ?? "0";
-
 function TopMerchants({ data, days }: Part) {
   return (
-    <BreakdownList
+    <RankedTable
+      caption="Top merchants by money collected in the period"
       empty="No money collected for a merchant yet."
+      columns={["Merchant", "Payments", "Collected"]}
       rows={data.topMerchants.map((row) => ({
         key: `${row.merchantId}-${row.currency}`,
-        label: row.merchantName,
+        name: row.merchantName,
         href: `/collections/payments?merchant=${row.merchantId}&merchant_name=${encodeURIComponent(
           row.merchantName
         )}&currency=${row.currency}&${days}`,
-        value: <Money amount={row.amount} currency={row.currency} />,
-        share: shareOf(row.amount, collectedIn(data, row.currency)),
-        detail: `${whole.format(row.count)} payments`,
+        cells: [
+          whole.format(row.count),
+          <Money key="amount" amount={row.amount} currency={row.currency} />,
+        ],
       }))}
     />
   );
 }
 
+/** Money by paybill in the main currency, as a ring; other currencies are named underneath. */
 function ByPaybill({ data, days }: Part) {
+  const main = data.collected[0];
+  const rows = main ? data.received.filter((row) => row.currency === main.currency) : [];
+  const others = [...new Set(data.received.map((row) => row.currency))].filter(
+    (currency) => currency !== main?.currency
+  );
   return (
-    <BreakdownList
-      empty="No money received in the period."
-      rows={data.received.map((row) => ({
-        key: `${row.paybill.id}-${row.currency}`,
-        label: `${row.paybill.shortcode}, ${row.providerName}`,
-        href: `/collections/payments?paybill=${row.paybill.id}&${days}`,
-        value: <Money amount={row.amount} currency={row.currency} />,
-        share: shareOf(row.amount, collectedIn(data, row.currency)),
-        detail: `${whole.format(row.count)} payments`,
-      }))}
-    />
+    <>
+      <DonutChart
+        empty="No money received in the period."
+        centre={{ value: main?.currency ?? "—", label: "received" }}
+        slices={rows.map((row) => ({
+          key: `${row.paybill.id}-${row.currency}`,
+          name: `${row.paybill.shortcode}, ${row.providerName}`,
+          label: `${row.paybill.shortcode}, ${row.providerName}`,
+          href: `/collections/payments?paybill=${row.paybill.id}&${days}`,
+          size: Number(row.amount),
+          display: formatMoney(row.amount, row.currency),
+        }))}
+      />
+      {others.length > 0 && (
+        <p className="mt-3 text-note text-psp-muted">
+          Also received in {others.join(", ")}:{" "}
+          {data.received
+            .filter((row) => row.currency !== main?.currency)
+            .map((row) => `${row.paybill.shortcode} ${formatMoney(row.amount, row.currency)}`)
+            .join(", ")}
+        </p>
+      )}
+    </>
   );
 }
 
@@ -247,20 +304,47 @@ function ByStatus({ data, days }: Part) {
   const rows = Object.entries(data.requests.byStatus)
     .filter(([, count]) => count > 0)
     .sort((a, b) => b[1] - a[1]);
+  const looks = rows.map(([status]) => statusLook(REQUEST_LOOKS, status));
+  const hues = statusHues(looks.map((look) => look.tone));
   return (
-    <BreakdownList
+    <DonutChart
       empty="No payment requests in the period."
-      rows={rows.map(([status, count]) => {
-        const look = statusLook(REQUEST_LOOKS, status);
-        return {
-          key: status,
-          label: <StatusBadge tone={look.tone}>{look.label}</StatusBadge>,
-          href: `/collections/requests?status=${status}&${days}`,
-          value: whole.format(count),
-          share: shareOf(count, data.requests.total),
-          tone: look.tone === "danger" ? ("danger" as const) : undefined,
-        };
-      })}
+      centre={{ value: whole.format(data.requests.total), label: "requests" }}
+      other={(rest) => whole.format(rest.reduce((sum, slice) => sum + slice.size, 0))}
+      slices={rows.map(([status, count], index) => ({
+        key: status,
+        name: looks[index].label,
+        label: looks[index].label,
+        href: `/collections/requests?status=${status}&${days}`,
+        size: count,
+        display: whole.format(count),
+        hue: hues[index],
+      }))}
+    />
+  );
+}
+
+/** Paid against every other ending, per paybill, side by side. */
+function PushOutcomes({ data }: { data: CollectionsDashboard }) {
+  return (
+    <GroupedBarChart
+      empty="No pushes in the period."
+      series={[
+        { label: "Paid", hue: "teal" },
+        { label: "Failed, timed out or cancelled", hue: "orange" },
+      ]}
+      groups={data.pushSuccess.map((row) => ({
+        key: String(row.paybill.id),
+        label: row.paybill.shortcode,
+        a: row.success,
+        b: row.failed + row.timedOut + row.cancelledByUser,
+        detail: [
+          { label: "Failed", value: whole.format(row.failed) },
+          { label: "Timed out", value: whole.format(row.timedOut) },
+          { label: "Cancelled by the customer", value: whole.format(row.cancelledByUser) },
+        ],
+      }))}
+      caption="Pushes that ended in the period, per paybill"
     />
   );
 }
@@ -277,6 +361,7 @@ function PushByPaybill({ data, days }: Part) {
           href: `/collections/requests?paybill=${row.paybill.id}&${days}`,
           value: row.successRateBps === null ? "None ended" : formatBps(row.successRateBps),
           share: (row.successRateBps ?? 0) / 100,
+          tone: poorRate(row.successRateBps) ? ("danger" as const) : undefined,
           detail: `${row.success} paid, ${row.failed} failed, ${row.timedOut} timed out and ${
             row.cancelledByUser
           } cancelled by the customer${ended > 0 && smallSample(ended) ? "; a small sample" : ""}`,
@@ -286,7 +371,7 @@ function PushByPaybill({ data, days }: Part) {
   );
 }
 
-function CollectedLine({ data, against }: { data: CollectionsDashboard; against: string }) {
+function CollectedArea({ data, against }: { data: CollectionsDashboard; against: string }) {
   const currency = topCurrency(data.series.buckets, (bucket) => bucket.received);
   if (!currency) return <Empty>No money collected in the period.</Empty>;
   const others = new Set(
@@ -294,7 +379,7 @@ function CollectedLine({ data, against }: { data: CollectionsDashboard; against:
   );
   others.delete(currency);
   return (
-    <MoneyLineChart
+    <MoneyAreaChart
       columns={moneyLineColumns(
         data.series.buckets,
         data.previous.series.buckets,
@@ -310,6 +395,9 @@ function CollectedLine({ data, against }: { data: CollectionsDashboard; against:
     />
   );
 }
+
+/** A success rate low enough that its bar turns red: under 80%. */
+const poorRate = (rateBps: number | null) => rateBps !== null && rateBps < 8000;
 
 /** The spec's outbox figures (COL-08), kept to one quiet line: the service retries these. */
 function Outbox({ outbox }: { outbox: Record<string, number> }) {
