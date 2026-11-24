@@ -1,11 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, FileUp, ShieldCheck } from "lucide-react";
+import { Eye, FileText, FileUp, ShieldCheck } from "lucide-react";
 import { ActionDialog } from "@/components/ui/action-dialog";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogBand, DialogContent } from "@/components/ui/dialog";
 import { fieldProps } from "@/components/ui/field-error";
 import { FormField } from "@/components/ui/form-field";
 import { SectionTitle } from "@/components/ui/record-parts";
@@ -560,14 +560,13 @@ function PreviewDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="flex h-[min(86vh,900px)] flex-col gap-3 sm:max-w-[900px]">
-        <div className="pr-8">
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>
-            {doc ? `${doc.ownerName} · ${doc.documentNumber ?? "No number"}` : ""}
-          </DialogDescription>
-        </div>
-        <div className="min-h-0 flex-1 overflow-hidden rounded-[10px] border border-psp-line bg-psp-canvas">
+      <DialogContent className="flex h-[min(86vh,900px)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[900px]">
+        <DialogBand
+          title={title}
+          icon={FileText}
+          description={doc ? `${doc.ownerName} · ${doc.documentNumber ?? "No number"}` : ""}
+        />
+        <div className="m-5 min-h-0 flex-1 overflow-hidden rounded-[10px] border border-psp-line bg-psp-canvas">
           {!current ? (
             <p className="p-4 text-body text-psp-muted">Opening…</p>
           ) : current.error ? (

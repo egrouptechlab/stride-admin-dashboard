@@ -56,15 +56,15 @@ export function RecordDrawer({
     >
       <DialogContent
         showCloseButton={false}
-        className={`left-auto right-0 top-0 flex h-dvh ${size === "wide" ? "w-[min(860px,100vw)]" : "w-[min(600px,100vw)]"} max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none p-0 shadow-[-20px_0_50px_-20px_rgba(34,28,24,.35)] sm:max-w-none`}
+        className={`left-auto right-0 top-0 flex h-dvh ${size === "wide" ? "w-[min(860px,100vw)]" : "w-[min(600px,100vw)]"} max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none p-0 shadow-[-20px_0_50px_-20px_rgba(20,26,58,.35)] sm:max-w-none`}
       >
         <header
-          className={`flex flex-col gap-3.5 border-b border-psp-divider px-6 pt-[22px] ${tabs.length > 1 ? "" : "pb-4"}`}
+          className={`dialog-band flex flex-col gap-3.5 border-b border-psp-line px-6 pt-5 ${tabs.length > 1 ? "" : "pb-4"}`}
         >
           <div className="flex items-start gap-3.5">
             <span
               aria-hidden="true"
-              className="flex size-[52px] shrink-0 items-center justify-center rounded-full text-title font-bold"
+              className="flex size-12 shrink-0 items-center justify-center rounded-full text-title font-bold ring-2 ring-white"
               style={{ background: tint, color: accent }}
             >
               {initials}
@@ -76,20 +76,18 @@ export function RecordDrawer({
               >
                 {kind}
               </p>
-              <DialogTitle className="pr-0 font-heading text-figure font-bold leading-[1.1]">
+              <DialogTitle className="pr-0 font-heading text-heading font-bold">
                 {title}
               </DialogTitle>
-              <DialogDescription className="mt-0.5 text-body text-psp-faint">
-                {subtitle ?? kind}
-              </DialogDescription>
+              <DialogDescription className="mt-0.5">{subtitle ?? kind}</DialogDescription>
             </div>
             <button
               type="button"
               aria-label="Close record"
               onClick={onClose}
-              className="flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-psp-canvas text-psp-body hover:bg-psp-line"
+              className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white/75 text-psp-body shadow-sm hover:bg-white hover:text-psp-ink"
             >
-              <X size={20} aria-hidden="true" />
+              <X size={16} aria-hidden="true" />
             </button>
           </div>
           {(status || actions) && (

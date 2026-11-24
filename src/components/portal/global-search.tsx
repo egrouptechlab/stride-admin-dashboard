@@ -10,7 +10,7 @@ import {
   type SearchResultView,
 } from "@/features/search/model";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogBand, DialogContent } from "@/components/ui/dialog";
 import { Money } from "@/components/ui/money";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { statusLook } from "@/lib/status";
@@ -58,15 +58,15 @@ export function HeaderSearch() {
         <Search aria-hidden="true" />
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="top-[12vh] flex max-h-[76vh] translate-y-0 flex-col gap-3 sm:max-w-[640px]">
-          <div className="pr-8">
-            <DialogTitle>Search</DialogTitle>
-            <DialogDescription>
-              A merchant, reference code, provider receipt, phone number, payout or request id, or
-              ledger entry (LE-…).
-            </DialogDescription>
+        <DialogContent className="top-[12vh] flex max-h-[76vh] translate-y-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-[640px]">
+          <DialogBand
+            title="Search"
+            icon={Search}
+            description="A merchant, reference code, provider receipt, phone number, payout or request id, or ledger entry (LE-…)."
+          />
+          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-5">
+            {open && <SearchBox onPick={() => setOpen(false)} />}
           </div>
-          {open && <SearchBox onPick={() => setOpen(false)} />}
         </DialogContent>
       </Dialog>
     </>

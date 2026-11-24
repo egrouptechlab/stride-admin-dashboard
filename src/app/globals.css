@@ -348,26 +348,40 @@
   }
 }
 
+/* The dialog header band: the portal header's peach-to-blue wash; red-tinted for a dangerous
+   action. Title and description text keep AA on both ends. */
+@utility dialog-band {
+  background: linear-gradient(100deg, var(--psp-accent-soft) 0%, var(--psp-brand-soft) 100%);
+}
+@utility dialog-band-danger {
+  background: linear-gradient(100deg, var(--psp-danger-soft) 0%, #fff6f4 100%);
+}
+
 /*
- * Dialog bodies (ActionDialog): field labels, and the closing row of buttons
- * drawn as the design's footer band across the dialog's full width.
+ * Dialog bodies (ActionDialog): field labels on the type scale, and the closing row of buttons
+ * drawn as a footer band across the dialog's full width, kept in view while the body scrolls.
  */
 [data-dialog-body] label:not(:has(> input[type="checkbox"], > input[type="radio"])) {
-  font-size: 13.5px;
+  font-size: var(--text-note);
+  line-height: var(--text-note--line-height);
   font-weight: 600;
   color: var(--psp-ink-soft);
 }
 [data-dialog-body] > :last-child:not(form):has(> button),
 [data-dialog-body] > form > :last-child:has(> button) {
+  position: sticky;
+  bottom: -22px;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
   gap: 10px;
   grid-column: 1 / -1;
-  margin: 6px -24px -22px;
-  padding: 16px 24px;
-  border-top: 1px solid var(--psp-divider);
-  background: var(--psp-surface);
+  margin: 8px -24px -22px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--psp-line);
+  background: color-mix(in srgb, var(--psp-table-head) 70%, white);
 }
 
 /* The portal's "updating" bar while a filter change loads. */

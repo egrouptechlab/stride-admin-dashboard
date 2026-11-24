@@ -1,5 +1,6 @@
 "use client";
 import { useState, type ReactNode } from "react";
+import { ShieldCheck, TriangleAlert } from "lucide-react";
 import { ActionDialog } from "./action-dialog";
 import { Button } from "./button";
 import { fieldClass } from "./form-styles";
@@ -55,7 +56,14 @@ export function ConfirmActionDialog({
   onStale?: () => void;
 }) {
   return (
-    <ActionDialog open={open} onClose={onClose} title={title} description={effect}>
+    <ActionDialog
+      open={open}
+      onClose={onClose}
+      title={title}
+      description={effect}
+      tone={tone}
+      icon={tone === "danger" ? TriangleAlert : ShieldCheck}
+    >
       {open && (
         <ConfirmBody
           confirmLabel={confirmLabel}
