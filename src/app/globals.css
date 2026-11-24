@@ -28,10 +28,24 @@
     0 10px 28px -14px rgb(36 48 128 / 0.18);
 }
 
-/* The one card surface: white shading to a breath of brand blue at the far corner, lifted. Every
-   card takes it instead of a flat white; text tones keep AA on both ends. */
+/* The one card surface: a tint of --card-tint in the top left and a soft glow at the top right,
+   white through the middle where the text sits, lifted off the page. Cards side by side take
+   different tints (the rules after @theme), so a page of cards reads as a set, not a wall of
+   white. Text tones keep AA: the tint never passes 10%. */
 @utility surface-card {
-  background: linear-gradient(160deg, #ffffff 0%, #fdfdff 50%, #f2f6fd 100%);
+  --card-tint: var(--psp-series-blue);
+  background:
+    radial-gradient(
+      380px 200px at 100% 0%,
+      color-mix(in srgb, var(--card-tint) 11%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(
+      150deg,
+      color-mix(in srgb, var(--card-tint) 9%, white) 0%,
+      #ffffff 48%,
+      color-mix(in srgb, var(--card-tint) 4%, white) 100%
+    );
   box-shadow:
     0 1px 2px rgb(20 30 50 / 0.05),
     0 10px 28px -14px rgb(36 48 128 / 0.18);
@@ -375,4 +389,23 @@ select:not([multiple]):not([size]) {
 }
 select:not([multiple]):not([size]):disabled {
   opacity: 0.6;
+}
+
+/* Cards side by side (or one to a list item) cycle through the series tints: blue, teal,
+   violet, peach, amber. A card can set its own --card-tint inline, e.g. a status tile. */
+.surface-card:nth-child(5n + 2),
+li:nth-child(5n + 2) > .surface-card {
+  --card-tint: var(--psp-series-teal);
+}
+.surface-card:nth-child(5n + 3),
+li:nth-child(5n + 3) > .surface-card {
+  --card-tint: var(--psp-series-violet);
+}
+.surface-card:nth-child(5n + 4),
+li:nth-child(5n + 4) > .surface-card {
+  --card-tint: var(--psp-series-orange);
+}
+.surface-card:nth-child(5n + 5),
+li:nth-child(5n + 5) > .surface-card {
+  --card-tint: var(--psp-series-amber);
 }

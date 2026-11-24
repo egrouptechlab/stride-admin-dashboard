@@ -4,7 +4,7 @@
  */
 export const TABLE = {
   table: "w-full text-left text-body",
-  head: "border-b text-left border-psp-line bg-psp-header text-note font-semibold text-psp-ink-soft",
+  head: "border-b text-left border-psp-brand-line bg-psp-brand-soft text-note font-semibold text-psp-ink-soft",
   /** Header and body cells alike. */
   cell: "px-3.5 py-2.5 first:pl-5 last:pr-5",
   row: "border-t border-psp-divider",

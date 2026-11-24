@@ -12,6 +12,7 @@ import {
   reconciliationPeriod,
   type BreakQuery,
 } from "@/features/finance/reconciliation";
+import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 
 /** FIN-04: the four reconciliation checks and their breaks; `psp.ledger.view`, read-only. */
 export default async function ReconciliationPage({
@@ -25,7 +26,7 @@ export default async function ReconciliationPage({
     ...period,
     check: enumParam(params.check, RECONCILIATION_CHECKS) ?? "collections",
     page: 1,
-    pageSize: 25,
+    pageSize: DEFAULT_PAGE_SIZE,
   };
   const [summary, breaks] = await Promise.all([
     financeApi.reconciliation(period).catch(() => null),

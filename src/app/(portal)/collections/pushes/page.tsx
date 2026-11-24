@@ -8,6 +8,7 @@ import { collectionsApi } from "@/features/collections/api";
 import { PushRegister } from "@/features/collections/components/registers";
 import { ATTEMPT_LOOKS, type PushListQuery } from "@/features/collections/model";
 import { dayParam, enumParam, idParam, textParam } from "@/lib/url-params";
+import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 
 /** STK pushes (contract → STK pushes): every push attempt, read-only, `psp.collection.view`. */
 export default async function StkPushesPage({ searchParams }: PageProps<"/collections/pushes">) {
@@ -16,7 +17,7 @@ export default async function StkPushesPage({ searchParams }: PageProps<"/collec
   const params = await searchParams;
   const initialQuery: PushListQuery = {
     page: 1,
-    pageSize: 25,
+    pageSize: DEFAULT_PAGE_SIZE,
     status: enumParam(params.status, Object.keys(ATTEMPT_LOOKS)),
     merchantId: idParam(params.merchant),
     paybillId: idParam(params.paybill),

@@ -8,6 +8,7 @@ import { collectionsApi } from "@/features/collections/api";
 import { RequestRegister } from "@/features/collections/components/registers";
 import { dayParam, enumParam, idParam } from "@/lib/url-params";
 import { REQUEST_LOOKS, type RequestListQuery } from "@/features/collections/model";
+import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 
 export default async function PaymentRequestsPage({
   searchParams,
@@ -18,7 +19,7 @@ export default async function PaymentRequestsPage({
   const params = await searchParams;
   const initialQuery: RequestListQuery = {
     page: 1,
-    pageSize: 25,
+    pageSize: DEFAULT_PAGE_SIZE,
     status: enumParam(params.status, Object.keys(REQUEST_LOOKS)),
     paybillId: idParam(params.paybill),
     fromDay: dayParam(params.from),

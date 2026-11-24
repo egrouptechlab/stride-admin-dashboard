@@ -30,7 +30,7 @@ export function Panel({
       aria-label={title}
       className="flex flex-col overflow-hidden rounded-xl border border-psp-line surface-card"
     >
-      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 border-b border-psp-line bg-psp-header px-5 py-3.5">
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 border-b border-psp-line/80 bg-white/35 px-5 py-3.5">
         <div className="flex min-w-0 flex-col">
           <Heading className="font-heading text-title font-bold text-psp-ink">{title}</Heading>
           {note && <span className="text-note text-psp-muted">{note}</span>}

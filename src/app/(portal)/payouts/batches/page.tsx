@@ -8,6 +8,7 @@ import { payoutsApi } from "@/features/payouts/api";
 import { BatchesRegister } from "@/features/payouts/components/batches-register";
 import { BATCH_LOOKS, type BatchListQuery } from "@/features/payouts/model";
 import { dayParam, enumParam, idParam } from "@/lib/url-params";
+import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 
 export default async function BatchesPage({ searchParams }: PageProps<"/payouts/batches">) {
   const session = await requireSession();
@@ -15,7 +16,7 @@ export default async function BatchesPage({ searchParams }: PageProps<"/payouts/
   const params = await searchParams;
   const initialQuery: BatchListQuery = {
     page: 1,
-    pageSize: 25,
+    pageSize: DEFAULT_PAGE_SIZE,
     status: enumParam(params.status, Object.keys(BATCH_LOOKS)),
     merchantId: idParam(params.merchant),
     fromDay: dayParam(params.from),

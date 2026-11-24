@@ -12,6 +12,7 @@ import {
   NewAdjustmentButton,
   ReversalsRegister,
 } from "@/features/finance/components/adjustments-register";
+import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 
 const VIEWS = {
   posted: "POSTED",
@@ -39,7 +40,7 @@ export default async function AdjustmentsPage({ searchParams }: PageProps<"/fina
   );
 
   if (view === "REVERSALS") {
-    const initialQuery: EntryQuery = { page: 1, pageSize: 25 };
+    const initialQuery: EntryQuery = { page: 1, pageSize: DEFAULT_PAGE_SIZE };
     const [page, counts] = await Promise.all([
       adjustmentsApi.reversals(initialQuery).catch(() => null),
       adjustmentsApi.adjustments({ page: 1, pageSize: 1 }).catch(() => null),
@@ -60,7 +61,7 @@ export default async function AdjustmentsPage({ searchParams }: PageProps<"/fina
     );
   }
 
-  const initialQuery: AdjustmentQuery = { page: 1, pageSize: 25, status: view };
+  const initialQuery: AdjustmentQuery = { page: 1, pageSize: DEFAULT_PAGE_SIZE, status: view };
   const page = await adjustmentsApi.adjustments(initialQuery).catch(() => null);
   return (
     <>

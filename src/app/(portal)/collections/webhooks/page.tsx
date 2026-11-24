@@ -8,6 +8,7 @@ import { collectionsApi } from "@/features/collections/api";
 import { WebhookRegister } from "@/features/collections/components/webhooks";
 import { enumParam, idParam, textParam } from "@/lib/url-params";
 import { WEBHOOK_LOOKS, type WebhookListQuery } from "@/features/collections/model";
+import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 
 export default async function WebhooksPage({ searchParams }: PageProps<"/collections/webhooks">) {
   const session = await requireSession();
@@ -16,7 +17,7 @@ export default async function WebhooksPage({ searchParams }: PageProps<"/collect
   const params = await searchParams;
   const initialQuery: WebhookListQuery = {
     page: 1,
-    pageSize: 25,
+    pageSize: DEFAULT_PAGE_SIZE,
     search: textParam(params.search, 120),
     // A dashboard figure opens the list on a status, and maybe one merchant (COL-08).
     status: enumParam(params.status, Object.keys(WEBHOOK_LOOKS)),

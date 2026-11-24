@@ -8,6 +8,7 @@ import { payoutsApi } from "@/features/payouts/api";
 import { AttentionList } from "@/features/payouts/components/attention-list";
 import type { AttentionQuery } from "@/features/payouts/model";
 import { enumParam, idParam } from "@/lib/url-params";
+import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 
 export default async function NeedingAttentionPage({
   searchParams,
@@ -18,7 +19,7 @@ export default async function NeedingAttentionPage({
   const params = await searchParams;
   const initialQuery: AttentionQuery = {
     page: 1,
-    pageSize: 25,
+    pageSize: DEFAULT_PAGE_SIZE,
     reason: enumParam(params.reason, ["UNKNOWN", "STUCK", "RETRYABLE"] as const),
     providerId: idParam(params.provider),
   };

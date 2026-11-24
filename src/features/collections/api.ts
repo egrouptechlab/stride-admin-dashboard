@@ -5,7 +5,7 @@ import { createEnvelopeSchema, createPaginatedSchema } from "@/lib/api/contracts
 import type { ApiRouteTemplate } from "@/lib/api/transport";
 import { withSessionApi } from "@/lib/api/session-api";
 import { eatDayToUtcRange } from "@/lib/time";
-import { sortParam } from "@/lib/api/list";
+import { sortParam, DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 import { moneyCardsSchema, toMoneyCards } from "@/lib/money-cards";
 import {
   type AllocationOption,
@@ -371,7 +371,7 @@ function common(
 ): Record<string, string | number> {
   const params: Record<string, string | number> = {
     page: query.page ?? 1,
-    pageSize: query.pageSize ?? 25,
+    pageSize: query.pageSize ?? DEFAULT_PAGE_SIZE,
   };
   if (query.status) params.status = query.status;
   if (query.paybillId) params.collection_account_id = query.paybillId;
@@ -999,7 +999,7 @@ export function createCollectionsApi(client: ApiClient, token: string) {
     async feePlans(query: FeePlanListQuery): Promise<FeePlanPage> {
       const params: Record<string, string | number> = {
         page: query.page ?? 1,
-        pageSize: query.pageSize ?? 25,
+        pageSize: query.pageSize ?? DEFAULT_PAGE_SIZE,
       };
       if (query.status) params.status = query.status;
       if (query.currency) params.currency = query.currency;

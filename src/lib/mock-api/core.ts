@@ -45,7 +45,7 @@ export const refused = (resultCode: number, errorCode: string, message: string) 
 /** `page`/`pageSize` from a list query, or `undefined` when either is out of range (→ 422). */
 export function pageParams(query: URLSearchParams): { page: number; pageSize: number } | undefined {
   const page = Number(query.get("page") ?? 1);
-  const pageSize = Number(query.get("pageSize") ?? 25);
+  const pageSize = Number(query.get("pageSize") ?? 10);
   if (!Number.isInteger(page) || page < 1) return undefined;
   if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100) return undefined;
   return { page, pageSize };

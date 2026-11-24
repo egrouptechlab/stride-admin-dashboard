@@ -8,6 +8,7 @@ import { PERMISSIONS } from "@/lib/auth/catalog";
 import { hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
 import { enumParam, idParam, textParam } from "@/lib/url-params";
+import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 
 const keysOf = <T extends Record<string, string>>(labels: T) =>
   Object.keys(labels) as (keyof T & string)[];
@@ -20,7 +21,7 @@ export default async function BeneficiariesPage({
   const params = await searchParams;
   const initialQuery: BeneficiaryQuery = {
     page: 1,
-    pageSize: 25,
+    pageSize: DEFAULT_PAGE_SIZE,
     search: textParam(params.search, 120),
     merchantId: idParam(params.merchant),
     destinationType: enumParam(params.destination, keysOf(DESTINATION_TYPE_LABELS)),

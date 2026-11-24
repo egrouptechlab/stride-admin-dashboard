@@ -4,7 +4,7 @@ import type { ApiClient } from "@/lib/api/client";
 import { createEnvelopeSchema, createPaginatedSchema } from "@/lib/api/contracts";
 import type { ApiRouteTemplate } from "@/lib/api/transport";
 import { withSessionApi } from "@/lib/api/session-api";
-import { sortParam } from "@/lib/api/list";
+import { sortParam, DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 import { eatDayToUtcRange } from "@/lib/time";
 import { MERCHANT_SORT_FIELDS } from "./model";
 import type {
@@ -247,7 +247,7 @@ export function createMerchantsApi(client: ApiClient, token: string) {
         : undefined;
     return {
       page: query.page ?? 1,
-      pageSize: query.pageSize ?? 25,
+      pageSize: query.pageSize ?? DEFAULT_PAGE_SIZE,
       search: query.search?.trim() || undefined,
       stage: query.stage || undefined,
       kyb_status: query.kybStatus || undefined,

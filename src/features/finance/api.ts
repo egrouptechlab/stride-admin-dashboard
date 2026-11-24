@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import type { ApiClient } from "@/lib/api/client";
 import { createEnvelopeSchema, createPaginatedSchema } from "@/lib/api/contracts";
-import { sortParam } from "@/lib/api/list";
+import { sortParam, DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 import { withSessionApi } from "@/lib/api/session-api";
 import type { ApiRouteTemplate } from "@/lib/api/transport";
 import { moneyCardsSchema, toMoneyCards } from "@/lib/money-cards";
@@ -449,7 +449,7 @@ function listParams(
 ) {
   const params: Record<string, string | number> = {
     page: query.page ?? 1,
-    pageSize: query.pageSize ?? 25,
+    pageSize: query.pageSize ?? DEFAULT_PAGE_SIZE,
   };
   for (const [key, value] of filters) if (value !== undefined && value !== "") params[key] = value;
   const sort = sortParam(query.sort, sortFields);
@@ -533,7 +533,7 @@ export function createFinanceApi(client: ApiClient, token: string) {
           {
             ...eatDayToUtcRange(query.fromDay, query.toDay),
             page: query.page ?? 1,
-            pageSize: query.pageSize ?? 25,
+            pageSize: query.pageSize ?? DEFAULT_PAGE_SIZE,
           }
         )
       );

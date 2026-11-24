@@ -15,6 +15,7 @@ import type {
 } from "./adjustments";
 import { entry, toEntry } from "./api";
 import type { LedgerEntry, Page } from "./model";
+import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 
 // FIN-06 (contract → Adjustments and reversals). Every reply is parsed here: an amount with cents
 // or a float is refused before it reaches a screen.
@@ -137,7 +138,7 @@ export function createAdjustmentsApi(client: ApiClient, token: string) {
         createPaginatedSchema(listRow).extend({ totals: z.record(z.string(), z.number()) }),
         {
           page: query.page ?? 1,
-          pageSize: query.pageSize ?? 25,
+          pageSize: query.pageSize ?? DEFAULT_PAGE_SIZE,
           status: query.status ?? "PENDING_APPROVAL",
           ...(period ?? {}),
         }
@@ -161,7 +162,7 @@ export function createAdjustmentsApi(client: ApiClient, token: string) {
         {
           entry_type: "REVERSAL",
           page: query.page ?? 1,
-          pageSize: query.pageSize ?? 25,
+          pageSize: query.pageSize ?? DEFAULT_PAGE_SIZE,
           ...(period ?? {}),
         }
       );

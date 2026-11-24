@@ -7,11 +7,12 @@ import { requireSession } from "@/lib/auth/session-server";
 import { staffApi } from "@/features/staff/api";
 import { StaffRegister } from "@/features/staff/components/staff-register";
 import type { StaffListQuery } from "@/features/staff/model";
+import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 
 export default async function StaffPage() {
   const session = await requireSession();
   if (!hasPermission(session.grants, PERMISSIONS.staffManage)) notFound();
-  const initialQuery: StaffListQuery = { page: 1, pageSize: 25 };
+  const initialQuery: StaffListQuery = { page: 1, pageSize: DEFAULT_PAGE_SIZE };
   const [page, roles] = await Promise.all([
     staffApi.list(initialQuery).catch(() => null),
     staffApi.roles().catch(() => []),

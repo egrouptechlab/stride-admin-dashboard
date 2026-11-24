@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import type { ApiClient } from "@/lib/api/client";
 import { createEnvelopeSchema, createPaginatedSchema } from "@/lib/api/contracts";
-import { sortParam } from "@/lib/api/list";
+import { sortParam, DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 import { moneyCardsSchema, toMoneyCards } from "@/lib/money-cards";
 import { withSessionApi } from "@/lib/api/session-api";
 import type { ApiRouteTemplate } from "@/lib/api/transport";
@@ -865,7 +865,7 @@ function toPayoutWebhookDetail(item: z.infer<typeof payoutWebhookDetail>): Payou
 function payoutWebhookListParams(query: PayoutWebhookListQuery): Record<string, string | number> {
   const params: Record<string, string | number> = {
     page: query.page ?? 1,
-    pageSize: query.pageSize ?? 25,
+    pageSize: query.pageSize ?? DEFAULT_PAGE_SIZE,
   };
   const filters: [string, string | number | undefined][] = [
     ["status", query.status],
@@ -919,7 +919,7 @@ function toSummary(item: z.infer<typeof row>): PayoutSummary {
 function listParams(query: PayoutListQuery): Record<string, string | number> {
   const params: Record<string, string | number> = {
     page: query.page ?? 1,
-    pageSize: query.pageSize ?? 25,
+    pageSize: query.pageSize ?? DEFAULT_PAGE_SIZE,
   };
   const filters: [string, string | number | undefined][] = [
     ["status", query.status],
@@ -1312,7 +1312,7 @@ export function createPayoutsApi(client: ApiClient, token: string) {
     async payoutFeePlans(query: PayoutFeePlanListQuery): Promise<PayoutFeePlanPage> {
       const params: Record<string, string | number> = {
         page: query.page ?? 1,
-        pageSize: query.pageSize ?? 25,
+        pageSize: query.pageSize ?? DEFAULT_PAGE_SIZE,
       };
       if (query.status) params.status = query.status;
       if (query.currency) params.currency = query.currency;
@@ -1554,7 +1554,7 @@ export function createPayoutsApi(client: ApiClient, token: string) {
     async beneficiaries(query: BeneficiaryQuery): Promise<BeneficiaryPage> {
       const params: Record<string, string | number> = {
         page: query.page ?? 1,
-        pageSize: query.pageSize ?? 25,
+        pageSize: query.pageSize ?? DEFAULT_PAGE_SIZE,
       };
       if (query.search?.trim()) params.search = query.search.trim();
       if (query.merchantId) params.merchant_id = query.merchantId;
@@ -1632,7 +1632,7 @@ export function createPayoutsApi(client: ApiClient, token: string) {
     async batches(query: BatchListQuery): Promise<BatchPage> {
       const params: Record<string, string | number> = {
         page: query.page ?? 1,
-        pageSize: query.pageSize ?? 25,
+        pageSize: query.pageSize ?? DEFAULT_PAGE_SIZE,
       };
       if (query.status) params.status = query.status;
       if (query.merchantId) params.merchant_id = query.merchantId;
@@ -1706,7 +1706,7 @@ export function createPayoutsApi(client: ApiClient, token: string) {
     async screening(query: ScreeningQuery): Promise<ScreeningPage> {
       const params: Record<string, string | number> = {
         page: query.page ?? 1,
-        pageSize: query.pageSize ?? 25,
+        pageSize: query.pageSize ?? DEFAULT_PAGE_SIZE,
         state: query.state,
       };
       if (query.screeningType) params.screening_type = query.screeningType;
@@ -1743,7 +1743,7 @@ export function createPayoutsApi(client: ApiClient, token: string) {
     async attention(query: AttentionQuery): Promise<AttentionPage> {
       const params: Record<string, string | number> = {
         page: query.page ?? 1,
-        pageSize: query.pageSize ?? 25,
+        pageSize: query.pageSize ?? DEFAULT_PAGE_SIZE,
       };
       if (query.reason) params.reason = query.reason;
       if (query.providerId) params.provider_id = query.providerId;
@@ -1782,7 +1782,7 @@ export function createPayoutsApi(client: ApiClient, token: string) {
     async approvals(query: ApprovalQuery): Promise<ApprovalPage> {
       const params: Record<string, string | number> = {
         page: query.page ?? 1,
-        pageSize: query.pageSize ?? 25,
+        pageSize: query.pageSize ?? DEFAULT_PAGE_SIZE,
         queue: query.queue,
       };
       if (query.merchantId) params.merchant_id = query.merchantId;

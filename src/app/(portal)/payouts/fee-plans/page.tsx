@@ -7,11 +7,12 @@ import type { PayoutFeePlanListQuery } from "@/features/payouts/model";
 import { PERMISSIONS } from "@/lib/auth/catalog";
 import { hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
+import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 
 export default async function PayoutFeePlansPage() {
   const session = await requireSession();
   if (!hasPermission(session.grants, PERMISSIONS.payoutFeeManage)) notFound();
-  const initialQuery: PayoutFeePlanListQuery = { page: 1, pageSize: 25 };
+  const initialQuery: PayoutFeePlanListQuery = { page: 1, pageSize: DEFAULT_PAGE_SIZE };
   const [page, options] = await Promise.all([
     payoutsApi.payoutFeePlans(initialQuery).catch(() => null),
     payoutsApi.options().catch(() => null),
