@@ -13,7 +13,7 @@ export interface DashboardPeriod {
   fromDay: string;
   toDay: string;
 }
-type Preset = "today" | "7" | "30" | "custom";
+export type Preset = "today" | "7" | "30" | "custom";
 
 /** `day` moved by `days` (negative for earlier), on the calendar: no time zones involved. */
 export function shiftDay(day: string, days: number) {
@@ -28,6 +28,23 @@ export function previousPeriodLabel(period: DashboardPeriod) {
       86_400_000 +
     1;
   return days === 1 ? "previous day" : `previous ${days} days`;
+}
+
+const dayMonth = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+
+/** The period as a card's corner label: "Today", "Last 7 days", "3 Nov – 24 Nov". */
+export function periodLabel(preset: Preset, period: DashboardPeriod) {
+  if (preset === "today") return "Today";
+  if (preset === "7") return "Last 7 days";
+  if (preset === "30") return "Last 30 days";
+  const day = (value: string) => dayMonth.format(new Date(`${value}T00:00:00Z`));
+  return period.fromDay === period.toDay
+    ? day(period.fromDay)
+    : `${day(period.fromDay)} – ${day(period.toDay)}`;
 }
 
 export const Empty = ({ children }: { children: ReactNode }) => (

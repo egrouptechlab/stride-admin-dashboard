@@ -50,7 +50,7 @@ describe("dashboards", () => {
   ];
   const read = (file: string) => readFileSync(join(src, file), "utf8");
 
-  it.each(dashboards)("%s states the period as one band, not tiles", (file) => {
+  it.each(dashboards)("%s states the period with PeriodStatement's tiles, not StatTile", (file) => {
     expect(read(file)).toContain("<PeriodStatement");
     expect(read(file)).not.toContain("<StatTile");
   });
@@ -65,10 +65,11 @@ describe("dashboards", () => {
       expect(read(file)).not.toContain(`title="${title}"`);
   });
 
-  it("draws every breakdown with BreakdownList", () => {
-    for (const file of dashboards.slice(0, 2)) {
-      expect(read(file)).toContain("<BreakdownList");
-      expect(read(file)).not.toMatch(/<table|function Meter|StatusRing/);
+  it("draws every chart and breakdown with the shared dashboard parts", () => {
+    for (const file of dashboards) {
+      expect(read(file)).toContain("<ChartCard");
+      expect(read(file)).not.toMatch(/<table|function Meter|StatusRing|from "recharts"/);
     }
+    for (const file of dashboards.slice(0, 2)) expect(read(file)).toContain("<BreakdownList");
   });
 });

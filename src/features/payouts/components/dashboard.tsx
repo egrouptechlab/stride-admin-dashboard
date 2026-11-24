@@ -1,21 +1,26 @@
 "use client";
 import Link from "next/link";
+import { CircleCheck, Receipt, Send, Timer } from "lucide-react";
 import {
   DashboardError,
   Empty,
   PeriodControls,
+  periodLabel,
   previousPeriodLabel,
   useDashboardPeriod,
   type DashboardPeriod,
 } from "@/components/dashboard/dashboard-parts";
 import { AttentionList } from "@/components/dashboard/attention-list";
-import { BreakdownGroup, BreakdownList } from "@/components/dashboard/breakdown-list";
+import { GroupedBarChart } from "@/components/dashboard/bar-chart";
+import { BreakdownList } from "@/components/dashboard/breakdown-list";
+import { ChartCard } from "@/components/dashboard/chart-card";
+import { DonutChart } from "@/components/dashboard/donut-chart";
 import { shareOf } from "@/components/dashboard/metrics";
 import { PeriodStatement, type StatementFigure } from "@/components/dashboard/period-statement";
-import { MoneyLineChart } from "@/components/dashboard/trend-charts";
+import { RankedTable } from "@/components/dashboard/ranked-table";
+import { statusHues } from "@/components/dashboard/series";
+import { MoneyAreaChart } from "@/components/dashboard/trend-charts";
 import { Money } from "@/components/ui/money";
-import { Panel } from "@/components/ui/panel";
-import { StatusBadge } from "@/components/ui/status-badge";
 import {
   comparisonLabel,
   countChange,
@@ -61,6 +66,7 @@ export function PayoutsDashboardView({
   );
   const days = `from=${period.fromDay}&to=${period.toDay}`;
   const list = (filters = "") => `/payouts/list?${filters ? `${filters}&` : ""}${days}`;
+  const label = periodLabel(preset, period);
   const against = previousPeriodLabel(period);
   // While the period runs, the BFF compares with the previous one to the same elapsed time.
   const comparedWith = data
@@ -81,7 +87,7 @@ export function PayoutsDashboardView({
     <section
       aria-label="Payouts dashboard"
       aria-busy={loading}
-      className="mb-8 flex flex-col gap-6"
+      className="mb-8 flex flex-col gap-5"
     >
       {/* The header already names the page; the heading stays for screen readers. */}
       <h2 className="sr-only">Payouts dashboard</h2>
@@ -89,41 +95,78 @@ export function PayoutsDashboardView({
       {!data && controls}
 
       {data && (
-        <div className={cn("flex flex-col gap-6 transition-opacity", loading && "opacity-60")}>
+        <div className={cn("flex flex-col gap-5 transition-opacity", loading && "opacity-60")}>
           <AttentionList items={payoutAttention(data)} />
 
           <PeriodStatement
             figures={statement(data, list)}
             against={comparedWith}
             controls={controls}
-            chart={<PaidLine data={data} against={against} />}
           />
 
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-            <BreakdownGroup title="Where it went">
-              <Panel title="Top merchants" note="By money paid out in the period">
-                <TopMerchants data={data} list={list} />
-              </Panel>
-              <Panel title="By rail" note="Rail of the latest attempt">
-                <ByRail data={data} list={list} />
-              </Panel>
-              <Panel title="Payouts by status" note="Created in the period, status now">
-                <ByStatus data={data} list={list} />
-              </Panel>
-              {data.paidOut.length > 1 && (
-                <Panel title="By currency" note="Paid out in the period">
-                  <ByCurrency data={data} list={list} />
-                </Panel>
-              )}
-            </BreakdownGroup>
-            <BreakdownGroup title="What went wrong">
-              <Panel title="Success by provider" note="Paid against failed and returned">
-                <ByProvider data={data} list={list} />
-              </Panel>
-              <Panel title="Top failure codes" note="Failed and returned, in the period">
-                <FailureCodes data={data} list={list} />
-              </Panel>
-            </BreakdownGroup>
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+            <ChartCard
+              title="Money paid out"
+              period={label}
+              className="xl:col-span-2"
+              action={{ href: list("status=SUCCESS"), label: "View paid payouts" }}
+            >
+              <PaidArea data={data} against={against} />
+            </ChartCard>
+            <ChartCard
+              title="Payouts by status"
+              period={label}
+              note="Created in the period, status now"
+              action={{ href: list(), label: "View all payouts" }}
+            >
+              <ByStatus data={data} list={list} />
+            </ChartCard>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+            <ChartCard
+              title="Outcomes by provider"
+              period={label}
+              note="Paid against failed and returned"
+            >
+              <ProviderOutcomes data={data} />
+            </ChartCard>
+            <ChartCard
+              title="Success by provider"
+              period={label}
+              note="Paid against failed and returned"
+            >
+              <ByProvider data={data} list={list} />
+            </ChartCard>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+            <ChartCard
+              title="Top merchants"
+              period={label}
+              note="By money paid out in the period"
+              className="xl:col-span-2"
+            >
+              <TopMerchants data={data} list={list} />
+            </ChartCard>
+            <ChartCard title="By rail" period={label} note="Rail of the latest attempt">
+              <ByRail data={data} list={list} />
+            </ChartCard>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+            <ChartCard
+              title="Top failure codes"
+              period={label}
+              note="Failed and returned, in the period"
+            >
+              <FailureCodes data={data} list={list} />
+            </ChartCard>
+            {data.paidOut.length > 1 && (
+              <ChartCard title="By currency" period={label} note="Paid out in the period">
+                <ByCurrency data={data} list={list} />
+              </ChartCard>
+            )}
           </div>
         </div>
       )}
@@ -152,6 +195,8 @@ function statement(data: PayoutsDashboard, list: Part["list"]): StatementFigure[
     {
       id: "paid",
       label: "Paid out",
+      icon: Send,
+      hue: "blue",
       href: main ? list(`status=SUCCESS&currency=${main.currency}`) : list("status=SUCCESS"),
       value: main ? formatMoney(main.amount, main.currency) : "Nothing yet",
       note: `${whole.format(main?.count ?? 0)} paid of ${whole.format(data.payouts.total)} created${
@@ -168,6 +213,8 @@ function statement(data: PayoutsDashboard, list: Part["list"]): StatementFigure[
     {
       id: "fees",
       label: "Fees charged",
+      icon: Receipt,
+      hue: "teal",
       value: main ? formatMoney(main.feeAmount, main.currency) : "—",
       note: "On payouts paid in the period",
       change: main ? moneyChange(main.feeAmount, before?.feeAmount ?? "0") : null,
@@ -175,6 +222,8 @@ function statement(data: PayoutsDashboard, list: Part["list"]): StatementFigure[
     {
       id: "success",
       label: "Success rate",
+      icon: CircleCheck,
+      hue: "violet",
       href: list("status=SUCCESS"),
       value: rate.rateBps === null ? "—" : formatBps(rate.rateBps),
       note:
@@ -193,6 +242,8 @@ function statement(data: PayoutsDashboard, list: Part["list"]): StatementFigure[
     {
       id: "time",
       label: "Time to pay, median",
+      icon: Timer,
+      hue: "orange",
       value: formatSeconds(time.p50),
       note: time.count
         ? `95% within ${formatSeconds(time.p95)}, ${whole.format(time.count)} paid${
@@ -208,7 +259,7 @@ function statement(data: PayoutsDashboard, list: Part["list"]): StatementFigure[
   ];
 }
 
-function PaidLine({ data, against }: { data: PayoutsDashboard; against: string }) {
+function PaidArea({ data, against }: { data: PayoutsDashboard; against: string }) {
   const currency = topCurrency(data.series.buckets, (bucket) => bucket.paid);
   if (!currency) return <Empty>Nothing paid out in the period.</Empty>;
   const others = new Set(
@@ -216,7 +267,7 @@ function PaidLine({ data, against }: { data: PayoutsDashboard; against: string }
   );
   others.delete(currency);
   return (
-    <MoneyLineChart
+    <MoneyAreaChart
       columns={moneyLineColumns(
         data.series.buckets,
         data.previous.series.buckets,
@@ -233,38 +284,39 @@ function PaidLine({ data, against }: { data: PayoutsDashboard; against: string }
   );
 }
 
-/** Paid out in a currency in the period: the base a merchant's share is drawn against. */
-const paidIn = (data: PayoutsDashboard, currency: string) =>
-  data.paidOut.find((row) => row.currency === currency)?.amount ?? "0";
-
 function TopMerchants({ data, list }: Part) {
   return (
-    <BreakdownList
+    <RankedTable
+      caption="Top merchants by money paid out in the period"
       empty="Nothing paid out in the period."
+      columns={["Merchant", "Payouts", "Paid out"]}
       rows={data.topMerchants.map((row) => ({
         key: `${row.merchantId}-${row.currency}`,
-        label: row.merchantName,
+        name: row.merchantName,
         href: list(`status=SUCCESS&merchant=${row.merchantId}&currency=${row.currency}`),
-        value: <Money amount={row.amount} currency={row.currency} />,
-        share: shareOf(row.amount, paidIn(data, row.currency)),
-        detail: `${whole.format(row.count)} payouts`,
+        cells: [
+          whole.format(row.count),
+          <Money key="amount" amount={row.amount} currency={row.currency} />,
+        ],
       }))}
     />
   );
 }
 
 function ByRail({ data, list }: Part) {
-  const top = Math.max(0, ...data.payouts.byRail.map((row) => row.count));
+  const total = data.payouts.byRail.reduce((sum, row) => sum + row.count, 0);
   return (
-    <BreakdownList
+    <DonutChart
       empty="No payouts sent to a provider in the period."
-      rows={data.payouts.byRail.map((row) => ({
+      centre={{ value: whole.format(total), label: "sent" }}
+      other={(rest) => whole.format(rest.reduce((sum, slice) => sum + slice.size, 0))}
+      slices={data.payouts.byRail.map((row) => ({
         key: row.rail,
+        name: labelOf(RAIL_LABELS, row.rail),
         label: labelOf(RAIL_LABELS, row.rail),
         href: list(`rail=${row.rail}`),
-        value: whole.format(row.count),
-        // Against the largest rail: payouts with no attempt yet have no rail.
-        share: shareOf(row.count, top),
+        size: row.count,
+        display: whole.format(row.count),
       }))}
     />
   );
@@ -274,20 +326,47 @@ function ByStatus({ data, list }: Part) {
   const rows = Object.entries(data.payouts.byStatus)
     .filter(([, count]) => count > 0)
     .sort((a, b) => b[1] - a[1]);
+  const looks = rows.map(([status]) => statusLook(PAYOUT_LOOKS, status));
+  const hues = statusHues(looks.map((look) => look.tone));
   return (
-    <BreakdownList
+    <DonutChart
       empty="No payouts in the period."
-      rows={rows.map(([status, count]) => {
-        const look = statusLook(PAYOUT_LOOKS, status);
-        return {
-          key: status,
-          label: <StatusBadge tone={look.tone}>{look.label}</StatusBadge>,
-          href: list(`status=${status}`),
-          value: whole.format(count),
-          share: shareOf(count, data.payouts.total),
-          tone: look.tone === "danger" ? ("danger" as const) : undefined,
-        };
-      })}
+      centre={{ value: whole.format(data.payouts.total), label: "payouts" }}
+      other={(rest) => whole.format(rest.reduce((sum, slice) => sum + slice.size, 0))}
+      slices={rows.map(([status, count], index) => ({
+        key: status,
+        name: looks[index].label,
+        label: looks[index].label,
+        href: list(`status=${status}`),
+        size: count,
+        display: whole.format(count),
+        hue: hues[index],
+      }))}
+    />
+  );
+}
+
+/** Paid against failed and returned, per provider, side by side. */
+function ProviderOutcomes({ data }: { data: PayoutsDashboard }) {
+  return (
+    <GroupedBarChart
+      empty="No payouts sent to a provider in the period."
+      series={[
+        { label: "Paid", hue: "teal" },
+        { label: "Failed or returned", hue: "orange" },
+      ]}
+      groups={data.providerSuccess.map((row) => ({
+        key: String(row.provider.id),
+        label: row.provider.name,
+        a: row.success,
+        b: row.failed + row.returned,
+        detail: [
+          { label: "Failed", value: whole.format(row.failed) },
+          { label: "Returned", value: whole.format(row.returned) },
+          { label: "Unknown", value: whole.format(row.unknown) },
+        ],
+      }))}
+      caption="Payouts that ended in the period, per provider"
     />
   );
 }
@@ -335,6 +414,10 @@ function ByProvider({ data, list }: Part) {
           href: list(provider),
           value: row.successRateBps === null ? "None ended" : formatBps(row.successRateBps),
           share: (row.successRateBps ?? 0) / 100,
+          tone:
+            row.successRateBps !== null && row.successRateBps < 8000
+              ? ("danger" as const)
+              : undefined,
           detail: (
             <>
               {count("SUCCESS", row.success, "paid")}, {count("FAILED", row.failed, "failed")},{" "}
