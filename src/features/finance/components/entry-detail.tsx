@@ -103,7 +103,7 @@ export function EntryDetail({
           Can&apos;t be reversed here. {reverseNote}.
         </p>
       )}
-      <section className="rounded-xl border border-psp-line bg-white px-5 py-4">
+      <section className="rounded-xl border border-psp-line surface-card px-5 py-4">
         <p className="mb-3 text-title text-psp-ink">{entry.description}</p>
         <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-body sm:grid-cols-2 xl:grid-cols-4">
           {facts.map(([label, value]) => (
@@ -116,7 +116,7 @@ export function EntryDetail({
       </section>
       <section
         aria-label="Lines"
-        className="overflow-hidden rounded-xl border border-psp-line bg-white"
+        className="overflow-hidden rounded-xl border border-psp-line surface-card"
       >
         <div className="overflow-x-auto">
           <table className="w-full text-body">

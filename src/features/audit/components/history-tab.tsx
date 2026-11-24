@@ -21,7 +21,7 @@ export function HistoryTab({ entityType, entityId }: { entityType: string; entit
   return (
     <ol className="flex flex-col gap-3">
       {data.map((entry: AuditEntryView) => (
-        <li key={entry.id} className="rounded-xl border border-psp-line bg-white p-3.5">
+        <li key={entry.id} className="rounded-xl border border-psp-line surface-card p-3.5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <p className="text-body font-semibold text-psp-ink">{actionLabel(entry.action)}</p>
             <time dateTime={entry.createdAt} className="text-note text-psp-muted">

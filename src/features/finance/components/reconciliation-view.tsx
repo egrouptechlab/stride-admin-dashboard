@@ -370,7 +370,7 @@ export function ReconciliationView({
       <section
         aria-label={CHECK_NAMES[query.check].name}
         className={cn(
-          "overflow-hidden rounded-xl border border-psp-line bg-white",
+          "overflow-hidden rounded-xl border border-psp-line surface-card",
           loading && "opacity-60"
         )}
       >

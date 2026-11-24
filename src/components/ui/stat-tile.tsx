@@ -95,7 +95,7 @@ export function StatTile({
   against,
 }: StatTileProps) {
   const frame = cn(
-    "flex items-start gap-3 rounded-xl border bg-white px-4 py-3.5 sm:px-5 sm:py-4",
+    "flex items-start gap-3 rounded-xl border surface-card px-4 py-3.5 sm:px-5 sm:py-4",
     active ? "border-primary ring-1 ring-primary" : "border-psp-line"
   );
   const body = (

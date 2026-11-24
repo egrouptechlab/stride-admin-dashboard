@@ -74,7 +74,7 @@ export function UserMenu({
         <div
           role="menu"
           aria-label="Account"
-          className="absolute right-0 top-[54px] z-30 w-[min(310px,calc(100vw-2rem))] rounded-xl border border-psp-line bg-white p-1.5 shadow-[0_16px_40px_-12px_rgba(34,28,24,.25)]"
+          className="absolute right-0 top-[54px] z-30 w-[min(310px,calc(100vw-2rem))] rounded-xl border border-psp-line surface-card p-1.5 shadow-[0_16px_40px_-12px_rgba(34,28,24,.25)]"
         >
           <div className="mb-1 border-b border-psp-divider px-3 pb-3 pt-2.5">
             <p className="font-semibold">{user.name}</p>

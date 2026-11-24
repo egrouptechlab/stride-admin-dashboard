@@ -103,7 +103,7 @@ function Greeting({
   return (
     <section
       aria-label="Welcome"
-      className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5 rounded-xl border border-psp-line bg-white p-5 md:p-7"
+      className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5 rounded-xl border border-psp-line surface-card p-5 md:p-7"
     >
       <div className="min-w-0 flex-1">
         <p className="mb-1.5 text-caption font-semibold tracking-[.14em] text-psp-accent-strong uppercase">
@@ -139,7 +139,7 @@ function Greeting({
 }
 
 const cardFrame =
-  "group relative flex h-full overflow-hidden rounded-xl border bg-white transition-[box-shadow,border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-psp-brand-line hover:shadow-[0_14px_32px_-18px_rgba(20,26,58,.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none motion-reduce:hover:translate-y-0";
+  "group relative flex h-full overflow-hidden rounded-xl border surface-card transition-[box-shadow,border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-psp-brand-line hover:shadow-[0_14px_32px_-18px_rgba(20,26,58,.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none motion-reduce:hover:translate-y-0";
 
 function IconTile({ workspace, size }: { workspace: Workspace; size: number }) {
   return (
@@ -256,7 +256,7 @@ function NoWorkspace() {
   return (
     <section
       aria-labelledby="no-workspace"
-      className="flex flex-col items-center gap-3 rounded-xl border border-psp-line bg-white px-6 py-10 text-center"
+      className="flex flex-col items-center gap-3 rounded-xl border border-psp-line surface-card px-6 py-10 text-center"
     >
       <span
         aria-hidden="true"

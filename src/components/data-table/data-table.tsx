@@ -125,7 +125,7 @@ export function DataTable<T>({
   const chevron = Boolean(onRowOpen && openButton);
   const span = columns.length + (rowActions ? 1 : 0) + (chevron ? 1 : 0) + (selectable ? 1 : 0);
   return (
-    <div className={cn("overflow-hidden bg-white", framed && "rounded-xl border")}>
+    <div className={cn("overflow-hidden surface-card", framed && "rounded-xl border")}>
       {loading || error || !rows.length ? (
         <TableState loading={loading} error={error} filtered={filtered} onRetry={onRetry} />
       ) : (

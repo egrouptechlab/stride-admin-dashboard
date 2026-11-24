@@ -273,7 +273,7 @@ export function AddressesTab({
         {profile.addresses.map((row) => (
           <li
             key={row.addressType}
-            className="flex items-start justify-between gap-3 rounded-xl border border-psp-line bg-white p-4"
+            className="flex items-start justify-between gap-3 rounded-xl border border-psp-line surface-card p-4"
           >
             <div className="text-body text-psp-body">
               <p className="font-semibold text-psp-ink">
@@ -461,7 +461,7 @@ export function PeopleTab({
         {profile.people.map((person) => (
           <li
             key={person.linkId}
-            className="flex items-start justify-between gap-3 rounded-xl border border-psp-line bg-white p-4"
+            className="flex items-start justify-between gap-3 rounded-xl border border-psp-line surface-card p-4"
           >
             <div className="flex min-w-0 flex-col gap-0.5 text-body text-psp-body">
               <p className="text-title font-semibold text-psp-ink">{person.name}</p>

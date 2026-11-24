@@ -312,7 +312,7 @@ export function MessageDetailView({
     <div className="flex flex-col gap-6">
       <section
         aria-label="Callback"
-        className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-psp-line bg-white p-5"
+        className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-psp-line surface-card p-5"
         style={{
           borderLeft: "4px solid var(--psp-workspace-collections)",
         }}
@@ -379,7 +379,7 @@ export function MessageDetailView({
       </Card>
 
       <Card title="What it led to">
-        <div className="flex flex-col gap-2 rounded-xl border border-psp-line bg-white p-[18px] text-body">
+        <div className="flex flex-col gap-2 rounded-xl border border-psp-line surface-card p-[18px] text-body">
           {message.receivedPayment ? (
             <span className="flex flex-wrap items-center gap-2">
               Payment

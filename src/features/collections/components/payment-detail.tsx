@@ -34,7 +34,7 @@ export function PaymentDetailView({
     <div className="flex flex-col gap-6">
       <section
         aria-label="Payment"
-        className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-psp-line bg-white p-5"
+        className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-psp-line surface-card p-5"
         style={{
           borderLeft: "4px solid var(--psp-workspace-collections)",
         }}
@@ -92,7 +92,7 @@ export function PaymentDetailView({
       </Card>
 
       <Card title="Source">
-        <div className="rounded-xl border border-psp-line bg-white p-[18px] text-body">
+        <div className="rounded-xl border border-psp-line surface-card p-[18px] text-body">
           {payment.request ? (
             <span className="flex flex-wrap items-center gap-2">
               STK push for request
@@ -115,7 +115,10 @@ export function PaymentDetailView({
         {payment.messages.length ? (
           <ul className="flex flex-col gap-3">
             {payment.messages.map((message) => (
-              <li key={message.id} className="rounded-xl border border-psp-line bg-white p-[18px]">
+              <li
+                key={message.id}
+                className="rounded-xl border border-psp-line surface-card p-[18px]"
+              >
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <span className="text-body font-semibold">
                     {titleCase(message.stage)} · {formatDateTime(message.createdAt)}
@@ -166,7 +169,7 @@ export function PaymentDetailView({
             ))}
           </ul>
         ) : (
-          <p className="rounded-xl border border-psp-line bg-white p-[18px] text-body text-psp-muted">
+          <p className="rounded-xl border border-psp-line surface-card p-[18px] text-body text-psp-muted">
             No provider callbacks: this payment was reported by the STK callback only.
           </p>
         )}

@@ -79,7 +79,7 @@ function Trend({ now, before = [], hue }: NonNullable<StatementFigure["trend"]> 
       aria-hidden="true"
       viewBox="-1 -2 102 36"
       preserveAspectRatio="none"
-      className={cn("mt-3 h-10 w-full overflow-visible", HUE_INK[hue])}
+      className={cn("mt-2 h-7 w-full overflow-visible", HUE_INK[hue])}
     >
       <defs>
         <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
@@ -160,30 +160,21 @@ function ChangePill({
 /**
  * The period's figures as a row of tiles, each in its own colour: the badge and label, the big
  * exact figure, how it moved against the previous period, a short note and its trend (previous
- * period dashed). The period picker sits above them.
+ * period dashed). The period picker is the dashboard's `PeriodBar`.
  */
 export function PeriodStatement({
   figures,
   against,
-  controls,
 }: {
   figures: readonly StatementFigure[];
   /** The period compared with, e.g. "previous 7 days". */
   against: string;
-  /** The period picker. */
-  controls: ReactNode;
 }) {
   return (
-    <section aria-labelledby="period-heading" className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 id="period-heading" className="font-heading text-heading font-bold text-psp-ink">
-            This period
-          </h2>
-          <p className="text-note text-psp-muted">Each figure against the {against}</p>
-        </div>
-        {controls}
-      </div>
+    <section aria-labelledby="period-heading">
+      <h2 id="period-heading" className="sr-only">
+        This period, each figure against the {against}
+      </h2>
       <dl
         className={cn(
           "grid grid-cols-1 gap-4 sm:grid-cols-2",
@@ -197,7 +188,7 @@ export function PeriodStatement({
               key={figure.id}
               className={cn(
                 CARD_SURFACE,
-                "relative flex min-w-0 flex-col overflow-hidden bg-linear-to-br via-white to-white px-5 py-4",
+                "relative flex min-w-0 flex-col overflow-hidden bg-linear-to-br via-white to-white px-4 py-3.5",
                 look.tint
               )}
             >
@@ -212,11 +203,11 @@ export function PeriodStatement({
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "flex size-9 shrink-0 items-center justify-center rounded-xl text-white shadow-lg",
+                    "flex size-8 shrink-0 items-center justify-center rounded-lg text-white shadow-md",
                     look.badge
                   )}
                 >
-                  <figure.icon size={18} />
+                  <figure.icon size={16} />
                 </span>
                 {figure.href ? (
                   <Link href={figure.href} className="truncate hover:text-primary hover:underline">
@@ -226,7 +217,7 @@ export function PeriodStatement({
                   <span className="truncate">{figure.label}</span>
                 )}
               </dt>
-              <dd className="mt-3 flex flex-1 flex-col gap-1">
+              <dd className="mt-2 flex flex-1 flex-col gap-0.5">
                 <span className="figures text-figure font-bold text-psp-ink">{figure.value}</span>
                 <span className="flex items-start justify-between gap-2">
                   {figure.note ? (

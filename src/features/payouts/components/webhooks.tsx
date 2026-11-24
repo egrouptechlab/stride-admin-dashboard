@@ -340,7 +340,7 @@ export function PayoutWebhookDetailView({
       <FormBanner tone="success">{notice}</FormBanner>
       <section
         aria-label="Payout webhook"
-        className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-psp-line bg-white p-5"
+        className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-psp-line surface-card p-5"
         style={{
           borderLeft: "4px solid var(--psp-workspace-payouts)",
         }}
@@ -406,7 +406,7 @@ export function PayoutWebhookDetailView({
 
       <Card title="Delivery attempts" note="Oldest first · times in East Africa Time">
         {webhook.attempts.length ? (
-          <ol className="divide-y divide-psp-divider rounded-xl border border-psp-line bg-white">
+          <ol className="divide-y divide-psp-divider rounded-xl border border-psp-line surface-card">
             {webhook.attempts.map((attempt) => (
               <li
                 key={attempt.attemptNo}
@@ -424,7 +424,7 @@ export function PayoutWebhookDetailView({
             ))}
           </ol>
         ) : (
-          <p className="rounded-xl border border-psp-line bg-white p-[18px] text-body text-psp-muted">
+          <p className="rounded-xl border border-psp-line surface-card p-[18px] text-body text-psp-muted">
             Not tried yet.
           </p>
         )}

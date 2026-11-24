@@ -54,7 +54,7 @@ export function RequestDetailView({
     <div className="flex flex-col gap-6">
       <section
         aria-label="Request"
-        className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-psp-line bg-white p-5"
+        className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-psp-line surface-card p-5"
         style={{
           borderLeft: "4px solid var(--psp-workspace-collections)",
         }}
@@ -190,7 +190,7 @@ export function RequestDetailView({
             ]}
           />
         ) : (
-          <p className="rounded-xl border border-psp-line bg-white p-[18px] text-body text-psp-muted">
+          <p className="rounded-xl border border-psp-line surface-card p-[18px] text-body text-psp-muted">
             No reference was issued for this request.
           </p>
         )}
@@ -202,7 +202,7 @@ export function RequestDetailView({
 
       <Card title="Payment received">
         {request.receivedPayment ? (
-          <div className="rounded-xl border border-psp-line bg-white p-[18px]">
+          <div className="rounded-xl border border-psp-line surface-card p-[18px]">
             <RecordLink
               href={paymentHref(request.receivedPayment.publicId)}
               label={<span className="font-mono">{request.receivedPayment.receipt}</span>}
@@ -211,7 +211,7 @@ export function RequestDetailView({
             />
           </div>
         ) : (
-          <p className="rounded-xl border border-psp-line bg-white p-[18px] text-body text-psp-muted">
+          <p className="rounded-xl border border-psp-line surface-card p-[18px] text-body text-psp-muted">
             No payment has been received for this request.
           </p>
         )}

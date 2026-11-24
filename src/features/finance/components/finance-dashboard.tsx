@@ -3,6 +3,7 @@ import { Landmark, Receipt, Wallet } from "lucide-react";
 import {
   DashboardError,
   Empty,
+  PeriodBar,
   PeriodControls,
   periodLabel,
   previousPeriodLabel,
@@ -67,20 +68,17 @@ export function FinanceDashboardView({
     >
       {/* The header already names the page; the heading stays for screen readers. */}
       <h2 className="sr-only">Finance dashboard</h2>
+      <PeriodBar label={label} against={comparedWith} controls={controls} />
       {error && <DashboardError message={error} />}
-      {!data && controls}
 
       {data && (
         <div className={cn("flex flex-col gap-5 transition-opacity", loading && "opacity-60")}>
           <AttentionList items={financeAttention(data)} />
-          <PeriodStatement
-            figures={statement(data, period)}
-            against={comparedWith}
-            controls={controls}
-          />
+          <PeriodStatement figures={statement(data, period)} against={comparedWith} />
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
             <ChartCard
               title="Net revenue"
+              hue="blue"
               period={label}
               note="Fees less provider charges"
               className="xl:col-span-2"
@@ -88,7 +86,12 @@ export function FinanceDashboardView({
             >
               <NetRevenueArea data={data} against={against} />
             </ChartCard>
-            <ChartCard title="Where fees came from" period={label} note="Fees earned in the period">
+            <ChartCard
+              title="Where fees came from"
+              hue="violet"
+              period={label}
+              note="Fees earned in the period"
+            >
               <FeeSources data={data} />
             </ChartCard>
           </div>

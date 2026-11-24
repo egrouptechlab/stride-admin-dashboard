@@ -65,7 +65,7 @@ export function SuspenseCaseView({
       <FormBanner tone="success">{notice}</FormBanner>
       <section
         aria-label="Case"
-        className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-psp-line bg-white p-5"
+        className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-psp-line surface-card p-5"
         style={{
           borderLeft: "4px solid var(--psp-workspace-collections)",
         }}

@@ -62,7 +62,7 @@ export function FloatView({
             <div
               key={row.currency}
               className={cn(
-                "rounded-xl border bg-white px-5 py-4",
+                "rounded-xl border surface-card px-5 py-4",
                 leftOver ? "border-psp-warning-line" : "border-psp-line"
               )}
             >

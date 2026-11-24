@@ -99,7 +99,7 @@ export function DateRangePicker({
         <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-psp-faint" />
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-30 mt-2 flex w-[min(340px,calc(100vw-2rem))] flex-col gap-3.5 rounded-xl border border-psp-line bg-white p-4 shadow-[0_16px_40px_-12px_rgba(34,28,24,.25)]">
+        <div className="absolute right-0 top-full z-30 mt-2 flex w-[min(340px,calc(100vw-2rem))] flex-col gap-3.5 rounded-xl border border-psp-line surface-card p-4 shadow-[0_16px_40px_-12px_rgba(34,28,24,.25)]">
           <div className="flex flex-wrap gap-1.5">
             {presets(today).map(([label, range]) => {
               const on = draft.from === range.from && draft.to === range.to;

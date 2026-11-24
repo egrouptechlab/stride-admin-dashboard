@@ -53,7 +53,7 @@ export function StatementView({
 
   return (
     <div className="flex flex-col gap-5" aria-busy={loading}>
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-psp-line bg-white px-5 py-4">
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-psp-line surface-card px-5 py-4">
         <div className="flex flex-col gap-1">
           <span className="text-note text-psp-body">
             {ACCOUNT_TYPE_LABELS[account.accountType] ?? account.accountType} ·{" "}
@@ -96,7 +96,10 @@ export function StatementView({
           { label: "Closing balance", value: data.closingBalance },
           { label: "Balance now", value: account.balance },
         ].map((item) => (
-          <div key={item.label} className="rounded-xl border border-psp-line bg-white px-5 py-4">
+          <div
+            key={item.label}
+            className="rounded-xl border border-psp-line surface-card px-5 py-4"
+          >
             <dt className="text-note text-psp-body">{item.label}</dt>
             <dd className="font-heading text-heading font-bold">
               <Money amount={item.value} currency={account.currency} problem />
@@ -108,7 +111,7 @@ export function StatementView({
       <section
         aria-label="Statement lines"
         className={cn(
-          "overflow-hidden rounded-xl border border-psp-line bg-white",
+          "overflow-hidden rounded-xl border border-psp-line surface-card",
           loading && "opacity-60"
         )}
       >

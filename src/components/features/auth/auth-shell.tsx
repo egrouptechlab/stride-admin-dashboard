@@ -67,7 +67,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
       </section>
 
       <section className="relative z-10 order-1 flex items-center justify-center px-5 pt-10 pb-2 min-[1040px]:order-2 min-[1040px]:justify-start min-[1040px]:py-10 min-[1040px]:pr-8 min-[1040px]:pl-2">
-        <div className="flex w-full max-w-[580px] flex-col gap-5 rounded-xl border border-psp-line bg-white px-[clamp(22px,4vw,44px)] pt-7 pb-6 shadow-[0_30px_70px_-20px_rgba(0,0,0,.55),0_2px_6px_rgba(0,0,0,.08)] min-[1040px]:w-full">
+        <div className="flex w-full max-w-[580px] flex-col gap-5 rounded-xl border border-psp-line surface-card px-[clamp(22px,4vw,44px)] pt-7 pb-6 shadow-[0_30px_70px_-20px_rgba(0,0,0,.55),0_2px_6px_rgba(0,0,0,.08)] min-[1040px]:w-full">
           {children}
         </div>
       </section>

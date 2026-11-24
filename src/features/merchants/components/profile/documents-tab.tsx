@@ -79,7 +79,7 @@ export function DocumentsTab({
           Documents
         </SectionTitle>
         {profile.documents.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-psp-line-strong bg-white p-5 text-body text-psp-body">
+          <p className="rounded-xl border border-dashed border-psp-line-strong surface-card p-5 text-body text-psp-body">
             No documents yet. Uploading the first one moves the merchant into KYB review.
           </p>
         ) : (
@@ -89,7 +89,7 @@ export function DocumentsTab({
               return (
                 <li
                   key={doc.id}
-                  className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-psp-line bg-white p-4"
+                  className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-psp-line surface-card p-4"
                 >
                   <div className="flex min-w-0 flex-col gap-0.5 text-note text-psp-body">
                     <p className="flex flex-wrap items-center gap-2 text-body font-semibold text-psp-ink">
@@ -157,7 +157,7 @@ export function DocumentsTab({
         {profile.checks.length === 0 ? (
           <p className="text-body text-psp-muted">No checks yet.</p>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-psp-line bg-white">
+          <div className="overflow-x-auto rounded-xl border border-psp-line surface-card">
             <table className="w-full min-w-[640px] text-left text-body">
               <thead className={TABLE.head}>
                 <tr>

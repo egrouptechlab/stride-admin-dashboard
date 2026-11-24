@@ -141,7 +141,7 @@ export function AdjustmentEditor({
     >
       <FormBanner tone="error">{error}</FormBanner>
 
-      <section className="grid gap-4 rounded-xl border border-psp-line bg-white px-5 py-5 md:grid-cols-[160px_1fr]">
+      <section className="grid gap-4 rounded-xl border border-psp-line surface-card px-5 py-5 md:grid-cols-[160px_1fr]">
         <div>
           <label htmlFor={fieldId("currency")} className={labelClass}>
             Currency <span className="text-psp-danger">*</span>
@@ -203,7 +203,7 @@ export function AdjustmentEditor({
 
       <section
         aria-label="Lines"
-        className="flex flex-col gap-3 rounded-xl border border-psp-line bg-white px-5 py-5"
+        className="flex flex-col gap-3 rounded-xl border border-psp-line surface-card px-5 py-5"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-title font-semibold text-psp-ink">Lines</h2>

@@ -10,15 +10,31 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The workspace overview pages (the dashboards): a soft wash behind the cards, warm orange at
-   the top left, brand blue at the top right and a faint teal at the foot, echoing the header. */
-@utility dashboard-wash {
+/* Every portal page sits on a soft wash: warm peach at the top left, brand blue at the top
+   right and a faint teal at the foot, over a warm-to-cool base, echoing the header. */
+@utility page-wash {
   background:
-    radial-gradient(900px 520px at 0% -10%, rgb(240 88 32 / 0.09), transparent 60%),
-    radial-gradient(1000px 600px at 100% 0%, rgb(47 98 192 / 0.12), transparent 60%),
-    radial-gradient(800px 600px at 50% 110%, rgb(14 124 134 / 0.07), transparent 60%),
-    linear-gradient(180deg, #f9f7f4 0%, #f3f5f9 100%);
+    radial-gradient(1100px 620px at -5% -15%, rgb(240 88 32 / 0.13), transparent 60%),
+    radial-gradient(1200px 700px at 105% -5%, rgb(47 98 192 / 0.16), transparent 60%),
+    radial-gradient(900px 640px at 40% 115%, rgb(14 124 134 / 0.1), transparent 60%),
+    linear-gradient(165deg, #faf5f0 0%, #f4f4f8 45%, #eef3fb 100%);
   background-attachment: fixed;
+}
+
+/* The card shadow: a hairline and a soft blue-grey lift, so cards float on the wash. */
+@utility surface-lift {
+  box-shadow:
+    0 1px 2px rgb(20 30 50 / 0.05),
+    0 10px 28px -14px rgb(36 48 128 / 0.18);
+}
+
+/* The one card surface: white shading to a breath of brand blue at the far corner, lifted. Every
+   card takes it instead of a flat white; text tones keep AA on both ends. */
+@utility surface-card {
+  background: linear-gradient(160deg, #ffffff 0%, #fdfdff 50%, #f2f6fd 100%);
+  box-shadow:
+    0 1px 2px rgb(20 30 50 / 0.05),
+    0 10px 28px -14px rgb(36 48 128 / 0.18);
 }
 
 @theme inline {

@@ -360,7 +360,7 @@ function Roles({
             return (
               <li
                 key={role.code}
-                className="flex items-start justify-between gap-3 rounded-xl border border-psp-line bg-white p-3.5"
+                className="flex items-start justify-between gap-3 rounded-xl border border-psp-line surface-card p-3.5"
               >
                 <div className="min-w-0">
                   <p className="font-semibold text-psp-ink">{role.name}</p>

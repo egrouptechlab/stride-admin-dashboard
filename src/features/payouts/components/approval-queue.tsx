@@ -81,7 +81,7 @@ function ApprovalCard({
   return (
     <article
       aria-label={`${item.subjectType === "BATCH" ? "Batch" : "Payout"} ${item.reference}`}
-      className="flex flex-col gap-4 rounded-xl border border-psp-line bg-white p-5"
+      className="flex flex-col gap-4 rounded-xl border border-psp-line surface-card p-5"
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
@@ -293,7 +293,7 @@ export function ApprovalQueue({
             />
           ))
         ) : (
-          <p className="rounded-xl border border-psp-line bg-white p-6 text-body text-psp-muted">
+          <p className="rounded-xl border border-psp-line surface-card p-6 text-body text-psp-muted">
             Nothing is waiting for approval here.
           </p>
         )}

@@ -41,7 +41,7 @@ export function SetupCard({
   children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-psp-line bg-white p-4">
+    <section className="flex flex-col gap-3 rounded-xl border border-psp-line surface-card p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-0 flex-col gap-0.5">
           <h3 className="text-title font-semibold text-psp-ink">{title}</h3>

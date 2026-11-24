@@ -38,7 +38,7 @@ export function TableCard({
   children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col rounded-xl border border-psp-line bg-white">
+    <section className="flex flex-col rounded-xl border border-psp-line surface-card">
       <div className="flex flex-wrap items-center justify-between gap-3.5 border-b border-psp-divider px-5 py-4">
         <div>
           <h2 className="font-heading text-heading font-bold">{title}</h2>

@@ -270,7 +270,7 @@ function RolesTab({
           )
         }
       />
-      <section className="overflow-hidden rounded-xl border border-psp-line bg-white">
+      <section className="overflow-hidden rounded-xl border border-psp-line surface-card">
         <DataTable
           framed={false}
           look="modern"
@@ -348,7 +348,7 @@ function CatalogueTab({
           <section
             key={area}
             aria-label={area}
-            className="overflow-hidden rounded-xl border border-psp-line bg-white"
+            className="overflow-hidden rounded-xl border border-psp-line surface-card"
           >
             <h2 className="border-b border-psp-divider bg-psp-neutral-soft px-5 py-3 font-heading text-title font-bold">
               {area}
@@ -451,7 +451,7 @@ function MatrixTab({
         )}
       </div>
       <section
-        className="overflow-x-auto rounded-xl border border-psp-line bg-white"
+        className="overflow-x-auto rounded-xl border border-psp-line surface-card"
         aria-label="Permission matrix"
       >
         <table className="w-full min-w-[720px] border-collapse text-body">
@@ -526,7 +526,7 @@ function MatrixTab({
       {changedCells > 0 && (
         <div
           role="status"
-          className="sticky bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-psp-accent bg-white px-5 py-3 shadow-lg"
+          className="sticky bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-psp-accent surface-card px-5 py-3 shadow-lg"
         >
           <span className="font-semibold">
             {changedCells} unsaved change{changedCells === 1 ? "" : "s"} across {changes.length}{" "}
