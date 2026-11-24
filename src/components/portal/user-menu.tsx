@@ -60,21 +60,21 @@ export function UserMenu({
         aria-expanded={menuOpen}
         onClick={toggleMenu}
         disabled={signingOut}
-        className="flex items-center gap-3 border-l-2 border-psp-line-strong pl-4 text-left"
+        className="flex items-center gap-2 border-l border-psp-line-strong pl-3 text-left"
       >
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-title font-bold text-white">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-note font-bold text-white">
           {user.initials}
         </span>
         <span className="hidden min-w-0 max-w-[130px] flex-col leading-tight lg:flex">
-          <span className="truncate text-body font-semibold">{user.name}</span>
+          <span className="truncate text-note font-semibold">{user.name}</span>
         </span>
-        <ChevronDown size={18} aria-hidden="true" className="hidden text-psp-faint sm:block" />
+        <ChevronDown size={15} aria-hidden="true" className="hidden text-psp-faint sm:block" />
       </button>
       {menuOpen && (
         <div
           role="menu"
           aria-label="Account"
-          className="absolute right-0 top-[54px] z-30 w-[min(310px,calc(100vw-2rem))] rounded-xl border border-psp-line surface-card p-1.5 shadow-[0_16px_40px_-12px_rgba(34,28,24,.25)]"
+          className="absolute right-0 top-[44px] z-30 w-[min(310px,calc(100vw-2rem))] rounded-xl border border-psp-line surface-card p-1.5 shadow-[0_16px_40px_-12px_rgba(34,28,24,.25)]"
         >
           <div className="mb-1 border-b border-psp-divider px-3 pb-3 pt-2.5">
             <p className="font-semibold">{user.name}</p>

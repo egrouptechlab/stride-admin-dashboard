@@ -27,7 +27,7 @@ export function SidebarToggle({
   const label = collapsed ? "Expand sidebar" : "Collapse sidebar";
   const Icon = collapsed ? ChevronsRight : ChevronsLeft;
   return (
-    <span className="group/toggle absolute top-[58px] -right-3.5 z-10">
+    <span className="group/toggle absolute top-[66px] -right-3.5 z-10">
       <button
         type="button"
         aria-label={label}
