@@ -13,7 +13,7 @@ export function LedgerLight({ health, canOpen }: { health: LedgerHealth; canOpen
       <span
         aria-hidden="true"
         className={cn(
-          "size-2.5 shrink-0 rounded-full",
+          "size-2 shrink-0 rounded-full",
           health.healthy ? "bg-psp-success" : "bg-psp-danger"
         )}
       />
@@ -21,7 +21,7 @@ export function LedgerLight({ health, canOpen }: { health: LedgerHealth; canOpen
     </>
   );
   const className = cn(
-    "inline-flex h-9 items-center gap-2 rounded-full border bg-white/80 px-3 text-note font-semibold",
+    "inline-flex h-8 items-center gap-1.5 rounded-full border bg-white/80 px-2.5 text-caption font-semibold",
     health.healthy
       ? "border-psp-success-line text-psp-ink-soft"
       : "border-psp-danger-line text-psp-danger"

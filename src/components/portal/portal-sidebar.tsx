@@ -82,17 +82,17 @@ export function PortalSidebar({
       <div
         className={cn(
           "relative mb-1.5 flex items-center justify-center bg-white",
-          "h-[72px] shrink-0 pb-px",
+          "h-20 shrink-0 pb-px",
           collapsed ? "px-0" : "px-5"
         )}
       >
-        {/* The header's stripe, orange end first, under the logo: the logo area stays 72px tall,
-            a step below the 60px header. */}
+        {/* The header's stripe, orange end first, under the logo: the logo area is 80px tall,
+            a step below the 64px header. */}
         <span
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-linear-to-r from-psp-accent to-psp-brand"
         />
-        {collapsed ? <BrandMark size="md" markOnly /> : <BrandMark size="md" />}
+        {collapsed ? <BrandMark size="lg" markOnly /> : <BrandMark size="lg" />}
       </div>
       <nav
         aria-label="Main navigation"
