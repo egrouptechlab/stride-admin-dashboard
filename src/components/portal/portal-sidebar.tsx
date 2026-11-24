@@ -84,14 +84,14 @@ export function PortalSidebar({
       <div
         className={cn(
           "relative mb-1.5 flex items-center justify-center bg-white",
-          "h-[72px] shrink-0 pb-[3px]",
+          "h-[72px] shrink-0 pb-px",
           collapsed ? "px-0" : "px-5"
         )}
       >
         {/* Continues the header's stripe from its orange end; both are 72px tall. */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-linear-to-r from-psp-accent to-psp-brand"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-linear-to-r from-psp-accent to-psp-brand"
         />
         {collapsed ? (
           <span
