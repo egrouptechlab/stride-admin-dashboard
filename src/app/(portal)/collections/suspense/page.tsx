@@ -8,6 +8,7 @@ import { collectionsApi } from "@/features/collections/api";
 import { SuspenseQueue } from "@/features/collections/components/suspense-queue";
 import { enumParam, idParam } from "@/lib/url-params";
 import { SUSPENSE_STATUS_LOOKS, type SuspenseListQuery } from "@/features/collections/model";
+import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 
 export default async function SuspenseQueuePage({
   searchParams,
@@ -19,7 +20,7 @@ export default async function SuspenseQueuePage({
   const overdue = params.overdue === "1";
   const initialQuery: SuspenseListQuery = {
     page: 1,
-    pageSize: 25,
+    pageSize: DEFAULT_PAGE_SIZE,
     // Reconciliation opens the queue on one paybill (FIN-04).
     paybillId: idParam(params.paybill),
     ...(overdue

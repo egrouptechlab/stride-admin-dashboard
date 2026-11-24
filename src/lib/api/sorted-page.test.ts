@@ -60,7 +60,8 @@ describe("sortedPage", () => {
     );
     expect(list).toHaveBeenCalledWith({ search: "7", page: 1, pageSize: 100 });
     expect(result.totalItems).toBe(23);
-    expect(result.items).toHaveLength(23);
+    // The default page: the first ten of the 23.
+    expect(result.items).toHaveLength(10);
   });
 
   it("ignores a sort on an unknown column", async () => {

@@ -28,6 +28,9 @@ export interface ListResult<T> {
   } | null;
 }
 
+/** Rows per page when nothing else is chosen: every list opens on ten. */
+export const DEFAULT_PAGE_SIZE = 10;
+
 /**
  * Query parameters for the API's list conventions: `page`, `pageSize`, `search`,
  * `sort=field:asc|desc` and exact-match filters (contract → Lists). `sortKeys` maps a table
@@ -40,7 +43,7 @@ export function listParams(
 ): Record<string, string | number> {
   const params: Record<string, string | number> = {
     page: query.page ?? 1,
-    pageSize: query.pageSize ?? 25,
+    pageSize: query.pageSize ?? DEFAULT_PAGE_SIZE,
   };
   if (query.search?.trim()) params.search = query.search.trim();
   // A column may sort by several fields ("a,b"); the direction applies to each.
@@ -57,7 +60,7 @@ export function listParams(
 }
 
 /** A page size the API accepts (1–100). */
-export const clampPageSize = (value: number | undefined, fallback = 25) =>
+export const clampPageSize = (value: number | undefined, fallback = DEFAULT_PAGE_SIZE) =>
   Number.isInteger(value) && value! >= 1 && value! <= 100 ? value! : fallback;
 
 /**
@@ -92,7 +95,7 @@ export function cleanListQuery(
     throw new Error("Invalid pagination");
   return {
     page: input?.page ?? 1,
-    pageSize: input?.pageSize ?? allowed.pageSize ?? 25,
+    pageSize: input?.pageSize ?? allowed.pageSize ?? DEFAULT_PAGE_SIZE,
     search: typeof input?.search === "string" ? input.search.slice(0, 120) : undefined,
     sort: sortedColumn(input?.sort, allowed.sort),
     filters: Object.keys(filters).length ? filters : undefined,

@@ -1,7 +1,9 @@
 "use client";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-export type PageSize = 10 | 25 | 30 | 50 | 100;
+/** The page sizes a list offers. */
+export const PAGE_SIZES = [10, 15, 25, 30, 50, 100] as const;
+export type PageSize = (typeof PAGE_SIZES)[number];
 
 const pageButton =
   "flex size-[34px] items-center justify-center rounded-lg border border-psp-line-strong bg-white text-psp-ink-soft disabled:opacity-40";
@@ -54,7 +56,7 @@ export function Pagination({
       }}
       className="h-[34px] rounded-lg border border-psp-line-strong bg-white px-2 text-psp-ink-soft"
     >
-      {[10, 25, 30, 50, 100].map((size) => (
+      {PAGE_SIZES.map((size) => (
         <option key={size} value={size}>
           {size} / page
         </option>
@@ -135,7 +137,7 @@ export function Pagination({
             }}
             className="h-[34px] rounded-lg border border-psp-line-strong bg-white px-2 font-semibold text-psp-ink-soft"
           >
-            {[10, 25, 30, 50, 100].map((size) => (
+            {PAGE_SIZES.map((size) => (
               <option key={size}>{size}</option>
             ))}
           </select>

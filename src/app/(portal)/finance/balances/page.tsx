@@ -8,6 +8,7 @@ import { enumParam } from "@/lib/url-params";
 import { financeApi } from "@/features/finance/api";
 import { BalancesRegister } from "@/features/finance/components/balances-register";
 import { ACCOUNT_LOOKS, type BalanceQuery } from "@/features/finance/model";
+import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 
 /** FIN-01: merchant balances; ledger or payout viewers read, a controller freezes. */
 export default async function MerchantBalancesPage({
@@ -19,7 +20,7 @@ export default async function MerchantBalancesPage({
   const params = await searchParams;
   const initialQuery: BalanceQuery = {
     page: 1,
-    pageSize: 25,
+    pageSize: DEFAULT_PAGE_SIZE,
     status: enumParam(params.status, Object.keys(ACCOUNT_LOOKS)),
   };
   const page = await financeApi.balances(initialQuery).catch(() => null);

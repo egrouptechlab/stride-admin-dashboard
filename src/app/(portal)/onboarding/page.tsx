@@ -7,11 +7,12 @@ import { requireSession } from "@/lib/auth/session-server";
 import { merchantsApi } from "@/features/merchants/api";
 import { MerchantRegister } from "@/features/merchants/components/merchant-register";
 import type { MerchantListQuery } from "@/features/merchants/model";
+import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 
 export default async function OnboardingPage() {
   const session = await requireSession();
   if (!hasPermission(session.grants, PERMISSIONS.merchantView)) notFound();
-  const initialQuery: MerchantListQuery = { page: 1, pageSize: 25 };
+  const initialQuery: MerchantListQuery = { page: 1, pageSize: DEFAULT_PAGE_SIZE };
   const [page, options] = await Promise.all([
     merchantsApi.list(initialQuery).catch(() => null),
     merchantsApi.options().catch(() => null),

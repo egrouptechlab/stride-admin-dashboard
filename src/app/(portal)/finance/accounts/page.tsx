@@ -7,12 +7,13 @@ import { requireSession } from "@/lib/auth/session-server";
 import { financeApi } from "@/features/finance/api";
 import { AccountsRegister } from "@/features/finance/components/accounts-register";
 import type { AccountQuery } from "@/features/finance/model";
+import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 
 /** FIN-02: every ledger account, opening its statement; `psp.ledger.view`. */
 export default async function LedgerAccountsPage() {
   const session = await requireSession();
   if (!hasPermission(session.grants, PERMISSIONS.ledgerView)) notFound();
-  const initialQuery: AccountQuery = { page: 1, pageSize: 25 };
+  const initialQuery: AccountQuery = { page: 1, pageSize: DEFAULT_PAGE_SIZE };
   const page = await financeApi.accounts(initialQuery).catch(() => null);
   return (
     <>

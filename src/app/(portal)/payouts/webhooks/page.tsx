@@ -12,6 +12,7 @@ import { PERMISSIONS } from "@/lib/auth/catalog";
 import { hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
 import { enumParam, idParam, textParam } from "@/lib/url-params";
+import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 
 export default async function PayoutWebhooksPage({ searchParams }: PageProps<"/payouts/webhooks">) {
   const session = await requireSession();
@@ -19,7 +20,7 @@ export default async function PayoutWebhooksPage({ searchParams }: PageProps<"/p
   const params = await searchParams;
   const initialQuery: PayoutWebhookListQuery = {
     page: 1,
-    pageSize: 25,
+    pageSize: DEFAULT_PAGE_SIZE,
     search: textParam(params.search, 120),
     status: enumParam(params.status, Object.keys(PAYOUT_WEBHOOK_LOOKS)),
     eventType: enumParam(params.eventType, PAYOUT_WEBHOOK_EVENTS),

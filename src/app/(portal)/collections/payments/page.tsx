@@ -8,6 +8,7 @@ import { collectionsApi } from "@/features/collections/api";
 import { PaymentRegister } from "@/features/collections/components/registers";
 import { dayParam, enumParam, idParam, textParam } from "@/lib/url-params";
 import { PAYMENT_LOOKS, type PaymentListQuery } from "@/features/collections/model";
+import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 
 export default async function ReceivedPaymentsPage({
   searchParams,
@@ -18,7 +19,7 @@ export default async function ReceivedPaymentsPage({
   const params = await searchParams;
   const initialQuery: PaymentListQuery = {
     page: 1,
-    pageSize: 25,
+    pageSize: DEFAULT_PAGE_SIZE,
     status: enumParam(params.status, Object.keys(PAYMENT_LOOKS)),
     paybillId: idParam(params.paybill),
     merchantId: idParam(params.merchant),

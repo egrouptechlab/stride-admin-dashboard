@@ -7,6 +7,7 @@ import { requireSession } from "@/lib/auth/session-server";
 import { auditApi } from "@/features/audit/api";
 import { AuditRegister } from "@/features/audit/components/audit-register";
 import type { AuditListQuery } from "@/features/audit/model";
+import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 
 export default async function AuditPage({ searchParams }: PageProps<"/audit">) {
   const session = await requireSession();
@@ -15,7 +16,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/audit">) {
   const userId = Number(params.user_account_id);
   const initialQuery: AuditListQuery = {
     page: 1,
-    pageSize: 25,
+    pageSize: DEFAULT_PAGE_SIZE,
     ...(Number.isSafeInteger(userId) && userId > 0 ? { userId } : {}),
   };
   const page = await auditApi.list(initialQuery).catch(() => null);

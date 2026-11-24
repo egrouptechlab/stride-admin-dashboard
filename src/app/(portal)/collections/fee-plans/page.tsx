@@ -7,11 +7,12 @@ import { requireSession } from "@/lib/auth/session-server";
 import { collectionsApi } from "@/features/collections/api";
 import { FeePlanRegister } from "@/features/collections/components/fee-plans";
 import type { FeePlanListQuery } from "@/features/collections/model";
+import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 
 export default async function FeePlansPage() {
   const session = await requireSession();
   if (!hasPermission(session.grants, PERMISSIONS.collectionView)) notFound();
-  const initialQuery: FeePlanListQuery = { page: 1, pageSize: 25 };
+  const initialQuery: FeePlanListQuery = { page: 1, pageSize: DEFAULT_PAGE_SIZE };
   const page = await collectionsApi.feePlans(initialQuery).catch(() => null);
   return (
     <>

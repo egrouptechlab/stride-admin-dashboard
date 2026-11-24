@@ -8,6 +8,7 @@ import { payoutsApi } from "@/features/payouts/api";
 import { ApprovalQueue } from "@/features/payouts/components/approval-queue";
 import type { ApprovalQuery } from "@/features/payouts/model";
 import { enumParam } from "@/lib/url-params";
+import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 
 export default async function ApprovalQueuePage({ searchParams }: PageProps<"/payouts/approvals">) {
   const session = await requireSession();
@@ -16,7 +17,7 @@ export default async function ApprovalQueuePage({ searchParams }: PageProps<"/pa
   const params = await searchParams;
   const initialQuery: ApprovalQuery = {
     page: 1,
-    pageSize: 25,
+    pageSize: DEFAULT_PAGE_SIZE,
     queue: enumParam(params.queue, ["STAFF", "MERCHANT"] as const) ?? "STAFF",
   };
   const page = await payoutsApi.approvals(initialQuery).catch(() => null);

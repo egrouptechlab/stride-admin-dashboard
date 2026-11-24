@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { PortalSidebar } from "./portal-sidebar";
 import { PortalHeader } from "./portal-header";
+import { SidebarToggle } from "./sidebar-toggle";
 import { PageTitleProvider } from "./page-title";
 import { navigationContext } from "./navigation";
 import { saveLastWorkspace } from "./last-workspace";
@@ -60,18 +61,20 @@ export function PortalShell({
             {withSidebar && (
               <aside
                 className={cn(
-                  "sticky top-0 hidden h-screen shrink-0 border-r border-psp-line transition-[width] duration-200 lg:block",
+                  "sticky top-0 z-30 hidden h-screen shrink-0 border-r border-psp-line transition-[width] duration-200 lg:block",
                   collapsed ? "w-[84px]" : "w-[264px]"
                 )}
               >
                 <PortalSidebar {...sidebarProps} collapsed={collapsed} />
+                <SidebarToggle
+                  collapsed={collapsed}
+                  onToggle={() => setCollapsed((value) => !value)}
+                />
               </aside>
             )}
             <div className="page-wash min-w-0 flex-1">
               <PortalHeader
                 user={session.user}
-                collapsed={collapsed}
-                onToggleSidebar={() => setCollapsed((value) => !value)}
                 onOpenMobile={() => setMobileOpen(true)}
                 grants={session.grants}
                 withSidebar={withSidebar}

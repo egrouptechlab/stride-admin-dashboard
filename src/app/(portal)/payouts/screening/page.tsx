@@ -8,6 +8,7 @@ import { payoutsApi } from "@/features/payouts/api";
 import { ScreeningReview } from "@/features/payouts/components/screening-review";
 import { SCREENING_TYPE_LABELS, type ScreeningQuery } from "@/features/payouts/model";
 import { enumParam } from "@/lib/url-params";
+import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 
 export default async function ScreeningReviewPage({
   searchParams,
@@ -18,7 +19,7 @@ export default async function ScreeningReviewPage({
   const params = await searchParams;
   const initialQuery: ScreeningQuery = {
     page: 1,
-    pageSize: 25,
+    pageSize: DEFAULT_PAGE_SIZE,
     state: enumParam(params.state, ["OPEN", "CLOSED"] as const) ?? "OPEN",
     screeningType: enumParam(params.type, Object.keys(SCREENING_TYPE_LABELS)),
   };

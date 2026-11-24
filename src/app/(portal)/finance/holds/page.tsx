@@ -8,6 +8,7 @@ import { enumParam, idParam, textParam } from "@/lib/url-params";
 import { financeApi } from "@/features/finance/api";
 import { HoldsRegister } from "@/features/finance/components/holds-register";
 import type { HoldQuery } from "@/features/finance/model";
+import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 
 /** FIN-05: holds on merchants' money; ledger or payout viewers, read-only. */
 export default async function HoldsPage({ searchParams }: PageProps<"/finance/holds">) {
@@ -17,7 +18,7 @@ export default async function HoldsPage({ searchParams }: PageProps<"/finance/ho
   const params = await searchParams;
   const initialQuery: HoldQuery = {
     page: 1,
-    pageSize: 25,
+    pageSize: DEFAULT_PAGE_SIZE,
     status: enumParam(params.status, ["ACTIVE", "CAPTURED", "RELEASED"] as const) ?? "ACTIVE",
     merchantId: idParam(params.merchant),
     expired: params.expired === "true" || undefined,

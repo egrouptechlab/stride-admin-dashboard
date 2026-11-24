@@ -15,6 +15,7 @@ import {
   type PayoutListQuery,
 } from "@/features/payouts/model";
 import { dayParam, enumParam, idParam, textParam } from "@/lib/url-params";
+import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 
 const keysOf = <T extends Record<string, string>>(labels: T) =>
   Object.keys(labels) as (keyof T & string)[];
@@ -26,7 +27,7 @@ export default async function PayoutsListPage({ searchParams }: PageProps<"/payo
   const params = await searchParams;
   const initialQuery: PayoutListQuery = {
     page: 1,
-    pageSize: 25,
+    pageSize: DEFAULT_PAGE_SIZE,
     status: enumParam(params.status, Object.keys(PAYOUT_LOOKS)),
     merchantId: idParam(params.merchant),
     rail: enumParam(params.rail, keysOf(RAIL_LABELS)),

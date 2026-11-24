@@ -374,7 +374,7 @@ export function ReconciliationView({
           loading && "opacity-60"
         )}
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-psp-line bg-psp-header px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-psp-line/80 bg-white/35 px-5 py-3.5">
           <div>
             <h2 className="font-heading text-title font-bold text-psp-ink">
               {CHECK_NAMES[query.check].name}

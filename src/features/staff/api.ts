@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import type { ApiClient } from "@/lib/api/client";
 import { createEnvelopeSchema, createPaginatedSchema } from "@/lib/api/contracts";
-import { sortParam } from "@/lib/api/list";
+import { sortParam, DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 import { withSessionApi } from "@/lib/api/session-api";
 import {
   type RoleOption,
@@ -90,7 +90,7 @@ export function createStaffApi(client: ApiClient, token: string) {
           token,
           query: {
             page: query.page ?? 1,
-            pageSize: query.pageSize ?? 25,
+            pageSize: query.pageSize ?? DEFAULT_PAGE_SIZE,
             search: query.search?.trim() || undefined,
             status: query.status || undefined,
             role_code: query.roleCode || undefined,

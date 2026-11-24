@@ -4,7 +4,7 @@ import type { ApiClient } from "@/lib/api/client";
 import { createEnvelopeSchema, createPaginatedSchema } from "@/lib/api/contracts";
 import { withSessionApi } from "@/lib/api/session-api";
 import { eatDayToUtcRange } from "@/lib/time";
-import { sortParam } from "@/lib/api/list";
+import { sortParam, DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 import {
   AUDIT_SORT_FIELDS,
   type AuditEntryView,
@@ -87,7 +87,7 @@ export function createAuditApi(client: ApiClient, token: string) {
           : undefined;
       return read({
         page: query.page ?? 1,
-        pageSize: query.pageSize ?? 25,
+        pageSize: query.pageSize ?? DEFAULT_PAGE_SIZE,
         user_account_id: query.userId,
         action: query.action || undefined,
         entity_type: query.entityType || undefined,

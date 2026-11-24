@@ -7,11 +7,12 @@ import { requireSession } from "@/lib/auth/session-server";
 import { collectionsApi } from "@/features/collections/api";
 import { MessageRegister } from "@/features/collections/components/messages";
 import type { MessageListQuery } from "@/features/collections/model";
+import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 
 export default async function PaybillMessagesPage() {
   const session = await requireSession();
   if (!hasPermission(session.grants, PERMISSIONS.collectionView)) notFound();
-  const initialQuery: MessageListQuery = { page: 1, pageSize: 25 };
+  const initialQuery: MessageListQuery = { page: 1, pageSize: DEFAULT_PAGE_SIZE };
   const [page, options] = await Promise.all([
     collectionsApi.messages(initialQuery).catch(() => null),
     collectionsApi.options().catch(() => null),

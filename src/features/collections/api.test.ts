@@ -73,7 +73,7 @@ describe("collections API (contract → Collections)", () => {
   it("drops empty filters rather than sending them", async () => {
     const { client, request } = clientReplying(emptyPage);
     await createCollectionsApi(client, "t").requests({ status: "", search: "  " });
-    expect(sentQuery(request)).toEqual({ page: 1, pageSize: 25 });
+    expect(sentQuery(request)).toEqual({ page: 1, pageSize: 10 });
   });
 
   it("keeps money exactly as the BFF sent it, beyond 2^53", async () => {
