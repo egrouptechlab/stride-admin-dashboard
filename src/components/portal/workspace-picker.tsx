@@ -38,7 +38,7 @@ export function WorkspacePicker({
   const locked = WORKSPACES.filter((workspace) => !open.includes(workspace));
 
   return (
-    <div className="relative isolate -mx-4 -mt-4 -mb-24 flex min-h-[calc(100dvh-72px)] flex-col md:-mx-7 md:-mt-[26px]">
+    <div className="relative isolate -mx-4 -mt-4 -mb-24 flex min-h-[calc(100dvh-60px)] flex-col md:-mx-7 md:-mt-[26px]">
       <div className="relative z-10 mx-auto flex w-full max-w-[1320px] flex-1 flex-col justify-center gap-5 px-4 py-6 md:px-7">
         <h1 className="sr-only">Choose a workspace</h1>
         <Greeting firstName={firstName} roles={roles} greeting={greeting} today={today} />

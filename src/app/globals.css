@@ -119,6 +119,7 @@
   --color-psp-divider: var(--psp-divider);
   --color-psp-neutral-soft: var(--psp-neutral-soft);
   --color-psp-shade: var(--psp-shade);
+  --color-psp-table-head: var(--psp-table-head);
   --color-psp-danger: var(--psp-danger);
   --color-psp-danger-soft: var(--psp-danger-soft);
   --color-psp-danger-line: var(--psp-danger-line);
@@ -220,6 +221,9 @@
   --psp-neutral-soft: #eff1f3;
   /* Shaded panels (the workspace picker's welcome card). Every text tone passes AA on it. */
   --psp-shade: #eceef2;
+  /* Table header rows: a neutral slate band, no blue or peach, so it holds apart from the page
+     wash and every card tint. Every text tone passes AA on it. */
+  --psp-table-head: #e8ebf0;
   /* Status tones: meaning only, never decoration. Red is failure and destruction. */
   --psp-danger: #c0221e;
   --psp-danger-soft: #fdecea;

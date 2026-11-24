@@ -43,6 +43,7 @@ const tokens: Record<string, string> = {
   "psp-info": "#1f5fae",
   "psp-info-soft": "#e8f0fb",
   "psp-info-line": "#c7d7ef",
+  "psp-table-head": "#e8ebf0",
   "psp-workspace-onboarding": "#0e7c86",
   "psp-workspace-collections": "#1f7fc9",
   "psp-workspace-payouts": "#7a3f97",
@@ -203,7 +204,13 @@ describe("design tokens", () => {
       "psp-brand",
       "psp-accent-strong",
     ];
-    const backgrounds = ["psp-canvas", "psp-surface", "psp-shade", "psp-neutral-soft"];
+    const backgrounds = [
+      "psp-canvas",
+      "psp-surface",
+      "psp-shade",
+      "psp-neutral-soft",
+      "psp-table-head",
+    ];
     // The header's wash runs from accent-soft to brand-soft, so text there must hold on both.
     const tints = ["psp-accent-soft", "psp-brand-soft", "psp-header"];
 
