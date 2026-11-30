@@ -53,3 +53,36 @@ next-env.d.ts
 
 # Claude Code per-machine settings
 .claude/settings.local.json
+
+# Skills installed for AI coding tools (per-machine, not part of the portal)
+/.adal/
+/.agents/
+/.augment/
+/.bob/
+/.codebuddy/
+/.commandcode/
+/.continue/
+/.cortex/
+/.crush/
+/.devin/
+/.factory/
+/.goose/
+/.grok/
+/.iflow/
+/.junie/
+/.kilocode/
+/.kiro/
+/.kode/
+/.mcpjam/
+/.mux/
+/.neovate/
+/.openhands/
+/.pi/
+/.pochi/
+/.qoder/
+/.qwen/
+/.roo/
+/.trae/
+/.vibe/
+/.zencoder/
+/skills/
