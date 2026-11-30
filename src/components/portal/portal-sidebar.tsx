@@ -4,9 +4,22 @@ import Link from "next/link";
 import type { EffectiveGrant } from "@/lib/auth/grants";
 import { cn } from "@/lib/utils";
 import { BrandMark } from "./brand-mark";
-import { ArrowLeftRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { navigationContext, navigationFor, type NavigationItem } from "./navigation";
-import { openWorkspaces } from "./workspaces";
+
+/*
+ * Each section keeps its workspace colour (globals.css): the icon in that colour on a 12% tint of
+ * it. None of them is a status colour, so a section never reads as paid, failed or pending; the
+ * labels stay neutral and the colour stays on the section rows, never on the pages inside.
+ */
+const SECTION_TILE: Record<string, string> = {
+  onboarding: "bg-psp-workspace-onboarding/12 text-psp-workspace-onboarding",
+  collections: "bg-psp-workspace-collections/12 text-psp-workspace-collections",
+  payouts: "bg-psp-workspace-payouts/12 text-psp-workspace-payouts",
+  finance: "bg-psp-workspace-finance/12 text-psp-workspace-finance",
+  admin: "bg-psp-workspace-admin/12 text-psp-workspace-admin",
+};
+const NEUTRAL_TILE = "bg-psp-pastel-grey text-psp-ink-soft";
 
 export interface PortalSidebarProps {
   grants: readonly EffectiveGrant[];
@@ -22,8 +35,12 @@ export function PortalSidebar({
   onNavigate,
 }: PortalSidebarProps) {
   const context = navigationContext(pathname);
-  const groups = navigationFor(context, grants);
-  const canSwitch = openWorkspaces(grants).length > 1;
+  const current = context.kind === "workspace" ? context.workspace.id : null;
+  const groups = navigationFor(grants);
+  // Each section opens and closes on its own; until the user says otherwise, only the one the
+  // current page sits in is open.
+  const [toggled, setToggled] = useState<Partial<Record<string, boolean>>>({});
+  const isSectionOpen = (id: string) => toggled[id] ?? id === current;
   // The deepest link the current page sits under is the active one, so a workspace's home
   // (`/payouts`) is not also lit on its sub-pages (`/payouts/approvals`).
   const activeHref = groups
@@ -31,8 +48,6 @@ export function PortalSidebar({
     .map((item) => item.href)
     .filter((href) => pathname === href || pathname.startsWith(href + "/"))
     .sort((a, b) => b.length - a.length)[0];
-  const isOpen = (item: NavigationItem) =>
-    item.href === activeHref || Boolean(item.children?.some((child) => child.href === activeHref));
   // When collapsed, each icon names itself in a tooltip beside it, on hover or keyboard focus.
   // It is fixed-positioned so the scrolling navigation does not clip it.
   const [tip, setTip] = useState<{ label: string; top: number; left: number } | null>(null);
@@ -43,103 +58,131 @@ export function PortalSidebar({
   };
   const hideTip = () => setTip(null);
 
-  const renderLink = (item: NavigationItem, active: boolean, nested = false) => (
-    <Link
-      href={item.href}
-      onMouseEnter={showTip(item.label)}
-      onMouseLeave={hideTip}
-      onFocus={showTip(item.label)}
-      onBlur={hideTip}
-      onClick={onNavigate}
-      aria-current={active ? "page" : undefined}
-      className={cn(
-        "group/nav relative flex items-center gap-3 rounded-[10px] px-3 font-semibold text-psp-ink-soft hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-primary",
-        nested ? "min-h-8 py-1.5 text-body" : "min-h-11 py-1.5 pl-2 text-body",
-        active &&
-          "bg-psp-brand-soft text-primary before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-psp-accent",
-        collapsed && "justify-center px-2"
-      )}
-    >
-      {!nested && (
+  // A page inside an open section: a dot and its name on the section's white card. The current
+  // page takes the brand blue, its dot ringed; hovering warms the row.
+  const renderPage = (item: NavigationItem) => {
+    const active = item.href === activeHref;
+    return (
+      <Link
+        href={item.href}
+        onClick={onNavigate}
+        aria-current={active ? "page" : undefined}
+        className={cn(
+          "group/page flex min-h-9 items-center gap-3 rounded-lg px-3 py-1.5 text-note transition-colors focus-visible:outline-2 focus-visible:outline-primary",
+          active
+            ? "bg-psp-pastel-sky font-semibold text-primary"
+            : "font-medium text-psp-ink-soft hover:bg-psp-canvas hover:text-psp-ink"
+        )}
+      >
         <span
           aria-hidden="true"
           className={cn(
-            "flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors",
+            "size-1.5 shrink-0 rounded-full transition-colors",
             active
-              ? "bg-primary text-white shadow-[0_2px_6px_-2px_rgba(47,98,192,.6)]"
-              : "bg-psp-neutral-soft text-psp-body group-hover/nav:bg-white group-hover/nav:text-primary"
+              ? "bg-psp-signal ring-[3px] ring-psp-signal/20"
+              : "bg-psp-line-strong group-hover/page:bg-psp-body"
           )}
-        >
-          <item.icon size={18} strokeWidth={2} />
-        </span>
-      )}
-      <span className={collapsed ? "sr-only" : "flex-1 whitespace-nowrap"}>{item.label}</span>
-    </Link>
-  );
+        />
+        <span className="min-w-0 flex-1 leading-snug">{item.label}</span>
+      </Link>
+    );
+  };
 
   return (
-    <div className="flex h-full flex-col bg-sidebar">
+    <div className="flex h-full flex-col bg-psp-sidebar">
+      {/* The logo area: white, the header's height (64px) and its hairline, so the logo and the
+          page title sit in one band across the top. */}
       <div
         className={cn(
-          "relative mb-1.5 flex items-center justify-center bg-psp-accent-soft",
-          "h-20 shrink-0 pb-px",
-          collapsed ? "px-0" : "px-5"
+          "flex h-16 shrink-0 items-center border-b border-psp-sidebar-line bg-white",
+          collapsed ? "justify-center px-0" : "px-5"
         )}
       >
-        {/* On the peach the header's wash starts from; the header's stripe, orange end first, under the logo: the logo area is 80px tall,
-            a step below the 64px header. */}
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-linear-to-r from-psp-accent to-psp-brand"
-        />
-        {collapsed ? <BrandMark size="lg" markOnly /> : <BrandMark size="lg" />}
+        {collapsed ? <BrandMark size="md" markOnly /> : <BrandMark size="md" />}
       </div>
       <nav
         aria-label="Main navigation"
-        className={cn("flex-1 space-y-5 overflow-y-auto px-3.5 pb-5 pt-2.5", collapsed && "px-2")}
+        className={cn("flex-1 space-y-1 overflow-y-auto px-3 pb-5 pt-3", collapsed && "px-2")}
       >
-        {groups.map((group) => (
-          <section key={group.label} aria-label={group.label}>
-            <h2
+        {groups.map((group) => {
+          const sectionOpen = isSectionOpen(group.id);
+          const here = group.id === current;
+          const listId = `nav-section-${group.id}`;
+          const tile = (
+            <span
+              aria-hidden="true"
               className={cn(
-                "px-3 pb-1.5 text-caption font-semibold uppercase tracking-[.12em] text-psp-faint",
-                collapsed && "sr-only"
+                "flex size-7 shrink-0 items-center justify-center rounded-lg",
+                SECTION_TILE[group.id] ?? NEUTRAL_TILE
               )}
             >
-              {group.label}
-            </h2>
-            {collapsed && <div aria-hidden="true" className="mx-2.5 mb-2 h-px bg-psp-divider" />}
-            <ul className="space-y-1.5">
-              {group.items.map((item) => {
-                const open = isOpen(item);
-                const children = !collapsed && open ? item.children : undefined;
-                return (
-                  <li key={item.href}>
-                    {renderLink(
-                      item,
-                      // An open sub-page is the one lit; collapsed, its parent stands in for it.
-                      (!item.children?.length && item.href === activeHref) || (open && collapsed)
+              <group.icon size={16} strokeWidth={2} />
+            </span>
+          );
+          const row = cn(
+            "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-body transition-colors focus-visible:outline-2 focus-visible:outline-primary",
+            here
+              ? "font-semibold text-psp-ink"
+              : "font-medium text-psp-ink-soft hover:bg-psp-nav-hover hover:text-psp-ink",
+            collapsed && "justify-center px-0",
+            collapsed && here && "bg-white shadow-[0_1px_2px_rgb(26_29_46/0.06)]"
+          );
+          // Collapsed, a section is one icon that opens its home; its name shows on hover.
+          if (collapsed)
+            return (
+              <Link
+                key={group.id}
+                href={group.href}
+                onClick={onNavigate}
+                aria-current={here ? "true" : undefined}
+                onMouseEnter={showTip(group.label)}
+                onMouseLeave={hideTip}
+                onFocus={showTip(group.label)}
+                onBlur={hideTip}
+                className={row}
+              >
+                {tile}
+                <span className="sr-only">{group.label}</span>
+              </Link>
+            );
+          return (
+            <section key={group.id} aria-label={group.label}>
+              <h2>
+                <button
+                  type="button"
+                  aria-expanded={sectionOpen}
+                  aria-controls={listId}
+                  onClick={() => setToggled({ ...toggled, [group.id]: !sectionOpen })}
+                  className={row}
+                >
+                  {tile}
+                  <span className="flex-1 truncate">{group.label}</span>
+                  <ChevronRight
+                    aria-hidden="true"
+                    size={16}
+                    className={cn(
+                      "shrink-0 transition-transform duration-200 motion-reduce:transition-none",
+                      here ? "text-psp-ink-soft" : "text-psp-faint",
+                      sectionOpen && "rotate-90"
                     )}
-                    {children && children.length > 0 && (
-                      <ul
-                        aria-label={item.label}
-                        className="ml-[22px] mt-0.5 space-y-0.5 border-l border-psp-divider pl-2.5"
-                      >
-                        {children.map((child) => (
-                          <li key={child.href}>
-                            {renderLink(child, child.href === activeHref, true)}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
+                  />
+                </button>
+              </h2>
+              {sectionOpen && (
+                <ul
+                  id={listId}
+                  className="mb-2 mt-1 space-y-0.5 rounded-xl bg-white p-1.5 shadow-[0_1px_2px_rgb(26_29_46/0.05),0_8px_20px_-14px_rgb(26_29_46/0.25)] animate-in fade-in slide-in-from-top-1 duration-200 motion-reduce:animate-none"
+                >
+                  {group.items.map((item) => (
+                    <li key={item.href}>{renderPage(item)}</li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          );
+        })}
         {!groups.length && (
-          <p className="px-3 text-body text-psp-muted">No pages in this workspace for your role.</p>
+          <p className="px-3 text-body text-psp-muted">No pages for your role yet.</p>
         )}
       </nav>
       {collapsed && tip && (
@@ -150,25 +193,6 @@ export function PortalSidebar({
         >
           {tip.label}
         </span>
-      )}
-      {canSwitch && (
-        <div className={cn("border-t border-psp-divider px-3.5 py-3", collapsed && "px-2")}>
-          <Link
-            href="/workspaces"
-            onClick={onNavigate}
-            onMouseEnter={showTip("Switch workspace")}
-            onMouseLeave={hideTip}
-            onFocus={showTip("Switch workspace")}
-            onBlur={hideTip}
-            className={cn(
-              "flex min-h-10 items-center gap-3 rounded-[10px] px-3 py-2 text-body font-semibold text-psp-ink-soft hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-primary",
-              collapsed && "justify-center px-2"
-            )}
-          >
-            <ArrowLeftRight aria-hidden="true" size={18} className="shrink-0 text-psp-faint" />
-            <span className={collapsed ? "sr-only" : "flex-1"}>Switch workspace</span>
-          </Link>
-        </div>
       )}
     </div>
   );

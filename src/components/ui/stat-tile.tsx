@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -23,15 +23,6 @@ export const STAT_TONES: Record<StatTone, string> = {
   warning: "text-psp-warning",
   danger: "text-psp-danger",
   neutral: "text-psp-body",
-};
-
-/** A status tile's card tint, matching its tone; totals (brand) take the page's cycle. */
-const TONE_TINT: Partial<Record<StatTone, string>> = {
-  success: "var(--psp-success)",
-  warning: "var(--psp-series-amber)",
-  danger: "var(--psp-danger)",
-  info: "var(--psp-info)",
-  neutral: "var(--psp-series-grey)",
 };
 
 /**
@@ -107,8 +98,6 @@ export function StatTile({
     "flex items-start gap-3 rounded-xl border surface-card px-4 py-3.5 sm:px-5 sm:py-4",
     active ? "border-primary ring-1 ring-primary" : "border-psp-line"
   );
-  const tint = TONE_TINT[tone];
-  const style = tint ? ({ "--card-tint": tint } as CSSProperties) : undefined;
   const body = (
     <>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -132,16 +121,11 @@ export function StatTile({
       </span>
     </>
   );
-  if (!href)
-    return (
-      <div className={frame} style={style}>
-        {body}
-      </div>
-    );
+  if (!href) return <div className={frame}>{body}</div>;
   return (
     <Link
       href={href}
-      style={style}
+
       className={cn(
         frame,
         "group hover:border-psp-brand-line focus-visible:outline-2 focus-visible:outline-primary"

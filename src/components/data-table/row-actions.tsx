@@ -22,13 +22,13 @@ export function RowActions({ label, actions }: { label: string; actions: readonl
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={`Actions for ${label}`}
-        className="inline-flex size-[34px] items-center justify-center rounded-lg border border-transparent text-psp-body hover:border-psp-line hover:bg-psp-neutral-soft aria-expanded:border-psp-line aria-expanded:bg-psp-neutral-soft"
+        className="inline-flex size-8 items-center justify-center rounded-full text-psp-body transition-colors hover:bg-psp-pastel-sky hover:text-primary focus-visible:outline-2 focus-visible:outline-primary aria-expanded:bg-psp-pastel-sky aria-expanded:text-primary"
       >
-        <EllipsisVertical aria-hidden="true" size={20} />
+        <EllipsisVertical aria-hidden="true" size={18} />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="w-[214px] rounded-xl p-1.5 shadow-[0_16px_40px_-12px_rgba(34,28,24,.3)] ring-psp-line"
+        className="min-w-[200px] rounded-xl border border-psp-paper-line p-1.5 shadow-[0_16px_36px_-12px_rgb(26_29_46/0.28)] ring-0"
       >
         {actions.map((action, index) => (
           <div key={action.label}>
@@ -39,12 +39,20 @@ export function RowActions({ label, actions }: { label: string; actions: readonl
               disabled={action.disabled}
               variant={action.destructive ? "destructive" : "default"}
               onClick={action.onSelect}
-              className="gap-2.5 rounded-lg px-2.5 py-[9px] text-body"
+              className={
+                action.destructive
+                  ? "gap-2.5 rounded-lg px-2.5 py-2 text-note font-medium"
+                  : "group/item gap-2.5 rounded-lg px-2.5 py-2 text-note font-medium text-psp-ink-soft focus:bg-psp-pastel-sky focus:text-primary"
+              }
             >
               {action.icon && (
                 <action.icon
                   aria-hidden="true"
-                  className={action.destructive ? "size-[18px]" : "size-[18px] text-psp-faint"}
+                  className={
+                    action.destructive
+                      ? "size-4"
+                      : "size-4 text-psp-faint group-focus/item:text-primary"
+                  }
                 />
               )}
               {action.label}

@@ -83,6 +83,7 @@ export function CollectionsDashboardView({
   return (
     <section
       aria-label="Collections dashboard"
+      data-surface="dashboard"
       aria-busy={loading}
       className="mb-8 flex flex-col gap-5"
     >
@@ -411,12 +412,7 @@ function Outbox({ outbox }: { outbox: Record<string, number> }) {
   const pending = outbox.PENDING ?? 0;
   const failed = outbox.FAILED ?? 0;
   return (
-    <p
-      className={cn(
-        CARD_SURFACE,
-        "surface-card flex items-center gap-2 px-4 py-2.5 text-note text-psp-muted"
-      )}
-    >
+    <p className={cn(CARD_SURFACE, "flex items-center gap-2 px-4 py-2.5 text-note text-psp-muted")}>
       <RadioTower size={15} aria-hidden="true" className="shrink-0 text-psp-series-blue" />
       <span>
         Collection outbox: {pending} pending and{" "}

@@ -9,8 +9,6 @@ import { PortalSidebar } from "./portal-sidebar";
 import { PortalHeader } from "./portal-header";
 import { SidebarToggle } from "./sidebar-toggle";
 import { PageTitleProvider } from "./page-title";
-import { navigationContext } from "./navigation";
-import { saveLastWorkspace } from "./last-workspace";
 import { PortalNavigationProvider } from "./portal-navigation";
 import { isSidebarShortcut } from "./sidebar-shortcut";
 
@@ -28,17 +26,9 @@ export function PortalShell({
   const [collapsed, setCollapsed] = useState(false),
     [mobileOpen, setMobileOpen] = useState(false);
   const sidebarProps = { grants: session.grants, pathname };
-  const context = navigationContext(pathname);
-  // The workspace picker is where a user chooses a sidebar, so it has none of its own.
-  const withSidebar = context.kind !== "picker";
-  const workspaceId = context.kind === "workspace" ? context.workspace.id : null;
-  // Remembered per browser for the picker's "Continue where you left off".
-  useEffect(() => {
-    if (workspaceId) saveLastWorkspace(workspaceId);
-  }, [workspaceId]);
+  // Every page has the sidebar: it lists every section the user may open.
   // Ctrl+B / ⌘B collapses or expands the sidebar, wherever the user is (not while typing).
   useEffect(() => {
-    if (!withSidebar) return;
     const onKey = (event: KeyboardEvent) => {
       if (!isSidebarShortcut(event)) return;
       event.preventDefault();
@@ -46,7 +36,7 @@ export function PortalShell({
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [withSidebar]);
+  }, []);
   return (
     <PageTitleProvider>
       <PortalNavigationProvider>
@@ -58,26 +48,24 @@ export function PortalShell({
             >
               Skip to content
             </a>
-            {withSidebar && (
-              <aside
-                className={cn(
-                  "sticky top-0 z-30 hidden h-screen shrink-0 border-r border-psp-line transition-[width] duration-200 lg:block",
-                  collapsed ? "w-[84px]" : "w-[264px]"
-                )}
-              >
-                <PortalSidebar {...sidebarProps} collapsed={collapsed} />
-                <SidebarToggle
-                  collapsed={collapsed}
-                  onToggle={() => setCollapsed((value) => !value)}
-                />
-              </aside>
-            )}
+            <aside
+              className={cn(
+                "sticky top-0 z-30 hidden h-screen shrink-0 border-r border-psp-sidebar-line transition-[width] duration-200 lg:block",
+                collapsed ? "w-[84px]" : "w-[264px]"
+              )}
+            >
+              <PortalSidebar {...sidebarProps} collapsed={collapsed} />
+              <SidebarToggle
+                collapsed={collapsed}
+                onToggle={() => setCollapsed((value) => !value)}
+              />
+            </aside>
             <div className="page-wash min-w-0 flex-1">
               <PortalHeader
                 user={session.user}
                 onOpenMobile={() => setMobileOpen(true)}
                 grants={session.grants}
-                withSidebar={withSidebar}
+                withSidebar
                 ledger={ledger}
               />
               {pending && (

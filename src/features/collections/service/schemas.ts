@@ -1,0 +1,173 @@
+import { z } from "zod";
+import { MAX_SERVICE_PAGE_SIZE, PAYMENT_MODES } from "./model";
+
+/*
+ * collection-service's response shapes (ResponseDto / ErrorResponseDto, PaginatedResponseDto and
+ * the two summary DTOs). Statuses parse as plain strings so a new service value never breaks the
+ * page; amounts arrive as exact decimal strings (see `parseExactJson` in api.ts).
+ */
+
+const text = z
+  .string()
+  .nullable()
+  .optional()
+  .transform((value) => value ?? null);
+const amount = z
+  .string()
+  .regex(/^-?\d+(?:\.\d+)?$/)
+  .nullable()
+  .optional()
+  .transform((value) => value ?? null);
+
+export const paymentRequestRowSchema = z.object({
+  publicId: z.string(),
+  merchantTransactionReference: text,
+  referenceCode: text,
+  status: z.string(),
+  paymentMode: text,
+  pushStatus: text,
+  amount,
+  customerCharges: amount,
+  customerAmount: amount,
+  resultDescription: text,
+  statusDescription: text,
+  createdAt: text,
+  completedAt: text,
+  // Who and where, added by the service on 2026-11-30; absent on older builds, so optional.
+  merchantTradingName: text,
+  merchantCode: text,
+  serviceCode: text,
+  collectionAccountName: text,
+  shortcode: text,
+  providerName: text,
+  currencyCode: text,
+});
+
+export const receiptRowSchema = z.object({
+  publicId: z.string(),
+  providerTransactionId: text,
+  amount,
+  totalCharges: amount,
+  netAmount: amount,
+  status: z.string(),
+  statusDescription: text,
+  receivedAt: text,
+  allocatedAt: text,
+  paymentRequestPublicId: text,
+  referenceCode: text,
+});
+
+export const pageSchema = z.object({
+  records: z.array(z.unknown()),
+  pageNumber: z.number().int(),
+  pageSize: z.number().int(),
+  totalRecords: z.number().int(),
+  totalPages: z.number().int(),
+});
+
+/** The success envelope; `payload` is checked by the caller. */
+export const envelopeSchema = z.object({
+  success: z.boolean().optional(),
+  message: z.string().nullable().optional(),
+  payload: z.unknown(),
+});
+
+/** The error envelope, read leniently: any of it may be missing from a proxy's error page. */
+export const errorEnvelopeSchema = z.object({
+  message: z.string().nullable().optional(),
+  errorCode: z.string().nullable().optional(),
+});
+
+const day = z.string().regex(/^(?:\d{4}-\d{2}-\d{2})?$/, "Use a date");
+
+/** The page's filters, as the browser sends them to the read action. */
+export const lookupQuerySchema = z
+  .object({
+    source: z.enum(["requests", "receipts"]),
+    fromDay: day,
+    toDay: day,
+    status: z.string().regex(/^[A-Z_]{0,40}$/),
+    paymentMode: z.union([z.literal(""), z.enum(PAYMENT_MODES)]),
+    shortcode: z
+      .string()
+      .trim()
+      .regex(/^\d{0,12}$/, "Paybill numbers are digits"),
+    msisdn: z
+      .string()
+      .trim()
+      .regex(/^[\d +()-]{0,20}$/, "Phone numbers are digits"),
+    search: z.string().trim().max(64),
+    page: z.number().int().min(1).max(100_000),
+    pageSize: z.number().int().min(1).max(MAX_SERVICE_PAGE_SIZE),
+  })
+  .refine((query) => !query.fromDay || !query.toDay || query.toDay >= query.fromDay, {
+    message: "The range ends before it starts",
+    path: ["toDay"],
+  });
+
+export const recordRequestSchema = z.object({
+  source: z.enum(["requests", "receipts"]),
+  publicId: z
+    .string()
+    .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "Not a public ID"),
+});
+
+const id = z.number().int();
+const exact = z
+  .string()
+  .regex(/^-?\d+(?:\.\d+)?$/)
+  .nullish()
+  .transform((value) => value ?? null);
+
+export const feePlanSchema = z.object({
+  id,
+  code: z.string(),
+  name: z.string(),
+  currencyId: id.nullish().transform((value) => value ?? null),
+  status: z.string(),
+  statusDescription: z
+    .string()
+    .nullish()
+    .transform((value) => value ?? null),
+});
+
+export const feePlanTierSchema = z.object({
+  id,
+  feePlanId: id,
+  feeType: z.string(),
+  minAmount: exact,
+  maxAmount: exact,
+  fixedFee: exact,
+  feePercent: exact,
+  minFee: exact,
+  maxFee: exact,
+});
+
+export const currencySchema = z.object({
+  id,
+  currencyCode: z.string(),
+  name: z.string().nullish(),
+  deleted: z.boolean().optional(),
+});
+
+export const countrySchema = z.object({
+  id,
+  countryCode: z.string(),
+  alpha3Code: z.string().nullish(),
+  name: z.string().nullish(),
+  dialCode: z.string().nullish(),
+  enabled: z.boolean().optional(),
+});
+
+export const chargeTypeSchema = z.object({
+  id,
+  code: z.string(),
+  name: z.string().nullish(),
+  category: z.string().nullish(),
+  ledgerAccountCode: z.string().nullish(),
+  calculationBase: z.string().nullish(),
+  baseChargeTypeId: z.number().int().nullish(),
+  mandatory: z.boolean().optional(),
+  sortOrder: z.number().int().nullish(),
+  status: z.string(),
+});

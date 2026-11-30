@@ -37,12 +37,9 @@ export function PortalHeader({
 }) {
   const title = useHeaderTitle();
   return (
-    <header className="sticky top-0 z-20 flex flex-wrap items-center gap-3.5 bg-linear-to-r from-psp-accent-soft to-psp-brand-soft px-4 pt-2.5 pb-[11px] lg:h-16 lg:flex-nowrap lg:px-7 lg:py-0 lg:pb-px">
-      {/* The logo's swoosh, orange into brand blue, as a stripe along the edge: the one identity mark. */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-linear-to-r from-psp-accent to-psp-brand"
-      />
+    // White with a light blur so the page scrolls softly under it, and one hairline at the foot:
+    // the same height and line as the sidebar's logo area, so the two read as one band.
+    <header className="sticky top-0 z-20 flex flex-wrap items-center gap-3.5 border-b border-psp-line bg-white/85 px-4 py-2.5 backdrop-blur-md backdrop-saturate-150 lg:h-16 lg:flex-nowrap lg:px-7 lg:py-0">
       {!withSidebar && <BrandMark size="sm" />}
       {withSidebar && (
         <>

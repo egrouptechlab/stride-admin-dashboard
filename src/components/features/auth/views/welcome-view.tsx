@@ -21,24 +21,29 @@ export function WelcomeView({ user, onOpen }: WelcomeViewProps) {
   return (
     <>
       <div className="flex flex-col items-start gap-2">
-        <span className="mb-1.5 grid h-14 w-14 place-items-center rounded-full bg-psp-brand text-heading font-bold text-white">
+        <span className="mb-1.5 grid size-12 place-items-center rounded-full bg-psp-login-navy text-title font-semibold text-white">
           {user.initials}
         </span>
-        <h2 className="font-heading text-display font-bold">Welcome back, {user.firstName}</h2>
-        <p className="text-title text-psp-faint">
-          {user.role ? `Signed in as ${user.role}. ` : ""}Taking you to your workspace…
+        <h1
+          tabIndex={-1}
+          className="font-heading text-figure leading-tight font-semibold tracking-tight outline-none"
+        >
+          Welcome back, {user.firstName}
+        </h1>
+        <p className="text-body text-psp-muted">
+          {user.role ? `Signed in as ${user.role}. ` : ""}Opening the back office…
         </p>
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-psp-neutral-soft">
-        <div className="h-full animate-[auth-progress_1.5s_linear_forwards] rounded-full bg-psp-brand motion-reduce:w-full motion-reduce:animate-none" />
+        <div className="h-full animate-[auth-progress_1.5s_linear_forwards] rounded-full bg-psp-login-navy motion-reduce:w-full motion-reduce:animate-none" />
       </div>
       <button
         type="button"
         onClick={onOpen}
-        className="flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-psp-ink text-title font-semibold text-white hover:bg-black"
+        className="flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-psp-login-navy text-body font-semibold text-white hover:bg-psp-login-navy-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-psp-login-link"
       >
         Continue now
-        <ArrowRight size={20} aria-hidden />
+        <ArrowRight size={18} aria-hidden />
       </button>
     </>
   );

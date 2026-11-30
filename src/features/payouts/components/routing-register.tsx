@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
+import { Ban, CircleCheck, Pencil } from "lucide-react";
+import { RowActions } from "@/components/data-table/row-actions";
 import { Button } from "@/components/ui/button";
 import { ActionDialog } from "@/components/ui/action-dialog";
 import { AlertBanner } from "@/components/ui/alert-banner";
@@ -254,16 +256,25 @@ export function RoutingRegister({ initial, options }: Props) {
   ] satisfies DataColumn<PayoutRoutingOptions["banks"][number]>[];
 
   const routeActions = (route: PayoutRoute) => (
-    <Button type="button" variant="outline" size="sm" onClick={() => setEditing(route)}>
-      Edit route
-    </Button>
+    <RowActions
+      label={`route ${route.id}`}
+      actions={[{ label: "Edit route", icon: Pencil, onSelect: () => setEditing(route) }]}
+    />
   );
   const resourceActions = (target: StatusTarget) => {
     const active = target.item.status === "ACTIVE";
     return (
-      <Button type="button" variant="outline" size="sm" onClick={() => setStatusTarget(target)}>
-        {active ? "Disable" : "Enable"}
-      </Button>
+      <RowActions
+        label={`${target.kind} ${target.item.id}`}
+        actions={[
+          {
+            label: active ? "Disable" : "Enable",
+            icon: active ? Ban : CircleCheck,
+            destructive: active,
+            onSelect: () => setStatusTarget(target),
+          },
+        ]}
+      />
     );
   };
 

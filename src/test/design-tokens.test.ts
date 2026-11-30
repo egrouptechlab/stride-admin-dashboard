@@ -49,12 +49,29 @@ const tokens: Record<string, string> = {
   "psp-workspace-payouts": "#7a3f97",
   "psp-workspace-finance": "#243080",
   "psp-workspace-admin": "#5f6984",
-  "psp-series-blue": "#2f62c0",
+  "psp-series-blue": "#3563e9",
   "psp-series-teal": "#0e7c86",
   "psp-series-violet": "#7a3f97",
   "psp-series-orange": "#f05820",
   "psp-series-amber": "#d79a1e",
   "psp-series-grey": "#9aa0a8",
+  "psp-login-navy": "#2e2a47",
+  "psp-login-navy-strong": "#221f36",
+  "psp-login-link": "#b4470f",
+  "psp-sidebar": "#efebe4",
+  "psp-sidebar-line": "#e2ddd4",
+  "psp-nav-hover": "#f7f4ef",
+  "psp-signal": "#3563e9",
+  "psp-paper-line": "#e8eaf2",
+  "psp-pastel-sky": "#e9f0ff",
+  "psp-pastel-mint": "#e6f7ef",
+  "psp-pastel-lilac": "#efeafe",
+  "psp-pastel-peach": "#fff0e5",
+  "psp-pastel-amber": "#fff6dc",
+  "psp-pastel-grey": "#f0f1f5",
+  "psp-pop-mint": "#1f9d63",
+  "psp-pop-lilac": "#7353e8",
+  "psp-pop-peach": "#e8772e",
 };
 
 function sources(dir: string): string[] {
@@ -167,8 +184,11 @@ describe("design tokens", () => {
 
     it("shades and lifts cards only through the shared surface utilities", () => {
       expect(css).not.toContain("card-shade");
-      expect(css).toMatch(/@utility surface-card \{[^}]*linear-gradient\(/);
-      expect(css).toMatch(/@utility page-wash \{/);
+      // One white card and one flat page ground: no tints, no washes, no tint rotation.
+      expect(css).toMatch(/@utility surface-card \{[^}]*background: #ffffff;/);
+      expect(css).toMatch(/@utility page-wash \{\s*background: var\(--psp-canvas\);\s*\}/);
+      expect(css).not.toContain("--card-tint");
+      expect(css).not.toContain("workspace-shade");
       // A bordered card takes surface-card, never a flat white of its own.
       const flat = lines().filter(
         ([file, line]) =>
@@ -211,13 +231,39 @@ describe("design tokens", () => {
       "psp-neutral-soft",
       "psp-table-head",
     ];
-    // The header's wash runs from accent-soft to brand-soft, so text there must hold on both.
-    const tints = ["psp-accent-soft", "psp-brand-soft", "psp-header"];
+    // The header's wash runs from accent-soft to brand-soft, so text there must hold on both;
+    // the sidebar's text sits on its warm stone ground and hover tone.
+    const tints = [
+      "psp-accent-soft",
+      "psp-brand-soft",
+      "psp-header",
+      "psp-sidebar",
+      "psp-nav-hover",
+    ];
 
     it.each(text)("keeps %s text at WCAG AA on white and every neutral background", (name) => {
       for (const background of [...backgrounds, ...tints])
         expect(contrast(tokens[name], tokens[background]), background).toBeGreaterThanOrEqual(4.5);
       expect(contrast(tokens[name], "#ffffff")).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it("keeps dashboard tile text at WCAG AA on every pastel, and white on the signal pill", () => {
+      const pastels = Object.keys(tokens).filter((name) => name.startsWith("psp-pastel-"));
+      for (const pastel of pastels)
+        for (const name of ["psp-ink", "psp-ink-soft", "psp-muted"])
+          expect(
+            contrast(tokens[name], tokens[pastel]),
+            `${name} on ${pastel}`
+          ).toBeGreaterThanOrEqual(4.5);
+      expect(contrast("#ffffff", tokens["psp-signal"])).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(tokens["psp-brand"], tokens["psp-pastel-sky"])).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it("keeps the sign-in screens at WCAG AA: text on the canvas, white on the navy button, the link on white", () => {
+      for (const name of ["psp-ink", "psp-ink-soft", "psp-muted"])
+        expect(contrast(tokens[name], tokens["psp-canvas"]), name).toBeGreaterThanOrEqual(4.5);
+      expect(contrast("#ffffff", tokens["psp-login-navy"])).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(tokens["psp-login-link"], "#ffffff")).toBeGreaterThanOrEqual(4.5);
     });
 
     it("keeps white text at WCAG AA on the orange and blue buttons", () => {

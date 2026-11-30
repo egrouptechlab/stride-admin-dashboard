@@ -1,8 +1,7 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { FlaskConical } from "lucide-react";
 import type { OtpChannels, VerifyOtpActionResult } from "@/lib/auth/actions";
 import type { PasswordResetRequestResult } from "@/lib/auth/password-actions";
 import { AuthShell } from "./auth-shell";
@@ -22,11 +21,10 @@ export function safeRedirectTarget(value: string | null): string {
   return url.origin === base ? `${url.pathname}${url.search}${url.hash}` : "/";
 }
 
-/** Mock-mode credentials shown under the form so the prototype can be walked through. */
+/** Mock mode only: the demo account the form is prefilled with. Nothing is printed on the page. */
 export interface DemoCredentials {
   username: string;
   password: string;
-  code: string;
 }
 
 type View = "login" | "otp" | "forgot" | "sent" | "reset" | "done" | "welcome";
@@ -59,6 +57,24 @@ export function LoginForm({ demo }: { demo?: DemoCredentials }) {
     setView("login");
   }
 
+  // When the step changes, start keyboard and screen-reader users at the new step: a step that
+  // puts the cursor in its own field (the code step) keeps it, otherwise its heading takes focus.
+  // Not on first load, where the page opens normally.
+  const firstView = useRef(true);
+  useEffect(() => {
+    if (firstView.current) {
+      firstView.current = false;
+      return;
+    }
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active !== document.body && !active.closest("[hidden]"))
+      return;
+    const heading = Array.from(document.querySelectorAll<HTMLElement>("main h1")).find(
+      (element) => !element.closest("[hidden]")
+    );
+    heading?.focus();
+  }, [view]);
+
   // The welcome view opens the portal on a timer or a click, whichever is first.
   const opened = useRef(false);
   const openPortal = useCallback(() => {
@@ -70,7 +86,10 @@ export function LoginForm({ demo }: { demo?: DemoCredentials }) {
   return (
     <AuthShell>
       {(view === "login" || view === "otp") && (
-        <div hidden={view !== "login"}>
+        <div
+          hidden={view !== "login"}
+          className={view === "login" ? "flex flex-col gap-6" : undefined}
+        >
           <SignInView
             key={notice}
             email={email}
@@ -135,16 +154,6 @@ export function LoginForm({ demo }: { demo?: DemoCredentials }) {
         />
       )}
       {view === "done" && <ResetDoneView onContinue={() => showSignIn()} />}
-      {demo && (view === "login" || view === "otp") && (
-        <div className="flex items-start gap-2.5 rounded-[10px] border border-dashed border-psp-brand-line bg-psp-surface px-3.5 py-3 text-note leading-normal text-psp-ink-soft">
-          <FlaskConical size={18} className="shrink-0 text-psp-brand" aria-hidden />
-          <span>
-            Demo: sign in as <b className="text-psp-ink">{demo.username}</b> with password{" "}
-            <b className="text-psp-ink">{demo.password}</b>. Verification code:{" "}
-            <b className="font-mono text-psp-ink">{demo.code}</b>
-          </span>
-        </div>
-      )}
     </AuthShell>
   );
 }

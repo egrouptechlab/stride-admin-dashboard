@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { KeyRound, Mail, MailCheck, Smartphone } from "lucide-react";
+import { KeyRound, Mail, MessageSquareText, Smartphone } from "lucide-react";
 import {
   requestPasswordResetAction,
   verifyPasswordResetAction,
@@ -14,6 +14,7 @@ import {
   FieldError,
   ResendButton,
   SubmitButton,
+  CONNECTION_ERROR,
   useCooldown,
 } from "../auth-ui";
 
@@ -46,9 +47,9 @@ export function ForgotView({
       const result = await requestPasswordResetAction(email);
       if (result.success && result.maskedPhone && result.expiresAt)
         return onSent(result.maskedPhone, result.expiresAt);
-      setError(result.error ?? "Could not request a verification code. Please try again.");
+      setError(result.error ?? "Couldn't send a verification code. Try again in a moment.");
     } catch {
-      setError("An unexpected error occurred. Please try again.");
+      setError(CONNECTION_ERROR);
     } finally {
       setLoading(false);
     }
@@ -62,13 +63,12 @@ export function ForgotView({
           ? "Your administrator asked you to set a new password before you continue. Enter your email and we'll send a verification code to your registered phone."
           : "Enter your email and we'll send a verification code to your registered phone."}
       </AuthHeading>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-[18px]" noValidate>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         <AuthField
           label="Email"
           icon={Mail}
           type="email"
           autoComplete="email"
-          placeholder="name@onwards.example"
           value={email}
           onChange={(event) => {
             onEmailChange(event.target.value);
@@ -118,7 +118,7 @@ export function SentView({
       if (result.success) return onVerified(code);
       setError(result.error ?? "That code could not be verified. Check it and try again.");
     } catch {
-      setError("An unexpected error occurred. Please try again.");
+      setError(CONNECTION_ERROR);
     } finally {
       setLoading(false);
     }
@@ -133,20 +133,21 @@ export function SentView({
         setCode("");
         return onResent(result);
       }
-      setError(result.error ?? "Could not resend the code. Please try again.");
+      setError(result.error ?? "Couldn't send a new code. Try again in a moment.");
     } catch {
-      setError("An unexpected error occurred. Please try again.");
+      setError(CONNECTION_ERROR);
     }
   }
 
   return (
     <>
-      <AuthHeading title="Check your phone" icon={MailCheck} tone="success">
+      {/* The code went by SMS; nothing is finished yet, so the step keeps the plain tile. */}
+      <AuthHeading title="Check your phone" icon={MessageSquareText}>
         If <b className="text-psp-ink">{email}</b> matches an account, a verification code was sent
         to {maskedPhone}. The code expires at{" "}
         {new Date(expiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.
       </AuthHeading>
-      <form onSubmit={handleVerify} className="flex flex-col gap-[18px]" noValidate>
+      <form onSubmit={handleVerify} className="flex flex-col gap-4" noValidate>
         <AuthField
           label="Six-digit verification code"
           icon={Smartphone}
@@ -167,14 +168,14 @@ export function SentView({
           Verify code
         </SubmitButton>
       </form>
-      <div className="flex flex-wrap items-center justify-between gap-2.5 text-body text-psp-faint">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 text-note text-psp-faint">
         <span>Didn&apos;t get it?</span>
         <ResendButton label="Resend code" cooldown={cooldown} onClick={handleResend} />
       </div>
       <button
         type="button"
         onClick={onBack}
-        className="h-[46px] rounded-[10px] border border-psp-line-strong bg-white text-title font-semibold text-psp-ink-soft hover:bg-psp-brand-soft"
+        className="h-11 rounded-[10px] border border-psp-line-strong bg-white text-body font-semibold text-psp-ink-soft hover:bg-psp-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-psp-login-link"
       >
         Back to sign in
       </button>

@@ -1,73 +1,25 @@
 import type { ReactNode } from "react";
-import { BrandMark } from "@/components/portal/brand-mark";
 import { ShieldCheck } from "lucide-react";
-
-/** What the portal covers, in terms that hold for PSP staff and merchant users alike. */
-const AREAS = [
-  { name: "Collections", focus: "Payments in, references, receipts", bar: "bg-psp-sky" },
-  { name: "Payouts", focus: "Money out, approvals, beneficiaries", bar: "bg-psp-brand" },
-  { name: "Balances", focus: "Available, reserved, on hold", bar: "bg-psp-accent" },
-  { name: "Statements", focus: "Every entry, reconciled", bar: "bg-psp-brand-line" },
-];
+import { BrandMark } from "@/components/portal/brand-mark";
 
 /**
- * The frame of every auth screen: the brand hero fills the page and the card holding
- * `children` sits over it on the right (above it, on narrow screens).
+ * The frame of every sign-in screen, for Stride Pay staff: one white card centred on the portal's
+ * canvas, as every page is, the logo above it and the staff notice below. Nothing sits beside the card, so
+ * the page stays balanced at every width.
  */
 export function AuthShell({ children }: { children: ReactNode }) {
   return (
-    <main className="relative grid min-h-screen grid-cols-1 overflow-hidden bg-psp-navy font-sans text-psp-ink min-[1040px]:grid-cols-2 min-[1040px]:grid-rows-[1fr_auto]">
-      <section className="order-2 flex flex-col justify-between gap-10 px-[clamp(28px,5vw,64px)] py-8 min-[1040px]:order-1 min-[1040px]:py-11">
-        {/* The logo's swirl, echoed: a sky ring and an orange arc behind the copy. */}
-        <div className="pointer-events-none absolute -top-[250px] -right-[230px] h-[440px] w-[440px] rounded-full border-[48px] border-psp-sky opacity-25" />
-        <div className="pointer-events-none absolute -top-[170px] -right-[150px] h-[300px] w-[300px] rounded-full border-2 border-psp-accent/40" />
-        <div className="pointer-events-none absolute -right-[90px] -bottom-[120px] h-60 w-60 rounded-full bg-psp-brand opacity-40" />
-        <div className="relative self-start rounded-xl bg-white px-4 py-3">
-          <BrandMark size="lg" />
-        </div>
-        <div className="relative z-10 flex flex-col gap-[22px]">
-          <p className="font-heading text-body font-bold tracking-[0.18em] text-psp-sky uppercase">
-            PSP Back Office
-          </p>
-          {/* Each sentence stays on one line, so the size follows the panel's width. */}
-          <h1 className="font-heading text-[clamp(26px,8.4vw,60px)] leading-[0.98] font-bold whitespace-nowrap text-white min-[1040px]:text-[clamp(34px,3.2vw,52px)]">
-            <span className="block">Money in. Money out.</span>{" "}
-            <span className="block text-psp-sky">Books that balance.</span>
-          </h1>
-          <p className="max-w-[470px] text-title leading-[1.55] text-pretty text-psp-brand-line">
-            Collect payments, send payouts and follow every shilling from request to statement, with
-            every action checked and recorded.
-          </p>
-        </div>
-        <div className="relative z-10 flex max-w-[520px] flex-col gap-4">
-          <p className="text-caption font-bold tracking-[0.14em] text-psp-brand-line uppercase">
-            Your payments in one place
-          </p>
-          <ul className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4 sm:gap-2">
-            {AREAS.map((area) => (
-              <li key={area.name} className="flex flex-col gap-2">
-                <span className={`h-1 rounded-sm ${area.bar}`} />
-                <span className="font-heading text-title leading-none font-bold text-white">
-                  {area.name}
-                </span>
-                <span className="text-caption leading-[1.3] text-psp-brand-line">{area.focus}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      <section className="relative z-10 order-1 flex items-center justify-center px-5 pt-10 pb-2 min-[1040px]:order-2 min-[1040px]:justify-start min-[1040px]:py-10 min-[1040px]:pr-8 min-[1040px]:pl-2">
-        <div className="flex w-full max-w-[580px] flex-col gap-5 rounded-xl border border-psp-line surface-card px-[clamp(22px,4vw,44px)] pt-7 pb-6 shadow-[0_30px_70px_-20px_rgba(0,0,0,.55),0_2px_6px_rgba(0,0,0,.08)] min-[1040px]:w-full">
-          {children}
-        </div>
-      </section>
-      <footer className="relative z-10 order-3 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 px-[clamp(28px,5vw,64px)] py-5 text-note text-psp-brand-line min-[1040px]:col-span-2">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-7 bg-psp-canvas px-4 py-10 font-sans text-psp-ink">
+      <BrandMark size="lg" />
+      <div className="flex w-full max-w-[420px] flex-col gap-6 rounded-xl bg-white px-[clamp(20px,6vw,32px)] py-8 shadow-[0_24px_50px_-28px_rgb(74_52_24/0.35),0_1px_3px_rgb(74_52_24/0.08)]">
+        {children}
+      </div>
+      <footer className="flex max-w-[420px] flex-col items-center gap-1 text-center text-note text-psp-ink-soft">
         <span className="flex items-center gap-1.5">
-          <ShieldCheck size={17} className="shrink-0 text-psp-success-line" aria-hidden />
-          Authorised users only. Every action is recorded.
+          <ShieldCheck size={16} className="shrink-0 text-psp-ink-soft" aria-hidden />
+          For authorised Stride Pay staff. Every action is recorded.
         </span>
-        <span>Need access? Ask your account administrator.</span>
+        <span>Can&apos;t sign in? Contact your system administrator.</span>
       </footer>
     </main>
   );

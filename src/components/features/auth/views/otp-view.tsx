@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CircleCheck, Mail, MessageSquareText, Smartphone, type LucideIcon } from "lucide-react";
+import { CircleCheck, Mail, MessageSquareText, ShieldCheck, type LucideIcon } from "lucide-react";
 import {
   resendOtpAction,
   verifyOtpAction,
@@ -15,6 +15,7 @@ import {
   FieldError,
   ResendButton,
   SubmitButton,
+  CONNECTION_ERROR,
   useCooldown,
 } from "../auth-ui";
 
@@ -43,12 +44,13 @@ export function OtpView({ channels, onVerified, onExpired, onBack }: OtpViewProp
     try {
       const result = await verifyOtpAction(code);
       if (result.success && result.user) return onVerified(result.user);
-      const message = result.error ?? "Verification failed. Please try again.";
+      const message =
+        result.error ?? "That code isn't right. Check the latest code we sent and try again.";
       if (result.expired) return onExpired(message);
       setCode("");
       setError(message);
     } catch {
-      setError("An unexpected error occurred. Please try again.");
+      setError(CONNECTION_ERROR);
     } finally {
       setLoading(false);
     }
@@ -60,18 +62,19 @@ export function OtpView({ channels, onVerified, onExpired, onBack }: OtpViewProp
     try {
       const result = await resendOtpAction();
       if (result.success) return;
-      const message = result.error ?? "Could not resend the code. Please try again.";
+      const message = result.error ?? "Couldn't send a new code. Try again in a moment.";
       if (result.expired) return onExpired(message);
       setError(message);
     } catch {
-      setError("An unexpected error occurred. Please try again.");
+      setError(CONNECTION_ERROR);
     }
   }
 
   return (
     <>
       <BackToSignIn onClick={onBack} />
-      <AuthHeading title="Verify it's you" icon={Smartphone}>
+      {/* A shield, not a phone: the code may come by SMS, email or both. */}
+      <AuthHeading title="Verify it's you" icon={ShieldCheck}>
         Enter the 6-digit code we sent you.
       </AuthHeading>
       <div className="flex flex-col gap-2">
@@ -82,7 +85,7 @@ export function OtpView({ channels, onVerified, onExpired, onBack }: OtpViewProp
           <Channel icon={Mail} via="Email to" contact={channels.maskedEmail} />
         )}
       </div>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-[18px]" noValidate>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         {/* One real input lies invisibly over six boxes that mirror what was typed. */}
         <label className="group relative grid cursor-text grid-cols-6 gap-2.5">
           {Array.from({ length: CODE_LENGTH }, (_, index) => (
@@ -90,9 +93,9 @@ export function OtpView({ channels, onVerified, onExpired, onBack }: OtpViewProp
               key={index}
               aria-hidden
               className={cn(
-                "grid h-[60px] place-items-center rounded-xl border font-heading text-display font-bold",
+                "grid h-14 place-items-center rounded-xl border font-heading text-figure font-semibold",
                 index === code.length
-                  ? "border-psp-brand bg-white"
+                  ? "border-psp-login-link bg-white ring-3 ring-psp-login-link/15"
                   : code[index]
                     ? "border-psp-line-strong bg-psp-surface"
                     : "border-psp-line-strong bg-white"
@@ -116,11 +119,11 @@ export function OtpView({ channels, onVerified, onExpired, onBack }: OtpViewProp
           />
         </label>
         {error && <FieldError>{error}</FieldError>}
-        <SubmitButton loading={loading} disabled={!complete}>
+        <SubmitButton loading={loading} disabled={!complete} busyLabel="Checking the code">
           {loading ? "Verifying…" : "Verify and sign in"}
         </SubmitButton>
       </form>
-      <div className="flex flex-wrap items-center justify-between gap-2 text-body text-psp-faint">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-note text-psp-faint">
         <span>Code valid for 10 minutes.</span>
         <ResendButton label="Resend code" cooldown={cooldown} onClick={handleResend} />
       </div>
@@ -130,12 +133,12 @@ export function OtpView({ channels, onVerified, onExpired, onBack }: OtpViewProp
 
 function Channel({ icon: Icon, via, contact }: { icon: LucideIcon; via: string; contact: string }) {
   return (
-    <div className="flex items-center gap-2.5 rounded-[10px] border border-psp-line bg-psp-surface px-3 py-2.5 text-body text-psp-ink-soft">
-      <Icon size={19} className="shrink-0 text-psp-brand" aria-hidden />
+    <div className="flex items-center gap-2.5 rounded-[10px] border border-psp-line bg-psp-surface px-3 py-2 text-note text-psp-ink-soft">
+      <Icon size={17} className="shrink-0 text-psp-login-navy" aria-hidden />
       <span className="flex-1">
         {via} <b className="text-psp-ink">{contact}</b>
       </span>
-      <CircleCheck size={18} className="shrink-0 text-psp-success" aria-hidden />
+      <CircleCheck size={16} className="shrink-0 text-psp-success" aria-hidden />
     </div>
   );
 }

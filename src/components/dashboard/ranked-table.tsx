@@ -62,7 +62,7 @@ export function RankedTable({
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "flex size-7 shrink-0 items-center justify-center rounded-lg text-caption font-bold text-white",
+                    "flex size-8 shrink-0 items-center justify-center rounded-full text-caption font-bold text-white",
                     HUE_FILL[HUE_ORDER[index % HUE_ORDER.length]]
                   )}
                 >

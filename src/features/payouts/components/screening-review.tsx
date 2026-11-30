@@ -7,7 +7,7 @@ import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { usePagedList } from "@/components/data-table/use-paged-list";
-import { Button } from "@/components/ui/button";
+import { RowActions } from "@/components/data-table/row-actions";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import { FormBanner } from "@/components/ui/form-banner";
 import { Money } from "@/components/ui/money";
@@ -203,24 +203,22 @@ export function ScreeningReview({
             open
               ? (row) =>
                   row.canReview ? (
-                    <span className="flex justify-end gap-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setReviewing({ item: row, outcome: "FALSE_POSITIVE" })}
-                      >
-                        <ShieldCheck aria-hidden="true" />
-                        False positive
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="destructive"
-                        onClick={() => setReviewing({ item: row, outcome: "CONFIRMED_HIT" })}
-                      >
-                        <ShieldX aria-hidden="true" />
-                        Confirm hit
-                      </Button>
-                    </span>
+                    <RowActions
+                      label={`screening result ${row.id}`}
+                      actions={[
+                        {
+                          label: "False positive",
+                          icon: ShieldCheck,
+                          onSelect: () => setReviewing({ item: row, outcome: "FALSE_POSITIVE" }),
+                        },
+                        {
+                          label: "Confirm hit",
+                          icon: ShieldX,
+                          destructive: true,
+                          onSelect: () => setReviewing({ item: row, outcome: "CONFIRMED_HIT" }),
+                        },
+                      ]}
+                    />
                   ) : (
                     <span className="text-note whitespace-nowrap text-psp-body">
                       {row.cannotReviewReason}

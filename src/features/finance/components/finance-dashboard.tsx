@@ -63,6 +63,7 @@ export function FinanceDashboardView({
   return (
     <section
       aria-label="Finance dashboard"
+      data-surface="dashboard"
       aria-busy={loading}
       className="mb-8 flex flex-col gap-5"
     >

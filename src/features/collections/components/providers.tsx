@@ -64,7 +64,7 @@ export function ProvidersPage({
           value?.toLowerCase().includes(text)
         ))
   );
-  const { pageRows, pager, resetPage } = useClientPaging(shown, 25);
+  const { pageRows, pager, resetPage } = useClientPaging(shown);
 
   const columns: DataColumn<Row>[] = [
     {

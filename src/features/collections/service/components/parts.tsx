@@ -1,0 +1,313 @@
+"use client";
+import { type DataColumn } from "@/components/data-table/data-table";
+import { dateSortValue, textSortValue } from "@/components/data-table/sorting";
+import { AlertBanner } from "@/components/ui/alert-banner";
+import { Button } from "@/components/ui/button";
+import { Identifier } from "@/components/ui/identifier";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { statusLook } from "@/lib/status";
+import { formatDateTime } from "@/lib/time";
+import {
+  accountLabel,
+  formatAmount,
+  LOOKUP_ENDPOINTS,
+  PAYMENT_MODE_LABELS,
+  PUSH_STATUS_LOOKS,
+  readServiceTime,
+  rowTime,
+  STATUS_LOOKS,
+  type EndpointHealthSummary,
+  type LookupEndpoint,
+  type LookupRow,
+  type LookupSource,
+  type ServiceError,
+} from "../model";
+
+/** A service time on screen: EAT with its zone, or a dash. */
+export const showTime = (value: string | null) => {
+  const instant = readServiceTime(value);
+  return instant ? formatDateTime(instant) : "—";
+};
+
+/** What a failed call said: plain words, the HTTP status, and the body as received. */
+export function ServiceErrorNotice({
+  error,
+  onRetry,
+}: {
+  error: ServiceError;
+  onRetry?: () => void;
+}) {
+  return (
+    <AlertBanner
+      tone="danger"
+      action={
+        onRetry && (
+          <Button variant="outline" size="sm" onClick={onRetry}>
+            Try again
+          </Button>
+        )
+      }
+    >
+      <p className="font-semibold">
+        {error.endpoint} {error.status === null ? "— no answer" : `— HTTP ${error.status}`}
+      </p>
+      <p>{error.message}</p>
+      {error.body && (
+        <details className="mt-2">
+          <summary className="cursor-pointer text-note font-semibold">Response body</summary>
+          <pre className="mt-2 max-h-64 overflow-auto rounded-lg bg-white/70 p-3 font-mono text-caption text-psp-ink whitespace-pre-wrap">
+            {error.body}
+          </pre>
+        </details>
+      )}
+    </AlertBanner>
+  );
+}
+
+export function HealthStrip({
+  health,
+}: {
+  health: Partial<Record<LookupEndpoint, EndpointHealthSummary>>;
+}) {
+  return (
+    <section aria-label="API health" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {LOOKUP_ENDPOINTS.map((endpoint) => {
+        const line = health[endpoint];
+        const tone = !line ? "neutral" : line.ok ? "success" : "danger";
+        return (
+          <div
+            key={endpoint}
+            className="flex flex-col gap-1.5 rounded-xl border border-psp-line surface-card px-4 py-3"
+          >
+            <span className="flex items-center justify-between gap-2">
+              <code className="truncate font-mono text-note font-semibold text-psp-ink">
+                {endpoint}
+              </code>
+              <StatusBadge tone={tone} dot>
+                {!line ? "Not called" : line.status === null ? "No answer" : `HTTP ${line.status}`}
+              </StatusBadge>
+            </span>
+            <span className="text-note text-psp-body">
+              {line ? (
+                <>
+                  <span className="figures font-semibold text-psp-ink">{line.durationMs} ms</span>
+                  {line.calls > 1 && ` slowest of ${line.calls} calls`}
+                  {line.failures > 0 && (
+                    <span className="font-semibold text-psp-danger"> · {line.failures} failed</span>
+                  )}
+                  {" · "}
+                  {formatDateTime(line.at)}
+                </>
+              ) : endpoint.endsWith("{publicId}") ? (
+                "Called when a row is opened or a public ID is searched"
+              ) : (
+                "Waiting for the first refresh"
+              )}
+            </span>
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
+export function statusBadge(source: LookupSource, status: string) {
+  const look = statusLook(STATUS_LOOKS[source], status);
+  return <StatusBadge tone={look.tone}>{look.label}</StatusBadge>;
+}
+
+export function columnsFor(source: LookupSource): DataColumn<LookupRow>[] {
+  const id: DataColumn<LookupRow> = {
+    id: "publicId",
+    header: "Public ID",
+    cell: (item) => <Identifier value={item.row.publicId} keep={4} />,
+    sortValue: (item) => textSortValue(item.row.publicId),
+  };
+  const status: DataColumn<LookupRow> = {
+    id: "status",
+    header: "Status",
+    cell: (item) => statusBadge(item.source, item.row.status),
+    sortValue: (item) => item.row.status,
+  };
+  const amount: DataColumn<LookupRow> = {
+    id: "amount",
+    header: "Amount",
+    className: "text-right tabular-nums",
+    cell: (item) => <span className="figures">{formatAmount(item.row.amount)}</span>,
+    sortValue: (item) => (item.row.amount === null ? null : Number(item.row.amount)),
+  };
+  const time: DataColumn<LookupRow> = {
+    id: "time",
+    header: source === "requests" ? "Created" : "Received",
+    cell: (item) => <span className="whitespace-nowrap">{showTime(rowTime(item))}</span>,
+    sortValue: (item) => dateSortValue(readServiceTime(rowTime(item))),
+  };
+  if (source === "requests") {
+    const request = (item: LookupRow) => (item.source === "requests" ? item.row : null);
+    return [
+      id,
+      {
+        id: "merchant",
+        header: "Merchant",
+        cell: (item) => {
+          const row = request(item);
+          if (!row?.merchantTradingName && !row?.merchantCode) return "—";
+          return (
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate font-semibold text-psp-ink">
+                {row.merchantTradingName ?? row.merchantCode}
+              </span>
+              <span className="font-mono text-caption text-psp-muted">
+                {[row.merchantCode, row.serviceCode].filter(Boolean).join(" · ")}
+              </span>
+            </span>
+          );
+        },
+        sortValue: (item) => textSortValue(request(item)?.merchantTradingName ?? null),
+      },
+      {
+        id: "reference",
+        header: "Reference code",
+        cell: (item) => (
+          <span className="font-mono text-note">{request(item)?.referenceCode ?? "—"}</span>
+        ),
+        sortValue: (item) => textSortValue(request(item)?.referenceCode ?? null),
+      },
+      {
+        id: "merchantReference",
+        header: "Merchant reference",
+        cell: (item) => (
+          <span className="font-mono text-note">
+            {request(item)?.merchantTransactionReference ?? "—"}
+          </span>
+        ),
+        sortValue: (item) => textSortValue(request(item)?.merchantTransactionReference ?? null),
+      },
+      {
+        id: "channel",
+        header: "Collected via",
+        cell: (item) => {
+          const row = request(item);
+          if (!row) return null;
+          const mode = row.paymentMode
+            ? (PAYMENT_MODE_LABELS[row.paymentMode] ?? row.paymentMode)
+            : null;
+          const account = accountLabel(row.collectionAccountName);
+          return (
+            <span
+              className="flex min-w-0 flex-col"
+              title={[row.collectionAccountName, row.providerName].filter(Boolean).join(" · ")}
+            >
+              <span className="truncate text-psp-ink">
+                {account ?? row.providerName ?? mode ?? "—"}
+              </span>
+              <span className="text-caption text-psp-muted">
+                {[row.shortcode && `Shortcode ${row.shortcode}`, account && mode]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            </span>
+          );
+        },
+        sortValue: (item) => textSortValue(request(item)?.collectionAccountName ?? null),
+      },
+      {
+        id: "description",
+        header: "Description",
+        cell: (item) => {
+          const row = request(item);
+          if (!row?.statusDescription && !row?.resultDescription) return "—";
+          return (
+            <span className="flex min-w-[12rem] max-w-[18rem] flex-col">
+              {row.statusDescription && (
+                <span className="text-psp-ink">{row.statusDescription}</span>
+              )}
+              {row.resultDescription && (
+                <span className="text-caption text-psp-muted">{row.resultDescription}</span>
+              )}
+            </span>
+          );
+        },
+        sortValue: (item) => textSortValue(request(item)?.statusDescription ?? null),
+      },
+      {
+        ...amount,
+        cell: (item) => {
+          const currency = request(item)?.currencyCode;
+          return (
+            <span className="figures whitespace-nowrap">
+              {currency && <span className="mr-1 text-caption text-psp-muted">{currency}</span>}
+              {formatAmount(item.row.amount)}
+            </span>
+          );
+        },
+      },
+      {
+        ...status,
+        cell: (item) => {
+          const row = request(item);
+          const push = row?.pushStatus ? statusLook(PUSH_STATUS_LOOKS, row.pushStatus) : null;
+          return (
+            <span className="flex flex-col items-start gap-1">
+              {statusBadge(item.source, item.row.status)}
+              {push && <span className="text-caption text-psp-muted">Push: {push.label}</span>}
+            </span>
+          );
+        },
+      },
+      time,
+    ];
+  }
+  return [
+    id,
+    {
+      id: "transaction",
+      header: "Provider transaction",
+      cell: (item) =>
+        item.source === "receipts" ? (
+          <span className="font-mono text-note">{item.row.providerTransactionId ?? "—"}</span>
+        ) : null,
+      sortValue: (item) =>
+        item.source === "receipts" ? textSortValue(item.row.providerTransactionId) : null,
+    },
+    {
+      id: "reference",
+      header: "Reference code",
+      cell: (item) => <span className="font-mono text-note">{item.row.referenceCode ?? "—"}</span>,
+      sortValue: (item) => textSortValue(item.row.referenceCode),
+    },
+    amount,
+    status,
+    time,
+  ];
+}
+
+/** The record's fields as label → value, in the service's own names. */
+export function RecordFields({ item }: { item: LookupRow }) {
+  const entries = Object.entries(item.row) as [string, string | null][];
+  return (
+    <dl className="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)] gap-x-4 gap-y-2 text-body">
+      {entries.map(([key, value]) => (
+        <div key={key} className="contents">
+          <dt className="font-mono text-note text-psp-muted">{key}</dt>
+          <dd className="min-w-0 break-words text-psp-ink">
+            {value === null ? (
+              <span className="text-psp-faint">null</span>
+            ) : key === "status" ? (
+              statusBadge(item.source, value)
+            ) : /At$/.test(key) ? (
+              <>
+                {showTime(value)}{" "}
+                <span className="font-mono text-caption text-psp-muted">({value})</span>
+              </>
+            ) : (
+              <span className={/Id$|Code|Reference/.test(key) ? "font-mono text-note" : undefined}>
+                {value}
+              </span>
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}

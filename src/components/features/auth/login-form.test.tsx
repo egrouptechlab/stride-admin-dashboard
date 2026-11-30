@@ -38,9 +38,11 @@ afterEach(() => {
 });
 
 function submitCredentials(username = "judy.mwangi", password = "creaw-demo") {
-  fireEvent.change(screen.getByLabelText("Email or username"), { target: { value: username } });
+  fireEvent.change(screen.getByLabelText("Work email or username"), {
+    target: { value: username },
+  });
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: password } });
-  fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 }
 
 async function reachCodeStep() {
@@ -67,7 +69,7 @@ describe("sign-in screen", () => {
 
   it("asks for both fields before calling the action", () => {
     render(<LoginForm />);
-    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(screen.getByRole("alert")).toHaveTextContent("Enter your email or username.");
     expect(mocks.loginAction).not.toHaveBeenCalled();
   });
@@ -78,37 +80,31 @@ describe("sign-in screen", () => {
     submitCredentials("judy.mwangi", "wrong");
     expect(await screen.findByRole("alert")).toHaveTextContent("Incorrect email or password.");
     mocks.loginAction.mockResolvedValue({ success: false, locked: true, error: "Account locked" });
-    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Account locked"));
     expect(mocks.push).not.toHaveBeenCalled();
   });
 
-  it("shows the demo credentials only when they are supplied", () => {
-    render(<LoginForm />);
+  it("prefills the demo account without printing its password or code on the page", () => {
+    render(<LoginForm demo={{ username: "judy.mwangi", password: "creaw-demo" }} />);
+    expect(screen.getByLabelText("Work email or username")).toHaveValue("judy.mwangi");
+    expect(screen.queryByText(/creaw-demo/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Verification code:/)).not.toBeInTheDocument();
-    cleanup();
-    render(
-      <LoginForm demo={{ username: "judy.mwangi", password: "creaw-demo", code: "123456" }} />
-    );
-    expect(screen.getByText("123456")).toBeInTheDocument();
-    expect(screen.getByText("creaw-demo")).toBeInTheDocument();
   });
 
   it("signs in with the prefilled demo credentials without typing", async () => {
     mocks.loginAction.mockResolvedValue({ success: true, challenge: CHALLENGE });
-    render(
-      <LoginForm demo={{ username: "judy.mwangi", password: "creaw-demo", code: "123456" }} />
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    render(<LoginForm demo={{ username: "judy.mwangi", password: "creaw-demo" }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     await screen.findByRole("heading", { name: "Verify it's you" });
-    expect(mocks.loginAction).toHaveBeenCalledWith("judy.mwangi", "creaw-demo", true);
+    expect(mocks.loginAction).toHaveBeenCalledWith("judy.mwangi", "creaw-demo", false);
   });
 });
 
 describe("verification step", () => {
   it("follows a correct password with the code step instead of signing in", async () => {
     await reachCodeStep();
-    expect(mocks.loginAction).toHaveBeenCalledWith("judy.mwangi", "creaw-demo", true);
+    expect(mocks.loginAction).toHaveBeenCalledWith("judy.mwangi", "creaw-demo", false);
     expect(screen.getByText("07•• ••• 344")).toBeInTheDocument();
     expect(screen.getByText("ju•••••@creaw.org")).toBeInTheDocument();
     expect(screen.getByText("Code valid for 10 minutes.")).toBeInTheDocument();

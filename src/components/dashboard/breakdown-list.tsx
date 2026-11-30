@@ -21,7 +21,7 @@ export interface BreakdownRow {
 
 /**
  * The one shape for "which ones, and how much": top merchants, paybills, statuses, providers,
- * rails, failure codes. A row per item with a gradient bar in one tint, so long lists stay calm
+ * rails, failure codes. A row per item with a thin signal-blue bar on a pale track, so long lists stay calm
  * and failures alone turn red. The bar is decoration; the figure carries the value.
  */
 export function BreakdownList({ rows, empty }: { rows: readonly BreakdownRow[]; empty: string }) {
@@ -52,14 +52,12 @@ export function BreakdownList({ rows, empty }: { rows: readonly BreakdownRow[]; 
           </span>
           <span
             aria-hidden="true"
-            className="block h-2.5 overflow-hidden rounded-full bg-psp-divider"
+            className="block h-1.5 overflow-hidden rounded-full bg-psp-pastel-sky"
           >
             <span
               className={cn(
-                "block h-full rounded-full bg-linear-to-r",
-                row.tone === "danger"
-                  ? "from-psp-danger to-psp-series-orange"
-                  : "from-psp-series-teal to-psp-series-teal/55"
+                "block h-full rounded-full",
+                row.tone === "danger" ? "bg-psp-danger" : "bg-psp-signal"
               )}
               style={{ width: `${row.share}%` }}
             />

@@ -2,6 +2,8 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
+import { History, Pencil, RefreshCw } from "lucide-react";
+import { RowActions } from "@/components/data-table/row-actions";
 import { Button } from "@/components/ui/button";
 import { ActionDialog } from "@/components/ui/action-dialog";
 import { AlertBanner } from "@/components/ui/alert-banner";
@@ -190,45 +192,43 @@ export function FloatRegister({ initial, canQuery, canEditThreshold }: Props) {
           label="Funding accounts"
           look="modern"
           rowActions={(account) => (
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void toggleHistory(account)}
-                aria-expanded={history?.account.id === account.id}
-              >
-                {history?.account.id === account.id ? "Hide history" : "Balance history"}
-              </Button>
-              {canQuery && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={queryingId !== null || Boolean(account.pendingBalanceQuery)}
-                  onClick={() => void requestBalance(account)}
-                >
-                  {queryingId === account.id
-                    ? "Requesting…"
-                    : account.pendingBalanceQuery
-                      ? "Waiting for report"
-                      : "Query balance"}
-                </Button>
-              )}
-              {canEditThreshold && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setNotice(null);
-                    setEditing(account);
-                  }}
-                >
-                  Edit threshold
-                </Button>
-              )}
-            </div>
+            <RowActions
+              label={`funding account ${account.id}`}
+              actions={[
+                {
+                  label: history?.account.id === account.id ? "Hide history" : "Balance history",
+                  icon: History,
+                  onSelect: () => void toggleHistory(account),
+                },
+                ...(canQuery
+                  ? [
+                      {
+                        label:
+                          queryingId === account.id
+                            ? "Requesting…"
+                            : account.pendingBalanceQuery
+                              ? "Waiting for report"
+                              : "Query balance",
+                        icon: RefreshCw,
+                        disabled: queryingId !== null || Boolean(account.pendingBalanceQuery),
+                        onSelect: () => void requestBalance(account),
+                      },
+                    ]
+                  : []),
+                ...(canEditThreshold
+                  ? [
+                      {
+                        label: "Edit threshold",
+                        icon: Pencil,
+                        onSelect: () => {
+                          setNotice(null);
+                          setEditing(account);
+                        },
+                      },
+                    ]
+                  : []),
+              ]}
+            />
           )}
         />
       ) : (

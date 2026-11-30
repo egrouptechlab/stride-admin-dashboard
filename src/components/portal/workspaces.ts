@@ -135,8 +135,9 @@ export function openWorkspaces(grants: readonly EffectiveGrant[]): Workspace[] {
 export const workspaceById = (id: string) => WORKSPACES.find((workspace) => workspace.id === id);
 
 /**
- * Where a signed-in user starts: straight into their only workspace; otherwise the picker, which
- * also explains why a user with no workspace has nothing to open. A workspace other teams only
+ * Where a signed-in user starts: their own team's workspace (the first, when they work in several),
+ * else the first they may read; `/workspaces` explains that a user with none has nothing to open.
+ * The sidebar lists every workspace they may open, so there is no picker. A workspace other teams only
  * read doesn't count unless the user can act in it, so someone who works collections and reads
  * payouts still lands in Collections.
  */
@@ -147,8 +148,8 @@ export function landingPath(grants: readonly EffectiveGrant[]): string {
       hasAnyPermission(grants, workspace.opensWith) &&
       (!workspace.readByOtherTeams || hasAnyPermission(grants, workspace.actsWith))
   );
-  if (own.length === 1) return own[0].href;
-  return open.length === 1 ? open[0].href : "/workspaces";
+  // No picker: the first workspace of the user's own team, else the first they may read.
+  return (own[0] ?? open[0])?.href ?? "/workspaces";
 }
 
 /** One feature of the spec, as a workspace home lists it. */
@@ -225,60 +226,25 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
   ],
   collections: [
     {
-      id: "COL-08",
-      name: "Collections dashboard",
-      summary: "Push success, money received, suspense and webhook health",
-      opensWith: [P.collectionView],
-      href: "/collections",
-    },
-    {
       id: "COL-01",
       name: "Payments",
-      summary: "Payment requests and received payments with their timelines",
+      summary: "Payment requests and received payments, live from collection-service",
       opensWith: [P.collectionView],
       href: "/collections/payments",
     },
     {
-      id: "COL-02",
-      name: "Reference lookup",
-      summary: "Find a reference as the customer typed it, Damm-checked",
-      opensWith: [P.collectionView],
-      href: "/collections/references",
-    },
-    {
-      id: "COL-03",
-      name: "Provider callbacks",
-      summary: "C2B validation and confirmation callbacks, read-only",
-      opensWith: [P.collectionView],
-      href: "/collections/callbacks",
-    },
-    {
-      id: "COL-04",
-      name: "Suspense queue",
-      summary: "Unmatched money: take cases, allocate, refund or write off",
-      opensWith: [P.suspenseWork, P.suspenseResolve],
-      href: "/collections/suspense",
-    },
-    {
-      id: "COL-05",
-      name: "Merchant webhooks",
-      summary: "Deliveries and their attempts; resend failed or dead ones",
-      opensWith: [P.collectionView],
-      href: "/collections/webhooks",
-    },
-    {
-      id: "COL-06",
-      name: "Providers and paybills",
-      summary: "Shared paybills, linked merchants, disable or re-enable",
-      opensWith: [P.collectionView],
-      href: "/collections/providers",
-    },
-    {
       id: "COL-07",
       name: "Collection fee plans",
-      summary: "Fee bands, previews from the service, plan usage",
-      opensWith: [P.feeManage],
+      summary: "Fee plans and their bands, live from collection-service",
+      opensWith: [P.collectionView],
       href: "/collections/fee-plans",
+    },
+    {
+      id: "COL-LR",
+      name: "Lookup reports",
+      summary: "What collection-service's lookup endpoints return, and what is failing",
+      opensWith: [P.collectionView],
+      href: "/collections/lookup-reports",
     },
   ],
   payouts: [
@@ -482,7 +448,6 @@ export interface Crumb {
 export function breadcrumbFor(section: string): Crumb[] {
   return section.split(" / ").map((label, index) => {
     if (index > 0) return { label };
-    if (label === "Workspaces") return { label, href: "/workspaces" };
     const workspace = WORKSPACES.find((item) => item.name === label);
     return workspace ? { label, href: workspace.href } : { label };
   });

@@ -5,13 +5,18 @@ import type { ApiRequest, ApiTransport } from "./transport";
 export type ApiTransportErrorKind = "http" | "timeout" | "network" | "invalid-response";
 
 export class ApiTransportError extends Error {
+  public readonly body?: string;
   constructor(
     public readonly kind: ApiTransportErrorKind,
     message: string,
     public readonly status?: number,
-    options?: ErrorOptions
+    options?: ErrorOptions & {
+      /** The response body as received, for screens that show what a service answered. */
+      body?: string;
+    }
   ) {
     super(message, options);
+    this.body = options?.body;
     this.name = "ApiTransportError";
   }
 }

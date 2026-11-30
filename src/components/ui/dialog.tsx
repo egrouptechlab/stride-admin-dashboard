@@ -62,7 +62,7 @@ function DialogContent({
             render={
               <Button
                 variant="ghost"
-                className="absolute right-3.5 top-3 z-10 size-8 rounded-lg bg-white/75 text-psp-body shadow-sm hover:bg-white hover:text-psp-ink"
+                className="absolute right-3.5 top-3 z-10 size-8 rounded-lg text-psp-muted hover:bg-psp-ink/5 hover:text-psp-ink"
                 size="icon-sm"
               />
             }
@@ -107,14 +107,15 @@ function DialogFooter({
   );
 }
 
+/** The icon badge, tinted like the figure cards' icons; white on the danger band so it shows. */
 const BAND_BADGE = {
-  default: "bg-primary text-white shadow-md shadow-psp-brand/30",
-  danger: "bg-psp-danger text-white shadow-md shadow-psp-danger/30",
+  default: "bg-psp-pastel-sky text-psp-signal ring-1 ring-inset ring-psp-signal/15",
+  danger: "bg-white text-psp-danger ring-1 ring-inset ring-psp-danger/20",
 } as const;
 
 /**
- * Every dialog's header: a band in the header's peach-to-blue wash with the brand stripe along its
- * foot, an optional icon badge (red for a dangerous action) and a short title that names the
+ * Every dialog's header: a white band over a hairline (pale red for a dangerous action, so only
+ * those stand out), an optional tinted icon badge and a short title that names the
  * action ("Approve payout"). What it means goes in the white body below, never here. `aside`
  * holds a header action, e.g. "Copy"; the close button sits top right.
  */
@@ -157,7 +158,7 @@ function DialogBand({
         aria-hidden="true"
         className={cn(
           "pointer-events-none absolute inset-x-0 bottom-0 h-px",
-          tone === "danger" ? "bg-psp-danger-line" : "bg-linear-to-r from-psp-accent to-psp-brand"
+          tone === "danger" ? "bg-psp-danger-line" : "bg-psp-line"
         )}
       />
     </div>

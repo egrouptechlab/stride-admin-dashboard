@@ -4,27 +4,21 @@ import { cn } from "@/lib/utils";
 import { splitAttention, type AttentionItem } from "./attention";
 import { CARD_SURFACE } from "./chart-card";
 
-/** Each state's card: a tint from the top left, a solid badge with a glow, the figure's ink. */
+/** Each state's card: paper white, a round badge in the state's colour, the figure's ink. */
 const LOOK = {
   danger: {
-    tint: "from-psp-danger/10",
-    badge: "bg-psp-danger text-white shadow-lg shadow-psp-danger/30",
+    badge: "bg-psp-danger text-white",
     figure: "text-psp-danger",
-    disc: "bg-psp-danger",
     word: "Needs action",
   },
   warning: {
-    tint: "from-psp-series-amber/15",
-    badge: "bg-psp-series-amber text-white shadow-lg shadow-psp-series-amber/35",
+    badge: "bg-psp-series-amber text-white",
     figure: "text-psp-warning",
-    disc: "bg-psp-series-amber",
     word: "Waiting",
   },
   clear: {
-    tint: "from-psp-success/5",
     badge: "bg-psp-success-soft text-psp-success",
     figure: "text-psp-muted",
-    disc: "bg-psp-success",
     word: "Clear",
   },
 } as const;
@@ -37,20 +31,15 @@ function AttentionCard({ item }: { item: AttentionItem }) {
         href={item.href}
         className={cn(
           CARD_SURFACE,
-          "group relative flex h-full min-w-0 items-center gap-3 overflow-hidden bg-linear-to-br via-white to-white px-4 py-3 transition hover:-translate-y-0.5 hover:border-psp-brand-line focus-visible:outline-2 focus-visible:outline-primary",
-          look.tint
+          "group relative flex h-full min-w-0 items-center gap-3 overflow-hidden px-4 py-3 transition hover:-translate-y-0.5 hover:border-psp-brand-line focus-visible:outline-2 focus-visible:outline-primary"
         )}
       >
         <span
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute -right-6 -top-6 size-20 rounded-full opacity-[0.08]",
-            look.disc
+            "flex size-10 shrink-0 items-center justify-center rounded-full",
+            look.badge
           )}
-        />
-        <span
-          aria-hidden="true"
-          className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg", look.badge)}
         >
           <item.icon size={17} />
         </span>

@@ -13,7 +13,14 @@ import {
 import { confirmPasswordResetAction } from "@/lib/auth/password-actions";
 import { PASSWORD_RULES, passwordScore } from "@/lib/auth/password-rules";
 import { cn } from "@/lib/utils";
-import { AuthAlert, AuthField, AuthHeading, FieldError, SubmitButton } from "../auth-ui";
+import {
+  AuthAlert,
+  AuthField,
+  AuthHeading,
+  CONNECTION_ERROR,
+  FieldError,
+  SubmitButton,
+} from "../auth-ui";
 
 // Indexed by how many of the four rules the password meets.
 const STRENGTH = [
@@ -51,9 +58,9 @@ export function ResetView({ email, code, onDone, onRequestNewCode }: ResetViewPr
     try {
       const result = await confirmPasswordResetAction(email, code, password);
       if (result.success) return onDone();
-      setError(result.error ?? "Could not update the password. Please try again.");
+      setError(result.error ?? "Couldn't update your password. Try again in a moment.");
     } catch {
-      setError("An unexpected error occurred. Please try again.");
+      setError(CONNECTION_ERROR);
     } finally {
       setLoading(false);
     }
@@ -61,7 +68,9 @@ export function ResetView({ email, code, onDone, onRequestNewCode }: ResetViewPr
 
   return (
     <>
-      <AuthHeading title="Choose a new password">For {email}</AuthHeading>
+      <AuthHeading title="Choose a new password" icon={LockKeyhole}>
+        For {email}
+      </AuthHeading>
       {error && (
         <AuthAlert>
           {error}{" "}
@@ -70,7 +79,7 @@ export function ResetView({ email, code, onDone, onRequestNewCode }: ResetViewPr
           </button>
         </AuthAlert>
       )}
-      <form onSubmit={handleSubmit} className="flex flex-col gap-[18px]" noValidate>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         <AuthField
           label="New password"
           icon={LockKeyhole}
@@ -85,9 +94,9 @@ export function ResetView({ email, code, onDone, onRequestNewCode }: ResetViewPr
               type="button"
               onClick={() => setShowPassword((shown) => !shown)}
               aria-label={showPassword ? "Hide password" : "Show password"}
-              className="grid h-[38px] w-[38px] place-items-center rounded-lg text-psp-body hover:bg-psp-canvas"
+              className="grid size-10 place-items-center rounded-lg text-psp-body hover:bg-psp-canvas"
             >
-              {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           }
         >
@@ -117,11 +126,11 @@ export function ResetView({ email, code, onDone, onRequestNewCode }: ResetViewPr
               <li
                 key={rule.label}
                 className={cn(
-                  "flex items-center gap-1.5 text-body",
+                  "flex items-center gap-1.5 text-note",
                   met ? "text-psp-success" : "text-psp-faint"
                 )}
               >
-                <Icon size={17} className="shrink-0" aria-hidden />
+                <Icon size={15} className="shrink-0" aria-hidden />
                 {rule.label}
               </li>
             );
@@ -132,7 +141,6 @@ export function ResetView({ email, code, onDone, onRequestNewCode }: ResetViewPr
           icon={RotateCcwKey}
           type={showPassword ? "text" : "password"}
           autoComplete="new-password"
-          placeholder="Re-enter password"
           value={confirmation}
           onChange={(event) => setConfirmation(event.target.value)}
           invalid={mismatch}
@@ -159,7 +167,7 @@ export function ResetDoneView({ onContinue }: { onContinue: () => void }) {
       <button
         type="button"
         onClick={onContinue}
-        className="h-12 rounded-[10px] bg-psp-ink text-title font-semibold text-white hover:bg-black"
+        className="h-11 rounded-[10px] bg-psp-login-navy text-body font-semibold text-white hover:bg-psp-login-navy-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-psp-login-link"
       >
         Continue to sign in
       </button>

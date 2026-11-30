@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArrowBigUp, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
 import { loginAction, type OtpChannels } from "@/lib/auth/actions";
-import { AuthAlert, AuthField, AuthHeading, SubmitButton } from "../auth-ui";
+import { AuthAlert, AuthField, AuthHeading, CONNECTION_ERROR, SubmitButton } from "../auth-ui";
 
 interface SignInError {
   message: string;
@@ -32,7 +32,8 @@ export function SignInView({
   onForgot,
 }: SignInViewProps) {
   const [password, setPassword] = useState(initialPassword);
-  const [remember, setRemember] = useState(true);
+  // Off by default: staying signed in for 12 hours is a choice, not a given, on shared computers.
+  const [remember, setRemember] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
   const [error, setError] = useState<SignInError | null>(notice ? { message: notice } : null);
@@ -54,11 +55,12 @@ export function SignInView({
         return;
       }
       setError({
-        message: result.error ?? "Sign in failed. Please try again.",
+        message:
+          result.error ?? "We couldn't sign you in. Check your email and password and try again.",
         tone: result.locked ? "warn" : "crit",
       });
     } catch {
-      setError({ message: "An unexpected error occurred. Please try again." });
+      setError({ message: CONNECTION_ERROR });
     } finally {
       setLoading(false);
     }
@@ -66,23 +68,23 @@ export function SignInView({
 
   return (
     <>
-      <AuthHeading title="Sign in">Use your Stride Pay account.</AuthHeading>
-      {error && <AuthAlert tone={error.tone}>{error.message}</AuthAlert>}
-      <form onSubmit={handleSubmit} className="flex flex-col gap-[18px]" noValidate>
+      <AuthHeading title="Sign in">Use your Stride Pay work account.</AuthHeading>
+      {/* Errors about the whole attempt sit above the form; a missing field's error sits under it. */}
+      {error && !error.field && <AuthAlert tone={error.tone}>{error.message}</AuthAlert>}
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         <AuthField
-          label="Email or username"
+          label="Work email or username"
           icon={Mail}
           type="text"
           autoComplete="username"
           autoCapitalize="none"
           autoCorrect="off"
-          placeholder="name@onwards.example"
           value={email}
           onChange={(event) => {
             onEmailChange(event.target.value);
             setError(null);
           }}
-          invalid={error?.field === "email"}
+          error={error?.field === "email" ? error.message : undefined}
           disabled={loading}
         />
         <AuthField
@@ -90,7 +92,6 @@ export function SignInView({
           icon={LockKeyhole}
           type={showPassword ? "text" : "password"}
           autoComplete="current-password"
-          placeholder="Enter your password"
           value={password}
           onChange={(event) => {
             setPassword(event.target.value);
@@ -98,25 +99,16 @@ export function SignInView({
           }}
           onKeyUp={(event) => setCapsLock(event.getModifierState("CapsLock"))}
           onBlur={() => setCapsLock(false)}
-          invalid={error?.field === "password"}
+          error={error?.field === "password" ? error.message : undefined}
           disabled={loading}
-          labelAside={
-            <button
-              type="button"
-              onClick={onForgot}
-              className="text-body font-semibold text-psp-brand hover:text-psp-brand-strong"
-            >
-              Forgot password?
-            </button>
-          }
           trailing={
             <button
               type="button"
               onClick={() => setShowPassword((shown) => !shown)}
               aria-label={showPassword ? "Hide password" : "Show password"}
-              className="grid h-[38px] w-[38px] place-items-center rounded-lg text-psp-body hover:bg-psp-canvas"
+              className="grid size-10 place-items-center rounded-lg text-psp-body hover:bg-psp-canvas focus-visible:outline-2 focus-visible:outline-psp-login-link"
             >
-              {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           }
         >
@@ -127,16 +119,28 @@ export function SignInView({
             </span>
           )}
         </AuthField>
-        <label className="flex cursor-pointer items-center gap-2.5 text-body text-psp-ink-soft">
-          <input
-            type="checkbox"
-            checked={remember}
-            onChange={(event) => setRemember(event.target.checked)}
-            className="h-[18px] w-[18px] accent-psp-brand"
-          />
-          Keep me signed in on this device for 12 hours
-        </label>
-        <SubmitButton loading={loading}>{loading ? "Signing in…" : "Sign in"}</SubmitButton>
+        <div className="-my-2 flex flex-wrap items-center justify-between gap-x-2">
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-note text-psp-ink-soft">
+            <input
+              type="checkbox"
+              checked={remember}
+              onChange={(event) => setRemember(event.target.checked)}
+              className="size-4 accent-psp-login-navy"
+            />
+            Keep me signed in for 12 hours
+          </label>
+          <button
+            type="button"
+            onClick={onForgot}
+            className="-mr-2 inline-flex min-h-11 items-center rounded-md px-2 text-note font-semibold text-psp-login-link hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-psp-login-link"
+          >
+            Forgot password?
+          </button>
+        </div>
+        {/* The password only opens the code step, so the button says so; the code step signs in. */}
+        <SubmitButton loading={loading} busyLabel="Checking your details">
+          {loading ? "Checking…" : "Continue"}
+        </SubmitButton>
       </form>
     </>
   );
