@@ -1,8 +1,9 @@
 import { Fragment, useEffect, useRef, type MouseEvent, type ReactNode } from "react";
-import { ChevronRight } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ariaSort, SortHeader } from "./sort-header";
 import type { SortState, SortValue } from "./sorting";
+import { RowActions } from "./row-actions";
 import { TableState } from "./table-state";
 
 export interface DataColumn<T> {
@@ -23,13 +24,13 @@ export interface DataTableProps<T> {
   filtered?: boolean;
   onRetry?: () => void;
   rowActions?: (row: T) => ReactNode;
-  /** Makes each row open its record; a chevron button keeps this keyboard-reachable. */
+  /** Makes each row open its record; the ⋮ menu's "Open" keeps this keyboard-reachable. */
   onRowOpen?: (row: T) => void;
   /** Accessible name for a row's open button, e.g. "Open Faith Wanjiku". */
   rowOpenLabel?: (row: T) => string;
   /**
-   * Draws the chevron open button (default). Pass false when the row's actions menu
-   * already reaches what opening does; the row stays clickable.
+   * Adds a ⋮ menu with "Open" when the table has no `rowActions` (default). Pass false to leave
+   * the row clickable with no menu; with `rowActions`, that menu is used instead.
    */
   openButton?: boolean;
   /** Draws its own card border; pass false inside a TableCard. */
@@ -93,7 +94,7 @@ export function DataTable<T>({
   error,
   filtered,
   onRetry,
-  rowActions,
+  rowActions: givenActions,
   onRowOpen,
   rowOpenLabel = () => "Open record",
   openButton = true,
@@ -122,10 +123,22 @@ export function DataTable<T>({
     onSelectionChange?.(next);
   };
   const modern = look === "modern";
-  const chevron = Boolean(onRowOpen && openButton);
-  const span = columns.length + (rowActions ? 1 : 0) + (chevron ? 1 : 0) + (selectable ? 1 : 0);
+  // Every row's actions sit behind one ⋮ menu. A table that only opens its rows gets a menu with
+  // "Open" in it; the row itself stays clickable.
+  const rowActions =
+    givenActions ??
+    (onRowOpen && openButton
+      ? (row: T) => (
+          <RowActions
+            label={rowOpenLabel(row).replace(/^Open /, "")}
+            actions={[{ label: "Open", icon: ExternalLink, onSelect: () => onRowOpen(row) }]}
+          />
+        )
+      : undefined);
+  const span = columns.length + (rowActions ? 1 : 0) + (selectable ? 1 : 0);
   return (
-    <div className={cn("overflow-hidden surface-card", framed && "rounded-xl border")}>
+    // White, so the sticky action column and row hover (both white-based) match the card.
+    <div className={cn("overflow-hidden", framed ? "rounded-xl surface-paper" : "bg-white")}>
       {loading || error || !rows.length ? (
         <TableState loading={loading} error={error} filtered={filtered} onRetry={onRetry} />
       ) : (
@@ -185,11 +198,6 @@ export function DataTable<T>({
                       <span className="sr-only">Actions</span>
                     </th>
                   ))}
-                {chevron && (
-                  <th scope="col" className="w-10">
-                    <span className="sr-only">Open</span>
-                  </th>
-                )}
               </tr>
             </thead>
             <tbody className="max-md:block">
@@ -239,18 +247,6 @@ export function DataTable<T>({
                           )}
                         >
                           {rowActions(row)}
-                        </td>
-                      )}
-                      {chevron && (
-                        <td className="py-3 pr-3.5 text-right max-md:hidden">
-                          <button
-                            type="button"
-                            aria-label={rowOpenLabel(row)}
-                            onClick={() => onRowOpen?.(row)}
-                            className="rounded-md p-0.5 text-psp-faint hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
-                          >
-                            <ChevronRight size={20} aria-hidden="true" />
-                          </button>
                         </td>
                       )}
                     </tr>

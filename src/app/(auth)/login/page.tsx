@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { LoginForm, type DemoCredentials } from "@/components/features/auth/login-form";
-import { MOCK_DEMO_USERNAME, MOCK_OTP_CODE, MOCK_PASSWORD } from "@/lib/mock-api/seed";
+import { MOCK_DEMO_USERNAME, MOCK_PASSWORD } from "@/lib/mock-api/seed";
 
 export const metadata: Metadata = {
   title: "Sign in | Stride Pay Back Office",
@@ -14,7 +14,7 @@ export default async function LoginPage() {
   await connection();
   const demo: DemoCredentials | undefined =
     (process.env.PORTAL_API_MODE ?? "mock") === "mock"
-      ? { username: MOCK_DEMO_USERNAME, password: MOCK_PASSWORD, code: MOCK_OTP_CODE }
+      ? { username: MOCK_DEMO_USERNAME, password: MOCK_PASSWORD }
       : undefined;
   // LoginForm reads the ?redirect= and ?reset= query params via
   // useSearchParams(), which requires a Suspense boundary.

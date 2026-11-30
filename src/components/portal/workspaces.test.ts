@@ -61,9 +61,9 @@ describe("landingPath", () => {
     expect(landingPath(grantsWith(P.payoutView, P.payoutUpload))).toBe("/payouts");
   });
 
-  it("goes to the picker when there is a choice, or nothing to open", () => {
+  it("opens the first of several workspaces (no picker), and explains when there is nothing", () => {
     for (const role of ["PSP_CEO", "PSP_COO", "PSP_CBO", "PSP_FINANCE", "PSP_SUPER_ADMIN"])
-      expect(landingPath(grantsOf(role)), role).toBe("/workspaces");
+      expect(landingPath(grantsOf(role)), role).not.toBe("/workspaces");
     expect(landingPath([])).toBe("/workspaces");
   });
 });
@@ -73,11 +73,11 @@ describe("featuresFor", () => {
     featuresFor(workspace, grants).map((feature) => feature.id);
 
   it("lists only the features the user's permissions allow, in the spec's terms", () => {
-    const coo = featureIds("collections", grantsOf("PSP_COO"));
-    expect(coo).toContain("COL-04");
-    expect(coo).not.toContain("COL-07");
+    // Collections reads collection-service live: its pages open with psp.collection.view, and
+    // the screens the service has no route for (COL-02 to COL-06, COL-08) are hidden.
+    expect(featureIds("collections", grantsOf("PSP_COO"))).toEqual(["COL-01", "COL-07", "COL-LR"]);
     expect(featureIds("collections", grantsOf("PSP_CBO"))).toContain("COL-07");
-    expect(featureIds("collections", grantsOf("PSP_CBO"))).not.toContain("COL-04");
+    expect(featureIds("collections", grantsOf("PSP_ADMIN"))).toEqual([]);
   });
 
   it("keeps approval and posting screens from users who can't act on them", () => {
@@ -133,20 +133,24 @@ describe("navigation", () => {
     });
     expect(navigationContext("/payouts/approvals")).toMatchObject({ workspace: { id: "payouts" } });
     expect(navigationContext("/audit")).toMatchObject({ workspace: { id: "admin" } });
-    expect(navigationContext("/workspaces")).toEqual({ kind: "picker" });
+    expect(navigationContext("/workspaces")).toEqual({ kind: "shared" });
     expect(navigationContext("/search")).toEqual({ kind: "shared" });
     // A path that only starts with the same letters is not inside the workspace.
     expect(navigationContext("/payoutsx")).toEqual({ kind: "shared" });
   });
 
   it("shows a menu item only when the user holds one of its permissions (X-02)", () => {
-    const hrefs = (path: string, grants: EffectiveGrant[]) =>
-      navigationFor(navigationContext(path), grants).flatMap((group) =>
-        group.items.map((item) => item.href)
-      );
-    expect(hrefs("/admin", grantsOf("PSP_ADMIN"))).toContain("/admin");
-    expect(hrefs("/admin", grantsOf("PSP_CEO"))).toContain("/admin");
-    expect(navigationFor(navigationContext("/admin"), grantsOf("PSP_COO"))).toEqual([]);
+    // The items of the section a path sits in.
+    const hrefs = (path: string, grants: EffectiveGrant[]) => {
+      const context = navigationContext(path);
+      const id = context.kind === "workspace" ? context.workspace.id : null;
+      return navigationFor(grants)
+        .filter((section) => section.id === id)
+        .flatMap((section) => section.items.map((item) => item.href));
+    };
+    expect(hrefs("/admin", grantsOf("PSP_ADMIN"))).toContain("/admin/staff");
+    expect(hrefs("/admin", grantsOf("PSP_CEO"))).toContain("/audit");
+    expect(hrefs("/admin", grantsOf("PSP_COO"))).toEqual([]);
     expect(hrefs("/payouts", grantsOf("PSP_FINANCE"))).toContain("/payouts/beneficiaries");
     expect(hrefs("/payouts", grantsOf("PSP_FINANCE"))).toContain("/payouts/float");
     expect(hrefs("/payouts", grantsOf("PSP_FINANCE"))).toContain("/payouts/webhooks");
@@ -156,9 +160,13 @@ describe("navigation", () => {
     expect(hrefs("/payouts", grantsOf("PSP_CBO"))).toContain("/payouts/fee-plans");
     expect(hrefs("/payouts", grantsOf("PSP_COO"))).not.toContain("/payouts/fee-plans");
     expect(hrefs("/payouts", grantsOf("PSP_ADMIN"))).not.toContain("/payouts/float");
-    // STK pushes (contract → STK pushes) read with psp.collection.view, like requests.
-    expect(hrefs("/collections", grantsOf("PSP_COO"))).toContain("/collections/pushes");
-    expect(hrefs("/collections", grantsOf("PSP_ADMIN"))).not.toContain("/collections/pushes");
+    // Lookup reports read with psp.collection.view, like requests; STK pushes are hidden while
+    // collection-service has no route for them.
+    expect(hrefs("/collections", grantsOf("PSP_COO"))).toContain("/collections/lookup-reports");
+    expect(hrefs("/collections", grantsOf("PSP_COO"))).not.toContain("/collections/pushes");
+    expect(hrefs("/collections", grantsOf("PSP_ADMIN"))).not.toContain(
+      "/collections/lookup-reports"
+    );
     // Reconciliation (FIN-04) reads with psp.ledger.view only, not with payout view.
     expect(hrefs("/finance", grantsOf("PSP_FINANCE"))).toContain("/finance/reconciliation");
     expect(hrefs("/finance", grantsWith(P.payoutView))).not.toContain("/finance/reconciliation");
@@ -183,8 +191,14 @@ describe("navigation", () => {
     ).not.toContain("FIN-08");
   });
 
-  it("has no menu on the picker", () => {
-    expect(navigationFor({ kind: "picker" }, grantsOf("PSP_CEO"))).toEqual([]);
+  it("lists every section the user may open in one sidebar, whatever the page", () => {
+    const sections = (grants: EffectiveGrant[]) =>
+      navigationFor(grants).map((section) => section.id);
+    expect(sections(grantsOf("PSP_ADMIN"))).toEqual(["admin"]);
+    expect(sections(grantsOf("PSP_FINANCE"))).toEqual(
+      expect.arrayContaining(["payouts", "finance"])
+    );
+    expect(sections([])).toEqual([]);
   });
 });
 
@@ -235,8 +249,8 @@ describe("breadcrumbFor", () => {
     expect(breadcrumbFor("Administration")).toEqual([{ label: "Administration", href: "/admin" }]);
   });
 
-  it("links the picker, and leaves a section that isn't a workspace as text", () => {
-    expect(breadcrumbFor("Workspaces")).toEqual([{ label: "Workspaces", href: "/workspaces" }]);
+  it("leaves a section that isn't a workspace as text", () => {
+    expect(breadcrumbFor("Workspaces")).toEqual([{ label: "Workspaces" }]);
     expect(breadcrumbFor("Records")).toEqual([{ label: "Records" }]);
   });
 });

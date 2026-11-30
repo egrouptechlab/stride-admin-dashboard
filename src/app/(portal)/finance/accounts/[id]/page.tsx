@@ -33,7 +33,7 @@ export default async function StatementPage({
     fromDay: fromDay <= toDay ? fromDay : toDay,
     toDay,
     page: 1,
-    pageSize: 50,
+    pageSize: 10,
   };
   const result = await financeApi.statement(initialQuery).then(
     (data) => ({ data }),

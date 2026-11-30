@@ -34,12 +34,20 @@ const screenRoutes: Record<string, string[]> = {
     "(portal)/collections/callbacks/page.tsx",
     "(portal)/collections/callbacks/[id]/page.tsx",
     "(portal)/collections/providers/page.tsx",
+    "(portal)/collections/configuration/page.tsx",
+    "(portal)/collections/charge-types/page.tsx",
+    "(portal)/collections/merchants/page.tsx",
+    "(portal)/collections/merchants/[id]/page.tsx",
+    "(portal)/collections/paybills/page.tsx",
+    "(portal)/collections/service-charges/page.tsx",
+    "(portal)/collections/fee-bands/page.tsx",
     "(portal)/collections/fee-plans/page.tsx",
     "(portal)/collections/fee-plans/[id]/page.tsx",
     "(portal)/collections/suspense/page.tsx",
     "(portal)/collections/suspense/[id]/page.tsx",
     "(portal)/collections/webhooks/page.tsx",
     "(portal)/collections/webhooks/[id]/page.tsx",
+    "(portal)/collections/lookup-reports/page.tsx",
   ],
   payouts: [
     "(portal)/payouts/page.tsx",
@@ -107,7 +115,7 @@ describe("route inventory", () => {
 });
 
 describe("root route", () => {
-  it("sends a user with several workspaces to the picker", async () => {
+  it("sends a user with several workspaces into the first of their own", async () => {
     getSession.mockResolvedValue({
       user: { id: 14 },
       // Works in Payouts (upload) and reads Finance: two workspaces of their own.
@@ -118,7 +126,7 @@ describe("root route", () => {
       ],
     });
     const { default: Home } = await import("@/app/page");
-    await expect(Home()).rejects.toThrow("REDIRECT:/workspaces");
+    await expect(Home()).rejects.toThrow("REDIRECT:/payouts");
   });
 
   it("sends a user with a single workspace straight into it", async () => {

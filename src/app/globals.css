@@ -10,15 +10,19 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Every portal page sits on a soft wash: warm peach at the top left, brand blue at the top
-   right and a faint teal at the foot, over a warm-to-cool base, echoing the header. */
+/* Every portal page, dashboards included, sits on one flat warm-neutral ground. White carries
+   what is read (cards, tables, header); colour is kept for icons, status and charts. */
 @utility page-wash {
-  background:
-    radial-gradient(1100px 620px at -5% -15%, rgb(240 88 32 / 0.13), transparent 60%),
-    radial-gradient(1200px 700px at 105% -5%, rgb(47 98 192 / 0.16), transparent 60%),
-    radial-gradient(900px 640px at 40% 115%, rgb(14 124 134 / 0.1), transparent 60%),
-    linear-gradient(165deg, #faf5f0 0%, #f4f4f8 45%, #eef3fb 100%);
-  background-attachment: fixed;
+  background: var(--psp-canvas);
+}
+
+/* A dashboard's paper card: white on the mist, a cool hairline and a faint indigo lift. */
+@utility surface-paper {
+  background: #ffffff;
+  border: 1px solid var(--psp-paper-line);
+  box-shadow:
+    0 1px 2px rgb(26 29 46 / 0.04),
+    0 8px 24px -16px rgb(53 99 233 / 0.22);
 }
 
 /* The card shadow: a hairline and a soft blue-grey lift, so cards float on the wash. */
@@ -28,47 +32,13 @@
     0 10px 28px -14px rgb(36 48 128 / 0.18);
 }
 
-/* The one card surface: a tint of --card-tint in the top left and a soft glow at the top right,
-   white through the middle where the text sits, lifted off the page. Cards side by side take
-   different tints (the rules after @theme), so a page of cards reads as a set, not a wall of
-   white. Text tones keep AA: the tint never passes 10%. */
+/* The one card surface: white with a hairline-and-lift shadow, the same on every page. Colour
+   inside a card means something (status, icons, charts); the card itself is never tinted. */
 @utility surface-card {
-  --card-tint: var(--psp-series-blue);
-  background:
-    radial-gradient(
-      380px 200px at 100% 0%,
-      color-mix(in srgb, var(--card-tint) 11%, transparent),
-      transparent 70%
-    ),
-    linear-gradient(
-      150deg,
-      color-mix(in srgb, var(--card-tint) 9%, white) 0%,
-      #ffffff 48%,
-      color-mix(in srgb, var(--card-tint) 4%, white) 100%
-    );
+  background: #ffffff;
   box-shadow:
     0 1px 2px rgb(20 30 50 / 0.05),
-    0 10px 28px -14px rgb(36 48 128 / 0.18);
-}
-
-/* A workspace's card: its accent (set as --ws-accent) glowing from the top right and tinting the
-   top left, fading to white, with the shared lift. Text sits on near-white, so AA holds. */
-@utility workspace-shade {
-  background:
-    radial-gradient(
-      420px 220px at 100% 0%,
-      color-mix(in srgb, var(--ws-accent) 13%, transparent),
-      transparent 70%
-    ),
-    linear-gradient(
-      150deg,
-      color-mix(in srgb, var(--ws-accent) 8%, white) 0%,
-      #ffffff 55%,
-      #f7f9fd 100%
-    );
-  box-shadow:
-    0 1px 2px rgb(20 30 50 / 0.05),
-    0 10px 28px -14px rgb(36 48 128 / 0.18);
+    0 10px 28px -14px rgb(36 48 128 / 0.14);
 }
 
 @theme inline {
@@ -143,6 +113,23 @@
   --color-psp-series-orange: var(--psp-series-orange);
   --color-psp-series-amber: var(--psp-series-amber);
   --color-psp-series-grey: var(--psp-series-grey);
+  --color-psp-login-navy: var(--psp-login-navy);
+  --color-psp-login-navy-strong: var(--psp-login-navy-strong);
+  --color-psp-login-link: var(--psp-login-link);
+  --color-psp-sidebar: var(--psp-sidebar);
+  --color-psp-sidebar-line: var(--psp-sidebar-line);
+  --color-psp-nav-hover: var(--psp-nav-hover);
+  --color-psp-signal: var(--psp-signal);
+  --color-psp-paper-line: var(--psp-paper-line);
+  --color-psp-pastel-sky: var(--psp-pastel-sky);
+  --color-psp-pastel-mint: var(--psp-pastel-mint);
+  --color-psp-pastel-lilac: var(--psp-pastel-lilac);
+  --color-psp-pastel-peach: var(--psp-pastel-peach);
+  --color-psp-pastel-amber: var(--psp-pastel-amber);
+  --color-psp-pastel-grey: var(--psp-pastel-grey);
+  --color-psp-pop-mint: var(--psp-pop-mint);
+  --color-psp-pop-lilac: var(--psp-pop-lilac);
+  --color-psp-pop-peach: var(--psp-pop-peach);
   --color-pillar-vawg: var(--pillar-vawg);
   --color-pillar-wee: var(--pillar-wee);
   --color-pillar-srhr: var(--pillar-srhr);
@@ -246,12 +233,38 @@
   --psp-workspace-admin: #5f6984;
   /* Chart series (dashboards only): marks, swatches and tile badges, never text. Red stays
      status: a failure slice or bar uses --psp-danger, not a series colour. */
-  --psp-series-blue: #2f62c0;
+  --psp-series-blue: #3563e9;
   --psp-series-teal: #0e7c86;
   --psp-series-violet: #7a3f97;
   --psp-series-orange: #f05820;
   --psp-series-amber: #d79a1e;
   --psp-series-grey: #9aa0a8;
+  /* The dashboards' accents: paper-white cards, signal blue for their
+     series and the active nav pill, and a pastel per meaning for the figure tiles (money sky,
+     fees mint, rates lilac, time peach) with a stronger "pop" for the tile's round icon. */
+  /* The sidebar: warm stone, one step darker and warmer than the page so navigation has its own
+     edge. Its hairline goes a step deeper; a hovered row lifts a step lighter, toward the white
+     page cards, so every text colour keeps AA on it. */
+  /* The sign-in screens sit on the portal's canvas, like every page. A warm navy (Stride navy
+     pulled toward plum) for the main button, and the logo's orange deepened for links and the focus ring inside
+     the white card (5.4:1 on white). */
+  --psp-login-navy: #2e2a47;
+  --psp-login-navy-strong: #221f36;
+  --psp-login-link: #b4470f;
+  --psp-sidebar: #efebe4;
+  --psp-sidebar-line: #e2ddd4;
+  --psp-nav-hover: #f7f4ef;
+  --psp-signal: #3563e9;
+  --psp-paper-line: #e8eaf2;
+  --psp-pastel-sky: #e9f0ff;
+  --psp-pastel-mint: #e6f7ef;
+  --psp-pastel-lilac: #efeafe;
+  --psp-pastel-peach: #fff0e5;
+  --psp-pastel-amber: #fff6dc;
+  --psp-pastel-grey: #f0f1f5;
+  --psp-pop-mint: #1f9d63;
+  --psp-pop-lilac: #7353e8;
+  --psp-pop-peach: #e8772e;
   --pillar-vawg: #b4552e;
   --pillar-wee: #d9772b;
   --pillar-srhr: #c9921f;
@@ -350,11 +363,12 @@
 
 /* The dialog header band: the portal header's peach-to-blue wash; red-tinted for a dangerous
    action. Title and description text keep AA on both ends. */
+/* Dialog header bands: plain white for everyday actions, so only a dangerous one is coloured. */
 @utility dialog-band {
-  background: linear-gradient(100deg, var(--psp-accent-soft) 0%, var(--psp-brand-soft) 100%);
+  background: #fff;
 }
 @utility dialog-band-danger {
-  background: linear-gradient(100deg, var(--psp-danger-soft) 0%, #fff6f4 100%);
+  background: var(--psp-danger-soft);
 }
 
 /*
@@ -407,23 +421,4 @@ select:not([multiple]):not([size]) {
 }
 select:not([multiple]):not([size]):disabled {
   opacity: 0.6;
-}
-
-/* Cards side by side (or one to a list item) cycle through the series tints: blue, teal,
-   violet, peach, amber. A card can set its own --card-tint inline, e.g. a status tile. */
-.surface-card:nth-child(5n + 2),
-li:nth-child(5n + 2) > .surface-card {
-  --card-tint: var(--psp-series-teal);
-}
-.surface-card:nth-child(5n + 3),
-li:nth-child(5n + 3) > .surface-card {
-  --card-tint: var(--psp-series-violet);
-}
-.surface-card:nth-child(5n + 4),
-li:nth-child(5n + 4) > .surface-card {
-  --card-tint: var(--psp-series-orange);
-}
-.surface-card:nth-child(5n + 5),
-li:nth-child(5n + 5) > .surface-card {
-  --card-tint: var(--psp-series-amber);
 }

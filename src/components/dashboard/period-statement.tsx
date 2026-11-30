@@ -1,12 +1,10 @@
 "use client";
 import { useId, type ReactNode } from "react";
 import Link from "next/link";
-import { Minus, TrendingDown, TrendingUp, type LucideIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import type { Change } from "@/lib/dashboard-series";
 import { cn } from "@/lib/utils";
-import { CARD_SURFACE } from "./chart-card";
-import { sparkSegments } from "./metrics";
-import { HUE_INK, HUE_VAR, type Hue } from "./series";
+import type { Hue } from "./series";
 
 /** A period figure: its exact value, the change against the previous period, and its trend. */
 export interface StatementFigure {
@@ -15,8 +13,8 @@ export interface StatementFigure {
   value: ReactNode;
   /** The tile's badge icon. */
   icon: LucideIcon;
-  /** The tile's colour: its badge, tint and trend. */
-  hue: Exclude<Hue, "red">;
+  /** The icon's colour, by what the figure is. Red only for a count of failures. */
+  hue: Hue;
   /** The list behind the figure, when it has one. */
   href?: string;
   /** One short line: what it counts, its base, a caveat. */
@@ -26,106 +24,31 @@ export interface StatementFigure {
   change?: Change | null;
   /** Which way is better: money and rates up, waiting times down. */
   good?: "up" | "down";
-  /** Per bucket, for the trend line; `before` is the previous period, drawn dashed. */
+  /** Per bucket; kept for callers, the plain tile draws no trend line. */
   trend?: { now: readonly (number | null)[]; before?: readonly (number | null)[] };
 }
 
-/** Each hue's tile: a tint from the top left, a solid badge with a coloured glow, a corner disc. */
-const TILE: Record<StatementFigure["hue"], { tint: string; badge: string; disc: string }> = {
-  blue: {
-    tint: "from-psp-series-blue/10",
-    badge: "bg-psp-series-blue shadow-psp-series-blue/35",
-    disc: "bg-psp-series-blue",
-  },
-  teal: {
-    tint: "from-psp-series-teal/10",
-    badge: "bg-psp-series-teal shadow-psp-series-teal/35",
-    disc: "bg-psp-series-teal",
-  },
-  violet: {
-    tint: "from-psp-series-violet/10",
-    badge: "bg-psp-series-violet shadow-psp-series-violet/35",
-    disc: "bg-psp-series-violet",
-  },
-  orange: {
-    tint: "from-psp-series-orange/10",
-    badge: "bg-psp-series-orange shadow-psp-series-orange/35",
-    disc: "bg-psp-series-orange",
-  },
-  amber: {
-    tint: "from-psp-series-amber/10",
-    badge: "bg-psp-series-amber shadow-psp-series-amber/35",
-    disc: "bg-psp-series-amber",
-  },
-  grey: {
-    tint: "from-psp-series-grey/10",
-    badge: "bg-psp-series-grey shadow-psp-series-grey/35",
-    disc: "bg-psp-series-grey",
-  },
+/**
+ * The icon square: a soft tint per kind of figure with the icon in a deeper shade of it, so a row
+ * of cards reads at a glance (money blue, success green, rates violet, time and counts peach or
+ * amber) without out-shouting the figures. Red is only for failures. Every icon keeps 4:1 or
+ * more against its tint. The icon is decoration; the label names the figure.
+ */
+const ICON: Record<Hue, string> = {
+  blue: "bg-psp-pastel-sky text-psp-signal ring-psp-signal/15",
+  teal: "bg-psp-pastel-mint text-psp-success ring-psp-success/15",
+  violet: "bg-psp-pastel-lilac text-psp-pop-lilac ring-psp-pop-lilac/15",
+  orange: "bg-psp-pastel-peach text-psp-accent-strong ring-psp-accent-strong/15",
+  amber: "bg-psp-pastel-amber text-psp-warning ring-psp-warning/15",
+  grey: "bg-psp-pastel-grey text-psp-muted ring-psp-muted/15",
+  red: "bg-psp-danger-soft text-psp-danger ring-psp-danger/15",
 };
 
-const BOTTOM = 32;
-
-/** The tile's trend: this period filled in the tile's colour, the previous period dashed. */
-function Trend({ now, before = [], hue }: NonNullable<StatementFigure["trend"]> & { hue: Hue }) {
-  const id = useId();
-  const known = [...now, ...before].filter((value): value is number => value !== null);
-  if (!known.length) return null;
-  const [min, max] = [Math.min(...known), Math.max(...known)];
-  const segments = (values: readonly (number | null)[]) => sparkSegments(values, min, max);
-  const points = (segment: [number, number][]) => segment.map(([x, y]) => `${x},${y}`).join(" ");
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="-1 -2 102 36"
-      preserveAspectRatio="none"
-      className={cn("mt-2 h-7 w-full overflow-visible", HUE_INK[hue])}
-    >
-      <defs>
-        <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" style={{ stopColor: HUE_VAR[hue], stopOpacity: 0.3 }} />
-          <stop offset="1" style={{ stopColor: HUE_VAR[hue], stopOpacity: 0 }} />
-        </linearGradient>
-      </defs>
-      {segments(before).map((segment) => (
-        <polyline
-          key={`b${points(segment)}`}
-          points={points(segment)}
-          fill="none"
-          strokeWidth={1.25}
-          strokeDasharray="3 3"
-          vectorEffect="non-scaling-stroke"
-          className="stroke-psp-line-strong"
-        />
-      ))}
-      {segments(now).map((segment) => (
-        <g key={`n${points(segment)}`}>
-          {segment.length > 1 && (
-            <polygon
-              points={`${segment[0][0]},${BOTTOM} ${points(segment)} ${segment[segment.length - 1][0]},${BOTTOM}`}
-              fill={`url(#${id})`}
-            />
-          )}
-          <polyline
-            points={points(segment)}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2.25}
-            strokeLinejoin="round"
-            strokeLinecap="round"
-            vectorEffect="non-scaling-stroke"
-          />
-        </g>
-      ))}
-    </svg>
-  );
-}
-
 /**
- * How a figure moved, as a pill: green when it moved the way the business wants (`good`), red
- * when the other way. The arrow and words carry the meaning; the comparison is read out too.
+ * How a figure moved, as a short coloured figure beside it ("+30%"): green when it moved the way
+ * the business wants (`good`), red the other way, grey when flat. The comparison is read out.
  */
-function ChangePill({
+function ChangeText({
   change,
   good,
   against,
@@ -134,117 +57,107 @@ function ChangePill({
   good: "up" | "down";
   against: string;
 }) {
-  const Icon =
-    change.direction === "up" ? TrendingUp : change.direction === "down" ? TrendingDown : Minus;
   const tone =
     change.direction === "flat"
-      ? "bg-psp-neutral-soft text-psp-muted"
+      ? "text-psp-muted"
       : change.direction === good
-        ? "bg-psp-success-soft text-psp-success"
-        : "bg-psp-danger-soft text-psp-danger";
+        ? "text-psp-success"
+        : "text-psp-danger";
   return (
     <span
       title={`vs ${against}`}
-      className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-caption font-bold",
-        tone
-      )}
+      className={cn("figures shrink-0 text-caption font-semibold", tone)}
     >
-      <Icon size={12} aria-hidden="true" />
       {change.text}
-      <span className="sr-only">vs {against}</span>
+      <span className="sr-only"> vs {against}</span>
     </span>
   );
 }
 
 /**
- * The period's figures as a row of tiles, each in its own colour: the badge and label, the big
- * exact figure, how it moved against the previous period, a short note and its trend (previous
- * period dashed). The period picker is the dashboard's `PeriodBar`.
+ * The period's figures as a row of plain white cards: a small label, the big exact figure with
+ * its change beside it, an optional one-line note, and a tinted icon square on the right. The
+ * period picker is the dashboard's `PeriodBar`.
  */
 export function PeriodStatement({
   figures,
   against,
+  label = "This period",
 }: {
   figures: readonly StatementFigure[];
-  /** The period compared with, e.g. "previous 7 days". */
-  against: string;
+  /** The period compared with, e.g. "previous 7 days"; without it no figure shows a change. */
+  against?: string;
+  /** What the cards state, for screen readers. */
+  label?: string;
 }) {
+  const id = useId();
   return (
-    <section aria-labelledby="period-heading">
-      <h2 id="period-heading" className="sr-only">
-        This period, each figure against the {against}
+    <section aria-labelledby={id}>
+      <h2 id={id} className="sr-only">
+        {against ? `${label}, each figure against the ${against}` : label}
       </h2>
       <dl
         className={cn(
           "grid grid-cols-1 gap-4 sm:grid-cols-2",
-          figures.length >= 4 ? "xl:grid-cols-4" : "xl:grid-cols-3"
+          figures.length >= 5
+            ? "xl:grid-cols-5"
+            : figures.length === 4
+              ? "xl:grid-cols-4"
+              : "xl:grid-cols-3"
         )}
       >
-        {figures.map((figure) => {
-          const look = TILE[figure.hue];
-          return (
-            <div
-              key={figure.id}
-              className={cn(
-                CARD_SURFACE,
-                "relative flex min-w-0 flex-col overflow-hidden bg-linear-to-br via-white to-white px-4 py-3.5",
-                look.tint
-              )}
-            >
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "pointer-events-none absolute -right-8 -top-8 size-28 rounded-full opacity-[0.08]",
-                  look.disc
-                )}
-              />
-              <dt className="flex min-w-0 items-center gap-2.5 text-note font-semibold text-psp-body">
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "flex size-8 shrink-0 items-center justify-center rounded-lg text-white shadow-md",
-                    look.badge
-                  )}
-                >
-                  <figure.icon size={16} />
-                </span>
+        {figures.map((figure) => (
+          <div
+            key={figure.id}
+            className="flex min-w-0 items-center gap-3.5 rounded-xl surface-paper px-4 py-3.5"
+          >
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <dt className="truncate text-caption font-medium text-psp-muted">
                 {figure.href ? (
-                  <Link href={figure.href} className="truncate hover:text-primary hover:underline">
+                  <Link href={figure.href} className="hover:text-primary hover:underline">
                     {figure.label}
                   </Link>
                 ) : (
-                  <span className="truncate">{figure.label}</span>
+                  figure.label
                 )}
               </dt>
-              <dd className="mt-2 flex flex-1 flex-col gap-0.5">
-                <span className="figures text-figure font-bold text-psp-ink">{figure.value}</span>
-                <span className="flex items-start justify-between gap-2">
-                  {figure.note ? (
-                    <span
-                      className={cn(
-                        "text-note",
-                        figure.warn ? "font-semibold text-psp-danger" : "text-psp-muted"
-                      )}
-                    >
-                      {figure.note}
-                    </span>
-                  ) : (
-                    <span />
-                  )}
-                  {figure.change && (
-                    <ChangePill
+              <dd className="flex min-w-0 flex-col gap-0.5">
+                <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+                  <span className="figures min-w-0 break-words text-title font-bold text-psp-ink">
+                    {figure.value}
+                  </span>
+                  {figure.change && against && (
+                    <ChangeText
                       change={figure.change}
                       good={figure.good ?? "up"}
                       against={against}
                     />
                   )}
                 </span>
-                {figure.trend && <Trend {...figure.trend} hue={figure.hue} />}
+                {figure.note && (
+                  <span
+                    className={cn(
+                      "truncate text-caption",
+                      figure.warn ? "font-semibold text-psp-danger" : "text-psp-muted"
+                    )}
+                    title={figure.note}
+                  >
+                    {figure.note}
+                  </span>
+                )}
               </dd>
             </div>
-          );
-        })}
+            <span
+              aria-hidden="true"
+              className={cn(
+                "flex size-10 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset",
+                ICON[figure.hue]
+              )}
+            >
+              <figure.icon size={18} />
+            </span>
+          </div>
+        ))}
       </dl>
     </section>
   );

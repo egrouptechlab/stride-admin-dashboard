@@ -1,5 +1,11 @@
-import { WorkspacePage } from "@/components/portal/workspace-page";
+import { notFound, redirect } from "next/navigation";
+import { firstPageFor } from "@/components/portal/navigation";
+import { requireSession } from "@/lib/auth/session-server";
 
-export default function AdminPage() {
-  return <WorkspacePage id="admin" />;
+/** Administration has no overview: its home opens the first of its pages the user may open. */
+export default async function AdminPage() {
+  const session = await requireSession();
+  const first = firstPageFor("admin", session.grants);
+  if (!first) notFound();
+  redirect(first);
 }

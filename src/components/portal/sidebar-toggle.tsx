@@ -7,8 +7,8 @@ import { SIDEBAR_SHORTCUT_LABEL } from "./sidebar-shortcut";
 const noSubscription = () => () => {};
 
 /**
- * Collapses or expands the sidebar: a round button sitting on the sidebar's right border, level
- * with the header's rule, so it reads as the sidebar's own handle and not part of the page title.
+ * Collapses or expands the sidebar: a round button on the sidebar's right border, centred on the
+ * header's height (32px down a 64px band), so it lines up with the logo and the page title.
  * Its tooltip names it and its shortcut.
  */
 export function SidebarToggle({
@@ -27,14 +27,14 @@ export function SidebarToggle({
   const label = collapsed ? "Expand sidebar" : "Collapse sidebar";
   const Icon = collapsed ? ChevronsRight : ChevronsLeft;
   return (
-    <span className="group/toggle absolute top-[66px] -right-3.5 z-10">
+    <span className="group/toggle absolute top-8 -right-3.5 z-40 -translate-y-1/2">
       <button
         type="button"
         aria-label={label}
         aria-describedby="sidebar-toggle-tip"
         aria-keyshortcuts="Control+B Meta+B"
         onClick={onToggle}
-        className="flex size-7 items-center justify-center rounded-full border border-psp-line-strong bg-white text-psp-body shadow-md transition-colors hover:border-psp-brand hover:bg-psp-brand hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        className="flex size-7 items-center justify-center rounded-full border border-psp-line-strong bg-white text-psp-body shadow-md transition-colors hover:border-psp-signal hover:bg-psp-signal hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
         <Icon size={16} aria-hidden="true" />
       </button>

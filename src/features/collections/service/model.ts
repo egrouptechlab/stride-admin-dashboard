@@ -1,0 +1,654 @@
+/*
+ * Lookup reports: a read-only view of what collection-service's lookup endpoints return
+ * (`GET /charge`, `GET /payments/c2b` and their `/{publicId}` reads). Shared by server and
+ * client, so nothing here imports server code. Field names follow the service's own DTOs
+ * (PaymentRequestSummaryDto, ReceivedPaymentSummaryDto): the Postman collection saves no example
+ * responses.
+ */
+import type { StatusTone } from "@/components/ui/status-badge";
+import { MONTHS_SHORT } from "@/lib/format";
+import { formatMoney } from "@/lib/money";
+import type { StatusLooks } from "@/lib/status";
+
+/** Which lookup the page is reporting on. */
+export type LookupSource = "requests" | "receipts";
+
+export const SOURCE_LABELS: Record<LookupSource, string> = {
+  requests: "Payment requests",
+  receipts: "C2B receipts",
+};
+
+/** The four endpoints, as the health strip names them. */
+export const LOOKUP_ENDPOINTS = [
+  "GET /charge",
+  "GET /charge/{publicId}",
+  "GET /payments/c2b",
+  "GET /payments/c2b/{publicId}",
+] as const;
+export type LookupEndpoint = (typeof LOOKUP_ENDPOINTS)[number];
+
+export const LIST_ENDPOINT: Record<LookupSource, LookupEndpoint> = {
+  requests: "GET /charge",
+  receipts: "GET /payments/c2b",
+};
+export const RECORD_ENDPOINT: Record<LookupSource, LookupEndpoint> = {
+  requests: "GET /charge/{publicId}",
+  receipts: "GET /payments/c2b/{publicId}",
+};
+
+// The service's enums (PaymentRequestStatus, ReceivedPaymentStatus, PaymentRequestPushStatus,
+// PaymentMode). A value not listed here still shows, as a neutral badge.
+
+export const REQUEST_STATUSES = [
+  "PENDING",
+  "PROCESSING",
+  "PAID",
+  "PARTIALLY_PAID",
+  "EXPIRED",
+  "CANCELLED",
+  "FAILED",
+  "REVERSED",
+] as const;
+
+export const RECEIPT_STATUSES = ["ALLOCATED", "SUSPENSE", "REFUNDED", "REVERSED"] as const;
+
+export const PAYMENT_MODES = ["STK_PUSH", "USSD_PUSH"] as const;
+
+export const STATUSES: Record<LookupSource, readonly string[]> = {
+  requests: REQUEST_STATUSES,
+  receipts: RECEIPT_STATUSES,
+};
+
+export const REQUEST_STATUS_LOOKS: StatusLooks = {
+  PENDING: { label: "Pending", tone: "warning" },
+  PROCESSING: { label: "Processing", tone: "info" },
+  PAID: { label: "Paid", tone: "success" },
+  PARTIALLY_PAID: { label: "Partially paid", tone: "warning" },
+  EXPIRED: { label: "Expired", tone: "neutral" },
+  CANCELLED: { label: "Cancelled", tone: "neutral" },
+  FAILED: { label: "Failed", tone: "danger" },
+  REVERSED: { label: "Reversed", tone: "neutral" },
+};
+
+export const RECEIPT_STATUS_LOOKS: StatusLooks = {
+  ALLOCATED: { label: "Allocated", tone: "success" },
+  SUSPENSE: { label: "In suspense", tone: "warning" },
+  REFUNDED: { label: "Refunded", tone: "neutral" },
+  REVERSED: { label: "Reversed", tone: "danger" },
+};
+
+export const STATUS_LOOKS: Record<LookupSource, StatusLooks> = {
+  requests: REQUEST_STATUS_LOOKS,
+  receipts: RECEIPT_STATUS_LOOKS,
+};
+
+export const PUSH_STATUS_LOOKS: StatusLooks = {
+  STARTED: { label: "Started", tone: "info" },
+  SENT: { label: "Sent", tone: "info" },
+  AWAITING_RECEIPT: { label: "Awaiting receipt", tone: "warning" },
+  FAILED: { label: "Failed", tone: "danger" },
+  RECONCILIATION_REQUIRED: { label: "Reconciliation required", tone: "danger" },
+  SUCCEEDED: { label: "Succeeded", tone: "success" },
+};
+
+export const PAYMENT_MODE_LABELS: Record<string, string> = {
+  STK_PUSH: "STK push",
+  USSD_PUSH: "USSD push",
+};
+
+/**
+ * How a status counts on the tiles and the chart. "failed" is what someone should look at;
+ * "open" hasn't ended yet; "other" is everything else, including statuses the page doesn't know.
+ */
+export type Outcome = "success" | "failed" | "open" | "other";
+export const OUTCOMES: readonly Outcome[] = ["success", "failed", "open", "other"];
+
+const OUTCOME_OF: Record<LookupSource, Record<string, Outcome>> = {
+  requests: {
+    PAID: "success",
+    FAILED: "failed",
+    EXPIRED: "failed",
+    CANCELLED: "failed",
+    PENDING: "open",
+    PROCESSING: "open",
+    PARTIALLY_PAID: "open",
+  },
+  receipts: {
+    ALLOCATED: "success",
+    REVERSED: "failed",
+    REFUNDED: "failed",
+    SUSPENSE: "open",
+  },
+};
+
+export const OUTCOME_LABELS: Record<LookupSource, Record<Outcome, string>> = {
+  requests: { success: "Paid", failed: "Failed", open: "In progress", other: "Other" },
+  receipts: {
+    success: "Allocated",
+    failed: "Refunded or reversed",
+    open: "In suspense",
+    other: "Other",
+  },
+};
+
+/** What each outcome holds, for the tiles' notes. */
+export const OUTCOME_NOTES: Record<LookupSource, Record<Outcome, string>> = {
+  requests: {
+    success: "Status PAID",
+    failed: "FAILED, EXPIRED or CANCELLED",
+    open: "PENDING, PROCESSING or PARTIALLY_PAID",
+    other: "REVERSED or unknown",
+  },
+  receipts: {
+    success: "Status ALLOCATED",
+    failed: "REFUNDED or REVERSED",
+    open: "SUSPENSE",
+    other: "Unknown statuses",
+  },
+};
+
+/** The statuses the errors panel lists. */
+export const FAILURE_STATUSES: Record<LookupSource, readonly string[]> = {
+  requests: ["FAILED"],
+  receipts: ["REVERSED", "REFUNDED"],
+};
+
+export function outcomeOf(source: LookupSource, status: string): Outcome {
+  return OUTCOME_OF[source][status] ?? "other";
+}
+
+export const OUTCOME_TONES: Record<Outcome, StatusTone> = {
+  success: "success",
+  failed: "danger",
+  open: "warning",
+  other: "neutral",
+};
+
+// ── Rows ─────────────────────────────────────────────────────────────────────────────────
+
+/** One payment request as `GET /charge` returns it. Amounts are exact decimal strings. */
+export interface PaymentRequestRow {
+  publicId: string;
+  merchantTransactionReference: string | null;
+  referenceCode: string | null;
+  status: string;
+  paymentMode: string | null;
+  pushStatus: string | null;
+  amount: string | null;
+  customerCharges: string | null;
+  customerAmount: string | null;
+  resultDescription: string | null;
+  /** The service's own sentence for the status, e.g. "Push sent to the payer; awaiting an outcome". */
+  statusDescription: string | null;
+  createdAt: string | null;
+  completedAt: string | null;
+  /** The merchant the request is for: its trading name, code and the service it bills under. */
+  merchantTradingName: string | null;
+  merchantCode: string | null;
+  serviceCode: string | null;
+  /** Where the money is collected: the collection account, its shortcode and provider. */
+  collectionAccountName: string | null;
+  shortcode: string | null;
+  providerName: string | null;
+  currencyCode: string | null;
+}
+
+/** One confirmed C2B receipt as `GET /payments/c2b` returns it. */
+export interface ReceiptRow {
+  publicId: string;
+  providerTransactionId: string | null;
+  amount: string | null;
+  totalCharges: string | null;
+  netAmount: string | null;
+  status: string;
+  statusDescription: string | null;
+  receivedAt: string | null;
+  allocatedAt: string | null;
+  paymentRequestPublicId: string | null;
+  referenceCode: string | null;
+}
+
+export type LookupRow =
+  | { source: "requests"; row: PaymentRequestRow; raw: unknown }
+  | { source: "receipts"; row: ReceiptRow; raw: unknown };
+
+/**
+ * Short names the portal shows for collection accounts, by the start of the service's name:
+ * "Safaricom Paybill 4444222" reads "SafKE 4444222". The full name stays in the record's fields
+ * and on hover, so nothing the service sent is hidden.
+ */
+const ACCOUNT_ALIASES: readonly [RegExp, string][] = [[/^Safaricom Paybill\b/i, "SafKE"]];
+
+export function accountLabel(name: string | null): string | null {
+  if (!name) return name;
+  for (const [pattern, alias] of ACCOUNT_ALIASES)
+    if (pattern.test(name)) return name.replace(pattern, alias);
+  return name;
+}
+
+/** When a row happened: created for a request, received for a receipt. */
+export function rowTime(item: LookupRow): string | null {
+  return item.source === "requests" ? item.row.createdAt : item.row.receivedAt;
+}
+
+/** What went wrong, in the service's words. */
+export function rowMessage(item: LookupRow): string | null {
+  return item.source === "requests" ? item.row.resultDescription : item.row.statusDescription;
+}
+
+export interface ServicePage<T> {
+  records: T[];
+  pageNumber: number;
+  pageSize: number;
+  totalRecords: number;
+  totalPages: number;
+}
+
+// ── Query ────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * A page's filters. Days are UTC days (`YYYY-MM-DD`), as the service filters them; empty means
+ * any date (lists only: the lookup report always has a range).
+ */
+export interface LookupQuery {
+  source: LookupSource;
+  fromDay: string;
+  toDay: string;
+  status: string;
+  paymentMode: string;
+  shortcode: string;
+  msisdn: string;
+  search: string;
+  /** 1-based, as the pager shows it; the service's `page` is 0-based. */
+  page: number;
+  pageSize: number;
+}
+
+export const MAX_SERVICE_PAGE_SIZE = 100;
+/** The longest range the page asks for, so one refresh stays a handful of calls. */
+export const MAX_RANGE_DAYS = 92;
+
+const pad = (value: number) => String(value).padStart(2, "0");
+const utcDay = (date: Date) =>
+  `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
+
+/** The last seven UTC days, today included. */
+export function defaultLookupQuery(now: Date = new Date()): LookupQuery {
+  const from = new Date(now.getTime() - 6 * 86_400_000);
+  return {
+    source: "requests",
+    fromDay: utcDay(from),
+    toDay: utcDay(now),
+    status: "",
+    paymentMode: "",
+    shortcode: "",
+    msisdn: "",
+    search: "",
+    page: 1,
+    pageSize: 10,
+  };
+}
+
+/** What the search box was read as. */
+export type SearchKind =
+  "publicId" | "referenceCode" | "merchantTransactionReference" | "providerTransactionId";
+
+export const SEARCH_LABELS: Record<SearchKind, string> = {
+  publicId: "Public ID",
+  referenceCode: "Reference code",
+  merchantTransactionReference: "Merchant transaction reference",
+  providerTransactionId: "Provider transaction ID",
+};
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** The shape of a generated reference code (the Postman collection's own check). */
+const REFERENCE_CODE = /^[1-9]\d{5,11}$/;
+
+/**
+ * Reads the search box: a UUID opens that record by public ID; otherwise the service's exact
+ * filter for the source (reference code or merchant reference for requests, the provider's
+ * transaction ID for receipts).
+ */
+export function detectSearch(
+  source: LookupSource,
+  text: string
+): { kind: SearchKind; value: string } | null {
+  const value = text.trim();
+  if (!value) return null;
+  if (UUID.test(value)) return { kind: "publicId", value };
+  if (source === "receipts") return { kind: "providerTransactionId", value };
+  return REFERENCE_CODE.test(value)
+    ? { kind: "referenceCode", value }
+    : { kind: "merchantTransactionReference", value };
+}
+
+/**
+ * The service's query parameters for a list call. The two endpoints name their date filters
+ * differently, and `paymentMode` exists only on payment requests. Empty filters are left out.
+ */
+export function toServiceParams(
+  query: Pick<
+    LookupQuery,
+    "source" | "fromDay" | "toDay" | "status" | "paymentMode" | "shortcode" | "msisdn"
+  >,
+  extra: { search?: { kind: SearchKind; value: string } | null; page: number; size: number }
+): Record<string, string> {
+  const requests = query.source === "requests";
+  const params: Record<string, string> = {};
+  if (query.fromDay) params[requests ? "createdFrom" : "receivedFrom"] = query.fromDay;
+  if (query.toDay) params[requests ? "createdTo" : "receivedTo"] = query.toDay;
+  if (query.status) params.status = query.status;
+  if (requests && query.paymentMode) params.paymentMode = query.paymentMode;
+  if (query.shortcode.trim()) params.shortcode = query.shortcode.trim();
+  if (query.msisdn.trim()) params.msisdn = query.msisdn.trim();
+  if (extra.search && extra.search.kind !== "publicId")
+    params[extra.search.kind] = extra.search.value;
+  params.page = String(extra.page);
+  params.size = String(Math.min(Math.max(extra.size, 1), MAX_SERVICE_PAGE_SIZE));
+  return params;
+}
+
+// ── Report ───────────────────────────────────────────────────────────────────────────────
+
+/** One endpoint's answer for the health strip. */
+export interface EndpointHealth {
+  endpoint: LookupEndpoint;
+  /** HTTP status, or null when no answer came (network error, timeout). */
+  status: number | null;
+  ok: boolean;
+  durationMs: number;
+  /** When the answer came, ISO UTC. */
+  at: string;
+}
+
+/** Several calls to one endpoint in a refresh, folded into its health line. */
+export interface EndpointHealthSummary extends EndpointHealth {
+  calls: number;
+  failures: number;
+}
+
+/**
+ * Folds a refresh's calls per endpoint: the first failure's status if any failed (a healthy
+ * call never hides a broken one), the slowest latency, the latest time.
+ */
+export function summariseHealth(
+  entries: readonly EndpointHealth[]
+): Partial<Record<LookupEndpoint, EndpointHealthSummary>> {
+  const result: Partial<Record<LookupEndpoint, EndpointHealthSummary>> = {};
+  for (const entry of entries) {
+    const current = result[entry.endpoint];
+    if (!current) {
+      result[entry.endpoint] = { ...entry, calls: 1, failures: entry.ok ? 0 : 1 };
+      continue;
+    }
+    const failed = !entry.ok && current.ok;
+    result[entry.endpoint] = {
+      endpoint: entry.endpoint,
+      status: failed ? entry.status : current.status,
+      ok: current.ok && entry.ok,
+      durationMs: Math.max(current.durationMs, entry.durationMs),
+      at: entry.at > current.at ? entry.at : current.at,
+      calls: current.calls + 1,
+      failures: current.failures + (entry.ok ? 0 : 1),
+    };
+  }
+  return result;
+}
+
+/** A failed call, with what the service said. */
+export interface ServiceError {
+  /** e.g. "GET /charge" or "GET /config/fee-plans". */
+  endpoint: string;
+  status: number | null;
+  /** Plain words, ending with the service's error code when it sent one. */
+  message: string;
+  /** The response body exactly as received (pretty-printed when it is JSON). */
+  body: string | null;
+}
+
+export type Section<T> = { ok: true; data: T } | { ok: false; error: ServiceError };
+
+export interface LookupSummary {
+  total: number;
+  counts: Record<Outcome, number>;
+  /** Every status the service counted, known statuses first, with its exact total. */
+  byStatus: { status: string; count: number }[];
+  /** Payment requests only: per payment mode. */
+  byMode: { mode: string; count: number }[] | null;
+  /** Failed ÷ (successful + failed), in basis points; null with nothing ended. */
+  failureRateBps: number | null;
+  ended: number;
+}
+
+export interface TimeBucket {
+  key: string;
+  label: string;
+  success: number;
+  failed: number;
+  open: number;
+  other: number;
+}
+
+export interface LookupTimeline {
+  unit: "hour" | "day";
+  buckets: TimeBucket[];
+  /** Rows the chart is drawn from, and how many the service has for the filters. */
+  sampled: number;
+  total: number;
+  latestAt: string | null;
+}
+
+export interface LookupReport {
+  query: LookupQuery;
+  generatedAt: string;
+  summary: Section<LookupSummary>;
+  timeline: Section<LookupTimeline>;
+  recent: Section<{ rows: LookupRow[]; total: number; search: SearchKind | null }>;
+  failures: Section<LookupRow[]>;
+  health: EndpointHealth[];
+}
+
+/** A record read by public ID: the response as the service sent it. */
+export interface LookupRecordResponse {
+  endpoint: LookupEndpoint;
+  status: number | null;
+  durationMs: number;
+  at: string;
+  body: string | null;
+  message: string | null;
+}
+
+/**
+ * Tile figures from exact per-status counts. `total` is the service's own count for the range;
+ * anything it holds beyond the listed statuses counts as "other".
+ */
+export function summarise(
+  source: LookupSource,
+  total: number,
+  statusCounts: Readonly<Record<string, number>>,
+  byMode: { mode: string; count: number }[] | null = null
+): LookupSummary {
+  const counts: Record<Outcome, number> = { success: 0, failed: 0, open: 0, other: 0 };
+  let listed = 0;
+  for (const [status, count] of Object.entries(statusCounts)) {
+    counts[outcomeOf(source, status)] += count;
+    listed += count;
+  }
+  counts.other += Math.max(total - listed, 0);
+  const ended = counts.success + counts.failed;
+  return {
+    total,
+    counts,
+    byStatus: Object.entries(statusCounts).map(([status, count]) => ({ status, count })),
+    byMode,
+    ended,
+    failureRateBps: ended ? Math.round((counts.failed * 10_000) / ended) : null,
+  };
+}
+
+/** "12.5%" from basis points. */
+export function formatRate(bps: number | null): string {
+  if (bps === null) return "—";
+  return `${(bps / 100).toFixed(1)}%`;
+}
+
+const counter = new Intl.NumberFormat("en-GB");
+export const formatCount = (value: number) => counter.format(value);
+
+/**
+ * An amount with thousands separators and no currency: the lookup rows don't say which currency
+ * they are in, and the page doesn't guess.
+ */
+export function formatAmount(value: string | null): string {
+  if (value === null) return "—";
+  return formatMoney(value, "").replace(/^(−?) /, "$1");
+}
+
+/**
+ * The service sends `LocalDateTime` with no zone; its date filters treat them as UTC, so they are
+ * read as UTC here. A value that already carries an offset is kept as it is.
+ */
+export function readServiceTime(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const zoned = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value) ? value : `${value}Z`;
+  const time = Date.parse(zoned);
+  return Number.isNaN(time) ? null : new Date(time).toISOString();
+}
+
+/** Whole UTC days from `fromDay` to `toDay`, inclusive. */
+export function daySpan(fromDay: string, toDay: string): number {
+  return (
+    Math.round((Date.parse(`${toDay}T00:00:00Z`) - Date.parse(`${fromDay}T00:00:00Z`)) / 864e5) + 1
+  );
+}
+
+/**
+ * Counts per bucket and outcome: hours (UTC) for a one-day range, days (UTC) otherwise. Every
+ * bucket in the range is present, empty ones as zero; rows outside the range are left out.
+ */
+export function timeBuckets(
+  source: LookupSource,
+  range: { fromDay: string; toDay: string },
+  rows: readonly { at: string | null; status: string }[]
+): { unit: "hour" | "day"; buckets: TimeBucket[] } {
+  const start = Date.parse(`${range.fromDay}T00:00:00Z`);
+  const days = daySpan(range.fromDay, range.toDay);
+  const unit = days <= 1 ? "hour" : "day";
+  const step = unit === "hour" ? 3_600_000 : 86_400_000;
+  const count = unit === "hour" ? 24 : days;
+  const buckets: TimeBucket[] = Array.from({ length: count }, (_, index) => {
+    const at = new Date(start + index * step);
+    return {
+      key: at.toISOString(),
+      label:
+        unit === "hour"
+          ? `${pad(at.getUTCHours())}:00`
+          : `${pad(at.getUTCDate())} ${MONTHS_SHORT[at.getUTCMonth()]}`,
+      success: 0,
+      failed: 0,
+      open: 0,
+      other: 0,
+    };
+  });
+  for (const row of rows) {
+    if (!row.at) continue;
+    const index = Math.floor((Date.parse(row.at) - start) / step);
+    if (index < 0 || index >= count) continue;
+    buckets[index][outcomeOf(source, row.status)] += 1;
+  }
+  return { unit, buckets };
+}
+
+/** What the page shows about where it reads from: the service address and the organisation. */
+export interface LookupSourceInfo {
+  baseUrl: string;
+  organisationId: string;
+}
+
+/** A list's opening filters: any date, newest first. */
+export function defaultListQuery(source: LookupSource): LookupQuery {
+  return { ...defaultLookupQuery(), source, fromDay: "", toDay: "" };
+}
+
+// ── Fee plans (/config/fee-plans) ────────────────────────────────────────────────────────
+
+/** A fee plan as collection-service's FeePlanDto, with its currency code looked up. */
+export interface FeePlan {
+  id: number;
+  code: string;
+  name: string;
+  currencyId: number | null;
+  /** From `/config/currencies`; null when the plan's currency isn't listed. */
+  currencyCode: string | null;
+  status: string;
+  statusDescription: string | null;
+}
+
+/** One band of a plan, as FeePlanTierDto. Amounts and rates are exact decimal strings. */
+export interface FeePlanTier {
+  id: number;
+  feePlanId: number;
+  feeType: string;
+  minAmount: string | null;
+  maxAmount: string | null;
+  fixedFee: string | null;
+  feePercent: string | null;
+  minFee: string | null;
+  maxFee: string | null;
+}
+
+export const FEE_PLAN_STATUS_LOOKS: StatusLooks = {
+  ACTIVE: { label: "Active", tone: "success" },
+  INACTIVE: { label: "Inactive", tone: "neutral" },
+  SUSPENDED: { label: "Suspended", tone: "warning" },
+  DELETED: { label: "Deleted", tone: "neutral" },
+};
+
+export const FEE_TYPE_LABELS: Record<string, string> = {
+  FLAT_BANDS: "Flat fee per band",
+  PERCENT: "Percentage",
+};
+
+/** "1.5%" from the service's exact percent string; "—" without one. */
+export function formatPercent(value: string | null): string {
+  if (value === null) return "—";
+  const trimmed = value.includes(".") ? value.replace(/\.?0+$/, "") : value;
+  return `${trimmed}%`;
+}
+
+// ── Configuration (read-only) ────────────────────────────────────────────────────────────
+
+/** A charge type: what a fee is for, which ledger account it books to, and how it's worked. */
+export interface ChargeType {
+  id: number;
+  code: string;
+  name: string | null;
+  category: string | null;
+  ledgerAccountCode: string | null;
+  calculationBase: string | null;
+  baseChargeTypeId: number | null;
+  mandatory: boolean;
+  sortOrder: number | null;
+  status: string;
+}
+
+export interface Country {
+  id: number;
+  countryCode: string;
+  alpha3Code: string | null;
+  name: string | null;
+  dialCode: string | null;
+  enabled: boolean;
+}
+
+export interface Currency {
+  id: number;
+  currencyCode: string;
+  name: string | null;
+  deleted: boolean;
+}
+
+export const CHARGE_TYPE_STATUS_LOOKS: StatusLooks = {
+  ACTIVE: { label: "Active", tone: "success" },
+  INACTIVE: { label: "Inactive", tone: "neutral" },
+};

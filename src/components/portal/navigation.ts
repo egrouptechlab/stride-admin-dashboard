@@ -3,24 +3,24 @@ import {
   BadgePercent,
   BanknoteArrowDown,
   BanknoteArrowUp,
-  BellRing,
   BookOpen,
   ChartColumn,
   ClipboardCheck,
   Coins,
-  FileQuestionMark,
   FilePenLine,
   FileSpreadsheet,
   GitCompareArrows,
   LayoutDashboard,
+  Landmark,
   Lock,
   PiggyBank,
-  MessageSquareText,
+  Receipt,
+  Rows3,
   Plus,
   RadioTower,
   Scale,
-  ScanSearch,
   ScrollText,
+  Settings2,
   ShieldAlert,
   ShieldUser,
   SmartphoneNfc,
@@ -50,12 +50,15 @@ export interface NavigationGroup {
   items: NavigationItem[];
 }
 
-/**
- * Which menu the sidebar shows: a workspace's own, none on the picker, and none on the shared
- * pages (search) that belong to no workspace.
- */
-export type NavigationContext =
-  { kind: "picker" } | { kind: "workspace"; workspace: Workspace } | { kind: "shared" };
+/** One section of the sidebar: a workspace, its icon, and the pages in it the user may open. */
+export interface NavigationSection extends NavigationGroup {
+  id: WorkspaceId;
+  icon: LucideIcon;
+  href: string;
+}
+
+/** The section a page belongs to, or none for shared pages (search). */
+export type NavigationContext = { kind: "workspace"; workspace: Workspace } | { kind: "shared" };
 
 /** Paths a workspace owns besides its home, e.g. the audit log in Administration. */
 const EXTRA_ROOTS: Partial<Record<WorkspaceId, readonly string[]>> = { admin: ["/audit"] };
@@ -64,7 +67,6 @@ const within = (pathname: string, root: string) =>
   pathname === root || pathname.startsWith(`${root}/`);
 
 export function navigationContext(pathname: string): NavigationContext {
-  if (pathname === "/workspaces") return { kind: "picker" };
   const workspace = WORKSPACES.find((candidate) =>
     [candidate.href, ...(EXTRA_ROOTS[candidate.id] ?? [])].some((root) => within(pathname, root))
   );
@@ -107,40 +109,16 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           icon: SmartphoneNfc,
         },
         {
-          label: "STK pushes",
-          href: "/collections/pushes",
-          permissions: [PERMISSIONS.collectionView],
-          icon: BellRing,
-        },
-        {
           label: "Received payments",
           href: "/collections/payments",
           permissions: [PERMISSIONS.collectionView],
           icon: BanknoteArrowDown,
         },
         {
-          label: "Reference lookup",
-          href: "/collections/references",
+          label: "Merchants",
+          href: "/collections/merchants",
           permissions: [PERMISSIONS.collectionView],
-          icon: ScanSearch,
-        },
-        {
-          label: "Provider callbacks",
-          href: "/collections/callbacks",
-          permissions: [PERMISSIONS.collectionView],
-          icon: MessageSquareText,
-        },
-        {
-          label: "Suspense queue",
-          href: "/collections/suspense",
-          permissions: [PERMISSIONS.collectionView],
-          icon: FileQuestionMark,
-        },
-        {
-          label: "Providers and paybills",
-          href: "/collections/providers",
-          permissions: [PERMISSIONS.collectionView],
-          icon: RadioTower,
+          icon: Store,
         },
         {
           label: "Fee plans",
@@ -149,10 +127,40 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           icon: BadgePercent,
         },
         {
-          label: "Merchant webhooks",
-          href: "/collections/webhooks",
+          label: "Fee bands",
+          href: "/collections/fee-bands",
           permissions: [PERMISSIONS.collectionView],
-          icon: Webhook,
+          icon: Rows3,
+        },
+        {
+          label: "Service charges",
+          href: "/collections/service-charges",
+          permissions: [PERMISSIONS.collectionView],
+          icon: Coins,
+        },
+        {
+          label: "Charge types",
+          href: "/collections/charge-types",
+          permissions: [PERMISSIONS.collectionView],
+          icon: Receipt,
+        },
+        {
+          label: "Paybills",
+          href: "/collections/paybills",
+          permissions: [PERMISSIONS.collectionView],
+          icon: Landmark,
+        },
+        {
+          label: "Configuration",
+          href: "/collections/configuration",
+          permissions: [PERMISSIONS.collectionView],
+          icon: Settings2,
+        },
+        {
+          label: "Lookup reports",
+          href: "/collections/lookup-reports",
+          permissions: [PERMISSIONS.collectionView],
+          icon: ChartColumn,
         },
       ],
     },
@@ -285,7 +293,6 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
     {
       label: "Administration",
       items: [
-        overview("admin"),
         {
           label: "Staff accounts",
           href: "/admin/staff",
@@ -319,25 +326,38 @@ function overview(id: WorkspaceId): NavigationItem {
   };
 }
 
-/** The menu for this page, holding only what these grants may open. */
-export function navigationFor(
-  context: NavigationContext,
-  grants: readonly EffectiveGrant[]
-): NavigationGroup[] {
-  if (context.kind !== "workspace") return [];
-  const permitted = (item: NavigationItem): NavigationItem | undefined =>
+const permitted =
+  (grants: readonly EffectiveGrant[]) =>
+  (item: NavigationItem): NavigationItem | undefined =>
     hasAnyPermission(grants, item.permissions)
       ? {
           ...item,
           children: item.children
-            ?.map(permitted)
+            ?.map(permitted(grants))
             .filter((child): child is NavigationItem => Boolean(child)),
         }
       : undefined;
-  return WORKSPACE_MENUS[context.workspace.id]
-    .map((group) => ({
-      ...group,
-      items: group.items.map(permitted).filter((item): item is NavigationItem => Boolean(item)),
+
+/**
+ * The whole sidebar: a section per workspace these grants open, in the usual order, each holding
+ * only the pages they may open. Sections with nothing to open are left out.
+ */
+export function navigationFor(grants: readonly EffectiveGrant[]): NavigationSection[] {
+  return WORKSPACES.filter((workspace) => hasAnyPermission(grants, openingPermissions(workspace)))
+    .map((workspace) => ({
+      id: workspace.id,
+      label: workspace.name,
+      icon: workspace.icon,
+      href: workspace.href,
+      items: WORKSPACE_MENUS[workspace.id]
+        .flatMap((group) => group.items)
+        .map(permitted(grants))
+        .filter((item): item is NavigationItem => Boolean(item)),
     }))
-    .filter((group) => group.items.length > 0);
+    .filter((section) => section.items.length > 0);
+}
+
+/** The first page of a workspace these grants may open: where its home sends a user it can't show. */
+export function firstPageFor(id: WorkspaceId, grants: readonly EffectiveGrant[]): string | null {
+  return navigationFor(grants).find((section) => section.id === id)?.items[0]?.href ?? null;
 }

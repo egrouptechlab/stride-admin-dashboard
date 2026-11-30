@@ -87,6 +87,7 @@ export function PayoutsDashboardView({
   return (
     <section
       aria-label="Payouts dashboard"
+      data-surface="dashboard"
       aria-busy={loading}
       className="mb-8 flex flex-col gap-5"
     >

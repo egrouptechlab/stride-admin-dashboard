@@ -104,6 +104,30 @@ PORTAL_API_BASE_URL=https://<dev BFF host>/api/v1
 PORTAL_API_LIVE_ROUTES=/auth,/staff,/roles,/audit-logs
 ```
 
+### Collections: live from collection-service
+
+The Collections workspace reads collection-service directly, not through the BFF, and always live, whatever `PORTAL_API_MODE` says:
+
+| Page                              | collection-service route                                              |
+| --------------------------------- | --------------------------------------------------------------------- |
+| Payment requests and its records  | `GET /charge`, `GET /charge/{publicId}`                               |
+| Received payments and its records | `GET /payments/c2b`, `GET /payments/c2b/{publicId}`                   |
+| Fee plans (read-only)             | `GET /config/fee-plans`, `/{id}`, `/{id}/tiers`, `/config/currencies` |
+| Lookup reports                    | the four lookup routes above                                          |
+
+Screens the service has no route for yet (the dashboard, STK pushes, reference lookup, provider callbacks, suspense, providers and paybills, merchant webhooks) are hidden: their URLs return Page not found. The routing is in `src/lib/api/collection-service-transport.ts`; the feature is in `src/features/collections/service/`.
+
+| Variable                               | Default         | Purpose                                                                       |
+| -------------------------------------- | --------------- | ----------------------------------------------------------------------------- |
+| `COLLECTION_SERVICE_BASE_URL`          | none            | The service with its context path, e.g. `http://localhost:8080/api/v1`        |
+| `COLLECTION_SERVICE_TIMEOUT_MS`        | `10000`         | Per-request timeout                                                           |
+| `COLLECTION_SERVICE_USER_ID`           | `1`             | Sent as `X-User-Id`                                                           |
+| `COLLECTION_SERVICE_ROLES`             | `ROLE_MERCHANT` | Sent as `X-User-Roles`                                                        |
+| `COLLECTION_SERVICE_ORGANISATION_ID`   | `1`             | Sent in `X-User-Grants`; the service returns only this organisation's records |
+| `COLLECTION_SERVICE_DASHBOARD_API_KEY` | none            | Sent as `X-Dashboard-Api-Key` on `/config/**` (fee plans, currencies)         |
+
+The service trusts these headers from its gateway; until the BFF fronts it, the portal sends them from the settings above. Real authentication replaces them in that one transport. With the service down or the base URL unset, each panel shows the error and the rest of the portal is unaffected.
+
 ## Scripts
 
 | Command             | Purpose                                               |

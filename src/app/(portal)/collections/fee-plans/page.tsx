@@ -4,29 +4,45 @@ import { AlertBanner } from "@/components/ui/alert-banner";
 import { PERMISSIONS } from "@/lib/auth/catalog";
 import { hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
-import { collectionsApi } from "@/features/collections/api";
-import { FeePlanRegister } from "@/features/collections/components/fee-plans";
-import type { FeePlanListQuery } from "@/features/collections/model";
-import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
+import { configApi } from "@/features/collections/config/api";
+import { lookupApi } from "@/features/collections/service/api";
+import { FeePlanList } from "@/features/collections/service/components/fee-plans";
+import { ServiceErrorNotice } from "@/features/collections/service/components/parts";
 
+/** Collection fee plans, live from collection-service (`/config/fee-plans`); changes need `psp.fee.manage`. */
 export default async function FeePlansPage() {
   const session = await requireSession();
   if (!hasPermission(session.grants, PERMISSIONS.collectionView)) notFound();
-  const initialQuery: FeePlanListQuery = { page: 1, pageSize: DEFAULT_PAGE_SIZE };
-  const page = await collectionsApi.feePlans(initialQuery).catch(() => null);
+  const lookup = await lookupApi();
+  const canManage = hasPermission(session.grants, PERMISSIONS.feeManage);
+  const [result, configuration] = await Promise.all([
+    lookup.feePlans(),
+    canManage ? lookup.configuration() : null,
+  ]);
+  const currencies = configuration?.currencies.ok ? configuration.currencies.data : [];
+  const bands = result.ok
+    ? await (await configApi()).bandsByPlan(result.data.plans.map((plan) => plan.id))
+    : new Map();
   return (
     <>
       <PageHeading title="Collection fee plans" section="Collections" />
-      {page ? (
-        <FeePlanRegister
-          initial={page}
-          initialQuery={initialQuery}
-          canManage={hasPermission(session.grants, PERMISSIONS.feeManage)}
-        />
+      {result.ok ? (
+        <>
+          {result.data.currenciesError && (
+            <AlertBanner tone="warning">
+              Currency codes could not be loaded ({result.data.currenciesError.message}); plans show
+              their currency id instead.
+            </AlertBanner>
+          )}
+          <FeePlanList
+            plans={result.data.plans}
+            bands={[...bands].map(([feePlanId, read]) => ({ feePlanId, bands: read }))}
+            currencies={currencies}
+            canManage={canManage}
+          />
+        </>
       ) : (
-        <AlertBanner tone="warning">
-          Fee plans could not be loaded. Refresh the page to try again.
-        </AlertBanner>
+        <ServiceErrorNotice error={result.error} />
       )}
     </>
   );

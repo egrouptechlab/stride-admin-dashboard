@@ -10,6 +10,16 @@ const chosen =
   "bg-white font-semibold text-psp-accent-strong shadow-[inset_0_-2px_0_var(--psp-accent),0_1px_2px_rgba(34,28,24,.08),0_2px_8px_-2px_rgba(34,28,24,.12)]";
 const idle = "font-medium text-psp-body hover:text-psp-ink";
 
+/* The dashboards' look: a slim white capsule on the mist, the chosen option a solid signal-blue
+   pill with white text, the others quiet until hovered. */
+const capsule =
+  "inline-flex items-center gap-0.5 rounded-full border border-psp-paper-line bg-white p-1 shadow-[0_1px_2px_rgb(26_29_46/0.05)]";
+const capsulePill =
+  "flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 text-note transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-psp-signal";
+const capsuleChosen =
+  "bg-psp-signal font-semibold text-white shadow-[0_4px_12px_-4px_rgb(53_99_233/0.6)]";
+const capsuleIdle = "font-medium text-psp-body hover:bg-psp-pastel-sky hover:text-psp-ink";
+
 export interface SegmentOption {
   value: string;
   label: string;
@@ -28,16 +38,20 @@ export function SegmentedFilter({
   options,
   value,
   onChange,
+  look = "tray",
 }: {
   /** Names the group for assistive technology, e.g. "Profession". */
   label: string;
   options: readonly SegmentOption[];
   value: string;
   onChange: (value: string) => void;
+  /** `capsule` on dashboards; `tray` everywhere else. */
+  look?: "tray" | "capsule";
 }) {
+  const capsuled = look === "capsule";
   return (
     <div className="max-w-full overflow-x-auto">
-      <div role="group" aria-label={label} className={tray}>
+      <div role="group" aria-label={label} className={capsuled ? capsule : tray}>
         {options.map((option) => {
           const active = option.value === value;
           return (
@@ -46,7 +60,11 @@ export function SegmentedFilter({
               type="button"
               aria-pressed={active}
               onClick={() => onChange(option.value)}
-              className={cn(pill, active ? chosen : idle)}
+              className={
+                capsuled
+                  ? cn(capsulePill, active ? capsuleChosen : capsuleIdle)
+                  : cn(pill, active ? chosen : idle)
+              }
             >
               {option.dot && (
                 <span

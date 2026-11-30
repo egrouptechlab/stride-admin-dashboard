@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { CalendarRange } from "lucide-react";
+import { CalendarRange, RefreshCw, type LucideIcon } from "lucide-react";
 import { DateRangePicker } from "@/components/portal/date-range-picker";
 import { SegmentedFilter } from "@/components/ui/segmented-filter";
+import { cn } from "@/lib/utils";
 
 /*
  * The parts the workspace dashboards share (COL-08, PAY-11, FIN-09): the period, its picker and
@@ -121,6 +122,7 @@ export function PeriodControls({
   return (
     <div className="flex flex-wrap items-center gap-3">
       <SegmentedFilter
+        look="capsule"
         label="Period"
         value={preset}
         onChange={choose}
@@ -148,16 +150,25 @@ export function PeriodControls({
 
 /**
  * The dashboard's period as its own bar at the top: what is shown and what it is compared with on
- * the left, the picker on the right. Tinted brand blue so it reads as the page's control row, not
- * one more card.
+ * the left, the picker on the right. A paper strip on the mist with a signal-blue badge, so it
+ * reads as the page's control row.
  */
 export function PeriodBar({
   label,
   against,
   controls,
+  caption,
+  groupLabel = "Dashboard period",
+  icon: Icon = CalendarRange,
 }: {
   /** "Today", "Last 7 days". */
   label: string;
+  /** Names the bar for assistive technology, when it isn't a period picker. */
+  groupLabel?: string;
+  /** The badge's icon; a calendar by default. */
+  icon?: LucideIcon;
+  /** The line under it; by default what the figures are compared with. */
+  caption?: string;
   /** The comparison, e.g. "previous 7 days". */
   against: string;
   controls: ReactNode;
@@ -165,22 +176,23 @@ export function PeriodBar({
   return (
     <div
       role="group"
-      aria-label="Dashboard period"
-      className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-psp-brand-line bg-psp-brand-soft/80 px-4 py-2.5 backdrop-blur-sm"
+      aria-label={groupLabel}
+      className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl surface-paper px-4 py-2.5"
     >
       <div className="flex min-w-0 items-center gap-3">
         <span
           aria-hidden="true"
-          className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-psp-brand text-white"
+          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-psp-signal text-white"
         >
-          <CalendarRange size={16} />
+          <Icon size={16} />
         </span>
         <div className="flex min-w-0 flex-col">
           <span className="text-body font-semibold text-psp-ink">
             Showing {label.charAt(0).toLowerCase() + label.slice(1)}
           </span>
           <span className="text-caption text-psp-muted">
-            Figures and charts against the {against}. Needs attention is always as it stands now.
+            {caption ??
+              `Figures and charts against the ${against}. Needs attention is always as it stands now.`}
           </span>
         </div>
       </div>
@@ -195,3 +207,22 @@ export const DashboardError = ({ message }: { message: string }) => (
     {message}
   </p>
 );
+
+/**
+ * A dashboard's refresh: a round icon button beside the period switch. The icon spins while the
+ * figures load; the name is read out and shown on hover.
+ */
+export function RefreshButton({ onClick, busy }: { onClick: () => void; busy: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={busy}
+      title={busy ? "Refreshing…" : "Refresh"}
+      className="flex size-9 shrink-0 items-center justify-center rounded-full border border-psp-paper-line bg-white text-psp-body shadow-[0_1px_2px_rgb(26_29_46/0.05)] transition-colors hover:border-psp-signal hover:text-psp-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-psp-signal disabled:cursor-wait"
+    >
+      <RefreshCw size={16} aria-hidden="true" className={cn(busy && "animate-spin")} />
+      <span className="sr-only">{busy ? "Refreshing" : "Refresh"}</span>
+    </button>
+  );
+}

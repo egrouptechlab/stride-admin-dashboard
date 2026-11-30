@@ -6,7 +6,7 @@ import { Banknote, RefreshCw, RotateCw } from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { usePagedList } from "@/components/data-table/use-paged-list";
-import { Button } from "@/components/ui/button";
+import { RowActions } from "@/components/data-table/row-actions";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import { FormBanner } from "@/components/ui/form-banner";
 import { Money } from "@/components/ui/money";
@@ -206,24 +206,22 @@ export function AttentionList({
           rowActions={
             canAct
               ? (row) =>
-                  row.canRetry ? (
-                    <Button size="sm" variant="outline" onClick={() => setRetrying(row)}>
-                      <RotateCw aria-hidden="true" />
-                      Retry
-                    </Button>
-                  ) : row.canStatusQuery ? (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={busy !== null}
-                      onClick={() => void checkStatus(row)}
-                    >
-                      <RefreshCw
-                        aria-hidden="true"
-                        className={busy === row.publicId ? "animate-spin" : undefined}
-                      />
-                      {busy === row.publicId ? "Asking…" : "Check status"}
-                    </Button>
+                  row.canRetry || row.canStatusQuery ? (
+                    <RowActions
+                      label={`payout ${row.publicId}`}
+                      actions={
+                        row.canRetry
+                          ? [{ label: "Retry", icon: RotateCw, onSelect: () => setRetrying(row) }]
+                          : [
+                              {
+                                label: busy === row.publicId ? "Asking…" : "Check status",
+                                icon: RefreshCw,
+                                disabled: busy !== null,
+                                onSelect: () => void checkStatus(row),
+                              },
+                            ]
+                      }
+                    />
                   ) : null
               : undefined
           }

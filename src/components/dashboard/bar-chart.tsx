@@ -107,14 +107,14 @@ export function GroupedBarChart({
               dataKey="a"
               name={series[0].label}
               fill={`url(#bar-${id}-0)`}
-              background={{ className: "fill-psp-brand-soft", radius: 6 }}
+              background={{ className: "fill-psp-pastel-sky", radius: 6 }}
             />
             <Bar
               {...bar}
               dataKey="b"
               name={series[1].label}
               fill={`url(#bar-${id}-1)`}
-              background={{ className: "fill-psp-brand-soft", radius: 6 }}
+              background={{ className: "fill-psp-pastel-sky", radius: 6 }}
             />
           </BarChart>
         </ResponsiveContainer>

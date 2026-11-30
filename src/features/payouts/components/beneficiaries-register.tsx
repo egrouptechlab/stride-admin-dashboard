@@ -8,6 +8,7 @@ import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { RegisterLayout } from "@/components/data-table/register-layout";
 import { usePagedList } from "@/components/data-table/use-paged-list";
+import { RowActions } from "@/components/data-table/row-actions";
 import { Button } from "@/components/ui/button";
 import { ActionDialog } from "@/components/ui/action-dialog";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
@@ -277,26 +278,30 @@ export function BeneficiariesRegister({
             rowActions={
               canManage
                 ? (row) => (
-                    <span className="flex flex-wrap justify-end gap-2">
-                      {canNameEnquiry(row.destinationType) && (
-                        <Button size="sm" variant="outline" onClick={() => setEnquiring(row)}>
-                          <Search aria-hidden="true" />
-                          Name enquiry
-                        </Button>
-                      )}
-                      <Button
-                        size="sm"
-                        variant={row.status === "ACTIVE" ? "outline" : "default"}
-                        onClick={() =>
-                          setChangingStatus({
-                            row,
-                            status: row.status === "ACTIVE" ? "DISABLED" : "ACTIVE",
-                          })
-                        }
-                      >
-                        {row.status === "ACTIVE" ? "Disable" : "Re-enable"}
-                      </Button>
-                    </span>
+                    <RowActions
+                      label={`beneficiary ${row.publicId}`}
+                      actions={[
+                        ...(canNameEnquiry(row.destinationType)
+                          ? [
+                              {
+                                label: "Name enquiry",
+                                icon: Search,
+                                onSelect: () => setEnquiring(row),
+                              },
+                            ]
+                          : []),
+                        {
+                          label: row.status === "ACTIVE" ? "Disable" : "Re-enable",
+                          icon: row.status === "ACTIVE" ? Ban : BadgeCheck,
+                          destructive: row.status === "ACTIVE",
+                          onSelect: () =>
+                            setChangingStatus({
+                              row,
+                              status: row.status === "ACTIVE" ? "DISABLED" : "ACTIVE",
+                            }),
+                        },
+                      ]}
+                    />
                   )
                 : undefined
             }

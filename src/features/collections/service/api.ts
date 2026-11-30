@@ -1,0 +1,306 @@
+import "server-only";
+import { z } from "zod";
+import type { ApiClient } from "@/lib/api/client";
+import { ApiTransportError } from "@/lib/api/live-transport";
+import { withSessionApi } from "@/lib/api/session-api";
+import type { ApiRouteTemplate } from "@/lib/api/transport";
+import {
+  LIST_ENDPOINT,
+  RECORD_ENDPOINT,
+  type ChargeType,
+  type Country,
+  type Currency,
+  type EndpointHealth,
+  type FeePlan,
+  type FeePlanTier,
+  type LookupEndpoint,
+  type LookupRow,
+  type LookupSource,
+  type ServiceError,
+  type ServicePage,
+} from "./model";
+import {
+  chargeTypeSchema,
+  countrySchema,
+  currencySchema,
+  feePlanSchema,
+  feePlanTierSchema,
+  pageSchema,
+  paymentRequestRowSchema,
+  receiptRowSchema,
+} from "./schemas";
+
+/** A read that either returned its data or failed with what the service answered. */
+export type ServiceRead<T> = { ok: true; data: T } | { ok: false; error: ServiceError };
+
+/** Runs one call, turning a transport failure into the service's status, words and body. */
+export async function read<T>(endpoint: string, run: () => Promise<T>): Promise<ServiceRead<T>> {
+  try {
+    return { ok: true, data: await run() };
+  } catch (error) {
+    return { ok: false, error: serviceError(endpoint, error) };
+  }
+}
+
+export function serviceError(endpoint: string, error: unknown): ServiceError {
+  const known = error instanceof ApiTransportError;
+  return {
+    endpoint,
+    status: known && error.status !== undefined ? error.status : null,
+    message: error instanceof Error ? error.message : "The call failed",
+    body: known ? (error.body ?? null) : null,
+  };
+}
+
+/*
+ * collection-service's lookup routes (GET /charge, GET /payments/c2b and their /{publicId}
+ * reads), through the portal's API client like every other module. The client sends these routes
+ * to collection-service live in every mode (lib/api/collection-service-transport.ts).
+ *
+ * Every call returns its data or what the service answered (HTTP status and body), plus a health
+ * line: nothing fails silently, and one broken endpoint never hides the others.
+ */
+
+export type ServiceResult<T> =
+  | { ok: true; data: T; health: EndpointHealth }
+  | { ok: false; error: ServiceError; health: EndpointHealth };
+
+export const envelope = <T extends z.ZodType>(payload: T) =>
+  z.object({ success: z.boolean().optional(), message: z.string().nullish(), payload });
+
+const ROUTES: Record<
+  LookupSource,
+  { list: ApiRouteTemplate; record: ApiRouteTemplate; path: string }
+> = {
+  requests: { list: "/charge", record: "/charge/:publicId", path: "/charge" },
+  receipts: { list: "/payments/c2b", record: "/payments/c2b/:publicId", path: "/payments/c2b" },
+};
+
+export function createLookupApi(client: ApiClient, token: string) {
+  async function call<T>(
+    endpoint: LookupEndpoint,
+    run: () => Promise<T>
+  ): Promise<ServiceResult<T>> {
+    const startedAt = performance.now();
+    const health = (status: number | null, ok: boolean): EndpointHealth => ({
+      endpoint,
+      status,
+      ok,
+      durationMs: Math.round(performance.now() - startedAt),
+      at: new Date().toISOString(),
+    });
+    try {
+      const data = await run();
+      return { ok: true, data, health: health(200, true) };
+    } catch (error) {
+      const failure = serviceError(endpoint, error);
+      return { ok: false, error: failure, health: health(failure.status, false) };
+    }
+  }
+
+  const readRow = (source: LookupSource, record: unknown): LookupRow =>
+    source === "requests"
+      ? { source, row: paymentRequestRowSchema.parse(record), raw: record }
+      : { source, row: receiptRowSchema.parse(record), raw: record };
+
+  const list = (source: LookupSource, query: Record<string, string>) =>
+    client.request(
+      {
+        method: "GET",
+        path: ROUTES[source].path,
+        routeTemplate: ROUTES[source].list,
+        query,
+        token,
+      },
+      envelope(pageSchema)
+    );
+
+  return {
+    /** `GET /charge` or `GET /payments/c2b` with the service's own query parameters. */
+    list(source: LookupSource, query: Record<string, string>) {
+      return call(LIST_ENDPOINT[source], async (): Promise<ServicePage<LookupRow>> => {
+        const { payload } = await list(source, query);
+        return { ...payload, records: payload.records.map((record) => readRow(source, record)) };
+      });
+    },
+
+    /** The service's count for the filters: one row requested, `totalRecords` read. */
+    count(source: LookupSource, query: Record<string, string>) {
+      return call(LIST_ENDPOINT[source], async () => {
+        const { payload } = await list(source, { ...query, page: "0", size: "1" });
+        return payload.totalRecords;
+      });
+    },
+
+    /** `GET /charge/{publicId}` or `GET /payments/c2b/{publicId}`, with the envelope as received. */
+    record(source: LookupSource, publicId: string) {
+      return call(RECORD_ENDPOINT[source], async () => {
+        const body = await client.request(
+          {
+            method: "GET",
+            path: `${ROUTES[source].path}/${encodeURIComponent(publicId)}`,
+            routeTemplate: ROUTES[source].record,
+            token,
+          },
+          envelope(z.unknown())
+        );
+        return { row: readRow(source, body.payload), body };
+      });
+    },
+
+    /** Every fee plan, with its currency code from `/config/currencies`. */
+    feePlans(): Promise<ServiceRead<{ plans: FeePlan[]; currenciesError: ServiceError | null }>> {
+      return read("GET /config/fee-plans", async () => {
+        const [plans, currencies] = await Promise.all([
+          client.request(
+            { method: "GET", path: "/config/fee-plans", routeTemplate: "/config/fee-plans", token },
+            envelope(z.array(feePlanSchema))
+          ),
+          read("GET /config/currencies", () =>
+            client.request(
+              {
+                method: "GET",
+                path: "/config/currencies",
+                routeTemplate: "/config/currencies",
+                token,
+              },
+              envelope(z.array(currencySchema))
+            )
+          ),
+        ]);
+        // Without currencies the plans still show, with their currency id.
+        const codes = new Map(
+          currencies.ok ? currencies.data.payload.map((item) => [item.id, item.currencyCode]) : []
+        );
+        return {
+          plans: plans.payload.map((plan) => ({
+            ...plan,
+            currencyCode: plan.currencyId === null ? null : (codes.get(plan.currencyId) ?? null),
+          })),
+          currenciesError: currencies.ok ? null : currencies.error,
+        };
+      });
+    },
+
+    /**
+     * The read-only reference data: charge types, countries and currencies. Each read stands on
+     * its own, so one failing endpoint never hides the others.
+     */
+    async configuration(): Promise<{
+      chargeTypes: ServiceRead<ChargeType[]>;
+      countries: ServiceRead<Country[]>;
+      currencies: ServiceRead<Currency[]>;
+    }> {
+      const req = (path: ApiRouteTemplate) =>
+        ({ method: "GET", path, routeTemplate: path, token }) as const;
+      const [chargeTypes, countries, currencies] = await Promise.all([
+        read(
+          "GET /config/charge-types",
+          async () =>
+            (await client.request(req("/config/charge-types"), envelope(z.array(chargeTypeSchema))))
+              .payload
+        ),
+        read(
+          "GET /config/countries",
+          async () =>
+            (await client.request(req("/config/countries"), envelope(z.array(countrySchema))))
+              .payload
+        ),
+        read(
+          "GET /config/currencies",
+          async () =>
+            (await client.request(req("/config/currencies"), envelope(z.array(currencySchema))))
+              .payload
+        ),
+      ]);
+      return {
+        chargeTypes: chargeTypes.ok
+          ? {
+              ok: true,
+              data: chargeTypes.data.map((item) => ({
+                ...item,
+                name: item.name ?? null,
+                category: item.category ?? null,
+                ledgerAccountCode: item.ledgerAccountCode ?? null,
+                calculationBase: item.calculationBase ?? null,
+                baseChargeTypeId: item.baseChargeTypeId ?? null,
+                mandatory: item.mandatory ?? false,
+                sortOrder: item.sortOrder ?? null,
+              })),
+            }
+          : chargeTypes,
+        countries: countries.ok
+          ? {
+              ok: true,
+              data: countries.data.map((item) => ({
+                ...item,
+                alpha3Code: item.alpha3Code ?? null,
+                name: item.name ?? null,
+                dialCode: item.dialCode ?? null,
+                enabled: item.enabled ?? false,
+              })),
+            }
+          : countries,
+        currencies: currencies.ok
+          ? {
+              ok: true,
+              data: currencies.data.map((item) => ({
+                ...item,
+                name: item.name ?? null,
+                deleted: item.deleted ?? false,
+              })),
+            }
+          : currencies,
+      };
+    },
+
+    /** One plan and its bands. */
+    feePlan(id: number): Promise<ServiceRead<{ plan: FeePlan; tiers: FeePlanTier[] }>> {
+      return read(`GET /config/fee-plans/${id}`, async () => {
+        const [plan, tiers, currencies] = await Promise.all([
+          client.request(
+            {
+              method: "GET",
+              path: `/config/fee-plans/${id}`,
+              routeTemplate: "/config/fee-plans/:id",
+              token,
+            },
+            envelope(feePlanSchema)
+          ),
+          client.request(
+            {
+              method: "GET",
+              path: `/config/fee-plans/${id}/tiers`,
+              routeTemplate: "/config/fee-plans/:id/tiers",
+              token,
+            },
+            envelope(z.array(feePlanTierSchema))
+          ),
+          read("GET /config/currencies", () =>
+            client.request(
+              {
+                method: "GET",
+                path: "/config/currencies",
+                routeTemplate: "/config/currencies",
+                token,
+              },
+              envelope(z.array(currencySchema))
+            )
+          ),
+        ]);
+        const currency = currencies.ok
+          ? currencies.data.payload.find((item) => item.id === plan.payload.currencyId)
+          : undefined;
+        return {
+          plan: { ...plan.payload, currencyCode: currency?.currencyCode ?? null },
+          tiers: tiers.payload,
+        };
+      });
+    },
+  };
+}
+
+export type LookupApi = ReturnType<typeof createLookupApi>;
+
+/** The lookup api for the signed-in user. */
+export const lookupApi = () => withSessionApi(createLookupApi);
