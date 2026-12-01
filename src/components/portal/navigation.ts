@@ -5,6 +5,7 @@ import {
   BanknoteArrowUp,
   BookOpen,
   ChartColumn,
+  CircleHelp,
   ClipboardCheck,
   Coins,
   FilePenLine,
@@ -43,6 +44,8 @@ export interface NavigationItem {
   icon: LucideIcon;
   /** One level of sub-pages, shown under the item while it is open. */
   children?: NavigationItem[];
+  /** The menu group it sits in, when a workspace's menu has more than one: a heading above it. */
+  group?: string;
 }
 
 export interface NavigationGroup {
@@ -115,6 +118,17 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           icon: BanknoteArrowDown,
         },
         {
+          label: "Lookup reports",
+          href: "/collections/lookup-reports",
+          permissions: [PERMISSIONS.collectionView],
+          icon: ChartColumn,
+        },
+      ],
+    },
+    {
+      label: "Setup",
+      items: [
+        {
           label: "Merchants",
           href: "/collections/merchants",
           permissions: [PERMISSIONS.collectionView],
@@ -156,12 +170,6 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           permissions: [PERMISSIONS.collectionView],
           icon: Settings2,
         },
-        {
-          label: "Lookup reports",
-          href: "/collections/lookup-reports",
-          permissions: [PERMISSIONS.collectionView],
-          icon: ChartColumn,
-        },
       ],
     },
   ],
@@ -177,10 +185,16 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           icon: BanknoteArrowUp,
         },
         {
-          label: "Bulk files",
-          href: "/payouts/batches",
+          label: "Unknown outcomes",
+          href: "/payouts/unknown",
           permissions: [PERMISSIONS.payoutView],
-          icon: FileSpreadsheet,
+          icon: CircleHelp,
+        },
+        {
+          label: "Needing attention",
+          href: "/payouts/attention",
+          permissions: [PERMISSIONS.payoutView],
+          icon: TriangleAlert,
         },
         {
           label: "Approval queue",
@@ -189,11 +203,16 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           icon: ClipboardCheck,
         },
         {
-          label: "Needing attention",
-          href: "/payouts/attention",
+          label: "Bulk files",
+          href: "/payouts/batches",
           permissions: [PERMISSIONS.payoutView],
-          icon: TriangleAlert,
+          icon: FileSpreadsheet,
         },
+      ],
+    },
+    {
+      label: "Risk and funds",
+      items: [
         {
           label: "Screening review",
           href: "/payouts/screening",
@@ -219,10 +238,51 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           icon: RadioTower,
         },
         {
+          label: "Payout accounts",
+          href: "/payouts/accounts",
+          permissions: [PERMISSIONS.payoutView],
+          icon: Landmark,
+        },
+      ],
+    },
+    {
+      label: "Setup",
+      items: [
+        {
+          label: "Merchants",
+          href: "/payouts/merchants",
+          permissions: [PERMISSIONS.payoutView],
+          icon: Store,
+        },
+        {
           label: "Fee plans",
           href: "/payouts/fee-plans",
           permissions: [PERMISSIONS.payoutFeeManage],
           icon: BadgePercent,
+        },
+        {
+          label: "Fee bands",
+          href: "/payouts/fee-bands",
+          permissions: [PERMISSIONS.payoutView],
+          icon: Rows3,
+        },
+        {
+          label: "Service charges",
+          href: "/payouts/service-charges",
+          permissions: [PERMISSIONS.payoutView],
+          icon: Coins,
+        },
+        {
+          label: "Charge types",
+          href: "/payouts/charge-types",
+          permissions: [PERMISSIONS.payoutView],
+          icon: Receipt,
+        },
+        {
+          label: "Configuration",
+          href: "/payouts/configuration",
+          permissions: [PERMISSIONS.payoutView],
+          icon: Settings2,
         },
         {
           label: "Payout webhooks",
@@ -350,7 +410,11 @@ export function navigationFor(grants: readonly EffectiveGrant[]): NavigationSect
       icon: workspace.icon,
       href: workspace.href,
       items: WORKSPACE_MENUS[workspace.id]
-        .flatMap((group) => group.items)
+        .flatMap((group, _, groups) =>
+          groups.length > 1
+            ? group.items.map((item) => ({ ...item, group: group.label }))
+            : group.items
+        )
         .map(permitted(grants))
         .filter((item): item is NavigationItem => Boolean(item)),
     }))

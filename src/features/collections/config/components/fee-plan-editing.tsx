@@ -1,4 +1,5 @@
 "use client";
+import { InfoNote } from "@/components/ui/info-note";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { BadgePercent, Pencil, Plus, Trash2 } from "lucide-react";
@@ -27,6 +28,7 @@ import { bandPrice, bandRange, FEE_TYPES, sortBands } from "../model";
 import { FormDialog, SelectField, StatusFields, TextField, idOf, textOf } from "./form-kit";
 import { BAND_LEGEND, dateColumns } from "./columns";
 import { LocalList, optionsOf } from "./list-kit";
+import { useConfigService } from "./config-service";
 
 const currencyOptions = (currencies: Currency[], keep?: number | null) =>
   currencies
@@ -42,6 +44,7 @@ export function NewFeePlan({
   /** Shows the success line in the list's own banner. */
   onDone: (message: string) => void;
 }) {
+  const config = useConfigService();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   return (
@@ -65,6 +68,7 @@ export function NewFeePlan({
         successMessage="Fee plan created"
         submit={(form) =>
           createFeePlanAction({
+            ...config.tag,
             code: textOf(form, "code"),
             name: textOf(form, "name"),
             currencyId: idOf(form, "currencyId"),
@@ -115,6 +119,7 @@ export function EditFeePlan({
   currencies: Currency[];
   onDone: (message: string) => void;
 }) {
+  const config = useConfigService();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   return (
@@ -139,6 +144,7 @@ export function EditFeePlan({
         size="wide"
         submit={(form) =>
           updateFeePlanAction({
+            ...config.tag,
             id: plan.id,
             name: textOf(form, "name"),
             currencyId: idOf(form, "currencyId"),
@@ -208,6 +214,7 @@ export function BandDialogs({
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
+  const config = useConfigService();
   const current = editing?.tier ?? null;
   const plan = editing?.plan ?? null;
   const currencyHint = plan?.currencyCode ? ` (${plan.currencyCode})` : "";
@@ -225,6 +232,7 @@ export function BandDialogs({
         size="wide"
         submit={(form) =>
           saveTierAction({
+            ...config.tag,
             feePlanId: plan ? plan.id : idOf(form, "feePlanId"),
             tierId: current?.id,
             feeType: textOf(form, "feeType"),
@@ -329,7 +337,11 @@ export function BandDialogs({
         successMessage="Band removed"
         tone="danger"
         onConfirm={() =>
-          deleteTierAction({ feePlanId: removing?.plan.id ?? 0, tierId: removing?.tier.id ?? 0 })
+          deleteTierAction({
+            ...config.tag,
+            feePlanId: removing?.plan.id ?? 0,
+            tierId: removing?.tier.id ?? 0,
+          })
         }
         onDone={onDone}
       />
@@ -465,7 +477,7 @@ export function BandsPanel({
       <LocalList
         label="Bands"
         empty={{ title: "No bands", body: "This plan charges nothing until a band is added." }}
-        note={BAND_LEGEND}
+        note={<InfoNote label="How bands work">{BAND_LEGEND}</InfoNote>}
         rows={sorted}
         columns={bandColumns<FeePlanTier>(() => plan, false)}
         getRowId={(tier) => tier.id}

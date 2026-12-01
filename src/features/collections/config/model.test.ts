@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FeePlanTier } from "../service/model";
 import { bandPrice, bandRange, sortBands } from "./model";
+import { merchantPageSchema } from "./schemas";
 
 const tier = (change: Partial<FeePlanTier>): FeePlanTier => ({
   id: 1,
@@ -51,5 +52,46 @@ describe("band labels", () => {
   it("orders bands by their lowest amount", () => {
     const bands = sortBands([tier({ id: 2, minAmount: "1001" }), tier({ id: 1, minAmount: "1" })]);
     expect(bands.map((band) => band.id)).toEqual([1, 2]);
+  });
+});
+
+describe("merchant pages", () => {
+  const merchant = {
+    id: 1,
+    organisationId: 1,
+    tradingName: "Acme",
+    email: null,
+    countryId: 1,
+    countryName: "Kenya",
+    identityStatus: "ACTIVE",
+    merchantCode: "M1",
+    industryMcc: null,
+    deleted: false,
+    createdAt: "2026-11-01T08:00:00",
+    updatedAt: "2026-11-02T08:00:00",
+  };
+
+  it("reads payout-service's page (`page` from 0) as collection-service's shape", () => {
+    expect(
+      merchantPageSchema.parse({
+        content: [merchant],
+        page: 0,
+        size: 25,
+        totalElements: 1,
+        totalPages: 1,
+      })
+    ).toMatchObject({ records: [{ tradingName: "Acme" }], pageNumber: 1, totalRecords: 1 });
+  });
+
+  it("still reads Spring's own `number`", () => {
+    expect(
+      merchantPageSchema.parse({
+        content: [merchant],
+        number: 1,
+        size: 25,
+        totalElements: 30,
+        totalPages: 2,
+      })
+    ).toMatchObject({ pageNumber: 2, totalRecords: 30 });
   });
 });

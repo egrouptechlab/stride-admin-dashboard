@@ -1,10 +1,8 @@
 "use client";
 import type { DataColumn } from "@/components/data-table/data-table";
 import { dateSortValue } from "@/components/data-table/sorting";
-import type { ServiceRead } from "../../service/api";
 import { showTime } from "../../service/components/parts";
 import { formatAmount, formatPercent, type FeePlanTier } from "../../service/model";
-import { sortBands } from "../model";
 
 /** "Created" and "Last updated" columns, in East Africa Time, sortable. */
 export function dateColumns<T>(
@@ -34,73 +32,44 @@ export function dateColumns<T>(
   ];
 }
 
-const LINE = "h-5 whitespace-nowrap leading-5";
-
 /**
- * A fee plan's bands as amount columns: From, To, Fixed fee, Percent, Minimum and Maximum fee.
- * Each cell lists one line per band, lowest amounts first, so a band reads across the row. The
- * plan's currency shows in its own column; amounts here are whole units without it.
+ * A band's amounts as plain columns, one value per cell, for tables that give each band its own
+ * row: From, To, Fixed fee, Percent, Minimum and Maximum fee. Rows without a band show a dash.
  */
-export function bandAmountColumns<T>(
-  bandsOf: (row: T) => ServiceRead<FeePlanTier[]> | undefined,
-  idPrefix = "band"
+export function singleBandColumns<T>(
+  tierOf: (row: T) => FeePlanTier | null,
+  idPrefix = "band",
+  /** Column ids (without the prefix) that start hidden behind a "Columns" menu. */
+  optional: readonly string[] = []
 ): DataColumn<T>[] {
-  const lines = (row: T) => {
-    const read = bandsOf(row);
-    return read?.ok ? sortBands(read.data) : [];
-  };
+  const amount = (value: string | null, empty = "—") =>
+    value === null ? empty : formatAmount(value);
   const column = (
     id: string,
     header: string,
     value: (tier: FeePlanTier) => string,
-    sort: (tier: FeePlanTier) => string | null,
-    first = false
+    sort: (tier: FeePlanTier) => string | null
   ): DataColumn<T> => ({
     id: `${idPrefix}-${id}`,
     header,
-    className: "text-right",
+    optional: optional.includes(id),
+    className: "figures text-right tabular-nums whitespace-nowrap",
     cell: (row) => {
-      const read = bandsOf(row);
-      if (!read) return <span className="text-psp-muted">—</span>;
-      if (!read.ok)
-        return first ? (
-          <span className="text-note text-psp-danger">Couldn&apos;t read bands</span>
-        ) : (
-          <span className="text-psp-muted">—</span>
-        );
-      if (read.data.length === 0)
-        return first ? (
-          <span className="whitespace-nowrap text-note font-semibold text-psp-warning">
-            No bands
-          </span>
-        ) : (
-          <span className="text-psp-muted">—</span>
-        );
-      return (
-        <ul className="figures flex flex-col gap-1 text-note tabular-nums">
-          {lines(row).map((tier) => (
-            <li key={tier.id} className={LINE}>
-              {value(tier)}
-            </li>
-          ))}
-        </ul>
-      );
+      const tier = tierOf(row);
+      return tier ? value(tier) : <span className="text-psp-muted">—</span>;
     },
     sortValue: (row) => {
-      const first = lines(row)[0];
-      const raw = first ? sort(first) : null;
+      const tier = tierOf(row);
+      const raw = tier ? sort(tier) : null;
       return raw === null ? null : Number(raw);
     },
   });
-  const amount = (value: string | null, empty = "—") =>
-    value === null ? empty : formatAmount(value);
   return [
     column(
       "from",
       "Payment from",
       (tier) => amount(tier.minAmount, "0"),
-      (tier) => tier.minAmount,
-      true
+      (tier) => tier.minAmount
     ),
     column(
       "to",
@@ -135,6 +104,9 @@ export function bandAmountColumns<T>(
   ];
 }
 
-/** The line under a band table's toolbar that says how to read a band. */
+/** How to read a band table, behind its "How bands work" note. */
 export const BAND_LEGEND =
-  "Each line is one band. A payment between “Payment from” and “Payment up to” is charged the fixed fee plus the percentage fee, never less than the minimum fee and never more than the cap. The service picks the band and works out the fee.";
+  "Each row is one band. A payment in its range pays the fixed fee plus the percentage, between the minimum fee and the cap. The service works out the fee.";
+
+/** The same, for tables that give each band of a plan its own row. */
+export const BAND_ROW_LEGEND = BAND_LEGEND;

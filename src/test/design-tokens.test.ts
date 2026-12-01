@@ -19,19 +19,19 @@ const tokens: Record<string, string> = {
   "psp-header": "#ece8e1",
   "psp-navy": "#243080",
   "psp-sky": "#58b0f8",
-  "psp-ink": "#1b1e24",
-  "psp-ink-soft": "#3d4148",
-  "psp-body": "#4e525a",
-  "psp-muted": "#5c6068",
-  "psp-faint": "#656971",
+  "psp-ink": "#211c19",
+  "psp-ink-soft": "#443c36",
+  "psp-body": "#554c45",
+  "psp-muted": "#655c55",
+  "psp-faint": "#6e645d",
   "psp-canvas": "#f7f6f4",
-  "psp-surface": "#fbfbfc",
-  "psp-line": "#e4e7eb",
-  "psp-line-strong": "#d2d6dc",
-  "psp-field-line": "#868c95",
-  "psp-divider": "#edeff2",
+  "psp-surface": "#fcfbf9",
+  "psp-line": "#e7e2dc",
+  "psp-line-strong": "#d6d0c9",
+  "psp-field-line": "#8a8179",
+  "psp-divider": "#f0ece7",
   "psp-neutral-soft": "#eff1f3",
-  "psp-shade": "#eceef2",
+  "psp-shade": "#eeeae5",
   "psp-danger": "#c0221e",
   "psp-danger-soft": "#fdecea",
   "psp-danger-line": "#f2c4c0",
@@ -63,7 +63,7 @@ const tokens: Record<string, string> = {
   "psp-sidebar-line": "#e2ddd4",
   "psp-nav-hover": "#f7f4ef",
   "psp-signal": "#3563e9",
-  "psp-paper-line": "#e8eaf2",
+  "psp-paper-line": "#e9e4de",
   "psp-pastel-sky": "#e9f0ff",
   "psp-pastel-mint": "#e6f7ef",
   "psp-pastel-lilac": "#efeafe",
@@ -170,10 +170,10 @@ describe("design tokens", () => {
       expect(offending(/\brounded-(?:2xl|3xl|\[(?:1[3-9]|[2-9]\d)px\])/g)).toEqual([]);
     });
 
-    it("sets money and big figures in IBM Plex Sans with tabular numerals", () => {
+    it("sets money and big figures in Inter, the one typeface, with tabular numerals", () => {
       const layout = readFileSync(join(src, "app/layout.tsx"), "utf8");
-      expect(layout).toMatch(/IBM_Plex_Sans/);
-      expect(css).toContain("--font-figures: var(--font-plex)");
+      expect(layout).not.toMatch(/IBM_Plex_Sans/);
+      expect(css).toContain("--font-figures: var(--font-inter)");
       expect(css).toMatch(
         /@utility figures \{[^}]*font-family: var\(--font-figures\)[^}]*tabular-nums/
       );

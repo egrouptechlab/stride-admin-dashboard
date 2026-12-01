@@ -201,6 +201,15 @@ export const API_ROUTE_TEMPLATES = [
   "/config/collection-accounts",
   "/config/collection-accounts/:id",
   "/config/payment-providers",
+  // payout-service, called directly (lib/api/payout-service.ts). Its `/config/**` routes share the
+  // templates above; the payout client sends them to payout-service instead.
+  "/payout",
+  "/payout/accounts",
+  "/payout/:payoutId",
+  "/payout/:payoutId/attempts",
+  "/payout/:payoutId/charges",
+  "/payout/:payoutId/callbacks",
+  "/ops/payouts/unknown",
   "/dashboard",
   "/field-submissions",
   "/field-submissions/:id",

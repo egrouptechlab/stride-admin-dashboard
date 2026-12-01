@@ -1,6 +1,15 @@
 "use client";
 import { useId } from "react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  LabelList,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { Empty } from "./dashboard-parts";
 import { HUE_INK, HUE_VAR, type Hue } from "./series";
 import { axisTick, CHART_HEIGHT, CHART_INITIAL, ChartLegend, ChartTip } from "./trend-charts";
@@ -45,7 +54,7 @@ export function GroupedBarChart({
         <ResponsiveContainer width="100%" height="100%" initialDimension={CHART_INITIAL}>
           <BarChart
             data={groups as BarGroup[]}
-            margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
+            margin={{ top: 20, right: 8, bottom: 0, left: 0 }}
             barGap={4}
             barCategoryGap="28%"
           >
@@ -108,14 +117,30 @@ export function GroupedBarChart({
               name={series[0].label}
               fill={`url(#bar-${id}-0)`}
               background={{ className: "fill-psp-pastel-sky", radius: 6 }}
-            />
+            >
+              {/* Each count printed on its bar: the pair reads without colour or hover. */}
+              <LabelList
+                dataKey="a"
+                position="top"
+                formatter={(value) => compact.format(Number(value))}
+                className="fill-psp-body text-caption"
+              />
+            </Bar>
             <Bar
               {...bar}
               dataKey="b"
               name={series[1].label}
               fill={`url(#bar-${id}-1)`}
               background={{ className: "fill-psp-pastel-sky", radius: 6 }}
-            />
+            >
+              {/* Each count printed on its bar: the pair reads without colour or hover. */}
+              <LabelList
+                dataKey="b"
+                position="top"
+                formatter={(value) => compact.format(Number(value))}
+                className="fill-psp-body text-caption"
+              />
+            </Bar>
           </BarChart>
         </ResponsiveContainer>
       </div>

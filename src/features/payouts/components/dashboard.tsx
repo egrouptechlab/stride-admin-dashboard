@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CircleCheck, Receipt, Send, Timer } from "lucide-react";
 import {
@@ -11,10 +12,11 @@ import {
   useDashboardPeriod,
   type DashboardPeriod,
 } from "@/components/dashboard/dashboard-parts";
+import type { AttentionItem } from "@/components/dashboard/attention";
 import { AttentionList } from "@/components/dashboard/attention-list";
 import { GroupedBarChart } from "@/components/dashboard/bar-chart";
 import { BreakdownList } from "@/components/dashboard/breakdown-list";
-import { ChartCard } from "@/components/dashboard/chart-card";
+import { ChartCard, type ChartTable } from "@/components/dashboard/chart-card";
 import { DonutChart } from "@/components/dashboard/donut-chart";
 import { shareOf } from "@/components/dashboard/metrics";
 import { PeriodStatement, type StatementFigure } from "@/components/dashboard/period-statement";
@@ -38,25 +40,74 @@ import { statusLook } from "@/lib/status";
 import { eatDayToUtcRange } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { formatBps } from "@/features/collections/fee-plans";
+import { showTime } from "@/features/collections/service/components/parts";
+import { formatAmount } from "@/features/collections/service/model";
 import { loadPayoutDashboardAction } from "../dashboard-actions";
 import { payoutAttention } from "../dashboard-attention";
-import { PAYOUT_LOOKS, RAIL_LABELS, labelOf, type PayoutsDashboard } from "../model";
+import { RAIL_LABELS, labelOf, type PayoutsDashboard } from "../model";
+import { PayoutStatus } from "../service/components/parts";
+import type { LivePayouts } from "../service/live";
+import { loadLivePayoutsAction } from "../service/live-actions";
+import {
+  PAYOUT_STATUS_LOOKS,
+  defaultPayoutQuery,
+  payoutHref,
+  payoutListHref,
+} from "../service/model";
 
 const whole = new Intl.NumberFormat("en-GB");
 
+/** payout-service's own figures, read again whenever the period changes. */
+function useLivePayouts(initial: LivePayouts | null, period: DashboardPeriod) {
+  const [live, setLive] = useState(initial);
+  const [failed, setFailed] = useState(initial ? "" : "payout-service could not be reached.");
+  const [loading, setLoading] = useState(false);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    let active = true;
+    setLoading(true);
+    loadLivePayoutsAction(period)
+      .catch(() => null)
+      .then((reply) => {
+        if (!active) return;
+        if (reply?.success && reply.data) {
+          setLive(reply.data);
+          setFailed("");
+        } else {
+          setLive(null);
+          setFailed(reply?.message ?? "payout-service could not be reached.");
+        }
+        setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [period]);
+  const message = live?.error?.message ?? failed;
+  return { live, message, loading };
+}
+
 /**
- * PAY-11: the payouts dashboard at the top of the Payouts home, in three bands. What needs the
- * payout team now (approvals, the attention reasons, screening, float, dead webhooks); the
- * period's statement (paid out, fees, success, time to pay, each against the previous period
- * with its trend); then where the money went and what went wrong. Every figure comes from the
- * BFF, and every count opens the list that shows it.
+ * PAY-11: the payouts dashboard, laid out like the Collections overview: the period, anything
+ * waiting on the payout team (only when something is), the period's figures, pairs of chart
+ * cards, then the latest payouts live from payout-service. Words are kept to titles; each card's
+ * figures are one click from the list behind them.
  */
 export function PayoutsDashboardView({
   initial,
+  initialLive,
   initialPeriod,
   today,
+  sample = false,
 }: {
   initial: PayoutsDashboard | null;
+  initialLive: LivePayouts | null;
+  /** The portal API's figures come from the mock: say so, as status and latest payouts are live. */
+  sample?: boolean;
   initialPeriod: DashboardPeriod;
   today: string;
 }) {
@@ -65,8 +116,17 @@ export function PayoutsDashboardView({
     initialPeriod,
     loadPayoutDashboardAction
   );
+  const { live, message: liveError, loading: liveLoading } = useLivePayouts(initialLive, period);
   const days = `from=${period.fromDay}&to=${period.toDay}`;
   const list = (filters = "") => `/payouts/list?${filters ? `${filters}&` : ""}${days}`;
+  // The live list filters by fromDay/toDay; the period's days carry over as they are.
+  const liveList = (status = "") =>
+    payoutListHref({
+      ...defaultPayoutQuery(),
+      status,
+      fromDay: period.fromDay,
+      toDay: period.toDay,
+    });
   const label = periodLabel(preset, period);
   const against = previousPeriodLabel(period);
   // While the period runs, the BFF compares with the previous one to the same elapsed time.
@@ -80,107 +140,239 @@ export function PayoutsDashboardView({
       setPreset={setPreset}
       period={period}
       setPeriod={setPeriod}
-      loading={loading}
+      loading={loading || liveLoading}
     />
   );
+  const many = data ? data.paidOut.length > 1 : false;
+
+  // Only what is waiting: a clear item is no news, and the cards below carry the period.
+  const waiting = data
+    ? withLiveUnknown(payoutAttention(data), live).filter((item) => item.waiting)
+    : [];
+  const pair = "grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]";
 
   return (
     <section
       aria-label="Payouts dashboard"
       data-surface="dashboard"
-      aria-busy={loading}
+      aria-busy={loading || liveLoading}
       className="mb-8 flex flex-col gap-5"
     >
-      {/* The header already names the page; the heading stays for screen readers. */}
       <h2 className="sr-only">Payouts dashboard</h2>
-      <PeriodBar label={label} against={comparedWith} controls={controls} />
+      <PeriodBar
+        label={label}
+        against={comparedWith}
+        caption={
+          sample
+            ? `vs ${comparedWith} · Sample figures; status and latest payouts are live`
+            : undefined
+        }
+        controls={controls}
+      />
       {error && <DashboardError message={error} />}
 
       {data && (
         <div className={cn("flex flex-col gap-5 transition-opacity", loading && "opacity-60")}>
-          <AttentionList items={payoutAttention(data)} />
+          {waiting.length > 0 && <AttentionList items={waiting} />}
 
           <PeriodStatement figures={statement(data, list)} against={comparedWith} />
 
-          <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+          <div className={pair}>
             <ChartCard
               title="Money paid out"
-              hue="blue"
               period={label}
-              className="xl:col-span-2"
               action={{ href: list("status=SUCCESS"), label: "View paid payouts" }}
+              table={paidTable(data)}
             >
               <PaidArea data={data} against={against} />
             </ChartCard>
             <ChartCard
               title="Payouts by status"
-              hue="violet"
               period={label}
-              note="Created in the period, status now"
-              action={{ href: list(), label: "View all payouts" }}
+              action={{ href: liveList(), label: "View payouts" }}
+              table={
+                live?.byStatus && {
+                  columns: ["Status", "Payouts"],
+                  rows: liveStatusRows(live.byStatus).map((row) => [
+                    statusLook(PAYOUT_STATUS_LOOKS, row.status).label,
+                    whole.format(row.count),
+                  ]),
+                }
+              }
             >
-              <ByStatus data={data} list={list} />
+              <LiveByStatus live={live} error={liveError} list={liveList} />
             </ChartCard>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-            <ChartCard
-              title="Outcomes by provider"
-              hue="teal"
-              period={label}
-              note="Paid against failed and returned"
-            >
+          <div className={pair}>
+            <ChartCard title="Providers" period={label} table={providerTable(data)}>
               <ProviderOutcomes data={data} />
             </ChartCard>
             <ChartCard
-              title="Success by provider"
-              hue="teal"
+              title="By rail"
               period={label}
-              note="Paid against failed and returned"
+              table={{
+                columns: ["Rail", "Payouts"],
+                rows: data.payouts.byRail.map((row) => [
+                  labelOf(RAIL_LABELS, row.rail),
+                  whole.format(row.count),
+                ]),
+              }}
             >
-              <ByProvider data={data} list={list} />
-            </ChartCard>
-          </div>
-
-          <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-            <ChartCard
-              title="Top merchants"
-              hue="orange"
-              period={label}
-              note="By money paid out in the period"
-              className="xl:col-span-2"
-            >
-              <TopMerchants data={data} list={list} />
-            </ChartCard>
-            <ChartCard title="By rail" hue="amber" period={label} note="Rail of the latest attempt">
               <ByRail data={data} list={list} />
             </ChartCard>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-            <ChartCard
-              title="Top failure codes"
-              hue="red"
-              period={label}
-              note="Failed and returned, in the period"
-            >
+          <div className={pair}>
+            <ChartCard title="Top merchants" period={label}>
+              <TopMerchants data={data} list={list} />
+            </ChartCard>
+            <ChartCard title="Top failure codes" period={label}>
               <FailureCodes data={data} list={list} />
             </ChartCard>
-            {data.paidOut.length > 1 && (
-              <ChartCard
-                title="By currency"
-                hue="blue"
-                period={label}
-                note="Paid out in the period"
-              >
-                <ByCurrency data={data} list={list} />
-              </ChartCard>
-            )}
           </div>
+
+          {many && (
+            <ChartCard title="By currency" period={label}>
+              <ByCurrency data={data} list={list} />
+            </ChartCard>
+          )}
         </div>
       )}
+
+      <ChartCard
+        title="Latest payouts"
+        period={label}
+        action={{ href: liveList(), label: "View all payouts" }}
+        className={cn("transition-opacity", liveLoading && "opacity-60")}
+      >
+        <RecentPayouts live={live} error={liveError} />
+      </ChartCard>
     </section>
   );
+}
+
+/**
+ * The attention list's "Outcome unknown" as payout-service holds it, when it could be read: the
+ * live worklist's size, opening the worklist. Otherwise the portal API's figure stays.
+ */
+function withLiveUnknown(items: AttentionItem[], live: LivePayouts | null): AttentionItem[] {
+  if (live?.unknown === null || live?.unknown === undefined) return items;
+  const count = live.unknown;
+  return items.map((item) =>
+    item.id === "UNKNOWN"
+      ? {
+          ...item,
+          href: "/payouts/unknown",
+          value: count,
+          detail: "Check with the provider before any retry",
+          waiting: count > 0,
+        }
+      : item
+  );
+}
+
+/** The statuses that have payouts, most first. */
+const liveStatusRows = (rows: NonNullable<LivePayouts["byStatus"]>) =>
+  rows.filter((row) => row.count > 0).sort((a, b) => b.count - a.count);
+
+function LiveByStatus({
+  live,
+  error,
+  list,
+}: {
+  live: LivePayouts | null;
+  error: string;
+  list: (status?: string) => string;
+}) {
+  if (!live?.byStatus) return <Empty tone="error">{error || "Couldn't load the counts."}</Empty>;
+  const rows = liveStatusRows(live.byStatus);
+  const looks = rows.map((row) => statusLook(PAYOUT_STATUS_LOOKS, row.status));
+  const hues = statusHues(looks.map((look) => look.tone));
+  const total = live.total ?? rows.reduce((sum, row) => sum + row.count, 0);
+  return (
+    <DonutChart
+      empty="No payouts in this period."
+      centre={{ value: whole.format(total), label: "payouts" }}
+      other={(rest) => whole.format(rest.reduce((sum, slice) => sum + slice.size, 0))}
+      slices={rows.map((row, index) => ({
+        key: row.status,
+        name: looks[index].label,
+        label: looks[index].label,
+        href: list(row.status),
+        size: row.count,
+        display: whole.format(row.count),
+        hue: hues[index],
+      }))}
+    />
+  );
+}
+
+/** The period's first payouts, one line each, each opening its record. */
+function RecentPayouts({ live, error }: { live: LivePayouts | null; error: string }) {
+  if (!live?.recent) return <Empty tone="error">{error || "Couldn't load payouts."}</Empty>;
+  if (live.recent.length === 0) return <Empty>No payouts in this period.</Empty>;
+  return (
+    <ul className="-mx-2 flex flex-col divide-y divide-psp-divider">
+      {live.recent.map((row) => (
+        <li key={row.payoutId}>
+          <Link
+            href={payoutHref(row.payoutId)}
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 rounded-lg px-2 py-2.5 hover:bg-psp-surface focus-visible:outline-2 focus-visible:outline-primary md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_8rem_9rem_10rem]"
+          >
+            <span className="truncate font-mono text-note font-semibold text-psp-ink">
+              {row.merchantTransactionId ?? row.payoutId}
+            </span>
+            <span className="hidden truncate text-body text-psp-body md:block">
+              {row.merchantTradingName ?? (row.merchantId ? `Merchant ${row.merchantId}` : "—")}
+            </span>
+            <span className="figures text-right text-body font-semibold text-psp-ink">
+              {row.currency ? `${row.currency} ` : ""}
+              {formatAmount(row.amount)}
+            </span>
+            <span className="hidden md:block">
+              <PayoutStatus status={row.status} />
+            </span>
+            <span className="hidden whitespace-nowrap text-right text-note text-psp-muted md:block">
+              {showTime(row.submittedAt)}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** "Money paid out" as rows: each bucket, this period and the previous one. */
+function paidTable(data: PayoutsDashboard): ChartTable | null {
+  const currency = topCurrency(data.series.buckets, (bucket) => bucket.paid);
+  if (!currency) return null;
+  return {
+    columns: [UNIT_HEADING[data.series.unit], "Paid out", "Previous period"],
+    rows: moneyLineColumns(
+      data.series.buckets,
+      data.previous.series.buckets,
+      data.series.unit,
+      currency,
+      (bucket) => bucket.paid
+    ).map((column) => [column.label, column.display, column.previousDisplay]),
+  };
+}
+
+const UNIT_HEADING = { hour: "Hour", day: "Day", week: "Week" } as const;
+
+function providerTable(data: PayoutsDashboard): ChartTable {
+  return {
+    columns: ["Provider", "Paid", "Failed", "Returned", "Unknown", "Success rate"],
+    rows: data.providerSuccess.map((row) => [
+      row.provider.name,
+      whole.format(row.success),
+      whole.format(row.failed),
+      whole.format(row.returned),
+      whole.format(row.unknown),
+      row.successRateBps === null ? "None ended" : formatBps(row.successRateBps),
+    ]),
+  };
 }
 
 type Part = { data: PayoutsDashboard; list: (filters?: string) => string };
@@ -208,10 +400,8 @@ function statement(data: PayoutsDashboard, list: Part["list"]): StatementFigure[
       hue: "blue",
       href: main ? list(`status=SUCCESS&currency=${main.currency}`) : list("status=SUCCESS"),
       value: main ? formatMoney(main.amount, main.currency) : "Nothing yet",
-      note: `${whole.format(main?.count ?? 0)} paid of ${whole.format(data.payouts.total)} created${
-        others
-          ? `. ${others} more ${others === 1 ? "currency" : "currencies"}: see by currency`
-          : ""
+      note: `${whole.format(main?.count ?? 0)} of ${whole.format(data.payouts.total)} paid${
+        others ? ` · +${others} ${others === 1 ? "currency" : "currencies"}` : ""
       }`,
       change: main ? moneyChange(main.amount, before?.amount ?? "0") : null,
       trend: money && {
@@ -225,7 +415,7 @@ function statement(data: PayoutsDashboard, list: Part["list"]): StatementFigure[
       icon: Receipt,
       hue: "teal",
       value: main ? formatMoney(main.feeAmount, main.currency) : "—",
-      note: "On payouts paid in the period",
+
       change: main ? moneyChange(main.feeAmount, before?.feeAmount ?? "0") : null,
     },
     {
@@ -237,9 +427,9 @@ function statement(data: PayoutsDashboard, list: Part["list"]): StatementFigure[
       value: rate.rateBps === null ? "—" : formatBps(rate.rateBps),
       note:
         rate.rateBps === null
-          ? "No payouts ended yet"
-          : `${whole.format(rate.success)} of ${whole.format(rate.ended)} ended${
-              smallSample(rate.ended) ? ", a small sample" : ""
+          ? undefined
+          : `${whole.format(rate.success)} of ${whole.format(rate.ended)}${
+              smallSample(rate.ended) ? " · small sample" : ""
             }`,
       change: rateChange(rate.rateBps, data.previous.successRate.rateBps),
       trend: {
@@ -250,15 +440,11 @@ function statement(data: PayoutsDashboard, list: Part["list"]): StatementFigure[
     },
     {
       id: "time",
-      label: "Time to pay, median",
+      label: "Time to pay",
       icon: Timer,
       hue: "orange",
       value: formatSeconds(time.p50),
-      note: time.count
-        ? `95% within ${formatSeconds(time.p95)}, ${whole.format(time.count)} paid${
-            smallSample(time.count) ? ", a small sample" : ""
-          }`
-        : "No paid payouts in the period",
+      note: time.count ? `Median · 95% within ${formatSeconds(time.p95)}` : undefined,
       change:
         time.p50 !== null && data.previous.completionSeconds.p50 !== null
           ? countChange(time.p50, data.previous.completionSeconds.p50)
@@ -331,30 +517,6 @@ function ByRail({ data, list }: Part) {
   );
 }
 
-function ByStatus({ data, list }: Part) {
-  const rows = Object.entries(data.payouts.byStatus)
-    .filter(([, count]) => count > 0)
-    .sort((a, b) => b[1] - a[1]);
-  const looks = rows.map(([status]) => statusLook(PAYOUT_LOOKS, status));
-  const hues = statusHues(looks.map((look) => look.tone));
-  return (
-    <DonutChart
-      empty="No payouts in the period."
-      centre={{ value: whole.format(data.payouts.total), label: "payouts" }}
-      other={(rest) => whole.format(rest.reduce((sum, slice) => sum + slice.size, 0))}
-      slices={rows.map(([status, count], index) => ({
-        key: status,
-        name: looks[index].label,
-        label: looks[index].label,
-        href: list(`status=${status}`),
-        size: count,
-        display: whole.format(count),
-        hue: hues[index],
-      }))}
-    />
-  );
-}
-
 /** Paid against failed and returned, per provider, side by side. */
 function ProviderOutcomes({ data }: { data: PayoutsDashboard }) {
   return (
@@ -366,10 +528,17 @@ function ProviderOutcomes({ data }: { data: PayoutsDashboard }) {
       ]}
       groups={data.providerSuccess.map((row) => ({
         key: String(row.provider.id),
-        label: row.provider.name,
+        label:
+          row.successRateBps === null
+            ? row.provider.name
+            : `${row.provider.name} · ${formatBps(row.successRateBps)}`,
         a: row.success,
         b: row.failed + row.returned,
         detail: [
+          {
+            label: "Success rate",
+            value: row.successRateBps === null ? "None ended" : formatBps(row.successRateBps),
+          },
           { label: "Failed", value: whole.format(row.failed) },
           { label: "Returned", value: whole.format(row.returned) },
           { label: "Unknown", value: whole.format(row.unknown) },
@@ -398,45 +567,6 @@ function ByCurrency({ data, list }: Part) {
           </>
         ),
       }))}
-    />
-  );
-}
-
-function ByProvider({ data, list }: Part) {
-  return (
-    <BreakdownList
-      empty="No payouts sent to a provider in the period."
-      rows={data.providerSuccess.map((row) => {
-        const ended = row.success + row.failed + row.returned;
-        const provider = `provider=${row.provider.id}`;
-        const count = (status: string, value: number, word: string) => (
-          <Link
-            href={list(`${provider}&status=${status}`)}
-            className="text-primary hover:underline"
-          >
-            {value} {word}
-          </Link>
-        );
-        return {
-          key: String(row.provider.id),
-          label: row.provider.name,
-          href: list(provider),
-          value: row.successRateBps === null ? "None ended" : formatBps(row.successRateBps),
-          share: (row.successRateBps ?? 0) / 100,
-          tone:
-            row.successRateBps !== null && row.successRateBps < 8000
-              ? ("danger" as const)
-              : undefined,
-          detail: (
-            <>
-              {count("SUCCESS", row.success, "paid")}, {count("FAILED", row.failed, "failed")},{" "}
-              {count("RETURNED", row.returned, "returned")} and{" "}
-              {count("UNKNOWN", row.unknown, "unknown")}
-              {ended > 0 && smallSample(ended) ? "; a small sample" : ""}
-            </>
-          ),
-        };
-      })}
     />
   );
 }

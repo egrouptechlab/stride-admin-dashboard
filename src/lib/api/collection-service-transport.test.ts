@@ -1,17 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { z } from "zod";
-import { CollectionServiceTransport } from "./collection-service-transport";
+import {
+  CollectionServiceTransport,
+  collectionServiceSettings,
+} from "./collection-service-transport";
 import { ApiTransportError } from "./live-transport";
 
-const transport = new CollectionServiceTransport({
-  baseUrl: "http://collection.test/api/v1",
-  timeoutMs: 1000,
-  userId: "1",
-  roles: "ROLE_MERCHANT",
-  organisationId: "1",
-  dashboardApiKey: "dash-key",
-});
+const transport = new CollectionServiceTransport(
+  collectionServiceSettings({
+    COLLECTION_SERVICE_BASE_URL: "http://collection.test/api/v1",
+    COLLECTION_SERVICE_TIMEOUT_MS: "1000",
+    COLLECTION_SERVICE_DASHBOARD_API_KEY: "dash-key",
+  } as unknown as NodeJS.ProcessEnv)
+);
 
 const reply = (status: number, body: unknown) =>
   new Response(body === undefined ? null : JSON.stringify(body), { status });

@@ -9,6 +9,7 @@ import { ScreeningReview } from "@/features/payouts/components/screening-review"
 import { SCREENING_TYPE_LABELS, type ScreeningQuery } from "@/features/payouts/model";
 import { enumParam } from "@/lib/url-params";
 import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
+import { servedByMock } from "@/lib/api/data-source";
 
 export default async function ScreeningReviewPage({
   searchParams,
@@ -26,7 +27,11 @@ export default async function ScreeningReviewPage({
   const page = await payoutsApi.screening(initialQuery).catch(() => null);
   return (
     <>
-      <PageHeading title="Screening review" section="Payouts" />
+      <PageHeading
+        title="Screening review"
+        section="Payouts"
+        sample={servedByMock("/payouts/screening")}
+      />
       {page ? (
         <ScreeningReview initial={page} initialQuery={initialQuery} />
       ) : (

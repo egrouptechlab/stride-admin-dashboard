@@ -180,4 +180,6 @@ export const chargeTypeSchema = z.object({
   status: z.string(),
   createdAt: text,
   updatedAt: text,
+  defaultFeePlanId: id.nullish().transform((value) => value ?? null),
+  defaultPaidBy: text,
 });

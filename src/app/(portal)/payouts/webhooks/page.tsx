@@ -13,6 +13,7 @@ import { hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
 import { enumParam, idParam, textParam } from "@/lib/url-params";
 import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
+import { servedByMock } from "@/lib/api/data-source";
 
 export default async function PayoutWebhooksPage({ searchParams }: PageProps<"/payouts/webhooks">) {
   const session = await requireSession();
@@ -29,7 +30,11 @@ export default async function PayoutWebhooksPage({ searchParams }: PageProps<"/p
   const page = await payoutsApi.payoutWebhooks(initialQuery).catch(() => null);
   return (
     <>
-      <PageHeading title="Payout webhooks" section="Payouts" />
+      <PageHeading
+        title="Payout webhooks"
+        section="Payouts"
+        sample={servedByMock("/payouts/webhooks")}
+      />
       {page ? (
         <PayoutWebhookRegister
           initial={page}

@@ -9,6 +9,7 @@ import { AttentionList } from "@/features/payouts/components/attention-list";
 import type { AttentionQuery } from "@/features/payouts/model";
 import { enumParam, idParam } from "@/lib/url-params";
 import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
+import { servedByMock } from "@/lib/api/data-source";
 
 export default async function NeedingAttentionPage({
   searchParams,
@@ -26,7 +27,11 @@ export default async function NeedingAttentionPage({
   const page = await payoutsApi.attention(initialQuery).catch(() => null);
   return (
     <>
-      <PageHeading title="Needing attention" section="Payouts" />
+      <PageHeading
+        title="Needing attention"
+        section="Payouts"
+        sample={servedByMock("/payouts/attention")}
+      />
       {page ? (
         <AttentionList
           initial={page}

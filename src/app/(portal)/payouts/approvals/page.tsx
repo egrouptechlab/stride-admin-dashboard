@@ -9,6 +9,7 @@ import { ApprovalQueue } from "@/features/payouts/components/approval-queue";
 import type { ApprovalQuery } from "@/features/payouts/model";
 import { enumParam } from "@/lib/url-params";
 import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
+import { servedByMock } from "@/lib/api/data-source";
 
 export default async function ApprovalQueuePage({ searchParams }: PageProps<"/payouts/approvals">) {
   const session = await requireSession();
@@ -23,7 +24,11 @@ export default async function ApprovalQueuePage({ searchParams }: PageProps<"/pa
   const page = await payoutsApi.approvals(initialQuery).catch(() => null);
   return (
     <>
-      <PageHeading title="Approval queue" section="Payouts" />
+      <PageHeading
+        title="Approval queue"
+        section="Payouts"
+        sample={servedByMock("/payouts/approvals")}
+      />
       {page ? (
         <ApprovalQueue initial={page} initialQuery={initialQuery} />
       ) : (

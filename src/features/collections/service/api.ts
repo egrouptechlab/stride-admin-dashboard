@@ -2,7 +2,9 @@ import "server-only";
 import { z } from "zod";
 import type { ApiClient } from "@/lib/api/client";
 import { ApiTransportError } from "@/lib/api/live-transport";
+import { withPayoutServiceApi } from "@/lib/api/payout-service";
 import { withSessionApi } from "@/lib/api/session-api";
+import type { ConfigService } from "../config/model";
 import type { ApiRouteTemplate } from "@/lib/api/transport";
 import {
   LIST_ENDPOINT,
@@ -304,3 +306,10 @@ export type LookupApi = ReturnType<typeof createLookupApi>;
 
 /** The lookup api for the signed-in user. */
 export const lookupApi = () => withSessionApi(createLookupApi);
+
+/**
+ * The lookup api's `/config/**` reads (fee plans, charge types, countries, currencies) against
+ * either service: they share the routes and shapes.
+ */
+export const configLookupApi = (service: ConfigService) =>
+  service === "payout" ? withPayoutServiceApi(createLookupApi) : withSessionApi(createLookupApi);

@@ -1,8 +1,39 @@
+"use client";
 import Link from "next/link";
 import { Panel } from "@/components/ui/panel";
-import { formatAmount, rowMessage, rowTime, type LookupRow } from "../model";
+import { RecordHeadline, type HeadlineFact } from "@/components/ui/record-headline";
+import { formatAmount, PAYMENT_MODE_LABELS, rowMessage, type LookupRow } from "../model";
 import { RecordFields, showTime, statusBadge } from "./parts";
 import { RECORD_HREF } from "./service-register";
+
+const when = (value: string | null) => (value ? showTime(value) : "—");
+
+/** The headline's facts, one value each: who and how for a request, the money's path for a receipt. */
+function factsOf(item: LookupRow): HeadlineFact[] {
+  if (item.source === "requests") {
+    const row = item.row;
+    return [
+      { label: "Merchant", value: row.merchantTradingName ?? "—" },
+      { label: "Service", value: row.serviceCode ?? "—", mono: true },
+      {
+        label: "Payment mode",
+        value: row.paymentMode ? (PAYMENT_MODE_LABELS[row.paymentMode] ?? row.paymentMode) : "—",
+      },
+      { label: "Merchant reference", value: row.merchantTransactionReference ?? "—", mono: true },
+      { label: "Created", value: when(row.createdAt) },
+      { label: "Completed", value: when(row.completedAt) },
+    ];
+  }
+  const row = item.row;
+  return [
+    { label: "Provider transaction", value: row.providerTransactionId ?? "—", mono: true },
+    { label: "Reference", value: row.referenceCode ?? "—", mono: true },
+    { label: "Charges", value: row.totalCharges ? formatAmount(row.totalCharges) : "—" },
+    { label: "Net amount", value: row.netAmount ? formatAmount(row.netAmount) : "—" },
+    { label: "Received", value: when(row.receivedAt) },
+    { label: "Allocated", value: when(row.allocatedAt) },
+  ];
+}
 
 /**
  * One payment request or C2B receipt as collection-service returns it: the headline figures, every
@@ -16,30 +47,29 @@ export function ServiceRecord({ item, body }: { item: LookupRow; body: string })
       : null;
   return (
     <div className="flex flex-col gap-5">
-      <section
-        aria-label="Summary"
-        className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-psp-line surface-card px-5 py-4"
-      >
-        {statusBadge(item.source, item.row.status)}
-        <span className="figures text-figure font-bold text-psp-ink">
-          {formatAmount(item.row.amount)}
-        </span>
-        <span className="text-body text-psp-body">{showTime(rowTime(item))}</span>
-        {message && <span className="text-body font-semibold text-psp-ink">{message}</span>}
-        {linked && (
-          <Link
-            href={RECORD_HREF.requests(linked)}
-            className="text-body font-semibold text-primary hover:underline"
-          >
-            Open its payment request
-          </Link>
-        )}
-      </section>
+      <RecordHeadline
+        kind={item.source === "requests" ? "Payment request" : "Received payment"}
+        reference={item.row.publicId}
+        amount={formatAmount(item.row.amount)}
+        status={statusBadge(item.source, item.row.status)}
+        message={message}
+        facts={factsOf(item)}
+        actions={
+          linked && (
+            <Link
+              href={RECORD_HREF.requests(linked)}
+              className="inline-flex h-10 items-center rounded-lg border border-psp-field-line bg-white px-3.5 text-note font-semibold text-primary hover:bg-psp-pastel-sky pointer-coarse:h-11"
+            >
+              Open its payment request
+            </Link>
+          )
+        }
+      />
       <div className="grid gap-5 xl:grid-cols-2">
-        <Panel title="Fields" note="In the service's own names; times in EAT with the value sent">
+        <Panel title="All fields">
           <RecordFields item={item} />
         </Panel>
-        <Panel title="Response" note="As collection-service sent it; amounts as exact strings">
+        <Panel title="Response" note="As sent">
           <pre className="max-h-[70vh] overflow-auto rounded-xl border border-psp-line bg-psp-canvas p-4 font-mono text-caption text-psp-ink">
             {body}
           </pre>

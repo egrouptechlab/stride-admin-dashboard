@@ -22,7 +22,7 @@ export function RowActions({ label, actions }: { label: string; actions: readonl
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={`Actions for ${label}`}
-        className="inline-flex size-8 items-center justify-center rounded-full text-psp-body transition-colors hover:bg-psp-pastel-sky hover:text-primary focus-visible:outline-2 focus-visible:outline-primary aria-expanded:bg-psp-pastel-sky aria-expanded:text-primary"
+        className="inline-flex size-8 pointer-coarse:size-11 items-center justify-center rounded-full text-psp-body transition-colors hover:bg-psp-pastel-sky hover:text-primary focus-visible:outline-2 focus-visible:outline-primary aria-expanded:bg-psp-pastel-sky aria-expanded:text-primary"
       >
         <EllipsisVertical aria-hidden="true" size={18} />
       </DropdownMenuTrigger>
@@ -41,8 +41,8 @@ export function RowActions({ label, actions }: { label: string; actions: readonl
               onClick={action.onSelect}
               className={
                 action.destructive
-                  ? "gap-2.5 rounded-lg px-2.5 py-2 text-note font-medium"
-                  : "group/item gap-2.5 rounded-lg px-2.5 py-2 text-note font-medium text-psp-ink-soft focus:bg-psp-pastel-sky focus:text-primary"
+                  ? "gap-2.5 rounded-lg px-2.5 py-2 pointer-coarse:min-h-11 text-note font-medium"
+                  : "group/item gap-2.5 rounded-lg px-2.5 py-2 pointer-coarse:min-h-11 text-note font-medium text-psp-ink-soft focus:bg-psp-pastel-sky focus:text-primary"
               }
             >
               {action.icon && (

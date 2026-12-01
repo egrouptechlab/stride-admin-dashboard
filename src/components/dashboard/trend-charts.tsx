@@ -19,7 +19,8 @@ import { HUE_INK, HUE_VAR, type Hue } from "./series";
  * the eye compares without a legend hunt. Every figure shown is formatted from the BFF's exact strings; numbers only place marks.
  */
 
-export const CHART_HEIGHT = 190;
+/** Tall enough that a trend reads as a shape, not a squeezed line (CREAW's dashboards use 260). */
+export const CHART_HEIGHT = 260;
 /** Server render and first paint use this size, so there is no zero-size warning or layout jump. */
 export const CHART_INITIAL = { width: 560, height: CHART_HEIGHT };
 export const axisTick = { className: "fill-psp-muted text-caption" };

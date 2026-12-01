@@ -6,6 +6,7 @@ import { payoutsApi } from "@/features/payouts/api";
 import { PERMISSIONS } from "@/lib/auth/catalog";
 import { hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
+import { servedByMock } from "@/lib/api/data-source";
 
 export default async function PayoutRoutesPage() {
   const session = await requireSession();
@@ -16,7 +17,11 @@ export default async function PayoutRoutesPage() {
   ]);
   return (
     <>
-      <PageHeading title="Routes and funding" section="Payouts" />
+      <PageHeading
+        title="Routes and funding"
+        section="Payouts"
+        sample={servedByMock("/payouts/routes")}
+      />
       {routes && options ? (
         <RoutingRegister initial={routes} options={options} />
       ) : (

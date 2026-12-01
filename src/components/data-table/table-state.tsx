@@ -1,3 +1,4 @@
+import { StateMessage } from "@/components/ui/state-message";
 import { Button } from "@/components/ui/button";
 
 /** An empty list's own words. */
@@ -31,25 +32,28 @@ export function TableState({
     );
   if (error)
     return (
-      <div role="alert" className="space-y-3 p-10 text-center">
-        <p>{error}</p>
-        {onRetry && (
-          <Button variant="outline" onClick={onRetry}>
-            Try again
-          </Button>
-        )}
-      </div>
+      <StateMessage
+        tone="error"
+        title={error}
+        action={
+          onRetry && (
+            <Button variant="outline" onClick={onRetry}>
+              Try again
+            </Button>
+          )
+        }
+      />
     );
-  return (
-    <div role="status" className="p-12 text-center">
-      <h3 className="font-heading text-heading font-semibold">
-        {filtered ? "No matching records" : (empty?.title ?? "No records yet")}
-      </h3>
-      <p className="mt-2 text-body text-muted-foreground">
-        {filtered
-          ? "Try changing or clearing your filters."
-          : (empty?.body ?? "Records will appear here when they are added.")}
-      </p>
-    </div>
+  return filtered ? (
+    <StateMessage
+      tone="filtered"
+      title="No matching records"
+      body="Try changing or clearing your filters."
+    />
+  ) : (
+    <StateMessage
+      title={empty?.title ?? "No records yet"}
+      body={empty?.body ?? "Records will appear here when they are added."}
+    />
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { InfoNote } from "@/components/ui/info-note";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -16,12 +17,12 @@ import { RowActions } from "@/components/data-table/row-actions";
 import { textSortValue } from "@/components/data-table/sorting";
 import { FormBanner } from "@/components/ui/form-banner";
 import { statusLook } from "@/lib/status";
-import { BAND_LEGEND, bandAmountColumns, dateColumns } from "../../config/components/columns";
+import { BAND_ROW_LEGEND, dateColumns, singleBandColumns } from "../../config/components/columns";
+import { sortBands } from "../../config/model";
 import { BandsPanel, EditFeePlan, NewFeePlan } from "../../config/components/fee-plan-editing";
 import type { PlanBands } from "../../config/components/fee-bands";
 import { Status } from "../../config/components/form-kit";
 import { LocalList, optionsOf } from "../../config/components/list-kit";
-import { feeBandsHref } from "../../config/model";
 import { showTime } from "./parts";
 import {
   FEE_PLAN_STATUS_LOOKS,
@@ -30,11 +31,26 @@ import {
   type FeePlan,
   type FeePlanTier,
 } from "../model";
+import { useConfigService } from "../../config/components/config-service";
 
 const currencyOf = (plan: FeePlan) =>
   plan.currencyCode ?? (plan.currencyId === null ? "—" : `Currency ${plan.currencyId}`);
 
-/** Every fee plan collection-service holds (`GET /config/fee-plans`). */
+/** One row of the fee plans table: a plan and one of its bands, or the plan alone without any. */
+interface PlanRow {
+  key: string;
+  plan: FeePlan;
+  tier: FeePlanTier | null;
+  /** The band's place among the plan's bands, lowest amounts first; 0 without a band. */
+  band: number;
+  of: number;
+  state: "band" | "none" | "failed" | "unread";
+}
+
+/**
+ * Every fee plan the service holds (`GET /config/fee-plans`), one row per band so each cell holds
+ * one value; a plan with no bands keeps one row that says so.
+ */
 export function FeePlanList({
   plans,
   bands,
@@ -47,6 +63,7 @@ export function FeePlanList({
   currencies: Currency[];
   canManage: boolean;
 }) {
+  const config = useConfigService();
   const [notice, setNotice] = useState("");
   const count = (status: string) => plans.filter((plan) => plan.status === status).length;
   const bandsOf = new Map(bands.map((item) => [item.feePlanId, item.bands]));
@@ -57,55 +74,83 @@ export function FeePlanList({
   const paused = count("INACTIVE") + count("SUSPENDED");
   const currencies = new Set(plans.map(currencyOf).filter((code) => code !== "—"));
   const router = useRouter();
-  const columns: DataColumn<FeePlan>[] = [
+  // One row per band, so every cell holds one value; a plan without bands still gets its row.
+  const rows: PlanRow[] = plans.flatMap((plan): PlanRow[] => {
+    const read = bandsOf.get(plan.id);
+    if (!read) return [{ key: `${plan.id}`, plan, tier: null, band: 0, of: 0, state: "unread" }];
+    if (!read.ok) return [{ key: `${plan.id}`, plan, tier: null, band: 0, of: 0, state: "failed" }];
+    if (read.data.length === 0)
+      return [{ key: `${plan.id}`, plan, tier: null, band: 0, of: 0, state: "none" }];
+    const sorted = sortBands(read.data);
+    return sorted.map((tier, index) => ({
+      key: `${plan.id}-${tier.id}`,
+      plan,
+      tier,
+      band: index + 1,
+      of: sorted.length,
+      state: "band" as const,
+    }));
+  });
+  const columns: DataColumn<PlanRow>[] = [
     {
       id: "code",
       header: "Fee plan",
       pinned: true,
-      cell: (plan) => (
+      cell: ({ plan }) => (
         <span className="flex min-w-0 flex-col">
           <span className="font-mono text-note font-semibold text-psp-ink">{plan.code}</span>
           <span className="truncate text-caption text-psp-muted">{plan.name}</span>
         </span>
       ),
-      sortValue: (plan) => textSortValue(plan.code),
+      sortValue: ({ plan }) => textSortValue(plan.code),
     },
     {
       id: "currency",
       header: "Currency",
-      cell: currencyOf,
-      sortValue: (plan) => textSortValue(currencyOf(plan)),
+      cell: ({ plan }) => currencyOf(plan),
+      sortValue: ({ plan }) => textSortValue(currencyOf(plan)),
     },
     {
-      id: "bands",
-      header: "Number of bands",
-      className: "text-right",
-      cell: (plan) => {
-        const read = bandsOf.get(plan.id);
-        return <span className="figures">{read?.ok ? formatCount(read.data.length) : "—"}</span>;
-      },
-      sortValue: (plan) => {
-        const read = bandsOf.get(plan.id);
-        return read?.ok ? read.data.length : -1;
-      },
+      id: "band",
+      header: "Band",
+      cell: (row) =>
+        row.state === "band" ? (
+          <span className="figures whitespace-nowrap text-note text-psp-body">
+            {row.band} of {row.of}
+          </span>
+        ) : row.state === "none" ? (
+          <span className="whitespace-nowrap text-note font-semibold text-psp-warning">
+            No bands
+          </span>
+        ) : row.state === "failed" ? (
+          <span className="whitespace-nowrap text-note text-psp-danger">
+            Couldn&apos;t read bands
+          </span>
+        ) : (
+          <span className="text-psp-muted">—</span>
+        ),
+      sortValue: (row) => row.band,
     },
-    ...bandAmountColumns<FeePlan>((plan) => bandsOf.get(plan.id)),
+    ...singleBandColumns<PlanRow>((row) => row.tier),
     {
       id: "status",
       header: "Status",
-      cell: (plan) => (
-        <span className="flex flex-col items-start gap-0.5">
-          <Status value={plan.status} looks={FEE_PLAN_STATUS_LOOKS} />
-          {plan.statusDescription && (
-            <span className="text-caption text-psp-muted">{plan.statusDescription}</span>
-          )}
-        </span>
-      ),
-      sortValue: (plan) => plan.status,
+      cell: ({ plan }) => <Status value={plan.status} looks={FEE_PLAN_STATUS_LOOKS} />,
+      sortValue: ({ plan }) => plan.status,
     },
-    ...dateColumns<FeePlan>(
-      (plan) => plan.createdAt,
-      (plan) => plan.updatedAt
+    {
+      id: "statusNote",
+      optional: true,
+      header: "Status note",
+      cell: ({ plan }) => (
+        <span className="text-note text-psp-muted">{plan.statusDescription || "—"}</span>
+      ),
+      sortValue: ({ plan }) => textSortValue(plan.statusDescription),
+    },
+    ...dateColumns<PlanRow>(
+      ({ plan }) => plan.createdAt,
+      ({ plan }) => plan.updatedAt,
+      { created: "Plan created", updated: "Plan last updated" }
     ),
   ];
   return (
@@ -120,7 +165,7 @@ export function FeePlanList({
             hue: "blue",
             label: "All plans",
             value: formatCount(plans.length),
-            note: "Live from collection-service",
+            note: `Live from ${config.label}`,
           },
           {
             id: "active",
@@ -128,7 +173,7 @@ export function FeePlanList({
             hue: "teal",
             label: "Active",
             value: formatCount(count("ACTIVE")),
-            note: "Charging collections now",
+            note: config.payout ? "Charging payouts now" : "Charging collections now",
           },
           {
             id: "paused",
@@ -162,21 +207,21 @@ export function FeePlanList({
       <LocalList
         label="Fee plans"
         empty={{ title: "No fee plans", body: "Create one, then add its bands." }}
-        note={BAND_LEGEND}
-        rows={plans}
+        note={<InfoNote label="How bands work">{BAND_ROW_LEGEND}</InfoNote>}
+        rows={rows}
         columns={columns}
-        getRowId={(plan) => plan.id}
+        getRowId={(row) => row.key}
         search={{
           label: "Search fee plans",
           placeholder: "Code or name",
-          text: (plan) => `${plan.code} ${plan.name}`,
+          text: ({ plan }) => `${plan.code} ${plan.name}`,
         }}
         filters={[
           {
             id: "currency",
             label: "Currency",
             options: optionsOf(plans, currencyOf),
-            value: currencyOf,
+            value: ({ plan }) => currencyOf(plan),
           },
           {
             id: "status",
@@ -186,25 +231,25 @@ export function FeePlanList({
               (plan) => plan.status,
               (value) => statusLook(FEE_PLAN_STATUS_LOOKS, value).label
             ),
-            value: (plan) => plan.status,
+            value: ({ plan }) => plan.status,
           },
         ]}
         actions={canManage && <NewFeePlan currencies={currencyChoices} onDone={setNotice} />}
-        onRowOpen={(plan) => router.push(`/collections/fee-plans/${plan.id}`)}
-        rowOpenLabel={(plan) => `Open fee plan ${plan.code}`}
-        rowActions={(plan) => (
+        onRowOpen={({ plan }) => router.push(config.feePlanHref(plan.id))}
+        rowOpenLabel={({ plan }) => `Open fee plan ${plan.code}`}
+        rowActions={({ plan }) => (
           <RowActions
             label={plan.code}
             actions={[
               {
                 label: "Open plan and edit bands",
                 icon: Layers,
-                onSelect: () => router.push(`/collections/fee-plans/${plan.id}`),
+                onSelect: () => router.push(config.feePlanHref(plan.id)),
               },
               {
                 label: "See in fee bands report",
                 icon: Rows3,
-                onSelect: () => router.push(feeBandsHref(plan.code)),
+                onSelect: () => router.push(config.feeBandsHref(plan.code)),
               },
             ]}
           />

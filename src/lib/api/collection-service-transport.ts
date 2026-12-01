@@ -57,32 +57,59 @@ const EXACT_KEYS = new Set([
   "maxFee",
 ]);
 
+/**
+ * A service's address from settings, without a trailing slash. Plain HTTP is accepted, and an
+ * address without a scheme (`localhost:8081/api/v1`) is read as HTTP. Empty when unset.
+ */
+export function serviceBaseUrl(value: string | undefined): string {
+  const text = (value ?? "").trim().replace(/\/+$/, "");
+  if (!text) return "";
+  return /^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : `http://${text}`;
+}
+
 /** Bodies longer than this are cut for the screen; the service's own logs keep the rest. */
 const MAX_BODY = 4000;
 
-export interface CollectionServiceSettings {
-  /** e.g. `http://localhost:8080/api/v1`, the service's context path included. */
+/** Which backend service a direct transport talks to, and how it authenticates. */
+export interface DirectServiceSettings {
+  /** The service's name in messages, e.g. "collection-service". */
+  label: string;
+  /** Its settings' prefix, e.g. "COLLECTION_SERVICE" (for "…_BASE_URL is not set"). */
+  envPrefix: string;
+  /** Routes authenticated with the dashboard key; everything else gets the identity headers. */
+  keyedPrefixes: readonly string[];
+  /** The only routes that take writes; every other route is read-only. */
+  writablePrefixes: readonly string[];
+  /** Money and rate fields kept as exact decimal strings. */
+  exactKeys: ReadonlySet<string>;
+  /** Extra members of the X-User-Grants header, e.g. payout-service's `roleGrants: []`. */
+  grants?: Record<string, unknown>;
   baseUrl: string;
   timeoutMs: number;
   userId: string;
   roles: string;
-  /** Which organisation's merchant the service reports on: it scopes every lookup to one. */
   organisationId: string;
-  /** `X-Dashboard-Api-Key` for the `/config/**` routes (fee plans, currencies). */
   dashboardApiKey: string;
 }
 
+export type CollectionServiceSettings = DirectServiceSettings;
+
 export function collectionServiceSettings(
   env: NodeJS.ProcessEnv = process.env
-): CollectionServiceSettings {
+): DirectServiceSettings {
   const timeout = Number(env.COLLECTION_SERVICE_TIMEOUT_MS);
   return {
-    baseUrl: (env.COLLECTION_SERVICE_BASE_URL ?? "").trim().replace(/\/+$/, ""),
+    baseUrl: serviceBaseUrl(env.COLLECTION_SERVICE_BASE_URL),
     timeoutMs: Number.isInteger(timeout) && timeout > 0 ? timeout : 10_000,
     userId: env.COLLECTION_SERVICE_USER_ID || "1",
     roles: env.COLLECTION_SERVICE_ROLES || "ROLE_MERCHANT",
     organisationId: env.COLLECTION_SERVICE_ORGANISATION_ID || "1",
     dashboardApiKey: env.COLLECTION_SERVICE_DASHBOARD_API_KEY ?? "",
+    label: "collection-service",
+    envPrefix: "COLLECTION_SERVICE",
+    keyedPrefixes: ["/config/"],
+    writablePrefixes: ["/config/"],
+    exactKeys: EXACT_KEYS,
   };
 }
 
@@ -93,17 +120,22 @@ function clip(text: string) {
 }
 
 /** The service's own words for a refusal: its message, then its error code. */
-function refusal(status: number, body: unknown): string {
+function refusal(label: string, status: number, body: unknown): string {
   const envelope = (body ?? {}) as { message?: unknown; errorCode?: unknown };
   const message =
     typeof envelope.message === "string" && envelope.message
       ? envelope.message
-      : `collection-service answered ${status}`;
+      : `${label} answered ${status}`;
   return typeof envelope.errorCode === "string" ? `${message} (${envelope.errorCode})` : message;
 }
 
-export class CollectionServiceTransport implements ApiTransport {
-  constructor(private readonly settings: CollectionServiceSettings) {}
+/**
+ * A backend service called directly rather than through the BFF: collection-service, and
+ * payout-service (lib/api/payout-service.ts). Dashboard routes carry the dashboard key; the rest
+ * carry the gateway's identity headers and are read-only.
+ */
+export class DirectServiceTransport implements ApiTransport {
+  constructor(private readonly settings: DirectServiceSettings) {}
 
   async request<T>(request: ApiRequest<unknown>, schema: z.ZodType<T>): Promise<T> {
     const trace = {
@@ -124,21 +156,18 @@ export class CollectionServiceTransport implements ApiTransport {
     };
 
     const { baseUrl, timeoutMs, userId, roles, organisationId, dashboardApiKey } = this.settings;
-    // `/config/**` authenticates with the dashboard key; everything else with the identity headers.
-    const config = request.routeTemplate.startsWith("/config/");
-    if (!/^https?:\/\//.test(baseUrl))
-      fail(
-        new ApiTransportError(
-          "network",
-          "COLLECTION_SERVICE_BASE_URL is not set to an HTTP(S) address"
-        )
-      );
-    // Only the dashboard's `/config/**` routes take writes: a POST to `/charge` would start a real
-    // payment request, so the lookup routes stay read-only whatever a caller asks.
-    if (request.method !== "GET" && !config)
-      fail(new ApiTransportError("network", "Lookups against collection-service are read-only"));
+    const { label, envPrefix, keyedPrefixes, writablePrefixes, exactKeys } = this.settings;
+    const under = (prefixes: readonly string[]) =>
+      prefixes.some((prefix) => request.routeTemplate.startsWith(prefix));
+    // Dashboard routes authenticate with the dashboard key; everything else with identity headers.
+    const config = under(keyedPrefixes);
+    if (!baseUrl) fail(new ApiTransportError("network", `${envPrefix}_BASE_URL is not set`));
+    // Only the dashboard's configuration routes take writes: a POST to `/charge` would start a
+    // real payment request (and to `/payout`, a real payout), so lookups stay read-only.
+    if (request.method !== "GET" && !under(writablePrefixes))
+      fail(new ApiTransportError("network", `Lookups against ${label} are read-only`));
     if (config && !dashboardApiKey)
-      fail(new ApiTransportError("network", "COLLECTION_SERVICE_DASHBOARD_API_KEY is not set"));
+      fail(new ApiTransportError("network", `${envPrefix}_DASHBOARD_API_KEY is not set`));
 
     const url = new URL(`${baseUrl}/${request.path.replace(/^\//, "")}`);
     for (const [key, value] of Object.entries(request.query ?? {}))
@@ -160,7 +189,10 @@ export class CollectionServiceTransport implements ApiTransport {
             : {
                 "X-User-Id": userId,
                 "X-User-Roles": roles,
-                "X-User-Grants": JSON.stringify({ organisationId: Number(organisationId) }),
+                "X-User-Grants": JSON.stringify({
+                  organisationId: Number(organisationId),
+                  ...this.settings.grants,
+                }),
               }),
         },
         cache: "no-store",
@@ -172,16 +204,14 @@ export class CollectionServiceTransport implements ApiTransport {
         name === "TimeoutError" || name === "AbortError"
           ? new ApiTransportError(
               "timeout",
-              `No answer from collection-service within ${timeoutMs} ms`,
+              `No answer from ${label} within ${timeoutMs} ms`,
               undefined,
               { cause: error }
             )
-          : new ApiTransportError(
-              "network",
-              `Could not reach collection-service at ${baseUrl}`,
-              undefined,
-              { cause: error, body: error instanceof Error ? error.message : undefined }
-            )
+          : new ApiTransportError("network", `Could not reach ${label} at ${baseUrl}`, undefined, {
+              cause: error,
+              body: error instanceof Error ? error.message : undefined,
+            })
       );
     }
 
@@ -189,14 +219,14 @@ export class CollectionServiceTransport implements ApiTransport {
     const shown = text ? clip(prettyExactJson(text)) : undefined;
     let body: unknown;
     try {
-      body = text ? parseExactJson(text, EXACT_KEYS) : undefined;
+      body = text ? parseExactJson(text, exactKeys) : undefined;
     } catch (error) {
       return fail(
         new ApiTransportError(
           response.ok ? "invalid-response" : "http",
           response.ok
-            ? "collection-service did not answer with JSON"
-            : `collection-service answered ${response.status}`,
+            ? `${label} did not answer with JSON`
+            : `${label} answered ${response.status}`,
           response.status,
           { cause: error, body: shown }
         )
@@ -204,7 +234,7 @@ export class CollectionServiceTransport implements ApiTransport {
     }
     if (!response.ok)
       return fail(
-        new ApiTransportError("http", refusal(response.status, body), response.status, {
+        new ApiTransportError("http", refusal(label, response.status, body), response.status, {
           body: shown,
         })
       );
@@ -232,6 +262,9 @@ export class CollectionServiceTransport implements ApiTransport {
     }
   }
 }
+
+/** collection-service's transport (the name the portal client and tests use). */
+export const CollectionServiceTransport = DirectServiceTransport;
 
 /** Sends collection-service's routes to it and everything else to the portal's own transport. */
 export class RoutedTransport implements ApiTransport {

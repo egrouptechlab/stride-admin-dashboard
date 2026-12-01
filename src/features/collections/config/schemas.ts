@@ -41,21 +41,49 @@ export const merchantSchema = z.object({
   updatedAt: text,
 });
 
-export const merchantPageSchema = z.object({
-  records: z.array(merchantSchema),
-  pageNumber: z.number().int(),
-  pageSize: z.number().int(),
-  totalRecords: z.number().int(),
-  totalPages: z.number().int(),
-});
+/**
+ * One page of merchants. collection-service pages as `records`/`totalRecords` (page numbers from
+ * 1); payout-service returns a Spring-style page (`content`/`totalElements`, the page number from
+ * 0 as `page`, or Spring's own `number`). Both read as the first shape.
+ */
+export const merchantPageSchema = z.union([
+  z.object({
+    records: z.array(merchantSchema),
+    pageNumber: z.number().int(),
+    pageSize: z.number().int(),
+    totalRecords: z.number().int(),
+    totalPages: z.number().int(),
+  }),
+  z
+    .object({
+      content: z.array(merchantSchema),
+      page: z.number().int().optional(),
+      number: z.number().int().optional(),
+      size: z.number().int(),
+      totalElements: z.number().int(),
+      totalPages: z.number().int(),
+    })
+    .transform((page) => ({
+      records: page.content,
+      pageNumber: (page.page ?? page.number ?? 0) + 1,
+      pageSize: page.size,
+      totalRecords: page.totalElements,
+      totalPages: page.totalPages,
+    })),
+]);
 
 export const merchantServiceSchema = z.object({
   id,
   merchantId: id,
   serviceCode: z.string(),
-  notifyCustomer: z.boolean(),
+  // collection-service only: payout services have no customer SMS.
+  notifyCustomer: z.boolean().optional().default(false),
   minAmount: exact,
   maxAmount: exact,
+  // payout-service only: the day's cap, and the amount from which a payout waits for approval
+  // (null: no approval step).
+  dailyLimit: exact.nullish().transform((value) => value ?? null),
+  approvalThreshold: exact.nullish().transform((value) => value ?? null),
   status: z.string(),
   statusDescription: text,
   createdAt: text,
@@ -237,6 +265,17 @@ export const linkStatusInput = z.object({
   statusDescription: statusNote,
 });
 
+/**
+ * payout-service: where the endpoint's signing secret lives (a vault reference, never the secret
+ * itself). Left out for collection-service, which signs with its own key.
+ */
+const signingSecretRef = z
+  .string()
+  .trim()
+  .max(200, "Use at most 200 characters")
+  .regex(/^[a-z][a-z0-9+.-]*:\/\/\S+$/, "A reference such as vault://payout/webhooks/acme")
+  .optional();
+
 export const webhookCreateInput = z.object({
   merchantId: positiveId,
   eventGroup: z
@@ -245,6 +284,7 @@ export const webhookCreateInput = z.object({
     .toUpperCase()
     .regex(/^[A-Z][A-Z0-9_]{1,39}$/, "Capitals, digits and underscores, e.g. COLLECTIONS"),
   url: httpsUrl,
+  signingSecretRef,
 });
 
 export const webhookUpdateInput = z.object({
@@ -252,6 +292,7 @@ export const webhookUpdateInput = z.object({
   endpointId: positiveId,
   url: httpsUrl,
   status,
+  signingSecretRef,
 });
 
 const chargeTypeFields = {
@@ -266,6 +307,9 @@ const chargeTypeFields = {
   baseChargeTypeId: z.number().int().positive().nullable(),
   mandatory: z.boolean(),
   sortOrder: z.number("Enter a number").int("Whole numbers only").min(0).max(32_767),
+  // payout-service only: the plan and payer a new service charge of this type starts with.
+  defaultFeePlanId: z.number().int().positive().nullable().optional(),
+  defaultPaidBy: z.enum(PAID_BY).nullable().optional(),
 };
 /** The service's rule: a charge on another charge names it; one on the amount doesn't. */
 const baseRule = <T extends { calculationBase: string; baseChargeTypeId: number | null }>(
