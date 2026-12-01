@@ -582,6 +582,9 @@ export interface FeePlan {
   currencyCode: string | null;
   status: string;
   statusDescription: string | null;
+  /** When collection-service created and last changed the row (UTC); null if not sent. */
+  createdAt?: string | null;
+  updatedAt?: string | null;
 }
 
 /** One band of a plan, as FeePlanTierDto. Amounts and rates are exact decimal strings. */
@@ -595,6 +598,9 @@ export interface FeePlanTier {
   feePercent: string | null;
   minFee: string | null;
   maxFee: string | null;
+  /** When collection-service created and last changed the row (UTC); null if not sent. */
+  createdAt?: string | null;
+  updatedAt?: string | null;
 }
 
 export const FEE_PLAN_STATUS_LOOKS: StatusLooks = {
@@ -630,6 +636,9 @@ export interface ChargeType {
   mandatory: boolean;
   sortOrder: number | null;
   status: string;
+  /** When collection-service created and last changed the row (UTC); null if not sent. */
+  createdAt?: string | null;
+  updatedAt?: string | null;
 }
 
 export interface Country {
@@ -639,6 +648,9 @@ export interface Country {
   name: string | null;
   dialCode: string | null;
   enabled: boolean;
+  /** When collection-service created and last changed the row (UTC); null if not sent. */
+  createdAt?: string | null;
+  updatedAt?: string | null;
 }
 
 export interface Currency {
@@ -646,6 +658,9 @@ export interface Currency {
   currencyCode: string;
   name: string | null;
   deleted: boolean;
+  /** When collection-service created and last changed the row (UTC); null if not sent. */
+  createdAt?: string | null;
+  updatedAt?: string | null;
 }
 
 export const CHARGE_TYPE_STATUS_LOOKS: StatusLooks = {

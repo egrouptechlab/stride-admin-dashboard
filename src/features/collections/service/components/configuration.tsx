@@ -8,6 +8,7 @@ import { RowActions } from "@/components/data-table/row-actions";
 import { textSortValue } from "@/components/data-table/sorting";
 import { FormBanner } from "@/components/ui/form-banner";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { dateColumns } from "../../config/components/columns";
 import { LocalList } from "../../config/components/list-kit";
 import {
   ReferenceToggleDialog,
@@ -104,6 +105,10 @@ export function Configuration({
       ),
       sortValue: (item) => item.enabled,
     },
+    ...dateColumns<Country>(
+      (item) => item.createdAt,
+      (item) => item.updatedAt
+    ),
   ];
   const currencyColumns: DataColumn<Currency>[] = [
     {
@@ -129,6 +134,10 @@ export function Configuration({
       ),
       sortValue: (item) => !item.deleted,
     },
+    ...dateColumns<Currency>(
+      (item) => item.createdAt,
+      (item) => item.updatedAt
+    ),
   ];
 
   return (

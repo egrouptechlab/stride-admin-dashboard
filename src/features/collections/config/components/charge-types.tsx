@@ -28,6 +28,7 @@ import {
   idOf,
   textOf,
 } from "./form-kit";
+import { dateColumns } from "./columns";
 import { LocalList, optionsOf } from "./list-kit";
 
 /**
@@ -95,6 +96,10 @@ export function ChargeTypes({ items, canManage }: { items: ChargeType[]; canMana
       cell: (item) => <Status value={item.status} looks={CHARGE_TYPE_STATUS_LOOKS} />,
       sortValue: (item) => item.status,
     },
+    ...dateColumns<ChargeType>(
+      (item) => item.createdAt,
+      (item) => item.updatedAt
+    ),
   ];
 
   return (

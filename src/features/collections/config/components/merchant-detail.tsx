@@ -267,6 +267,10 @@ export function MerchantDetail({
       cell: (endpoint) => <Status value={endpoint.status} />,
       sortValue: (endpoint) => endpoint.status,
     },
+    ...dateColumns<WebhookEndpoint>(
+      (endpoint) => endpoint.createdAt,
+      (endpoint) => endpoint.updatedAt
+    ),
   ];
 
   const statusFilter = <T,>(rows: readonly T[], value: (row: T) => string): LocalFilter<T> => ({

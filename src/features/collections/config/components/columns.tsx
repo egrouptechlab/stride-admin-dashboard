@@ -8,10 +8,12 @@ import { sortBands } from "../model";
 
 /** "Created" and "Last updated" columns, in East Africa Time, sortable. */
 export function dateColumns<T>(
-  created: (row: T) => string | null,
-  updated: (row: T) => string | null
+  created: (row: T) => string | null | undefined,
+  updated: (row: T) => string | null | undefined,
+  /** Headers, when a row joins several records and plain "Created" would be ambiguous. */
+  headers: { created: string; updated: string } = { created: "Created", updated: "Last updated" }
 ): DataColumn<T>[] {
-  const cell = (value: string | null) => (
+  const cell = (value: string | null | undefined) => (
     <span className="whitespace-nowrap text-note text-psp-body">
       {value ? showTime(value) : "—"}
     </span>
@@ -19,15 +21,15 @@ export function dateColumns<T>(
   return [
     {
       id: "created",
-      header: "Created",
+      header: headers.created,
       cell: (row) => cell(created(row)),
-      sortValue: (row) => dateSortValue(created(row)),
+      sortValue: (row) => dateSortValue(created(row) ?? null),
     },
     {
       id: "updated",
-      header: "Last updated",
+      header: headers.updated,
       cell: (row) => cell(updated(row)),
-      sortValue: (row) => dateSortValue(updated(row)),
+      sortValue: (row) => dateSortValue(updated(row) ?? null),
     },
   ];
 }

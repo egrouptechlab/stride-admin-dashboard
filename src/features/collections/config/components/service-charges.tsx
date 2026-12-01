@@ -38,7 +38,7 @@ import {
   type MerchantService,
   type ServiceCharge,
 } from "../model";
-import { BAND_LEGEND, bandAmountColumns } from "./columns";
+import { BAND_LEGEND, bandAmountColumns, dateColumns } from "./columns";
 import type { PlanBands } from "./fee-bands";
 import { Status } from "./form-kit";
 import { LocalList, optionsOf } from "./list-kit";
@@ -261,6 +261,11 @@ export function ServiceCharges({
       cell: (line) => <Status value={line.service.status} />,
       sortValue: (line) => line.service.status,
     },
+    ...dateColumns<ChargeRow>(
+      (line) => line.charge?.createdAt,
+      (line) => line.charge?.updatedAt,
+      { created: "Charge added", updated: "Charge last updated" }
+    ),
   ];
 
   const actionsFor = (line: ChargeRow): RowAction[] => [

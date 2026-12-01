@@ -71,6 +71,8 @@ export const serviceChargeSchema = z.object({
   payeeRef: text,
   effectiveFrom: text,
   effectiveTo: text,
+  createdAt: text,
+  updatedAt: text,
 });
 
 export const paybillLinkSchema = z.object({
@@ -96,6 +98,8 @@ export const webhookEndpointSchema = z.object({
   eventGroup: z.string(),
   url: z.string(),
   status: z.string(),
+  createdAt: text,
+  updatedAt: text,
 });
 
 export const paybillSchema = z.object({
@@ -123,6 +127,8 @@ export const paymentProviderSchema = z.object({
   countryName: text,
   status: z.string(),
   statusDescription: text,
+  createdAt: text,
+  updatedAt: text,
 });
 
 /** Any created or updated row: only its id is read back. */
