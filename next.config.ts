@@ -20,6 +20,7 @@ const nextConfig: NextConfig = {
     // KYC documents (up to 10 MB) are uploaded through a Server Action; leave room for the
     // multipart overhead (contract → Onboarding).
     serverActions: { bodySizeLimit: "11mb" },
+    agentUpgrade: "security",
   },
 };
 
