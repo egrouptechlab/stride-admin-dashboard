@@ -68,7 +68,7 @@ export function PortalSidebar({
         onClick={onNavigate}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "group/page flex min-h-9 items-center gap-3 rounded-lg px-3 py-1.5 text-note transition-colors focus-visible:outline-2 focus-visible:outline-primary",
+          "group/page flex min-h-9 pointer-coarse:min-h-11 items-center gap-3 rounded-lg px-3 py-1.5 text-note transition-colors focus-visible:outline-2 focus-visible:outline-primary",
           active
             ? "bg-psp-pastel-sky font-semibold text-primary"
             : "font-medium text-psp-ink-soft hover:bg-psp-canvas hover:text-psp-ink"
@@ -173,8 +173,16 @@ export function PortalSidebar({
                   id={listId}
                   className="mb-2 mt-1 space-y-0.5 rounded-xl bg-white p-1.5 shadow-[0_1px_2px_rgb(26_29_46/0.05),0_8px_20px_-14px_rgb(26_29_46/0.25)] animate-in fade-in slide-in-from-top-1 duration-200 motion-reduce:animate-none"
                 >
-                  {group.items.map((item) => (
-                    <li key={item.href}>{renderPage(item)}</li>
+                  {group.items.map((item, index) => (
+                    <li key={item.href}>
+                      {/* A heading where the menu's group changes; the first group needs none. */}
+                      {item.group && index > 0 && item.group !== group.items[index - 1].group && (
+                        <p className="mt-2 border-t border-psp-divider px-3 pb-1 pt-2.5 text-caption font-semibold uppercase tracking-wide text-psp-faint">
+                          {item.group}
+                        </p>
+                      )}
+                      {renderPage(item)}
+                    </li>
                   ))}
                 </ul>
               )}

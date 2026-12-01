@@ -6,6 +6,7 @@ import { payoutsApi } from "@/features/payouts/api";
 import { PERMISSIONS } from "@/lib/auth/catalog";
 import { hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
+import { servedByMock } from "@/lib/api/data-source";
 
 export default async function FloatPage() {
   const session = await requireSession();
@@ -13,7 +14,11 @@ export default async function FloatPage() {
   const data = await payoutsApi.fundingAccounts().catch(() => null);
   return (
     <>
-      <PageHeading title="Float" section="Payouts" />
+      <PageHeading
+        title="Float"
+        section="Payouts"
+        sample={servedByMock("/payouts/funding-accounts")}
+      />
       {data ? (
         <FloatRegister
           initial={data}

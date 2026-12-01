@@ -18,6 +18,8 @@ export interface DataColumn<T> {
    * stays identifiable. Use on the first column of a table without row checkboxes.
    */
   pinned?: boolean;
+  /** Starts hidden in a table with a "Columns" menu (`useColumnChoice`); the user can show it. */
+  optional?: boolean;
 }
 export interface DataTableProps<T> {
   columns: readonly DataColumn<T>[];

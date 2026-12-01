@@ -462,7 +462,7 @@ export function LookupReports({
           {!current ? (
             <Empty>Not loaded yet.</Empty>
           ) : !current.summary.ok ? (
-            <Empty>Counts are unavailable: see the error above.</Empty>
+            <Empty tone="error">Couldn&apos;t load the counts</Empty>
           ) : (
             <div className="flex flex-col gap-6">
               <div className="flex flex-col gap-3">

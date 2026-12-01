@@ -13,6 +13,8 @@ import { bandRange, sortBands } from "../model";
 import { BandDialogs, bandColumns, type BandEdit, type BandRemoval } from "./fee-plan-editing";
 import { BAND_LEGEND } from "./columns";
 import { LocalList, optionsOf } from "./list-kit";
+import { useConfigService } from "./config-service";
+import { InfoNote } from "@/components/ui/info-note";
 
 /** One plan's bands as read, keyed by plan. */
 export interface PlanBands {
@@ -36,6 +38,7 @@ export function FeeBandsReport({
   /** Plan code to filter by first, from the link that opened the report. */
   initialPlan: string;
 }) {
+  const config = useConfigService();
   const router = useRouter();
   const [editing, setEditing] = useState<BandEdit | null>(null);
   const [removing, setRemoving] = useState<BandRemoval | null>(null);
@@ -115,7 +118,7 @@ export function FeeBandsReport({
       <LocalList
         label="Fee bands"
         empty={{ title: "No bands yet", body: "Add a band to a fee plan to start charging." }}
-        note={BAND_LEGEND}
+        note={<InfoNote label="How bands work">{BAND_LEGEND}</InfoNote>}
         rows={rows}
         columns={bandColumns(planOf, true)}
         getRowId={(tier) => tier.id}
@@ -157,7 +160,7 @@ export function FeeBandsReport({
             </Button>
           )
         }
-        onRowOpen={(tier) => router.push(`/collections/fee-plans/${tier.feePlanId}`)}
+        onRowOpen={(tier) => router.push(config.feePlanHref(tier.feePlanId))}
         rowOpenLabel={(tier) => `Open fee plan ${planLabel(tier)}`}
         rowActions={(tier) => {
           const plan = planOf(tier);
@@ -168,7 +171,7 @@ export function FeeBandsReport({
                 {
                   label: "Open fee plan",
                   icon: Layers,
-                  onSelect: () => router.push(`/collections/fee-plans/${tier.feePlanId}`),
+                  onSelect: () => router.push(config.feePlanHref(tier.feePlanId)),
                 },
                 ...(canManage && plan
                   ? [

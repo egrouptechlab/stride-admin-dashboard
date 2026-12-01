@@ -16,6 +16,8 @@ import {
   CALCULATION_BASES,
   CHARGE_CATEGORIES,
   CHARGE_CATEGORY_LABELS,
+  PAID_BY,
+  PAID_BY_LABELS,
 } from "../model";
 import {
   CheckboxField,
@@ -30,16 +32,29 @@ import {
 } from "./form-kit";
 import { dateColumns } from "./columns";
 import { LocalList, optionsOf } from "./list-kit";
+import { useConfigService } from "./config-service";
 
 /**
  * Charge types (`/config/charge-types`): what each fee is for, the ledger account it books to and
  * what it's calculated on. Fee plans set the amounts; a service charge ties the two to a service.
+ * payout-service's charge types also carry the plan and payer a new service charge starts with
+ * (`feePlans` lists the plans to choose from).
  */
-export function ChargeTypes({ items, canManage }: { items: ChargeType[]; canManage: boolean }) {
+export function ChargeTypes({
+  items,
+  canManage,
+  feePlans = [],
+}: {
+  items: ChargeType[];
+  canManage: boolean;
+  feePlans?: { id: number; code: string; name: string }[];
+}) {
+  const config = useConfigService();
   const router = useRouter();
   const [editing, setEditing] = useState<ChargeType | "new" | null>(null);
   const [notice, setNotice] = useState("");
   const codeOf = new Map(items.map((item) => [item.id, item.code]));
+  const planCode = new Map(feePlans.map((plan) => [plan.id, plan.code]));
   const current = editing === "new" ? null : editing;
   const count = (keep: (item: ChargeType) => boolean) => formatCount(items.filter(keep).length);
   const basis = (item: ChargeType) =>
@@ -51,13 +66,17 @@ export function ChargeTypes({ items, canManage }: { items: ChargeType[]; canMana
     {
       id: "code",
       header: "Charge type",
+      pinned: true,
       cell: (item) => (
-        <span className="flex min-w-0 flex-col">
-          <span className="font-mono text-note font-semibold text-psp-ink">{item.code}</span>
-          <span className="truncate text-caption text-psp-muted">{item.name ?? "—"}</span>
-        </span>
+        <span className="font-mono text-note font-semibold text-psp-ink">{item.code}</span>
       ),
       sortValue: (item) => textSortValue(item.code),
+    },
+    {
+      id: "name",
+      header: "Name",
+      cell: (item) => item.name ?? <span className="text-psp-muted">—</span>,
+      sortValue: (item) => textSortValue(item.name),
     },
     {
       id: "category",
@@ -67,6 +86,7 @@ export function ChargeTypes({ items, canManage }: { items: ChargeType[]; canMana
     },
     {
       id: "ledger",
+      optional: true,
       header: "Ledger account",
       cell: (item) => <span className="font-mono text-note">{item.ledgerAccountCode ?? "—"}</span>,
       sortValue: (item) => textSortValue(item.ledgerAccountCode),
@@ -85,6 +105,7 @@ export function ChargeTypes({ items, canManage }: { items: ChargeType[]; canMana
     },
     {
       id: "order",
+      optional: true,
       header: "Order",
       className: "text-right tabular-nums",
       cell: (item) => <span className="figures">{item.sortOrder ?? "—"}</span>,
@@ -96,6 +117,35 @@ export function ChargeTypes({ items, canManage }: { items: ChargeType[]; canMana
       cell: (item) => <Status value={item.status} looks={CHARGE_TYPE_STATUS_LOOKS} />,
       sortValue: (item) => item.status,
     },
+    ...(config.payout
+      ? ([
+          {
+            id: "defaultPlan",
+            header: "Default fee plan",
+            cell: (item) =>
+              item.defaultFeePlanId ? (
+                <span className="font-mono text-note">
+                  {planCode.get(item.defaultFeePlanId) ?? `Plan ${item.defaultFeePlanId}`}
+                </span>
+              ) : (
+                <span className="text-psp-muted">None</span>
+              ),
+            sortValue: (item) =>
+              textSortValue(item.defaultFeePlanId ? planCode.get(item.defaultFeePlanId) : null),
+          },
+          {
+            id: "defaultPaidBy",
+            header: "Default payer",
+            cell: (item) =>
+              item.defaultPaidBy ? (
+                (PAID_BY_LABELS[item.defaultPaidBy] ?? item.defaultPaidBy)
+              ) : (
+                <span className="text-psp-muted">Chosen per service</span>
+              ),
+            sortValue: (item) => textSortValue(item.defaultPaidBy),
+          },
+        ] satisfies DataColumn<ChargeType>[])
+      : []),
     ...dateColumns<ChargeType>(
       (item) => item.createdAt,
       (item) => item.updatedAt
@@ -114,7 +164,7 @@ export function ChargeTypes({ items, canManage }: { items: ChargeType[]; canMana
             hue: "blue",
             label: "All charge types",
             value: formatCount(items.length),
-            note: "Live from collection-service",
+            note: `Live from ${config.label}`,
           },
           {
             id: "active",
@@ -227,10 +277,21 @@ export function ChargeTypes({ items, canManage }: { items: ChargeType[]; canMana
             mandatory: checked(form, "mandatory"),
             sortOrder:
               textOf(form, "sortOrder") === "" ? Number.NaN : Number(textOf(form, "sortOrder")),
+            ...(config.payout
+              ? {
+                  defaultFeePlanId: idOf(form, "defaultFeePlanId") || null,
+                  defaultPaidBy: textOf(form, "defaultPaidBy") || null,
+                }
+              : {}),
           };
           return current
-            ? updateChargeTypeAction({ ...fields, id: current.id, status: textOf(form, "status") })
-            : createChargeTypeAction({ ...fields, code: textOf(form, "code") });
+            ? updateChargeTypeAction({
+                ...config.tag,
+                ...fields,
+                id: current.id,
+                status: textOf(form, "status"),
+              })
+            : createChargeTypeAction({ ...config.tag, ...fields, code: textOf(form, "code") });
         }}
       >
         {(errors) => (
@@ -307,6 +368,31 @@ export function ChargeTypes({ items, canManage }: { items: ChargeType[]; canMana
               inputMode="numeric"
               hint="Charges are worked out in this order"
             />
+            {config.payout && (
+              <>
+                <SelectField
+                  label="Default fee plan"
+                  name="defaultFeePlanId"
+                  errors={errors}
+                  defaultValue={current?.defaultFeePlanId}
+                  placeholder="None"
+                  options={feePlans.map((plan) => ({
+                    value: plan.id,
+                    label: `${plan.code} — ${plan.name}`,
+                  }))}
+                  hint="The plan a new service charge of this type starts with"
+                />
+                <SelectField
+                  label="Default payer"
+                  name="defaultPaidBy"
+                  errors={errors}
+                  defaultValue={current?.defaultPaidBy}
+                  placeholder="None"
+                  options={PAID_BY.map((value) => ({ value, label: PAID_BY_LABELS[value] }))}
+                  hint="Who pays it unless the service charge says otherwise"
+                />
+              </>
+            )}
             {current && <StatusFields errors={errors} status={current.status} withNote={false} />}
             <CheckboxField
               label="Required on every payment"

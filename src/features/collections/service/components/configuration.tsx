@@ -18,6 +18,7 @@ import {
 import type { ServiceRead } from "../api";
 import { formatCount, type ChargeType, type Country, type Currency } from "../model";
 import { ServiceErrorNotice } from "./parts";
+import { useConfigService } from "../../config/components/config-service";
 
 /** A titled list, or the service's error for it. */
 function Section<T>({
@@ -50,7 +51,7 @@ const ON_OFF = (yes: string, no: string) => [
 ];
 
 /**
- * collection-service's reference data: the countries it serves and the currencies it knows, each
+ * A service's reference data (collection-service's, or payout-service's under Payouts): the countries it serves and the currencies it knows, each
  * switchable by those who manage providers; charge types have their own page. Each table reads its
  * own endpoint.
  */
@@ -70,6 +71,8 @@ export function Configuration({
       ? `${formatCount(read.data.filter(keep).length)} of ${formatCount(read.data.length)}`
       : "—";
 
+  const config = useConfigService();
+  const section = config.payout ? "Payouts" : "Collections";
   const router = useRouter();
   const [target, setTarget] = useState<ReferenceTarget | null>(null);
   const [notice, setNotice] = useState("");
@@ -151,7 +154,7 @@ export function Configuration({
             hue: "blue",
             label: "Active charge types",
             value: count(chargeTypes, (item) => item.status === "ACTIVE"),
-            note: chargeTypes.ok ? "Managed under Collections → Charge types" : "Unavailable",
+            note: chargeTypes.ok ? `Managed under ${section} → Charge types` : "Unavailable",
             warn: !chargeTypes.ok,
           },
           {
@@ -184,13 +187,17 @@ export function Configuration({
       <div className="flex flex-col gap-8">
         <Section
           title="Countries"
-          note="Where collection-service can collect; only enabled countries take payments"
+          note={
+            config.payout
+              ? "Where payout-service can pay out; only enabled countries take payouts"
+              : "Where collection-service can collect; only enabled countries take payments"
+          }
           read={countries}
         >
           {(rows) => (
             <LocalList
               label="Countries"
-              empty={{ title: "No countries", body: "collection-service has no countries set up." }}
+              empty={{ title: "No countries", body: `${config.label} has no countries set up.` }}
               rows={[...rows].sort((a, b) => Number(b.enabled) - Number(a.enabled))}
               columns={countryColumns}
               getRowId={(item) => item.id}
@@ -234,7 +241,7 @@ export function Configuration({
 
         <Section
           title="Currencies"
-          note="The currencies fee plans and payments can be in"
+          note={`The currencies fee plans and ${config.payout ? "payouts" : "payments"} can be in`}
           read={currencies}
         >
           {(rows) => (
@@ -242,7 +249,7 @@ export function Configuration({
               label="Currencies"
               empty={{
                 title: "No currencies",
-                body: "collection-service has no currencies set up.",
+                body: `${config.label} has no currencies set up.`,
               }}
               rows={rows}
               columns={currencyColumns}

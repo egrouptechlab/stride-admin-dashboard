@@ -48,6 +48,8 @@ export const ACCOUNT_TYPES = ["PAYBILL", "TILL"] as const;
 
 /** The webhook event group the service sends collections under. */
 export const DEFAULT_EVENT_GROUP = "COLLECTIONS";
+/** payout-service names its endpoints' group PAYOUTS by convention. */
+export const DEFAULT_PAYOUT_EVENT_GROUP = "PAYOUTS";
 
 export const MERCHANT_CODE_PATTERN = /^[A-Z][A-Z0-9]{2,7}$/;
 export const MCC_PATTERN = /^\d{4}$/;
@@ -97,6 +99,9 @@ export interface MerchantService {
   /** Whole units as exact strings. */
   minAmount: string;
   maxAmount: string;
+  /** payout-service only: the day's cap, and the amount from which a payout needs approval. */
+  dailyLimit?: string | null;
+  approvalThreshold?: string | null;
   status: string;
   statusDescription: string | null;
   createdAt: string | null;
@@ -188,8 +193,34 @@ export function paybillLabel(item: {
   );
 }
 
+// ── Which service ─────────────────────────────────────────────────────────────────────────
+// collection-service and payout-service share the dashboard's `/config/**` routes and shapes, so
+// the same configuration screens serve both: Collections under /collections, Payouts under
+// /payouts. Each screen takes its service from ConfigServiceProvider.
+
+export const CONFIG_SERVICES = ["collection", "payout"] as const;
+export type ConfigService = (typeof CONFIG_SERVICES)[number];
+
+/** Where each service's screens live. */
+export const CONFIG_BASE: Record<ConfigService, string> = {
+  collection: "/collections",
+  payout: "/payouts",
+};
+
+/** The service's name in sentences, e.g. "payout-service didn't answer". */
+export const SERVICE_LABEL: Record<ConfigService, string> = {
+  collection: "collection-service",
+  payout: "payout-service",
+};
+
+export const feePlanHref = (id: number, service: ConfigService = "collection") =>
+  `${CONFIG_BASE[service]}/fee-plans/${id}`;
+
 /** The merchant list's URL for a set of filters; empty filters and page 1 are left out. */
-export function merchantListHref(query: Partial<MerchantQuery>): string {
+export function merchantListHref(
+  query: Partial<MerchantQuery>,
+  service: ConfigService = "collection"
+): string {
   const params = new URLSearchParams();
   if (query.search) params.set("search", query.search);
   if (query.merchantCode) params.set("merchantCode", query.merchantCode);
@@ -197,10 +228,11 @@ export function merchantListHref(query: Partial<MerchantQuery>): string {
   if (query.page && query.page > 1) params.set("page", String(query.page));
   if (query.size && query.size !== MERCHANT_PAGE_SIZE) params.set("size", String(query.size));
   const text = params.toString();
-  return `/collections/merchants${text ? `?${text}` : ""}`;
+  return `${CONFIG_BASE[service]}/merchants${text ? `?${text}` : ""}`;
 }
 
-export const merchantHref = (id: number) => `/collections/merchants/${id}`;
+export const merchantHref = (id: number, service: ConfigService = "collection") =>
+  `${CONFIG_BASE[service]}/merchants/${id}`;
 
 // ── Pricing words ─────────────────────────────────────────────────────────────────────────
 // Labels for a plan's bands as the service holds them. The portal never works out a fee: the
@@ -240,5 +272,5 @@ export function bandPrice(tier: FeePlanTier, currencyCode: string | null): strin
 export const sortBands = (tiers: readonly FeePlanTier[]) =>
   [...tiers].sort((a, b) => Number(a.minAmount ?? 0) - Number(b.minAmount ?? 0));
 
-export const feeBandsHref = (feePlanCode?: string) =>
-  `/collections/fee-bands${feePlanCode ? `?plan=${encodeURIComponent(feePlanCode)}` : ""}`;
+export const feeBandsHref = (feePlanCode?: string, service: ConfigService = "collection") =>
+  `${CONFIG_BASE[service]}/fee-bands${feePlanCode ? `?plan=${encodeURIComponent(feePlanCode)}` : ""}`;

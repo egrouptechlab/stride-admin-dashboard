@@ -85,7 +85,7 @@ function figures(data: Overview): StatementFigure[] {
       href: "/collections/payments",
       value: activity ? formatAmount(activity.received) : "—",
       change: activity ? amountChange(activity.received, activity.previousReceived) : null,
-      note: partialReceipts ?? "All C2B receipts, as the service sends them",
+      note: partialReceipts ?? undefined,
       warn: Boolean(partialReceipts),
       trend: {
         now: buckets.map((bucket) => bucket.receivedSize),
@@ -100,9 +100,7 @@ function figures(data: Overview): StatementFigure[] {
       href: "/collections/requests",
       value: now ? formatCount(now.total) : "—",
       change: against ? countChange(against.now.total, against.before.total) : null,
-      note: now
-        ? `${formatCount(now.counts.open)} ${LABELS.open.toLowerCase()}`
-        : "Exact count from the service",
+      note: now ? `${formatCount(now.counts.open)} ${LABELS.open.toLowerCase()}` : undefined,
       trend: {
         now: buckets.map((bucket) => bucket.success + bucket.failed + bucket.open + bucket.other),
       },
@@ -140,7 +138,7 @@ function figures(data: Overview): StatementFigure[] {
       label: "Charges on receipts",
       value: activity ? formatAmount(activity.fees) : "—",
       change: activity ? amountChange(activity.fees, activity.previousFees) : null,
-      note: partialReceipts ?? "Total charges the service recorded",
+      note: partialReceipts ?? undefined,
     },
   ];
 }
@@ -226,9 +224,7 @@ export function CollectionsOverview({
       <PeriodBar
         label={period}
         against={against}
-        caption={`Live from collection-service, against the ${against}. Days are UTC, as the service counts them.${
-          data ? ` Updated ${formatDateTime(data.generatedAt)}.` : ""
-        }`}
+        caption={`vs ${against} · UTC days${data ? ` · updated ${formatDateTime(data.generatedAt)}` : ""}`}
         controls={
           <div className="flex flex-wrap items-center gap-2">
             <SegmentedFilter
@@ -280,7 +276,7 @@ export function CollectionsOverview({
           <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <ChartCard
               title="Money received"
-              note={`${perBucket}, this period against the ${against}`}
+              note={perBucket}
               period={period}
               action={{ href: "/collections/payments", label: "View received payments" }}
             >
@@ -310,7 +306,6 @@ export function CollectionsOverview({
 
             <ChartCard
               title="Payment requests by status"
-              note="Exact counts from the service"
               period={period}
               action={{ href: "/collections/requests", label: "View payment requests" }}
             >
@@ -321,7 +316,7 @@ export function CollectionsOverview({
                   empty="No payment requests in this period."
                 />
               ) : (
-                <Empty>Counts are unavailable: see the error above.</Empty>
+                <Empty tone="error">Couldn&apos;t load the counts</Empty>
               )}
             </ChartCard>
           </div>
@@ -355,11 +350,7 @@ export function CollectionsOverview({
               )}
             </ChartCard>
 
-            <ChartCard
-              title="Success rate"
-              note="Paid of those that ended (paid or failed)"
-              period={period}
-            >
+            <ChartCard title="Success rate" note="Paid of those that ended" period={period}>
               {activity ? (
                 <RateLineChart
                   label="Success rate"
@@ -373,17 +364,13 @@ export function CollectionsOverview({
                   }))}
                 />
               ) : (
-                <Empty>Unavailable: see the error above.</Empty>
+                <Empty tone="error">Couldn&apos;t load</Empty>
               )}
             </ChartCard>
           </div>
 
           <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-            <ChartCard
-              title="Busiest hours"
-              note="Payment requests by hour of the day, East Africa Time"
-              period={period}
-            >
+            <ChartCard title="Busiest hours" note="By hour, EAT" period={period}>
               {activity ? (
                 <ColumnChart
                   label="Payment requests"
@@ -396,11 +383,11 @@ export function CollectionsOverview({
                   }))}
                 />
               ) : (
-                <Empty>Unavailable: see the error above.</Empty>
+                <Empty tone="error">Couldn&apos;t load</Empty>
               )}
             </ChartCard>
 
-            <ChartCard title="By payment mode" note="Exact counts from the service" period={period}>
+            <ChartCard title="By payment mode" period={period}>
               {requests?.byMode ? (
                 <BreakdownList
                   empty="No payment requests in this period."
@@ -417,7 +404,7 @@ export function CollectionsOverview({
                     }))}
                 />
               ) : (
-                <Empty>Unavailable: see the error above.</Empty>
+                <Empty tone="error">Couldn&apos;t load</Empty>
               )}
             </ChartCard>
           </div>
@@ -425,7 +412,6 @@ export function CollectionsOverview({
           <div className="grid gap-5 lg:grid-cols-2">
             <ChartCard
               title="Received payments by status"
-              note="Exact counts from the service"
               period={period}
               action={{ href: "/collections/payments", label: "View received payments" }}
             >
@@ -454,7 +440,7 @@ export function CollectionsOverview({
 
             <ChartCard
               title="Why payment requests fail"
-              note={partialRequests ?? "The service's own reasons, most common first"}
+              note={partialRequests ?? undefined}
               period={period}
               action={{ href: "/collections/lookup-reports", label: "Open lookup reports" }}
             >
@@ -473,7 +459,7 @@ export function CollectionsOverview({
                   })}
                 />
               ) : (
-                <Empty>Unavailable: see the error above.</Empty>
+                <Empty tone="error">Couldn&apos;t load</Empty>
               )}
             </ChartCard>
           </div>

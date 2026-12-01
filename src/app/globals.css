@@ -4,7 +4,8 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Money and big figures: Plex's squared tabular numerals, so columns of amounts line up. */
+/* Money and big figures: Inter's tabular numerals, so columns of amounts line up in the same
+   typeface as the words around them. */
 @utility figures {
   font-family: var(--font-figures);
   font-variant-numeric: tabular-nums;
@@ -48,7 +49,7 @@
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-heading: var(--font-inter);
   /* Money and big figures: IBM Plex Sans with tabular numerals (the `figures` utility). */
-  --font-figures: var(--font-plex), var(--font-inter);
+  --font-figures: var(--font-inter);
   /* The type scale: seven steps, each with its line height. Components use these names, never a
      pixel size (guarded in design-tokens.test.ts). */
   --text-caption: 12px;
@@ -61,10 +62,13 @@
   --text-title--line-height: 22px;
   --text-heading: 20px;
   --text-heading--line-height: 26px;
+  --text-heading--letter-spacing: -0.01em;
   --text-figure: 26px;
   --text-figure--line-height: 32px;
+  --text-figure--letter-spacing: -0.02em;
   --text-display: 34px;
   --text-display--line-height: 40px;
+  --text-display--letter-spacing: -0.02em;
   --color-psp-brand: var(--psp-brand);
   --color-psp-brand-strong: var(--psp-brand-strong);
   --color-psp-brand-soft: var(--psp-brand-soft);
@@ -195,22 +199,23 @@
   --psp-header: #ece8e1;
   --psp-navy: #243080;
   --psp-sky: #58b0f8;
-  /* Text, surfaces and lines: neutral grey, so the blue stays meaningful. */
-  --psp-ink: #1b1e24;
-  --psp-ink-soft: #3d4148;
-  --psp-body: #4e525a;
-  --psp-muted: #5c6068;
-  --psp-faint: #656971;
+  /* Text, surfaces and lines: warm stone greys (after the CREAW neutrals), low in colour so the
+     blue stays meaningful and the page reads warm rather than clinical. */
+  --psp-ink: #211c19;
+  --psp-ink-soft: #443c36;
+  --psp-body: #554c45;
+  --psp-muted: #655c55;
+  --psp-faint: #6e645d;
   --psp-canvas: #f7f6f4;
-  --psp-surface: #fbfbfc;
-  --psp-line: #e4e7eb;
-  --psp-line-strong: #d2d6dc;
+  --psp-surface: #fcfbf9;
+  --psp-line: #e7e2dc;
+  --psp-line-strong: #d6d0c9;
   /* The outline of an input, select or filter: 3:1 or more on white and canvas (WCAG 1.4.11). */
-  --psp-field-line: #868c95;
-  --psp-divider: #edeff2;
+  --psp-field-line: #8a8179;
+  --psp-divider: #f0ece7;
   --psp-neutral-soft: #eff1f3;
   /* Shaded panels (the workspace picker's welcome card). Every text tone passes AA on it. */
-  --psp-shade: #eceef2;
+  --psp-shade: #eeeae5;
   /* Table header rows: a neutral slate band, no blue or peach, so it holds apart from the page
      wash and every card tint. Every text tone passes AA on it. */
   --psp-table-head: #e8ebf0;
@@ -258,7 +263,7 @@
   --psp-sidebar-line: #e2ddd4;
   --psp-nav-hover: #f7f4ef;
   --psp-signal: #3563e9;
-  --psp-paper-line: #e8eaf2;
+  --psp-paper-line: #e9e4de;
   --psp-pastel-sky: #e9f0ff;
   --psp-pastel-mint: #e6f7ef;
   --psp-pastel-lilac: #efeafe;

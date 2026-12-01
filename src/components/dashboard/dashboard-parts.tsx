@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CalendarRange, RefreshCw, type LucideIcon } from "lucide-react";
+import { StateMessage } from "@/components/ui/state-message";
 import { DateRangePicker } from "@/components/portal/date-range-picker";
 import { SegmentedFilter } from "@/components/ui/segmented-filter";
 import { cn } from "@/lib/utils";
@@ -49,9 +50,14 @@ export function periodLabel(preset: Preset, period: DashboardPeriod) {
     : `${day(period.fromDay)} – ${day(period.toDay)}`;
 }
 
-export const Empty = ({ children }: { children: ReactNode }) => (
-  <p className="text-body text-psp-muted">{children}</p>
-);
+export const Empty = ({
+  children,
+  tone = "empty",
+}: {
+  children: ReactNode;
+  /** "error" when the figures couldn't be read, not merely absent. */
+  tone?: "empty" | "error";
+}) => <StateMessage compact tone={tone} title={children} />;
 
 /**
  * The dashboard's period and its figures: the first render uses the server's figures for today;
@@ -191,12 +197,39 @@ export function PeriodBar({
             Showing {label.charAt(0).toLowerCase() + label.slice(1)}
           </span>
           <span className="text-caption text-psp-muted">
-            {caption ??
-              `Figures and charts against the ${against}. Needs attention is always as it stands now.`}
+            {caption ?? `Compared with the ${against}`}
           </span>
         </div>
       </div>
       {controls}
+    </div>
+  );
+}
+
+/**
+ * A dashboard band's heading: the name of the band and, beside it, one quiet line on what it
+ * shows ("As it stands now"); `aside` sits on the right (a status pill, a link).
+ */
+export function SectionTitle({
+  id,
+  title,
+  subtitle,
+  aside,
+}: {
+  id: string;
+  title: string;
+  subtitle?: string;
+  aside?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+      <h2 id={id} className="font-heading text-heading font-bold text-psp-ink">
+        {title}
+        {subtitle && (
+          <span className="ml-2.5 text-note font-normal text-psp-muted">{subtitle}</span>
+        )}
+      </h2>
+      {aside}
     </div>
   );
 }

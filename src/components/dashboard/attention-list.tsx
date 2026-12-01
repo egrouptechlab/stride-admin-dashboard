@@ -2,7 +2,8 @@ import Link from "next/link";
 import { ArrowRight, CircleCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { splitAttention, type AttentionItem } from "./attention";
-import { CARD_SURFACE } from "./chart-card";
+import { SectionTitle } from "./dashboard-parts";
+import { CARD_SURFACE } from "./surface";
 
 /** Each state's card: paper white, a round badge in the state's colour, the figure's ink. */
 const LOOK = {
@@ -79,25 +80,23 @@ function AttentionCard({ item }: { item: AttentionItem }) {
 export function AttentionList({ items }: { items: readonly AttentionItem[] }) {
   const { waiting, clear } = splitAttention(items);
   return (
-    <section aria-labelledby="attention-heading" className="flex flex-col gap-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <h2 id="attention-heading" className="font-heading text-title font-bold text-psp-ink">
-          Needs attention
-          <span className="ml-2 text-note font-normal text-psp-muted">
-            As it stands now, whatever the period
-          </span>
-        </h2>
-        {waiting.length ? (
-          <span className="rounded-full bg-psp-danger-soft px-3 py-0.5 text-note font-semibold text-psp-danger">
-            {waiting.length} {waiting.length === 1 ? "thing needs" : "things need"} someone
-          </span>
-        ) : (
-          <span className="flex items-center gap-1.5 rounded-full bg-psp-success-soft px-3 py-0.5 text-note font-semibold text-psp-success">
-            <CircleCheck size={14} aria-hidden="true" />
-            Nothing needs anyone right now
-          </span>
-        )}
-      </div>
+    <section aria-labelledby="attention-heading" className="flex flex-col gap-3.5">
+      <SectionTitle
+        id="attention-heading"
+        title="Needs attention"
+        aside={
+          waiting.length ? (
+            <span className="rounded-full bg-psp-danger-soft px-3 py-0.5 text-note font-semibold text-psp-danger">
+              {waiting.length} waiting
+            </span>
+          ) : (
+            <span className="flex items-center gap-1.5 rounded-full bg-psp-success-soft px-3 py-0.5 text-note font-semibold text-psp-success">
+              <CircleCheck size={14} aria-hidden="true" />
+              All clear
+            </span>
+          )
+        }
+      />
       <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-4">
         {[...waiting, ...clear].map((item) => (
           <AttentionCard key={item.id} item={item} />

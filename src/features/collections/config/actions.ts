@@ -1,8 +1,10 @@
 "use server";
 /**
- * Writes to collection-service's dashboard configuration (`/config/**`). Every action checks its
- * permission first: merchant settings, services and webhooks need `psp.merchant.edit`; charge
- * types, fee plans, bands and service charges `psp.fee.manage`; paybills, links, countries and
+ * Writes to a service's dashboard configuration (`/config/**`): collection-service's, or
+ * payout-service's when the input says `service: "payout"` (the screens send it from
+ * ConfigServiceProvider). Every action checks its permission first: merchant settings, services
+ * and webhooks need `psp.merchant.edit`; charge types, fee plans, bands and service charges
+ * `psp.fee.manage` (`psp.payout.fee_manage` for payouts); paybills, links, countries and
  * currencies `psp.provider.manage`. Amounts are whole units, refused rather than rounded.
  */
 import { revalidatePath } from "next/cache";
@@ -11,8 +13,8 @@ import { actionResult, invalidInput, type ActionResult } from "@/lib/api/action-
 import { PERMISSIONS, type PermissionCode } from "@/lib/auth/catalog";
 import { sessionCan } from "@/lib/auth/session-server";
 import { parseWholeAmount } from "@/lib/money";
-import { configApi, type WriteResult } from "./api";
-import { merchantHref } from "./model";
+import { configApi, type ConfigApi, type WriteResult } from "./api";
+import { CONFIG_BASE, merchantHref, SERVICE_LABEL, type ConfigService } from "./model";
 import {
   chargeAssignInput,
   chargeTypeCreateInput,
@@ -36,33 +38,67 @@ import {
 
 const P = PERMISSIONS;
 
+/** What an action works with once its permission and input have passed. */
+interface Target {
+  service: ConfigService;
+  api: ConfigApi;
+  /** The service's section, e.g. "/payouts". */
+  base: string;
+  merchantHref: (id: number) => string;
+  reply: (result: WriteResult, success: string) => ActionResult;
+}
+
+/** The service an input names; collection-service when it names none. */
+function serviceOf(input: unknown): ConfigService {
+  return (input as { service?: unknown } | null)?.service === "payout" ? "payout" : "collection";
+}
+
+/** Fee permissions differ per service; the rest are shared. */
+function permissionFor(permission: PermissionCode, service: ConfigService): PermissionCode {
+  return service === "payout" && permission === P.feeManage ? P.payoutFeeManage : permission;
+}
+
 /** The action's reply for what the service answered; its field errors land on the form's fields. */
-function reply(result: WriteResult, success: string): ActionResult {
+function reply(service: ConfigService, result: WriteResult, success: string): ActionResult {
   if (result.ok) return actionResult(200, success, result.id ?? undefined);
   const code = result.status ?? 500;
   // The service's 401 means the portal's dashboard key is wrong, not that the user may not act.
   const message =
     code === 401
-      ? "The portal couldn't sign in to collection-service. Check its dashboard key."
+      ? `The portal couldn't sign in to ${SERVICE_LABEL[service]}. Check its dashboard key.`
       : Object.keys(result.fieldErrors).length
         ? "Check the highlighted fields"
         : result.message;
   return actionResult(code, message, undefined, result.fieldErrors);
 }
 
-/** Permission, then the input; `run` only sees parsed input. */
+/**
+ * Permission, then the input; `run` only sees parsed input and the service it goes to. `only`
+ * names the services that have this setting (payout-service has no paybills, and its merchant
+ * services are read-only).
+ */
 async function guarded<S extends z.ZodType>(
   permission: PermissionCode,
   refusal: string,
   schema: S,
   input: unknown,
-  run: (value: z.output<S>) => Promise<ActionResult>
+  run: (value: z.output<S>, target: Target) => Promise<ActionResult>,
+  only: readonly ConfigService[] = ["collection", "payout"]
 ): Promise<ActionResult> {
-  if (!(await sessionCan(permission))) return actionResult(403, refusal);
+  const service = serviceOf(input);
+  if (!only.includes(service))
+    return actionResult(400, `${SERVICE_LABEL[service]} has no such setting`);
+  if (!(await sessionCan(permissionFor(permission, service)))) return actionResult(403, refusal);
   const parsed = schema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Check the highlighted fields");
   try {
-    return await run(parsed.data);
+    return await run(parsed.data, {
+      service,
+      api: await configApi(service),
+      base: CONFIG_BASE[service],
+      merchantHref: (id) => merchantHref(id, service),
+      reply: (result, success) => reply(service, result, success),
+    });
   } catch {
     return actionResult(500, "Could not save this change. Try again.");
   }
@@ -103,10 +139,10 @@ function eatToServiceTime(local: string): string {
 // ── Merchants ────────────────────────────────────────────────────────────────────────────
 
 /** Pages that show a plan or its bands: the plan, the plan list, the bands report and charges. */
-function pricingChanged() {
-  revalidatePath("/collections/fee-plans", "layout");
-  revalidatePath("/collections/fee-bands");
-  revalidatePath("/collections/service-charges");
+function pricingChanged(base: string) {
+  revalidatePath(`${base}/fee-plans`, "layout");
+  revalidatePath(`${base}/fee-bands`);
+  revalidatePath(`${base}/service-charges`);
 }
 
 export async function saveMerchantSettingsAction(input: unknown): Promise<ActionResult> {
@@ -115,10 +151,10 @@ export async function saveMerchantSettingsAction(input: unknown): Promise<Action
     "You can't change merchant settings",
     merchantSettingsInput,
     input,
-    async ({ merchantId, ...body }) => {
-      const result = await (await configApi()).updateMerchantSettings(merchantId, body);
-      if (result.ok) revalidatePath(merchantHref(merchantId));
-      return reply(result, "Merchant settings saved");
+    async ({ merchantId, ...body }, t) => {
+      const result = await t.api.updateMerchantSettings(merchantId, body);
+      if (result.ok) revalidatePath(t.merchantHref(merchantId));
+      return t.reply(result, "Merchant settings saved");
     }
   );
 }
@@ -129,19 +165,18 @@ export async function createServiceAction(input: unknown): Promise<ActionResult>
     "You can't add services",
     serviceCreateInput,
     input,
-    async ({ merchantId, minAmount, maxAmount, ...rest }) => {
+    async ({ merchantId, minAmount, maxAmount, ...rest }, t) => {
       const limits = amounts({ minAmount, maxAmount });
       if (!limits.ok) return limits.result;
-      const result = await (
-        await configApi()
-      ).createService(merchantId, {
+      const result = await t.api.createService(merchantId, {
         ...rest,
         minAmount: limits.values.minAmount!,
         maxAmount: limits.values.maxAmount!,
       });
-      if (result.ok) revalidatePath(merchantHref(merchantId));
-      return reply(result, `Service ${rest.serviceCode} added`);
-    }
+      if (result.ok) revalidatePath(t.merchantHref(merchantId));
+      return t.reply(result, `Service ${rest.serviceCode} added`);
+    },
+    ["collection"]
   );
 }
 
@@ -151,19 +186,18 @@ export async function updateServiceAction(input: unknown): Promise<ActionResult>
     "You can't change services",
     serviceUpdateInput,
     input,
-    async ({ merchantId, serviceId, minAmount, maxAmount, ...rest }) => {
+    async ({ merchantId, serviceId, minAmount, maxAmount, ...rest }, t) => {
       const limits = amounts({ minAmount, maxAmount });
       if (!limits.ok) return limits.result;
-      const result = await (
-        await configApi()
-      ).updateService(merchantId, serviceId, {
+      const result = await t.api.updateService(merchantId, serviceId, {
         ...rest,
         minAmount: limits.values.minAmount!,
         maxAmount: limits.values.maxAmount!,
       });
-      if (result.ok) revalidatePath(merchantHref(merchantId));
-      return reply(result, "Service saved");
-    }
+      if (result.ok) revalidatePath(t.merchantHref(merchantId));
+      return t.reply(result, "Service saved");
+    },
+    ["collection"]
   );
 }
 
@@ -173,19 +207,17 @@ export async function assignChargeAction(input: unknown): Promise<ActionResult> 
     "You can't assign service charges",
     chargeAssignInput,
     input,
-    async ({ merchantId, serviceId, effectiveFrom, effectiveTo, ...rest }) => {
-      const result = await (
-        await configApi()
-      ).assignCharge(serviceId, {
+    async ({ merchantId, serviceId, effectiveFrom, effectiveTo, ...rest }, t) => {
+      const result = await t.api.assignCharge(serviceId, {
         ...rest,
         effectiveFrom: eatToServiceTime(effectiveFrom),
         effectiveTo: effectiveTo ? eatToServiceTime(effectiveTo) : null,
       });
       if (result.ok) {
-        revalidatePath(merchantHref(merchantId));
-        revalidatePath("/collections/service-charges");
+        revalidatePath(t.merchantHref(merchantId));
+        revalidatePath(`${t.base}/service-charges`);
       }
-      return reply(result, "Charge assigned");
+      return t.reply(result, "Charge assigned");
     }
   );
 }
@@ -196,11 +228,12 @@ export async function linkPaybillAction(input: unknown): Promise<ActionResult> {
     "You can't link paybills",
     linkCreateInput,
     input,
-    async ({ merchantId, collectionAccountId }) => {
-      const result = await (await configApi()).linkPaybill(merchantId, collectionAccountId);
-      if (result.ok) revalidatePath(merchantHref(merchantId));
-      return reply(result, "Paybill linked");
-    }
+    async ({ merchantId, collectionAccountId }, t) => {
+      const result = await t.api.linkPaybill(merchantId, collectionAccountId);
+      if (result.ok) revalidatePath(t.merchantHref(merchantId));
+      return t.reply(result, "Paybill linked");
+    },
+    ["collection"]
   );
 }
 
@@ -210,11 +243,12 @@ export async function setLinkStatusAction(input: unknown): Promise<ActionResult>
     "You can't change paybill links",
     linkStatusInput,
     input,
-    async ({ merchantId, linkId, ...body }) => {
-      const result = await (await configApi()).setLinkStatus(merchantId, linkId, body);
-      if (result.ok) revalidatePath(merchantHref(merchantId));
-      return reply(result, body.status === "ACTIVE" ? "Link switched on" : "Link switched off");
-    }
+    async ({ merchantId, linkId, ...body }, t) => {
+      const result = await t.api.setLinkStatus(merchantId, linkId, body);
+      if (result.ok) revalidatePath(t.merchantHref(merchantId));
+      return t.reply(result, body.status === "ACTIVE" ? "Link switched on" : "Link switched off");
+    },
+    ["collection"]
   );
 }
 
@@ -224,10 +258,10 @@ export async function createWebhookAction(input: unknown): Promise<ActionResult>
     "You can't add webhook endpoints",
     webhookCreateInput,
     input,
-    async ({ merchantId, ...body }) => {
-      const result = await (await configApi()).createWebhook(merchantId, body);
-      if (result.ok) revalidatePath(merchantHref(merchantId));
-      return reply(result, "Webhook endpoint added");
+    async ({ merchantId, ...body }, t) => {
+      const result = await t.api.createWebhook(merchantId, body);
+      if (result.ok) revalidatePath(t.merchantHref(merchantId));
+      return t.reply(result, "Webhook endpoint added");
     }
   );
 }
@@ -238,10 +272,10 @@ export async function updateWebhookAction(input: unknown): Promise<ActionResult>
     "You can't change webhook endpoints",
     webhookUpdateInput,
     input,
-    async ({ merchantId, endpointId, ...body }) => {
-      const result = await (await configApi()).updateWebhook(merchantId, endpointId, body);
-      if (result.ok) revalidatePath(merchantHref(merchantId));
-      return reply(result, "Webhook endpoint saved");
+    async ({ merchantId, endpointId, ...body }, t) => {
+      const result = await t.api.updateWebhook(merchantId, endpointId, body);
+      if (result.ok) revalidatePath(t.merchantHref(merchantId));
+      return t.reply(result, "Webhook endpoint saved");
     }
   );
 }
@@ -254,10 +288,10 @@ export async function createChargeTypeAction(input: unknown): Promise<ActionResu
     "You can't add charge types",
     chargeTypeCreateInput,
     input,
-    async (body) => {
-      const result = await (await configApi()).createChargeType(body);
-      if (result.ok) revalidatePath("/collections/charge-types");
-      return reply(result, `Charge type ${body.code} added`);
+    async (body, t) => {
+      const result = await t.api.createChargeType(body);
+      if (result.ok) revalidatePath(`${t.base}/charge-types`);
+      return t.reply(result, `Charge type ${body.code} added`);
     }
   );
 }
@@ -268,10 +302,10 @@ export async function updateChargeTypeAction(input: unknown): Promise<ActionResu
     "You can't change charge types",
     chargeTypeUpdateInput,
     input,
-    async ({ id, ...body }) => {
-      const result = await (await configApi()).updateChargeType(id, body);
-      if (result.ok) revalidatePath("/collections/charge-types");
-      return reply(result, "Charge type saved");
+    async ({ id, ...body }, t) => {
+      const result = await t.api.updateChargeType(id, body);
+      if (result.ok) revalidatePath(`${t.base}/charge-types`);
+      return t.reply(result, "Charge type saved");
     }
   );
 }
@@ -282,10 +316,10 @@ export async function createFeePlanAction(input: unknown): Promise<ActionResult>
     "You can't create fee plans",
     feePlanCreateInput,
     input,
-    async (body) => {
-      const result = await (await configApi()).createFeePlan(body);
-      if (result.ok) pricingChanged();
-      return reply(result, `Fee plan ${body.code} created`);
+    async (body, t) => {
+      const result = await t.api.createFeePlan(body);
+      if (result.ok) pricingChanged(t.base);
+      return t.reply(result, `Fee plan ${body.code} created`);
     }
   );
 }
@@ -296,10 +330,10 @@ export async function updateFeePlanAction(input: unknown): Promise<ActionResult>
     "You can't change fee plans",
     feePlanUpdateInput,
     input,
-    async ({ id, ...body }) => {
-      const result = await (await configApi()).updateFeePlan(id, body);
-      if (result.ok) pricingChanged();
-      return reply(result, "Fee plan saved");
+    async ({ id, ...body }, t) => {
+      const result = await t.api.updateFeePlan(id, body);
+      if (result.ok) pricingChanged(t.base);
+      return t.reply(result, "Fee plan saved");
     }
   );
 }
@@ -310,14 +344,16 @@ export async function saveTierAction(input: unknown): Promise<ActionResult> {
     "You can't change fee bands",
     tierInput,
     input,
-    async ({ feePlanId, tierId, feeType, feePercent, ...typed }) => {
+    async ({ feePlanId, tierId, feeType, feePercent, ...typed }, t) => {
       const money = amounts(typed, ["maxAmount", "maxFee"]);
       if (!money.ok) return money.result;
-      const result = await (
-        await configApi()
-      ).saveTier(feePlanId, tierId, { feeType, feePercent, ...money.values });
-      if (result.ok) pricingChanged();
-      return reply(result, tierId === undefined ? "Band added" : "Band saved");
+      const result = await t.api.saveTier(feePlanId, tierId, {
+        feeType,
+        feePercent,
+        ...money.values,
+      });
+      if (result.ok) pricingChanged(t.base);
+      return t.reply(result, tierId === undefined ? "Band added" : "Band saved");
     }
   );
 }
@@ -328,10 +364,10 @@ export async function deleteTierAction(input: unknown): Promise<ActionResult> {
     "You can't remove fee bands",
     tierDeleteInput,
     input,
-    async ({ feePlanId, tierId }) => {
-      const result = await (await configApi()).deleteTier(feePlanId, tierId);
-      if (result.ok) pricingChanged();
-      return reply(result, "Band removed");
+    async ({ feePlanId, tierId }, t) => {
+      const result = await t.api.deleteTier(feePlanId, tierId);
+      if (result.ok) pricingChanged(t.base);
+      return t.reply(result, "Band removed");
     }
   );
 }
@@ -344,11 +380,12 @@ export async function createPaybillAction(input: unknown): Promise<ActionResult>
     "You can't register paybills",
     paybillCreateInput,
     input,
-    async (body) => {
-      const result = await (await configApi()).createPaybill(body);
-      if (result.ok) revalidatePath("/collections/paybills");
-      return reply(result, `Paybill ${body.shortcode} registered`);
-    }
+    async (body, t) => {
+      const result = await t.api.createPaybill(body);
+      if (result.ok) revalidatePath(`${t.base}/paybills`);
+      return t.reply(result, `Paybill ${body.shortcode} registered`);
+    },
+    ["collection"]
   );
 }
 
@@ -358,11 +395,12 @@ export async function updatePaybillAction(input: unknown): Promise<ActionResult>
     "You can't change paybills",
     paybillUpdateInput,
     input,
-    async ({ id, ...body }) => {
-      const result = await (await configApi()).updatePaybill(id, body);
-      if (result.ok) revalidatePath("/collections/paybills");
-      return reply(result, "Paybill saved");
-    }
+    async ({ id, ...body }, t) => {
+      const result = await t.api.updatePaybill(id, body);
+      if (result.ok) revalidatePath(`${t.base}/paybills`);
+      return t.reply(result, "Paybill saved");
+    },
+    ["collection"]
   );
 }
 
@@ -372,10 +410,10 @@ export async function setCountryEnabledAction(input: unknown): Promise<ActionRes
     "You can't change countries",
     countryToggleInput,
     input,
-    async ({ id, enabled }) => {
-      const result = await (await configApi()).setCountryEnabled(id, enabled);
-      if (result.ok) revalidatePath("/collections/configuration");
-      return reply(result, enabled ? "Country enabled" : "Country disabled");
+    async ({ id, enabled }, t) => {
+      const result = await t.api.setCountryEnabled(id, enabled);
+      if (result.ok) revalidatePath(`${t.base}/configuration`);
+      return t.reply(result, enabled ? "Country enabled" : "Country disabled");
     }
   );
 }
@@ -386,10 +424,10 @@ export async function setCurrencyDeletedAction(input: unknown): Promise<ActionRe
     "You can't change currencies",
     currencyToggleInput,
     input,
-    async ({ id, deleted }) => {
-      const result = await (await configApi()).setCurrencyDeleted(id, deleted);
-      if (result.ok) revalidatePath("/collections/configuration");
-      return reply(result, deleted ? "Currency taken out of use" : "Currency back in use");
+    async ({ id, deleted }, t) => {
+      const result = await t.api.setCurrencyDeleted(id, deleted);
+      if (result.ok) revalidatePath(`${t.base}/configuration`);
+      return t.reply(result, deleted ? "Currency taken out of use" : "Currency back in use");
     }
   );
 }

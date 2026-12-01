@@ -1,4 +1,5 @@
 "use client";
+import { fieldLabel } from "@/lib/field-label";
 import { type DataColumn } from "@/components/data-table/data-table";
 import { dateSortValue, textSortValue } from "@/components/data-table/sorting";
 import { AlertBanner } from "@/components/ui/alert-banner";
@@ -282,24 +283,26 @@ export function columnsFor(source: LookupSource): DataColumn<LookupRow>[] {
   ];
 }
 
-/** The record's fields as label → value, in the service's own names. */
+/**
+ * The record's fields as label → value: every field the service sent, labelled in plain words
+ * (the service's own name shows on hover). Times show once, in EAT, with the value sent on hover.
+ */
 export function RecordFields({ item }: { item: LookupRow }) {
   const entries = Object.entries(item.row) as [string, string | null][];
   return (
-    <dl className="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)] gap-x-4 gap-y-2 text-body">
+    <dl className="grid grid-cols-[minmax(0,13rem)_minmax(0,1fr)] gap-x-6 gap-y-2.5 text-body">
       {entries.map(([key, value]) => (
         <div key={key} className="contents">
-          <dt className="font-mono text-note text-psp-muted">{key}</dt>
+          <dt title={key} className="text-note text-psp-muted">
+            {fieldLabel(key)}
+          </dt>
           <dd className="min-w-0 break-words text-psp-ink">
-            {value === null ? (
-              <span className="text-psp-faint">null</span>
+            {value === null || value === "" ? (
+              <span className="text-psp-faint">—</span>
             ) : key === "status" ? (
               statusBadge(item.source, value)
             ) : /At$/.test(key) ? (
-              <>
-                {showTime(value)}{" "}
-                <span className="font-mono text-caption text-psp-muted">({value})</span>
-              </>
+              <span title={value}>{showTime(value)}</span>
             ) : (
               <span className={/Id$|Code|Reference/.test(key) ? "font-mono text-note" : undefined}>
                 {value}

@@ -13,7 +13,8 @@ import {
 import { AttentionList } from "@/components/dashboard/attention-list";
 import { GroupedBarChart } from "@/components/dashboard/bar-chart";
 import { BreakdownList } from "@/components/dashboard/breakdown-list";
-import { CARD_SURFACE, ChartCard } from "@/components/dashboard/chart-card";
+import { ChartCard } from "@/components/dashboard/chart-card";
+import { CARD_SURFACE } from "@/components/dashboard/surface";
 import { DonutChart } from "@/components/dashboard/donut-chart";
 import { PeriodStatement, type StatementFigure } from "@/components/dashboard/period-statement";
 import { RankedTable } from "@/components/dashboard/ranked-table";

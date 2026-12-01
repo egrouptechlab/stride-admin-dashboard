@@ -14,7 +14,13 @@ const api = vi.hoisted(() => ({
   saveTier: vi.fn(),
   linkPaybill: vi.fn(),
 }));
-vi.mock("./api", () => ({ configApi: async () => api }));
+const served = vi.hoisted(() => ({ services: [] as string[] }));
+vi.mock("./api", () => ({
+  configApi: async (service = "collection") => {
+    served.services.push(service);
+    return api;
+  },
+}));
 
 import { revalidatePath } from "next/cache";
 import {
@@ -31,6 +37,7 @@ beforeEach(() => {
   can.codes = new Set();
   for (const fn of Object.values(api)) fn.mockReset().mockResolvedValue(saved);
   vi.mocked(revalidatePath).mockClear();
+  served.services = [];
 });
 
 describe("collection configuration actions", () => {
@@ -183,5 +190,55 @@ describe("collection configuration actions", () => {
       resultCode: 401,
       message: expect.stringContaining("dashboard key"),
     });
+  });
+});
+
+describe("payout-service configuration through the same actions", () => {
+  const band = {
+    service: "payout",
+    feePlanId: 4,
+    feeType: "FLAT_BANDS",
+    minAmount: "1",
+    maxAmount: "1,000",
+    fixedFee: "15",
+    feePercent: "0",
+    minFee: "0",
+    maxFee: "",
+  };
+
+  it("needs the payout fee permission, not the collection one", async () => {
+    can.codes = new Set(["psp.fee.manage"]);
+    expect(await saveTierAction(band)).toMatchObject({ resultCode: 403 });
+    expect(api.saveTier).not.toHaveBeenCalled();
+  });
+
+  it("saves to payout-service and refreshes the Payouts pages", async () => {
+    can.codes = new Set(["psp.payout.fee_manage"]);
+    expect(await saveTierAction(band)).toMatchObject({ success: true });
+    expect(served.services).toEqual(["payout"]);
+    expect(vi.mocked(revalidatePath).mock.calls.map(([path]) => path)).toEqual([
+      "/payouts/fee-plans",
+      "/payouts/fee-bands",
+      "/payouts/service-charges",
+    ]);
+  });
+
+  it("refuses settings payout-service doesn't have", async () => {
+    can.codes = new Set(["psp.provider.manage", "psp.merchant.edit"]);
+    expect(
+      await linkPaybillAction({ service: "payout", merchantId: 1, collectionAccountId: 2 })
+    ).toMatchObject({ resultCode: 400 });
+    expect(
+      await createServiceAction({
+        service: "payout",
+        merchantId: 1,
+        serviceCode: "MOBILE_MONEY",
+        notifyCustomer: false,
+        minAmount: "1",
+        maxAmount: "10",
+      })
+    ).toMatchObject({ resultCode: 400 });
+    expect(api.linkPaybill).not.toHaveBeenCalled();
+    expect(api.createService).not.toHaveBeenCalled();
   });
 });

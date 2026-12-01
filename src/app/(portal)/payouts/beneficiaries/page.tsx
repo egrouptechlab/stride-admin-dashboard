@@ -9,6 +9,7 @@ import { hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
 import { enumParam, idParam, textParam } from "@/lib/url-params";
 import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
+import { servedByMock } from "@/lib/api/data-source";
 
 const keysOf = <T extends Record<string, string>>(labels: T) =>
   Object.keys(labels) as (keyof T & string)[];
@@ -39,7 +40,11 @@ export default async function BeneficiariesPage({
   ]);
   return (
     <>
-      <PageHeading title="Beneficiaries" section="Payouts" />
+      <PageHeading
+        title="Beneficiaries"
+        section="Payouts"
+        sample={servedByMock("/payouts/beneficiaries")}
+      />
       {page && options ? (
         <BeneficiariesRegister
           initial={page}

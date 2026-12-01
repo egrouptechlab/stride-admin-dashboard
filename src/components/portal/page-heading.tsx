@@ -20,9 +20,12 @@ export function PageHeading({
   title,
   section,
   actions,
+  sample = false,
 }: {
   title: string;
   section: string;
+  /** The page shows the mock's sample data, not a live service's: says so beside the title. */
+  sample?: boolean;
   /** Kept for callers that describe the page; the header shows only the title. */
   description?: string;
   actions?: ReactNode;
@@ -53,6 +56,16 @@ export function PageHeading({
           <li aria-current="page" className="font-semibold text-psp-ink">
             {title}
           </li>
+          {sample && (
+            <li>
+              <span
+                title="Served by the portal's mock API, not a live service"
+                className="ml-1 rounded-full bg-psp-pastel-amber px-2 py-0.5 text-caption font-semibold text-psp-warning"
+              >
+                Sample data
+              </span>
+            </li>
+          )}
         </ol>
       </nav>
       <h1 className="sr-only">{title}</h1>

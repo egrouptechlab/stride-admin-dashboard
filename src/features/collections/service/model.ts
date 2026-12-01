@@ -639,6 +639,9 @@ export interface ChargeType {
   /** When collection-service created and last changed the row (UTC); null if not sent. */
   createdAt?: string | null;
   updatedAt?: string | null;
+  /** payout-service only: the plan and payer a new charge of this type starts with. */
+  defaultFeePlanId?: number | null;
+  defaultPaidBy?: string | null;
 }
 
 export interface Country {

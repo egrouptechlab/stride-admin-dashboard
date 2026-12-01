@@ -11,6 +11,7 @@ import {
   Power,
   Receipt,
   Settings2,
+  ShieldCheck,
   Webhook,
 } from "lucide-react";
 import { PeriodStatement } from "@/components/dashboard/period-statement";
@@ -35,6 +36,7 @@ import {
 } from "../actions";
 import {
   DEFAULT_EVENT_GROUP,
+  DEFAULT_PAYOUT_EVENT_GROUP,
   IDENTITY_STATUS_LOOKS,
   ON_OFF_LOOKS,
   PAID_BY,
@@ -60,6 +62,7 @@ import {
 } from "./form-kit";
 import { dateColumns } from "./columns";
 import { LocalList, optionsOf, type LocalFilter } from "./list-kit";
+import { useConfigService } from "./config-service";
 
 export type ServiceWithCharges = MerchantService & { charges: ServiceRead<ServiceCharge[]> };
 
@@ -86,9 +89,11 @@ type Dialog =
   | null;
 
 /**
- * One merchant's collection configuration in collection-service: its code and MCC, the services it
- * collects for with the charges in force on each, the paybills it collects through, and where its
- * webhooks go. Identity's fields show read-only: onboarding and identity own them.
+ * One merchant's configuration in collection-service: its code and MCC, the services it collects
+ * for with the charges in force on each, the paybills it collects through, and where its webhooks
+ * go. Under Payouts the same page reads payout-service: services are read-only there (with their
+ * daily limit and approval threshold) and there are no paybills (`links` is null). Identity's
+ * fields show read-only: onboarding and identity own them.
  */
 export function MerchantDetail({
   merchant,
@@ -100,11 +105,13 @@ export function MerchantDetail({
 }: {
   merchant: ConfigMerchant;
   services: ServiceRead<ServiceWithCharges[]>;
-  links: ServiceRead<PaybillLink[]>;
+  /** collection-service only; null under Payouts. */
+  links: ServiceRead<PaybillLink[]> | null;
   webhooks: ServiceRead<WebhookEndpoint[]>;
   options: MerchantOptions;
   can: { edit: boolean; fees: boolean; paybills: boolean };
 }) {
+  const config = useConfigService();
   const router = useRouter();
   const [dialog, setDialog] = useState<Dialog>(null);
   const [notice, setNotice] = useState("");
@@ -115,6 +122,10 @@ export function MerchantDetail({
     router.refresh();
   };
   const merchantId = merchant.id;
+  const { payout } = config;
+  // payout-service's merchant services are read-only: onboarding sets them up.
+  const editServices = can.edit && !payout;
+  const eventGroup = payout ? DEFAULT_PAYOUT_EVENT_GROUP : DEFAULT_EVENT_GROUP;
 
   const chargeCode = new Map(options.chargeTypes.map((item) => [item.id, item.code]));
   const planCode = new Map(options.feePlans.map((item) => [item.id, item.code]));
@@ -142,12 +153,39 @@ export function MerchantDetail({
       cell: limits,
       sortValue: (service) => Number(service.maxAmount),
     },
-    {
-      id: "sms",
-      header: "Customer SMS",
-      cell: (service) => (service.notifyCustomer ? "Sent" : "Not sent"),
-      sortValue: (service) => service.notifyCustomer,
-    },
+    ...(payout
+      ? [
+          {
+            id: "daily",
+            header: "Daily limit",
+            className: "figures whitespace-nowrap text-right",
+            cell: (service: ServiceWithCharges) =>
+              service.dailyLimit ? formatAmount(service.dailyLimit) : "No limit",
+            sortValue: (service: ServiceWithCharges) =>
+              service.dailyLimit ? Number(service.dailyLimit) : null,
+          },
+          {
+            id: "approval",
+            header: "Needs approval from",
+            className: "figures whitespace-nowrap text-right",
+            cell: (service: ServiceWithCharges) =>
+              service.approvalThreshold ? (
+                formatAmount(service.approvalThreshold)
+              ) : (
+                <span className="text-psp-muted">No approval step</span>
+              ),
+            sortValue: (service: ServiceWithCharges) =>
+              service.approvalThreshold ? Number(service.approvalThreshold) : null,
+          },
+        ]
+      : [
+          {
+            id: "sms",
+            header: "Customer SMS",
+            cell: (service: ServiceWithCharges) => (service.notifyCustomer ? "Sent" : "Not sent"),
+            sortValue: (service: ServiceWithCharges) => service.notifyCustomer,
+          },
+        ]),
     {
       id: "charges",
       header: "Charges in force",
@@ -285,8 +323,8 @@ export function MerchantDetail({
       <FormBanner tone="success">{notice}</FormBanner>
       {merchant.deleted && (
         <p role="status" className="rounded-xl bg-psp-warning-soft px-4 py-3 text-body">
-          This merchant is deleted in collection-service. Its services and links can&apos;t be read
-          or changed.
+          This merchant is deleted in {config.label}. Its services and links can&apos;t be read or
+          changed.
         </p>
       )}
 
@@ -332,21 +370,34 @@ export function MerchantDetail({
             hue: "teal",
             label: "Active services",
             value: of(services, (service) => active(service.status)),
-            note: services.ok ? "What payment requests name" : "Unavailable",
+            note: services.ok
+              ? payout
+                ? "What payouts name"
+                : "What payment requests name"
+              : "Unavailable",
             warn: !services.ok,
           },
-          {
-            id: "links",
-            icon: Landmark,
-            hue: "violet",
-            label: "Active paybill links",
-            value: of(links, (link) => active(link.status)),
-            note:
-              links.ok && !links.data.some((link) => active(link.status))
-                ? "Can't collect without one"
-                : "Payments route through these",
-            warn: !links.ok || !links.data.some((link) => active(link.status)),
-          },
+          links
+            ? {
+                id: "links",
+                icon: Landmark,
+                hue: "violet",
+                label: "Active paybill links",
+                value: of(links, (link) => active(link.status)),
+                note:
+                  links.ok && !links.data.some((link) => active(link.status))
+                    ? "Can't collect without one"
+                    : "Payments route through these",
+                warn: !links.ok || !links.data.some((link) => active(link.status)),
+              }
+            : {
+                id: "approval",
+                icon: ShieldCheck,
+                hue: "violet",
+                label: "Services with an approval step",
+                value: of(services, (service) => service.approvalThreshold != null),
+                note: "Larger payouts wait for a checker",
+              },
           {
             id: "webhooks",
             icon: Webhook,
@@ -361,14 +412,23 @@ export function MerchantDetail({
 
       <Block
         title="Services"
-        note="What the merchant collects for; payment requests name one by its code. Charges shown are those in force now."
+        note={
+          payout
+            ? "What the merchant pays out through; each payout names one by its code. Set up in onboarding, so read-only here. Charges shown are those in force now."
+            : "What the merchant collects for; payment requests name one by its code. Charges shown are those in force now."
+        }
       >
         {!services.ok ? (
           <ServiceErrorNotice error={services.error} />
         ) : (
           <LocalList
             label="Services"
-            empty={{ title: "No services", body: "Add one before this merchant can collect." }}
+            empty={{
+              title: "No services",
+              body: payout
+                ? "This merchant can't pay out until onboarding sets up a service."
+                : "Add one before this merchant can collect.",
+            }}
             rows={services.data}
             columns={serviceColumns}
             getRowId={(service) => service.id}
@@ -379,7 +439,7 @@ export function MerchantDetail({
             }}
             filters={[statusFilter(services.data, (service) => service.status)]}
             actions={
-              can.edit && (
+              editServices && (
                 <Button onClick={() => setDialog({ kind: "service", service: null })}>
                   <Plus aria-hidden="true" />
                   Add a service
@@ -387,7 +447,7 @@ export function MerchantDetail({
               )
             }
             rowActions={
-              can.edit || can.fees
+              editServices || can.fees
                 ? (service) => (
                     <RowActions
                       label={service.serviceCode}
@@ -401,7 +461,7 @@ export function MerchantDetail({
                               },
                             ]
                           : []),
-                        ...(can.edit
+                        ...(editServices
                           ? [
                               {
                                 label: "Edit",
@@ -419,54 +479,56 @@ export function MerchantDetail({
         )}
       </Block>
 
-      <Block
-        title="Paybills"
-        note="Payments route only through an active link to an active paybill. Links are never deleted; switch one off instead."
-      >
-        {!links.ok ? (
-          <ServiceErrorNotice error={links.error} />
-        ) : (
-          <LocalList
-            label="Paybill links"
-            empty={{
-              title: "No paybill linked",
-              body: "This merchant can’t collect until one is linked.",
-            }}
-            rows={links.data}
-            columns={linkColumns}
-            getRowId={(link) => link.id}
-            filters={[statusFilter(links.data, (link) => link.status)]}
-            actions={
-              can.paybills && (
-                <Button onClick={() => setDialog({ kind: "link" })}>
-                  <Plus aria-hidden="true" />
-                  Link a paybill
-                </Button>
-              )
-            }
-            rowActions={
-              can.paybills
-                ? (link) => (
-                    <RowActions
-                      label={`Paybill ${paybillLabel(link)}`}
-                      actions={[
-                        {
-                          label: "Change status",
-                          icon: Power,
-                          onSelect: () => setDialog({ kind: "linkStatus", link }),
-                        },
-                      ]}
-                    />
-                  )
-                : undefined
-            }
-          />
-        )}
-      </Block>
+      {links && (
+        <Block
+          title="Paybills"
+          note="Payments route only through an active link to an active paybill. Links are never deleted; switch one off instead."
+        >
+          {!links.ok ? (
+            <ServiceErrorNotice error={links.error} />
+          ) : (
+            <LocalList
+              label="Paybill links"
+              empty={{
+                title: "No paybill linked",
+                body: "This merchant can’t collect until one is linked.",
+              }}
+              rows={links.data}
+              columns={linkColumns}
+              getRowId={(link) => link.id}
+              filters={[statusFilter(links.data, (link) => link.status)]}
+              actions={
+                can.paybills && (
+                  <Button onClick={() => setDialog({ kind: "link" })}>
+                    <Plus aria-hidden="true" />
+                    Link a paybill
+                  </Button>
+                )
+              }
+              rowActions={
+                can.paybills
+                  ? (link) => (
+                      <RowActions
+                        label={`Paybill ${paybillLabel(link)}`}
+                        actions={[
+                          {
+                            label: "Change status",
+                            icon: Power,
+                            onSelect: () => setDialog({ kind: "linkStatus", link }),
+                          },
+                        ]}
+                      />
+                    )
+                  : undefined
+              }
+            />
+          )}
+        </Block>
+      )}
 
       <Block
         title="Webhook endpoints"
-        note="Where collection-service posts this merchant's events, one address per event group"
+        note={`Where ${config.label} posts this merchant's events, one address per event group`}
       >
         {!webhooks.ok ? (
           <ServiceErrorNotice error={webhooks.error} />
@@ -511,12 +573,13 @@ export function MerchantDetail({
         onClose={close}
         onDone={done}
         icon={Settings2}
-        title="Collection settings"
+        title={payout ? "Payout settings" : "Collection settings"}
         description="Merchants quote their code in payment references, so change it with care. Both fields are saved together."
         submitLabel="Save settings"
         successMessage="Merchant settings saved"
         submit={(form) =>
           saveMerchantSettingsAction({
+            ...config.tag,
             merchantId,
             merchantCode: textOf(form, "merchantCode"),
             industryMcc: textOf(form, "industryMcc"),
@@ -575,7 +638,11 @@ export function MerchantDetail({
         submitLabel="Link paybill"
         successMessage="Paybill linked"
         submit={(form) =>
-          linkPaybillAction({ merchantId, collectionAccountId: idOf(form, "collectionAccountId") })
+          linkPaybillAction({
+            ...config.tag,
+            merchantId,
+            collectionAccountId: idOf(form, "collectionAccountId"),
+          })
         }
       >
         {(errors) => (
@@ -588,7 +655,7 @@ export function MerchantDetail({
             options={options.paybills
               .filter(
                 (paybill) =>
-                  !(links.ok && links.data.some((l) => l.collectionAccountId === paybill.id))
+                  !(links?.ok && links.data.some((l) => l.collectionAccountId === paybill.id))
               )
               .map((paybill) => ({
                 value: paybill.id,
@@ -610,6 +677,7 @@ export function MerchantDetail({
         successMessage="Link saved"
         submit={(form) =>
           setLinkStatusAction({
+            ...config.tag,
             merchantId,
             linkId: dialog?.kind === "linkStatus" ? dialog.link.id : 0,
             status: textOf(form, "status"),
@@ -638,7 +706,11 @@ export function MerchantDetail({
             ? `Edit ${dialog.endpoint.eventGroup} endpoint`
             : "Add a webhook endpoint"
         }
-        description="The address must start with https://. The event group can't change later."
+        description={
+          payout
+            ? "The address must start with https://. The event group can't change later. The signing secret stays in the vault: give its reference, never the secret."
+            : "The address must start with https://. The event group can't change later."
+        }
         submitLabel={
           dialog?.kind === "webhook" && dialog.endpoint ? "Save endpoint" : "Add endpoint"
         }
@@ -648,15 +720,23 @@ export function MerchantDetail({
           const endpoint = dialog?.kind === "webhook" ? dialog.endpoint : null;
           return endpoint
             ? updateWebhookAction({
+                ...config.tag,
                 merchantId,
                 endpointId: endpoint.id,
                 url: textOf(form, "url"),
                 status: textOf(form, "status"),
+                ...(payout
+                  ? { signingSecretRef: textOf(form, "signingSecretRef") || undefined }
+                  : {}),
               })
             : createWebhookAction({
+                ...config.tag,
                 merchantId,
                 eventGroup: textOf(form, "eventGroup"),
                 url: textOf(form, "url"),
+                ...(payout
+                  ? { signingSecretRef: textOf(form, "signingSecretRef") || undefined }
+                  : {}),
               });
         }}
       >
@@ -672,14 +752,14 @@ export function MerchantDetail({
                   name="eventGroup"
                   errors={errors}
                   defaultValue={
-                    webhooks.ok && webhooks.data.some((e) => e.eventGroup === DEFAULT_EVENT_GROUP)
+                    webhooks.ok && webhooks.data.some((e) => e.eventGroup === eventGroup)
                       ? ""
-                      : DEFAULT_EVENT_GROUP
+                      : eventGroup
                   }
                   required
                   mono
                   maxLength={40}
-                  hint="One endpoint per group; collections are COLLECTIONS"
+                  hint={`One endpoint per group; ${payout ? "payouts are PAYOUTS" : "collections are COLLECTIONS"}`}
                 />
               )}
               <TextField
@@ -694,6 +774,18 @@ export function MerchantDetail({
                 maxLength={500}
                 placeholder="https://"
               />
+              {payout && (
+                <TextField
+                  label="Signing secret reference"
+                  name="signingSecretRef"
+                  errors={errors}
+                  wide
+                  mono
+                  maxLength={200}
+                  placeholder="vault://payout/webhooks/…"
+                  hint="Where the secret that signs this merchant's webhooks is kept. Leave blank to keep the current one."
+                />
+              )}
             </>
           );
         }}
@@ -734,6 +826,7 @@ function ServiceDialog({
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
+  const config = useConfigService();
   return (
     <FormDialog
       open={open}
@@ -757,12 +850,17 @@ function ServiceDialog({
         };
         return service
           ? updateServiceAction({
+              ...config.tag,
               ...shared,
               serviceId: service.id,
               status: textOf(form, "status"),
               statusDescription: textOf(form, "statusDescription"),
             })
-          : createServiceAction({ ...shared, serviceCode: textOf(form, "serviceCode") });
+          : createServiceAction({
+              ...config.tag,
+              ...shared,
+              serviceCode: textOf(form, "serviceCode"),
+            });
       }}
     >
       {(errors) => (
@@ -828,6 +926,7 @@ export function ChargeDialog({
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
+  const config = useConfigService();
   return (
     <FormDialog
       open={service !== null}
@@ -841,6 +940,7 @@ export function ChargeDialog({
       size="wide"
       submit={(form) =>
         assignChargeAction({
+          ...config.tag,
           merchantId,
           serviceId: service?.id ?? 0,
           chargeTypeId: idOf(form, "chargeTypeId"),

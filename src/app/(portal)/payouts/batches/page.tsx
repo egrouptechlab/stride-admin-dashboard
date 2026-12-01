@@ -9,6 +9,7 @@ import { BatchesRegister } from "@/features/payouts/components/batches-register"
 import { BATCH_LOOKS, type BatchListQuery } from "@/features/payouts/model";
 import { dayParam, enumParam, idParam } from "@/lib/url-params";
 import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
+import { servedByMock } from "@/lib/api/data-source";
 
 export default async function BatchesPage({ searchParams }: PageProps<"/payouts/batches">) {
   const session = await requireSession();
@@ -28,7 +29,11 @@ export default async function BatchesPage({ searchParams }: PageProps<"/payouts/
   ]);
   return (
     <>
-      <PageHeading title="Bulk payout files" section="Payouts" />
+      <PageHeading
+        title="Bulk payout files"
+        section="Payouts"
+        sample={servedByMock("/payouts/batches")}
+      />
       {page && options ? (
         <BatchesRegister
           initial={page}

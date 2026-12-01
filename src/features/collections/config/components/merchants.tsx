@@ -17,13 +17,12 @@ import {
   IDENTITY_STATUS_LOOKS,
   IDENTITY_STATUSES,
   MERCHANT_PAGE_SIZE,
-  merchantHref,
-  merchantListHref,
   type ConfigMerchant,
   type MerchantPage,
   type MerchantQuery,
 } from "../model";
 import { dateColumns } from "./columns";
+import { useConfigService } from "./config-service";
 
 /** Merchants per identity status across the whole register, not just this page. */
 export interface MerchantCounts {
@@ -38,15 +37,22 @@ const columns: DataColumn<ConfigMerchant>[] = [
   {
     id: "merchant",
     header: "Merchant",
+    pinned: true,
     cell: (merchant) => (
-      <span className="flex min-w-0 flex-col">
-        <span className="truncate font-semibold text-psp-ink">{merchant.tradingName}</span>
-        {merchant.email && (
-          <span className="truncate text-caption text-psp-muted">{merchant.email}</span>
-        )}
-      </span>
+      <span className="truncate font-semibold text-psp-ink">{merchant.tradingName}</span>
     ),
     sortValue: (merchant) => textSortValue(merchant.tradingName),
+  },
+  {
+    id: "email",
+    header: "Email",
+    cell: (merchant) =>
+      merchant.email ? (
+        <span className="truncate text-psp-body">{merchant.email}</span>
+      ) : (
+        <span className="text-psp-muted">—</span>
+      ),
+    sortValue: (merchant) => textSortValue(merchant.email),
   },
   {
     id: "code",
@@ -101,6 +107,7 @@ export function MerchantList({
   query: MerchantQuery;
   counts: MerchantCounts;
 }) {
+  const config = useConfigService();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [search, setSearch] = useState(query.search);
@@ -111,7 +118,9 @@ export function MerchantList({
   const filtered = Boolean(query.search || query.merchantCode || query.identityStatus);
 
   const go = (change: Partial<MerchantQuery>) =>
-    startTransition(() => router.replace(merchantListHref({ ...query, page: 1, ...change })));
+    startTransition(() =>
+      router.replace(config.merchantListHref({ ...query, page: 1, ...change }))
+    );
 
   // Typing searches after a pause, like Payment requests; the service does the matching.
   const typing = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -222,9 +231,9 @@ export function MerchantList({
           filtered={filtered}
           empty={{
             title: "No merchants",
-            body: "Merchants appear here once onboarding sets them up in collection-service.",
+            body: `Merchants appear here once onboarding sets them up in ${config.label}.`,
           }}
-          onRowOpen={(merchant) => router.push(merchantHref(merchant.id))}
+          onRowOpen={(merchant) => router.push(config.merchantHref(merchant.id))}
           rowOpenLabel={(merchant) => `Open ${merchant.tradingName}`}
           framed={false}
           look="modern"
@@ -239,7 +248,7 @@ export function MerchantList({
             onPageChange={(to) => {
               const next = { ...query, page: to, size: nextSize.current ?? query.size };
               nextSize.current = null;
-              startTransition(() => router.replace(merchantListHref(next)));
+              startTransition(() => router.replace(config.merchantListHref(next)));
             }}
             onPageSizeChange={(to) => {
               nextSize.current = to;

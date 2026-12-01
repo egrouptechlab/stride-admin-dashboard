@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import type { ApiClient } from "@/lib/api/client";
 import { ApiTransportError } from "@/lib/api/live-transport";
+import { withPayoutServiceApi } from "@/lib/api/payout-service";
 import { withSessionApi } from "@/lib/api/session-api";
 import { mapLimit, SERVICE_FAN_OUT } from "@/lib/limit";
 import type { ApiRouteTemplate } from "@/lib/api/transport";
@@ -9,6 +10,7 @@ import { envelope, read, type ServiceRead } from "../service/api";
 import type { FeePlanTier } from "../service/model";
 import { feePlanTierSchema } from "../service/schemas";
 import type {
+  ConfigService,
   ConfigMerchant,
   MerchantPage,
   MerchantQuery,
@@ -278,7 +280,10 @@ export function createConfigApi(client: ApiClient, token: string) {
         body
       );
     },
-    createWebhook(merchantId: number, body: { eventGroup: string; url: string }) {
+    createWebhook(
+      merchantId: number,
+      body: { eventGroup: string; url: string; signingSecretRef?: string }
+    ) {
       return write(
         "POST",
         `/config/merchants/${merchantId}/webhook-endpoints`,
@@ -286,7 +291,11 @@ export function createConfigApi(client: ApiClient, token: string) {
         body
       );
     },
-    updateWebhook(merchantId: number, endpointId: number, body: { url: string; status: string }) {
+    updateWebhook(
+      merchantId: number,
+      endpointId: number,
+      body: { url: string; status: string; signingSecretRef?: string }
+    ) {
       return write(
         "PATCH",
         `/config/merchants/${merchantId}/webhook-endpoints/${endpointId}`,
@@ -361,5 +370,6 @@ export function createConfigApi(client: ApiClient, token: string) {
 
 export type ConfigApi = ReturnType<typeof createConfigApi>;
 
-/** The configuration api for the signed-in user. */
-export const configApi = () => withSessionApi(createConfigApi);
+/** The configuration api for the signed-in user: collection-service's, or payout-service's. */
+export const configApi = (service: ConfigService = "collection") =>
+  service === "payout" ? withPayoutServiceApi(createConfigApi) : withSessionApi(createConfigApi);

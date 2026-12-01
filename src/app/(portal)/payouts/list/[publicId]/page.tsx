@@ -1,31 +1,43 @@
 import { notFound } from "next/navigation";
 import { PageHeading } from "@/components/portal/page-heading";
-import { AlertBanner } from "@/components/ui/alert-banner";
 import { PERMISSIONS } from "@/lib/auth/catalog";
 import { hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
-import { payoutsApi } from "@/features/payouts/api";
-import { PayoutDetailView } from "@/features/payouts/components/payout-detail";
+import { ServiceErrorNotice } from "@/features/collections/service/components/parts";
+import { payoutLookupApi } from "@/features/payouts/service/api";
+import { PayoutRecord } from "@/features/payouts/service/components/payout-record";
 
+/** One payout from payout-service, with its provider attempts, charges and callbacks. */
 export default async function PayoutPage({ params }: PageProps<"/payouts/list/[publicId]">) {
   const session = await requireSession();
   if (!hasPermission(session.grants, PERMISSIONS.payoutView)) notFound();
   const { publicId } = await params;
-  // undefined: the read failed (shown as a warning); null: no such payout (404).
-  const payout = await payoutsApi.payout(publicId).catch(() => undefined);
-  if (payout === null) notFound();
+  if (!/^[\w-]{1,64}$/.test(publicId)) notFound();
+  const api = await payoutLookupApi();
+  const [payout, attempts, charges, callbacks] = await Promise.all([
+    api.payout(publicId),
+    api.attempts(publicId),
+    api.charges(publicId),
+    api.callbacks(publicId),
+  ]);
+  if (!payout.ok && (payout.error.status === 404 || payout.error.status === 403)) notFound();
   return (
     <>
-      <PageHeading title={payout?.clientReference ?? "Payout"} section="Payouts / Payouts" />
-      {payout ? (
-        <PayoutDetailView
-          payout={payout}
-          canOpenMerchant={hasPermission(session.grants, PERMISSIONS.merchantView)}
+      <PageHeading
+        title={payout.ok ? (payout.data.row.merchantTransactionId ?? "Payout") : "Payout"}
+        section="Payouts / All payouts"
+        description={payout.ok ? `Payout ${payout.data.row.payoutId}` : undefined}
+      />
+      {payout.ok ? (
+        <PayoutRecord
+          row={payout.data.row}
+          body={payout.data.body}
+          attempts={attempts}
+          charges={charges}
+          callbacks={callbacks}
         />
       ) : (
-        <AlertBanner tone="warning">
-          This payout could not be loaded. Refresh the page to try again.
-        </AlertBanner>
+        <ServiceErrorNotice error={payout.error} />
       )}
     </>
   );

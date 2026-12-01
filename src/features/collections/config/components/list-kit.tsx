@@ -1,5 +1,6 @@
 "use client";
 import { useState, type ReactNode } from "react";
+import { useColumnChoice } from "@/components/data-table/column-choice";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import type { TableEmpty } from "@/components/data-table/table-state";
 import { FilterSelect, ListToolbar } from "@/components/data-table/list-toolbar";
@@ -66,13 +67,14 @@ export function LocalList<T>({
       (!needle || !search || search.text(row).toLowerCase().includes(needle)) &&
       filters.every((filter) => !chosen[filter.id] || filter.value(row) === chosen[filter.id])
   );
+  const choice = useColumnChoice(label, columns);
   const sorted = useClientSort(shown, columns);
   const paging = useClientPaging(sorted.rows);
   const filtered = Boolean(term.trim() || Object.values(chosen).some(Boolean));
 
   return (
     <div className="flex flex-col gap-4">
-      {(search || filters.length > 0 || actions) && (
+      {(search || filters.length > 0 || actions || choice.menu) && (
         <ListToolbar
           search={
             search && {
@@ -103,10 +105,17 @@ export function LocalList<T>({
               ))}
             </FilterSelect>
           ))}
-          actions={actions}
+          actions={
+            (actions || choice.menu) && (
+              <>
+                {choice.menu}
+                {actions}
+              </>
+            )
+          }
         />
       )}
-      {note && <p className="-mt-1 text-note text-psp-muted">{note}</p>}
+      {note && <div className="-mt-1 text-note text-psp-muted">{note}</div>}
       {/* Tells screen-reader users what a search or filter left, without moving focus. */}
       <p aria-live="polite" className="sr-only">
         {filtered ? `${shown.length} of ${rows.length} ${label.toLowerCase()} shown` : ""}
@@ -114,7 +123,7 @@ export function LocalList<T>({
       {/* The table on a plain white card: the page's header already names it. */}
       <section aria-label={label} className="overflow-hidden rounded-xl surface-paper">
         <DataTable
-          columns={columns}
+          columns={choice.visible}
           rows={paging.pageRows}
           {...sorted.sorting}
           getRowId={getRowId}
