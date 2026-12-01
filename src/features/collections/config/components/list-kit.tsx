@@ -1,6 +1,7 @@
 "use client";
-import { useMemo, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
+import type { TableEmpty } from "@/components/data-table/table-state";
 import { FilterSelect, ListToolbar } from "@/components/data-table/list-toolbar";
 import { Pagination } from "@/components/data-table/pagination";
 import { useClientPaging } from "@/components/data-table/use-client-paging";
@@ -34,6 +35,7 @@ export function LocalList<T>({
   rowActions,
   initialFilters = {},
   note,
+  empty,
 }: {
   /** Names the table, e.g. "Charge types". */
   label: string;
@@ -51,17 +53,19 @@ export function LocalList<T>({
   initialFilters?: Record<string, string>;
   /** A short line between the toolbar and the table: how to read it. */
   note?: ReactNode;
+  /** What an empty list means here, e.g. "No services" / "Add one before the merchant can collect". */
+  empty?: TableEmpty;
 }) {
   const [term, setTerm] = useState("");
   const [chosen, setChosen] = useState<Record<string, string>>(initialFilters);
-  const shown = useMemo(() => {
-    const needle = term.trim().toLowerCase();
-    return rows.filter(
-      (row) =>
-        (!needle || !search || search.text(row).toLowerCase().includes(needle)) &&
-        filters.every((filter) => !chosen[filter.id] || filter.value(row) === chosen[filter.id])
-    );
-  }, [rows, term, chosen, filters, search]);
+  // Reference sets are small: filter on every render. (Callers pass `search` and `filters`
+  // inline, so a memo keyed on them would never hit.)
+  const needle = term.trim().toLowerCase();
+  const shown = rows.filter(
+    (row) =>
+      (!needle || !search || search.text(row).toLowerCase().includes(needle)) &&
+      filters.every((filter) => !chosen[filter.id] || filter.value(row) === chosen[filter.id])
+  );
   const sorted = useClientSort(shown, columns);
   const paging = useClientPaging(sorted.rows);
   const filtered = Boolean(term.trim() || Object.values(chosen).some(Boolean));
@@ -103,6 +107,10 @@ export function LocalList<T>({
         />
       )}
       {note && <p className="-mt-1 text-note text-psp-muted">{note}</p>}
+      {/* Tells screen-reader users what a search or filter left, without moving focus. */}
+      <p aria-live="polite" className="sr-only">
+        {filtered ? `${shown.length} of ${rows.length} ${label.toLowerCase()} shown` : ""}
+      </p>
       {/* The table on a plain white card: the page's header already names it. */}
       <section aria-label={label} className="overflow-hidden rounded-xl surface-paper">
         <DataTable
@@ -116,6 +124,7 @@ export function LocalList<T>({
           rowOpenLabel={rowOpenLabel}
           rowActions={rowActions}
           openButton={Boolean(onRowOpen)}
+          empty={empty}
           framed={false}
           look="modern"
         />

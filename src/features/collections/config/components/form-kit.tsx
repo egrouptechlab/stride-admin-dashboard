@@ -1,5 +1,5 @@
 "use client";
-import { type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import { ActionDialog } from "@/components/ui/action-dialog";
@@ -95,8 +95,15 @@ function DialogForm({
 }) {
   const router = useRouter();
   const state = useActionSubmit(onDone, { onStale: router.refresh });
+  const form = useRef<HTMLFormElement>(null);
+  // After a rejected save, take the user to the first field the service refused.
+  useEffect(() => {
+    if (!state.busy && Object.keys(state.fieldErrors).length)
+      form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [state.busy, state.fieldErrors]);
   return (
     <form
+      ref={form}
       className="grid gap-4 sm:grid-cols-2"
       noValidate
       onSubmit={(event) => {
@@ -154,7 +161,7 @@ export function TextField({
   placeholder?: string;
   type?: "text" | "url" | "datetime-local" | "number";
 }) {
-  const props = fieldProps(errors, name);
+  const props = fieldProps(errors, name, Boolean(hint));
   return (
     <FormField
       label={label}
@@ -210,7 +217,11 @@ export function SelectField({
       hint={hint}
       className={wide ? "sm:col-span-2" : undefined}
     >
-      <select {...fieldProps(errors, name)} defaultValue={defaultValue ?? ""} required={required}>
+      <select
+        {...fieldProps(errors, name, Boolean(hint))}
+        defaultValue={defaultValue ?? ""}
+        required={required}
+      >
         <option value="">{placeholder}</option>
         {options.map((option) => (
           <option key={option.value} value={option.value}>
@@ -294,15 +305,4 @@ export function StatusFields({
 export function Status({ value, looks = ON_OFF_LOOKS }: { value: string; looks?: StatusLooks }) {
   const look = statusLook(looks, value);
   return <StatusBadge tone={look.tone}>{look.label}</StatusBadge>;
-}
-
-/** An empty table's line. */
-export function EmptyRow({ colSpan, children }: { colSpan: number; children: ReactNode }) {
-  return (
-    <tr>
-      <td colSpan={colSpan} className="px-5 py-6 text-body text-psp-muted">
-        {children}
-      </td>
-    </tr>
-  );
 }

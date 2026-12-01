@@ -112,7 +112,7 @@ export function PeriodStatement({
             className="flex min-w-0 items-center gap-3.5 rounded-xl surface-paper px-4 py-3.5"
           >
             <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <dt className="truncate text-caption font-medium text-psp-muted">
+              <dt className="line-clamp-2 text-caption font-medium text-psp-muted">
                 {figure.href ? (
                   <Link href={figure.href} className="hover:text-primary hover:underline">
                     {figure.label}
@@ -137,10 +137,10 @@ export function PeriodStatement({
                 {figure.note && (
                   <span
                     className={cn(
-                      "truncate text-caption",
+                      // Two lines, never a hover-only tooltip: keyboard and touch users read it too.
+                      "line-clamp-2 text-caption",
                       figure.warn ? "font-semibold text-psp-danger" : "text-psp-muted"
                     )}
-                    title={figure.note}
                   >
                     {figure.note}
                   </span>

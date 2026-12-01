@@ -3,6 +3,7 @@ import { PageHeading } from "@/components/portal/page-heading";
 import { PERMISSIONS } from "@/lib/auth/catalog";
 import { hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
+import { mapLimit, SERVICE_FAN_OUT } from "@/lib/limit";
 import { configApi } from "@/features/collections/config/api";
 import { ServiceCharges } from "@/features/collections/config/components/service-charges";
 import { lookupApi } from "@/features/collections/service/api";
@@ -40,25 +41,22 @@ export default async function ServiceChargesPage() {
       </>
     );
 
-  const rows = await Promise.all(
-    merchants.data.records.map(async (merchant) => {
-      const services = await api.services(merchant.id);
-      return {
-        merchant,
-        services: services.ok
-          ? {
-              ok: true as const,
-              data: await Promise.all(
-                services.data.map(async (service) => ({
-                  ...service,
-                  charges: await api.charges(service.id),
-                }))
-              ),
-            }
-          : services,
-      };
-    })
-  );
+  // One read per merchant, then per service: capped, so a long list never floods the service.
+  const rows = await mapLimit(merchants.data.records, SERVICE_FAN_OUT, async (merchant) => {
+    const services = await api.services(merchant.id);
+    return {
+      merchant,
+      services: services.ok
+        ? {
+            ok: true as const,
+            data: await mapLimit(services.data, SERVICE_FAN_OUT, async (service) => ({
+              ...service,
+              charges: await api.charges(service.id),
+            })),
+          }
+        : services,
+    };
+  });
   const plans = feePlans.ok ? feePlans.data.plans : [];
   const bands = await api.bandsByPlan(plans.map((plan) => plan.id));
   const { totalRecords } = merchants.data;

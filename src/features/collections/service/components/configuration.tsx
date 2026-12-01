@@ -181,6 +181,7 @@ export function Configuration({
           {(rows) => (
             <LocalList
               label="Countries"
+              empty={{ title: "No countries", body: "collection-service has no countries set up." }}
               rows={[...rows].sort((a, b) => Number(b.enabled) - Number(a.enabled))}
               columns={countryColumns}
               getRowId={(item) => item.id}
@@ -230,6 +231,10 @@ export function Configuration({
           {(rows) => (
             <LocalList
               label="Currencies"
+              empty={{
+                title: "No currencies",
+                body: "collection-service has no currencies set up.",
+              }}
               rows={rows}
               columns={currencyColumns}
               getRowId={(item) => item.id}

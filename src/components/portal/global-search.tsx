@@ -101,7 +101,7 @@ function SearchBox({ onPick }: { onPick: () => void }) {
           event.preventDefault();
           void run();
         }}
-        className="flex h-12 items-center gap-2.5 rounded-[12px] border border-psp-line-strong bg-white px-3.5 focus-within:border-primary"
+        className="flex h-12 items-center gap-2.5 rounded-[12px] border border-psp-field-line bg-white px-3.5 focus-within:border-primary"
       >
         <Search size={19} aria-hidden="true" className="shrink-0 text-primary" />
         <input

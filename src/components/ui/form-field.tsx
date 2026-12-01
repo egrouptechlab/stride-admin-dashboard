@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { FieldError, fieldId } from "./field-error";
+import { FieldError, fieldId, hintId } from "./field-error";
 
 /**
  * One labelled control in a dialog form: a small label (with a red asterisk when the field
@@ -41,11 +41,13 @@ export function FormField({
         </span>
       </label>
       {children}
-      {errors[name] ? (
-        <FieldError errors={errors} name={name} />
-      ) : (
-        hint && <span className="mt-1 text-caption text-psp-faint">{hint}</span>
+      {/* The hint stays under an error: the expected format matters most when it was missed. */}
+      {hint && (
+        <span id={hintId(name)} className="mt-1 text-caption text-psp-faint">
+          {hint}
+        </span>
       )}
+      <FieldError errors={errors} name={name} />
     </div>
   );
 }

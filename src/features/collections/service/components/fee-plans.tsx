@@ -15,11 +15,11 @@ import type { DataColumn } from "@/components/data-table/data-table";
 import { RowActions } from "@/components/data-table/row-actions";
 import { textSortValue } from "@/components/data-table/sorting";
 import { FormBanner } from "@/components/ui/form-banner";
-import { StatusBadge } from "@/components/ui/status-badge";
 import { statusLook } from "@/lib/status";
 import { BAND_LEGEND, bandAmountColumns } from "../../config/components/columns";
 import { BandsPanel, EditFeePlan, NewFeePlan } from "../../config/components/fee-plan-editing";
 import type { PlanBands } from "../../config/components/fee-bands";
+import { Status } from "../../config/components/form-kit";
 import { LocalList, optionsOf } from "../../config/components/list-kit";
 import { feeBandsHref } from "../../config/model";
 import {
@@ -29,11 +29,6 @@ import {
   type FeePlan,
   type FeePlanTier,
 } from "../model";
-
-function PlanStatus({ status }: { status: string }) {
-  const look = statusLook(FEE_PLAN_STATUS_LOOKS, status);
-  return <StatusBadge tone={look.tone}>{look.label}</StatusBadge>;
-}
 
 const currencyOf = (plan: FeePlan) =>
   plan.currencyCode ?? (plan.currencyId === null ? "—" : `Currency ${plan.currencyId}`);
@@ -65,6 +60,7 @@ export function FeePlanList({
     {
       id: "code",
       header: "Fee plan",
+      pinned: true,
       cell: (plan) => (
         <span className="flex min-w-0 flex-col">
           <span className="font-mono text-note font-semibold text-psp-ink">{plan.code}</span>
@@ -98,7 +94,7 @@ export function FeePlanList({
       header: "Status",
       cell: (plan) => (
         <span className="flex flex-col items-start gap-0.5">
-          <PlanStatus status={plan.status} />
+          <Status value={plan.status} looks={FEE_PLAN_STATUS_LOOKS} />
           {plan.statusDescription && (
             <span className="text-caption text-psp-muted">{plan.statusDescription}</span>
           )}
@@ -160,6 +156,7 @@ export function FeePlanList({
       />
       <LocalList
         label="Fee plans"
+        empty={{ title: "No fee plans", body: "Create one, then add its bands." }}
         note={BAND_LEGEND}
         rows={plans}
         columns={columns}
@@ -236,7 +233,7 @@ export function FeePlanDetail({
         <span className="font-mono text-title font-bold text-psp-ink">{plan.code}</span>
         <span className="text-body text-psp-ink">{plan.name}</span>
         <span className="text-body text-psp-body">{currencyOf(plan)}</span>
-        <PlanStatus status={plan.status} />
+        <Status value={plan.status} looks={FEE_PLAN_STATUS_LOOKS} />
         {plan.statusDescription && (
           <span className="text-note text-psp-muted">{plan.statusDescription}</span>
         )}

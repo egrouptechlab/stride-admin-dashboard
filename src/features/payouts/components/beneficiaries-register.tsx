@@ -515,7 +515,7 @@ function AddBeneficiaryForm({
               setMerchantId(next?.id ?? 0);
               if (next) setCountryCode(next.countryCode);
             }}
-            className="mt-1.5 block min-h-11 w-full rounded-[10px] border border-psp-line-strong bg-white px-3.5 text-body"
+            className="mt-1.5 block min-h-11 w-full rounded-[10px] border border-psp-field-line bg-white px-3.5 text-body"
             required
           >
             {merchants.map((item) => (
@@ -530,7 +530,7 @@ function AddBeneficiaryForm({
             id="field-countryCode"
             value={countryCode}
             onChange={(event) => setCountryCode(event.target.value)}
-            className="mt-1.5 block min-h-11 w-full rounded-[10px] border border-psp-line-strong bg-white px-3.5 text-body"
+            className="mt-1.5 block min-h-11 w-full rounded-[10px] border border-psp-field-line bg-white px-3.5 text-body"
             required
           >
             {countries.map((code) => (

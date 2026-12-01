@@ -43,7 +43,7 @@ export function MoneyInput({
       <div
         className={cn(
           "mt-1.5 flex min-h-11 items-center rounded-[10px] border bg-white focus-within:border-primary",
-          error ? "border-psp-danger" : "border-psp-line-strong",
+          error ? "border-psp-danger" : "border-psp-field-line",
           disabled && "opacity-60"
         )}
       >

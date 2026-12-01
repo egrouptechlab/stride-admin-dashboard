@@ -361,6 +361,7 @@ export function bandColumns<T extends FeePlanTier>(
           {
             id: "plan",
             header: "Fee plan",
+            pinned: true,
             cell: (tier: T) => {
               const plan = planOf(tier);
               return (
@@ -459,6 +460,7 @@ export function BandsPanel({
       )}
       <LocalList
         label="Bands"
+        empty={{ title: "No bands", body: "This plan charges nothing until a band is added." }}
         note={BAND_LEGEND}
         rows={sorted}
         columns={bandColumns<FeePlanTier>(() => plan, false)}

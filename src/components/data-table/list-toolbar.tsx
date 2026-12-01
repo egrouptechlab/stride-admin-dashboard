@@ -7,7 +7,7 @@ import { filterOptions } from "./filter-options";
 
 /** A filter select in a list toolbar: a soft filled box with its own placeholder option. */
 export const toolbarSelectClass =
-  "h-11 min-w-44 rounded-[10px] border border-psp-line bg-psp-canvas px-3 text-body text-psp-ink-soft focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-psp-brand-line";
+  "h-11 min-w-44 rounded-[10px] border border-psp-field-line bg-psp-canvas px-3 text-body text-psp-ink-soft focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-psp-brand-line";
 
 /**
  * A toolbar filter that narrows its choices as the user types, so a long list (merchants,
@@ -33,14 +33,65 @@ export function FilterSelect({
   return (
     <SearchableSelect
       compact
+      showLabel
       label={label}
       emptyLabel={emptyLabel}
       options={options}
       value={value === undefined || value === null ? "" : value}
       onChange={(chosen) => onChange(chosen ?? "")}
-      className={cn("w-52", className)}
+      className={cn("w-64", className)}
       inputClassName={toolbarSelectClass}
     />
+  );
+}
+
+/**
+ * A free-text filter in a list toolbar (a code, a number). Once something is typed, the field's
+ * name shows before it ("Paybill: 400200"), so the value never stands alone.
+ */
+export function ToolbarInput({
+  label,
+  value,
+  onChange,
+  placeholder,
+  inputMode,
+  maxLength,
+  mono = false,
+  className,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  inputMode?: "numeric" | "tel" | "text";
+  maxLength?: number;
+  /** Codes and identifiers: monospace, capitals. */
+  mono?: boolean;
+  className?: string;
+}) {
+  return (
+    <label
+      className={cn(
+        toolbarSelectClass,
+        "flex min-w-0 items-center gap-1.5 focus-within:border-primary focus-within:outline-2 focus-within:outline-psp-brand-line",
+        className
+      )}
+    >
+      <span className={cn("shrink-0 text-note font-medium text-psp-muted", !value && "sr-only")}>
+        {label}:
+      </span>
+      <input
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder ?? label}
+        inputMode={inputMode}
+        maxLength={maxLength}
+        className={cn(
+          "h-full min-w-0 flex-1 bg-transparent font-semibold text-psp-ink outline-none placeholder:font-normal placeholder:text-psp-ink-soft",
+          mono && "font-mono uppercase"
+        )}
+      />
+    </label>
   );
 }
 
@@ -67,7 +118,7 @@ export function ListToolbar({
     <div className="flex flex-wrap items-center gap-3">
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
         {search && (
-          <label className="flex h-11 w-full min-w-0 max-w-[300px] flex-1 basis-full sm:min-w-52 sm:basis-auto items-center gap-2 rounded-[10px] border border-psp-line-strong bg-white px-3.5 focus-within:border-primary focus-within:outline-2 focus-within:outline-psp-brand-line">
+          <label className="flex h-11 w-full min-w-0 max-w-[300px] flex-1 basis-full sm:min-w-52 sm:basis-auto items-center gap-2 rounded-[10px] border border-psp-field-line bg-white px-3.5 focus-within:border-primary focus-within:outline-2 focus-within:outline-psp-brand-line">
             <span className="sr-only">{search.label}</span>
             <input
               type="search"

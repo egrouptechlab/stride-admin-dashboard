@@ -1,15 +1,24 @@
 import { Button } from "@/components/ui/button";
 
+/** An empty list's own words. */
+export interface TableEmpty {
+  title: string;
+  body?: string;
+}
+
 export function TableState({
   loading,
   error,
   filtered,
   onRetry,
+  empty,
 }: {
   loading?: boolean;
   error?: string;
   filtered?: boolean;
   onRetry?: () => void;
+  /** What an empty, unfiltered list means here, e.g. "No services" / "Add one before…". */
+  empty?: TableEmpty;
 }) {
   if (loading)
     return (
@@ -34,12 +43,12 @@ export function TableState({
   return (
     <div role="status" className="p-12 text-center">
       <h3 className="font-heading text-heading font-semibold">
-        {filtered ? "No matching records" : "No records yet"}
+        {filtered ? "No matching records" : (empty?.title ?? "No records yet")}
       </h3>
       <p className="mt-2 text-body text-muted-foreground">
         {filtered
           ? "Try changing or clearing your filters."
-          : "Records will appear here when they are added."}
+          : (empty?.body ?? "Records will appear here when they are added.")}
       </p>
     </div>
   );

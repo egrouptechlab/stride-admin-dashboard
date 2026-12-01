@@ -43,7 +43,7 @@ export function PhoneField({
     <>
       <div
         className={cn(
-          "mt-1.5 flex min-h-11 items-center rounded-[10px] border border-psp-line-strong bg-white focus-within:border-primary",
+          "mt-1.5 flex min-h-11 items-center rounded-[10px] border border-psp-field-line bg-white focus-within:border-primary",
           message && "border-psp-danger focus-within:border-psp-danger"
         )}
       >

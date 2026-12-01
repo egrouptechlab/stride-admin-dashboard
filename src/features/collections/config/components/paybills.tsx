@@ -177,6 +177,10 @@ export function Paybills({
       ) : (
         <LocalList
           label="Paybills and tills"
+          empty={{
+            title: "No paybills registered",
+            body: "Register one, then link it to a merchant.",
+          }}
           rows={list}
           columns={paybillColumns}
           getRowId={(item) => item.id}
@@ -243,6 +247,10 @@ export function Paybills({
       ) : (
         <LocalList
           label="Payment providers"
+          empty={{
+            title: "No providers",
+            body: "Providers arrive with a release of collection-service.",
+          }}
           rows={providerList}
           columns={providerColumns}
           getRowId={(item) => item.id}

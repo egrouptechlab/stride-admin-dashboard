@@ -97,8 +97,8 @@ export function OtpView({ channels, onVerified, onExpired, onBack }: OtpViewProp
                 index === code.length
                   ? "border-psp-login-link bg-white ring-3 ring-psp-login-link/15"
                   : code[index]
-                    ? "border-psp-line-strong bg-psp-surface"
-                    : "border-psp-line-strong bg-white"
+                    ? "border-psp-field-line bg-psp-surface"
+                    : "border-psp-field-line bg-white"
               )}
             >
               {code[index] ?? ""}

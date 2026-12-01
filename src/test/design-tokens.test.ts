@@ -28,6 +28,7 @@ const tokens: Record<string, string> = {
   "psp-surface": "#fbfbfc",
   "psp-line": "#e4e7eb",
   "psp-line-strong": "#d2d6dc",
+  "psp-field-line": "#868c95",
   "psp-divider": "#edeff2",
   "psp-neutral-soft": "#eff1f3",
   "psp-shade": "#eceef2",
@@ -119,6 +120,11 @@ describe("design tokens", () => {
   it.each(Object.entries(tokens))("defines %s as %s with a Tailwind colour", (name, hex) => {
     expect(css).toContain(`--${name}: ${hex};`);
     expect(css).toContain(`--color-${name}: var(--${name});`);
+  });
+
+  it("draws field outlines at 3:1 or more on white and canvas (WCAG 1.4.11)", () => {
+    expect(contrast(tokens["psp-field-line"], "#ffffff")).toBeGreaterThanOrEqual(3);
+    expect(contrast(tokens["psp-field-line"], tokens["psp-canvas"])).toBeGreaterThanOrEqual(3);
   });
 
   it("uses tokens instead of hard-coded palette hex values in class names", () => {

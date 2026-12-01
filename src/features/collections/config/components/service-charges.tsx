@@ -144,6 +144,7 @@ export function ServiceCharges({
     {
       id: "merchant",
       header: "Merchant · service",
+      pinned: true,
       cell: (line) => (
         <span className="flex min-w-0 flex-col">
           <span className="truncate font-semibold text-psp-ink">{line.merchant.tradingName}</span>
@@ -357,6 +358,7 @@ export function ServiceCharges({
       />
       <LocalList
         label="Service charges"
+        empty={{ title: "No merchant services", body: "Services are added on a merchant’s page." }}
         note={BAND_LEGEND}
         rows={lines}
         columns={columns}

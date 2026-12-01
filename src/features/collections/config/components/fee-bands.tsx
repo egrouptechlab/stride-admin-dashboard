@@ -114,6 +114,7 @@ export function FeeBandsReport({
       />
       <LocalList
         label="Fee bands"
+        empty={{ title: "No bands yet", body: "Add a band to a fee plan to start charging." }}
         note={BAND_LEGEND}
         rows={rows}
         columns={bandColumns(planOf, true)}

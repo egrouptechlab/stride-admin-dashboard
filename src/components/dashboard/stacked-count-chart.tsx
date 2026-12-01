@@ -37,7 +37,7 @@ export function StackedCountChart({
   return (
     <figure className="flex flex-col gap-2">
       <ChartLegend items={series.map((item) => ({ label: item.label, ink: HUE_INK[item.hue] }))} />
-      <div style={{ height: CHART_HEIGHT + 40 }}>
+      <div aria-hidden="true" style={{ height: CHART_HEIGHT + 40 }}>
         <ResponsiveContainer
           width="100%"
           height="100%"
@@ -99,6 +99,30 @@ export function StackedCountChart({
           </BarChart>
         </ResponsiveContainer>
       </div>
+      {/* The exact counts for keyboard and screen-reader users: the hover card is mouse-only. */}
+      <table className="sr-only">
+        <caption>Counts per period</caption>
+        <thead>
+          <tr>
+            <th scope="col">Period</th>
+            {series.map((item) => (
+              <th key={item.key} scope="col">
+                {item.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {buckets.map((bucket) => (
+            <tr key={bucket.key}>
+              <th scope="row">{bucket.label}</th>
+              {series.map((item) => (
+                <td key={item.key}>{whole.format(Number(bucket[item.key] ?? 0))}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
       {caption && <figcaption className="text-note text-psp-muted">{caption}</figcaption>}
     </figure>
   );
