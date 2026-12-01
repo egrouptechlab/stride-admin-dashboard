@@ -113,6 +113,9 @@ export interface ServiceCharge {
   payeeRef: string | null;
   effectiveFrom: string | null;
   effectiveTo: string | null;
+  /** When collection-service created and last changed the row (UTC); null if not sent. */
+  createdAt?: string | null;
+  updatedAt?: string | null;
 }
 
 export interface PaybillLink {
@@ -138,6 +141,9 @@ export interface WebhookEndpoint {
   eventGroup: string;
   url: string;
   status: string;
+  /** When collection-service created and last changed the row (UTC); null if not sent. */
+  createdAt?: string | null;
+  updatedAt?: string | null;
 }
 
 export interface Paybill {
@@ -165,6 +171,9 @@ export interface PaymentProvider {
   countryName: string | null;
   status: string;
   statusDescription: string | null;
+  /** When collection-service created and last changed the row (UTC); null if not sent. */
+  createdAt?: string | null;
+  updatedAt?: string | null;
 }
 
 /** "PAYBILL 400200 · Safaricom" for a paybill or a link to one. */

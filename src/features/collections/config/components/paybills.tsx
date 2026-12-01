@@ -125,6 +125,10 @@ export function Paybills({
       cell: (item) => <Status value={item.status} />,
       sortValue: (item) => item.status,
     },
+    ...dateColumns<PaymentProvider>(
+      (item) => item.createdAt,
+      (item) => item.updatedAt
+    ),
   ];
 
   return (

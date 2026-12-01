@@ -16,12 +16,13 @@ import { RowActions } from "@/components/data-table/row-actions";
 import { textSortValue } from "@/components/data-table/sorting";
 import { FormBanner } from "@/components/ui/form-banner";
 import { statusLook } from "@/lib/status";
-import { BAND_LEGEND, bandAmountColumns } from "../../config/components/columns";
+import { BAND_LEGEND, bandAmountColumns, dateColumns } from "../../config/components/columns";
 import { BandsPanel, EditFeePlan, NewFeePlan } from "../../config/components/fee-plan-editing";
 import type { PlanBands } from "../../config/components/fee-bands";
 import { Status } from "../../config/components/form-kit";
 import { LocalList, optionsOf } from "../../config/components/list-kit";
 import { feeBandsHref } from "../../config/model";
+import { showTime } from "./parts";
 import {
   FEE_PLAN_STATUS_LOOKS,
   formatCount,
@@ -102,6 +103,10 @@ export function FeePlanList({
       ),
       sortValue: (plan) => plan.status,
     },
+    ...dateColumns<FeePlan>(
+      (plan) => plan.createdAt,
+      (plan) => plan.updatedAt
+    ),
   ];
   return (
     <div className="flex flex-col gap-4">
@@ -236,6 +241,12 @@ export function FeePlanDetail({
         <Status value={plan.status} looks={FEE_PLAN_STATUS_LOOKS} />
         {plan.statusDescription && (
           <span className="text-note text-psp-muted">{plan.statusDescription}</span>
+        )}
+        {plan.createdAt && (
+          <span className="text-note text-psp-muted">Created {showTime(plan.createdAt)}</span>
+        )}
+        {plan.updatedAt && (
+          <span className="text-note text-psp-muted">Last updated {showTime(plan.updatedAt)}</span>
         )}
         {canManage && (
           <span className="ml-auto">

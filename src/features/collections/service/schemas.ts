@@ -129,6 +129,8 @@ export const feePlanSchema = z.object({
     .string()
     .nullish()
     .transform((value) => value ?? null),
+  createdAt: text,
+  updatedAt: text,
 });
 
 export const feePlanTierSchema = z.object({
@@ -141,6 +143,8 @@ export const feePlanTierSchema = z.object({
   feePercent: exact,
   minFee: exact,
   maxFee: exact,
+  createdAt: text,
+  updatedAt: text,
 });
 
 export const currencySchema = z.object({
@@ -148,6 +152,8 @@ export const currencySchema = z.object({
   currencyCode: z.string(),
   name: z.string().nullish(),
   deleted: z.boolean().optional(),
+  createdAt: text,
+  updatedAt: text,
 });
 
 export const countrySchema = z.object({
@@ -157,6 +163,8 @@ export const countrySchema = z.object({
   name: z.string().nullish(),
   dialCode: z.string().nullish(),
   enabled: z.boolean().optional(),
+  createdAt: text,
+  updatedAt: text,
 });
 
 export const chargeTypeSchema = z.object({
@@ -170,4 +178,6 @@ export const chargeTypeSchema = z.object({
   mandatory: z.boolean().optional(),
   sortOrder: z.number().int().nullish(),
   status: z.string(),
+  createdAt: text,
+  updatedAt: text,
 });

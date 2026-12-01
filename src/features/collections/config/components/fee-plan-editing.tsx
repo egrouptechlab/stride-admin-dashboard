@@ -25,7 +25,7 @@ import {
 } from "../actions";
 import { bandPrice, bandRange, FEE_TYPES, sortBands } from "../model";
 import { FormDialog, SelectField, StatusFields, TextField, idOf, textOf } from "./form-kit";
-import { BAND_LEGEND } from "./columns";
+import { BAND_LEGEND, dateColumns } from "./columns";
 import { LocalList, optionsOf } from "./list-kit";
 
 const currencyOptions = (currencies: Currency[], keep?: number | null) =>
@@ -414,6 +414,10 @@ export function bandColumns<T extends FeePlanTier>(
     },
     amount("minFee", "Minimum fee", (tier) => tier.minFee, "—"),
     amount("maxFee", "Maximum fee (cap)", (tier) => tier.maxFee, "No cap"),
+    ...dateColumns<T>(
+      (tier) => tier.createdAt,
+      (tier) => tier.updatedAt
+    ),
   ];
 }
 
