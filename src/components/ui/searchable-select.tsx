@@ -52,6 +52,7 @@ export function SearchableSelect({
   compact = false,
   className,
   inputClassName,
+  showLabel = false,
 }: {
   options: readonly SelectOption[];
   /** Form field name; the value is submitted like a native select's. */
@@ -72,6 +73,11 @@ export function SearchableSelect({
   className?: string;
   /** Replaces the input's look, e.g. a list toolbar's filter box. */
   inputClassName?: string;
+  /**
+   * Toolbar filters: once something is chosen, show the field's name before it ("Status:
+   * Active"), so a chosen value never stands alone without saying what it filters.
+   */
+  showLabel?: boolean;
 }) {
   const id = useId();
   const items = useMemo<Item[]>(
@@ -93,6 +99,8 @@ export function SearchableSelect({
       ? null
       : (items.find((item) => item.value === String(wanted)) ?? null);
   const controlled = value !== undefined;
+  const labelled = compact && showLabel && Boolean(label);
+  const chosen = controlled && find(value) !== null;
 
   return (
     <Combobox.Root<Item>
@@ -104,17 +112,38 @@ export function SearchableSelect({
       {...(controlled ? { value: find(value) } : { defaultValue: find(defaultValue) })}
       onValueChange={(item) => onChange?.(item?.value ?? null)}
     >
-      <div className={cn("relative", compact ? "min-w-44" : "mt-1.5", className)}>
+      <div
+        className={cn(
+          "relative",
+          compact ? "min-w-44" : "mt-1.5",
+          // A labelled filter draws its box around the name and the input together.
+          labelled &&
+            cn(
+              inputClassName ?? filterSelectClass,
+              "flex items-center gap-1.5 pr-14 focus-within:border-primary focus-within:outline-2 focus-within:outline-psp-brand-line"
+            ),
+          className
+        )}
+      >
+        {labelled && chosen && (
+          <span aria-hidden="true" className="shrink-0 text-note font-medium text-psp-muted">
+            {label}:
+          </span>
+        )}
         <Combobox.Input
           id={id}
           aria-label={label}
           placeholder={emptyLabel}
-          className={cn(
-            inputClassName ?? (compact ? filterSelectClass : fieldClass),
-            "w-full pr-14",
-            !compact && "mt-0",
-            compact && "placeholder:text-psp-ink-soft"
-          )}
+          className={
+            labelled
+              ? "h-full min-w-0 flex-1 bg-transparent font-semibold text-psp-ink outline-none placeholder:font-normal placeholder:text-psp-ink-soft"
+              : cn(
+                  inputClassName ?? (compact ? filterSelectClass : fieldClass),
+                  "w-full pr-14",
+                  !compact && "mt-0",
+                  compact && "placeholder:text-psp-ink-soft"
+                )
+          }
         />
         <div className="absolute inset-y-0 right-2 flex items-center gap-0.5 text-psp-faint">
           {!required && (

@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { ApiClient } from "@/lib/api/client";
 import { ApiTransportError } from "@/lib/api/live-transport";
 import { withSessionApi } from "@/lib/api/session-api";
+import { mapLimit, SERVICE_FAN_OUT } from "@/lib/limit";
 import type { ApiRouteTemplate } from "@/lib/api/transport";
 import { envelope, read, type ServiceRead } from "../service/api";
 import type { FeePlanTier } from "../service/model";
@@ -192,7 +193,7 @@ export function createConfigApi(client: ApiClient, token: string) {
       feePlanIds: readonly number[]
     ): Promise<Map<number, ServiceRead<FeePlanTier[]>>> {
       const ids = [...new Set(feePlanIds)];
-      const reads = await Promise.all(ids.map((id) => this.tiers(id)));
+      const reads = await mapLimit(ids, SERVICE_FAN_OUT, (id) => this.tiers(id));
       return new Map(ids.map((id, index) => [id, reads[index]]));
     },
 

@@ -86,6 +86,7 @@
   --color-psp-surface: var(--psp-surface);
   --color-psp-line: var(--psp-line);
   --color-psp-line-strong: var(--psp-line-strong);
+  --color-psp-field-line: var(--psp-field-line);
   --color-psp-divider: var(--psp-divider);
   --color-psp-neutral-soft: var(--psp-neutral-soft);
   --color-psp-shade: var(--psp-shade);
@@ -204,6 +205,8 @@
   --psp-surface: #fbfbfc;
   --psp-line: #e4e7eb;
   --psp-line-strong: #d2d6dc;
+  /* The outline of an input, select or filter: 3:1 or more on white and canvas (WCAG 1.4.11). */
+  --psp-field-line: #868c95;
   --psp-divider: #edeff2;
   --psp-neutral-soft: #eff1f3;
   /* Shaded panels (the workspace picker's welcome card). Every text tone passes AA on it. */

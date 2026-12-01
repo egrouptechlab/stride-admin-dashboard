@@ -139,6 +139,10 @@ export function ChargeTypes({ items, canManage }: { items: ChargeType[]; canMana
       />
       <LocalList
         label="Charge types"
+        empty={{
+          title: "No charge types",
+          body: "Add one to define what a service can be charged.",
+        }}
         rows={[...items].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))}
         columns={columns}
         getRowId={(item) => item.id}

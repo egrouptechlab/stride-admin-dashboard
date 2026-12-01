@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { ariaSort, SortHeader } from "./sort-header";
 import type { SortState, SortValue } from "./sorting";
 import { RowActions } from "./row-actions";
-import { TableState } from "./table-state";
+import { TableState, type TableEmpty } from "./table-state";
 
 export interface DataColumn<T> {
   id: string;
@@ -13,6 +13,11 @@ export interface DataColumn<T> {
   /** The value this column sorts by; with `onSortChange` it makes the header sortable. */
   sortValue?: (row: T) => SortValue;
   className?: string;
+  /**
+   * Keeps this column on screen while a wide table scrolls sideways (md and up), so the row
+   * stays identifiable. Use on the first column of a table without row checkboxes.
+   */
+  pinned?: boolean;
 }
 export interface DataTableProps<T> {
   columns: readonly DataColumn<T>[];
@@ -24,6 +29,8 @@ export interface DataTableProps<T> {
   filtered?: boolean;
   onRetry?: () => void;
   rowActions?: (row: T) => ReactNode;
+  /** What an empty, unfiltered table means here; the generic words otherwise. */
+  empty?: TableEmpty;
   /** Makes each row open its record; the ⋮ menu's "Open" keeps this keyboard-reachable. */
   onRowOpen?: (row: T) => void;
   /** Accessible name for a row's open button, e.g. "Open Faith Wanjiku". */
@@ -106,6 +113,7 @@ export function DataTable<T>({
   selectedIds,
   onSelectionChange,
   rowLabel,
+  empty,
 }: DataTableProps<T>) {
   const selectable = Boolean(onSelectionChange);
   const chosen = selectedIds ?? new Set<string | number>();
@@ -140,7 +148,13 @@ export function DataTable<T>({
     // White, so the sticky action column and row hover (both white-based) match the card.
     <div className={cn("overflow-hidden", framed ? "rounded-xl surface-paper" : "bg-white")}>
       {loading || error || !rows.length ? (
-        <TableState loading={loading} error={error} filtered={filtered} onRetry={onRetry} />
+        <TableState
+          loading={loading}
+          error={error}
+          filtered={filtered}
+          onRetry={onRetry}
+          empty={empty}
+        />
       ) : (
         <div className="overflow-x-auto" role="region" aria-label={`${label} table`} tabIndex={0}>
           {/* Under 768px each row becomes a card: the header row hides and every cell shows its
@@ -173,7 +187,11 @@ export function DataTable<T>({
                       key={column.id}
                       scope="col"
                       aria-sort={sortable ? ariaSort(sort, column.id) : undefined}
-                      className={`whitespace-nowrap px-3.5 first:pl-5 ${modern ? "py-3.5" : "py-3"} ${column.className ?? ""}`}
+                      className={cn(
+                        `whitespace-nowrap px-3.5 first:pl-5 ${modern ? "py-3.5" : "py-3"} ${column.className ?? ""}`,
+                        column.pinned &&
+                          "md:sticky md:left-0 md:z-[1] md:bg-psp-table-head md:shadow-[8px_0_12px_-10px_rgba(36,48,128,.25)]"
+                      )}
                     >
                       {sortable ? (
                         <SortHeader id={column.id} sort={sort} onSortChange={onSortChange!}>
@@ -230,6 +248,8 @@ export function DataTable<T>({
                           data-label={typeof column.header === "string" ? column.header : undefined}
                           className={cn(
                             `px-3.5 align-middle first:pl-5 ${modern ? "py-4" : "py-3"} ${column.className ?? ""}`,
+                            column.pinned &&
+                              "md:sticky md:left-0 md:z-[1] md:bg-white md:shadow-[8px_0_12px_-10px_rgba(36,48,128,.25)] md:group-hover/row:bg-psp-surface",
                             "max-md:flex max-md:items-start max-md:justify-between max-md:gap-4 max-md:p-0 max-md:text-right max-md:first:pl-0",
                             "max-md:before:shrink-0 max-md:before:text-left max-md:before:text-note max-md:before:font-normal max-md:before:text-psp-muted max-md:before:content-[attr(data-label)]"
                           )}
@@ -241,7 +261,7 @@ export function DataTable<T>({
                         <td
                           className={cn(
                             modern
-                              ? "sticky right-0 bg-white px-3 py-2 text-center shadow-[-8px_0_12px_-10px_rgba(74,44,24,.25)] group-hover/row:bg-psp-surface"
+                              ? "sticky right-0 bg-white px-3 py-2 text-center shadow-[-8px_0_12px_-10px_rgba(36,48,128,.25)] group-hover/row:bg-psp-surface"
                               : "px-3 py-2 text-right",
                             "max-md:static max-md:flex max-md:justify-end max-md:bg-transparent max-md:p-0 max-md:shadow-none"
                           )}

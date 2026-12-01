@@ -133,7 +133,7 @@ export function AuthField({
         className={cn(
           "flex h-11 items-center gap-2 rounded-[10px] border bg-white pl-3 transition-shadow focus-within:border-psp-login-link focus-within:ring-3 focus-within:ring-psp-login-link/15",
           trailing ? "pr-1.5" : "pr-3.5",
-          flagged ? "border-psp-danger-line" : "border-psp-line-strong"
+          flagged ? "border-psp-danger-line" : "border-psp-field-line"
         )}
       >
         <Icon size={18} className="shrink-0 text-psp-faint" aria-hidden />

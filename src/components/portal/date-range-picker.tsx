@@ -126,7 +126,7 @@ export function DateRangePicker({
                   type="date"
                   value={draft[edge]}
                   onChange={(event) => setDraft({ ...draft, [edge]: event.target.value })}
-                  className="h-10 rounded-[9px] border border-psp-line-strong px-2.5 text-body"
+                  className="h-10 rounded-[9px] border border-psp-field-line px-2.5 text-body"
                 />
               </label>
             ))}

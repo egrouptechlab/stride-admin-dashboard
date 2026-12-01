@@ -4,9 +4,11 @@ import { useRouter } from "next/navigation";
 import {
   Activity,
   Braces,
+  Check,
   CircleCheck,
   CircleX,
   Clock,
+  Copy,
   Database,
   ExternalLink,
   Percent,
@@ -17,11 +19,7 @@ import { PeriodStatement } from "@/components/dashboard/period-statement";
 import { Empty, PeriodBar, RefreshButton } from "@/components/dashboard/dashboard-parts";
 import { StackedCountChart } from "@/components/dashboard/stacked-count-chart";
 import { DataTable } from "@/components/data-table/data-table";
-import {
-  FilterSelect,
-  ListToolbar,
-  toolbarSelectClass,
-} from "@/components/data-table/list-toolbar";
+import { FilterSelect, ListToolbar, ToolbarInput } from "@/components/data-table/list-toolbar";
 import { Pagination, PAGE_SIZES, type PageSize } from "@/components/data-table/pagination";
 import { RowActions } from "@/components/data-table/row-actions";
 import { useClientSort } from "@/components/data-table/use-client-sort";
@@ -34,7 +32,6 @@ import { SegmentedFilter } from "@/components/ui/segmented-filter";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { statusLook } from "@/lib/status";
 import { formatDateTime } from "@/lib/time";
-import { cn } from "@/lib/utils";
 import { loadLookupRecordAction, loadLookupReportAction } from "../actions";
 import {
   formatAmount,
@@ -74,6 +71,29 @@ import { RECORD_HREF } from "./service-register";
 
 const AUTO_REFRESH_MS = 30_000;
 
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      className="absolute top-2 right-2 bg-white"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(text);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1500);
+        } catch {
+          setCopied(false);
+        }
+      }}
+    >
+      {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+      <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
+    </Button>
+  );
+}
+
 function RawResponse({ response }: { response: LookupRecordResponse | string | null }) {
   if (response === null)
     return (
@@ -93,9 +113,16 @@ function RawResponse({ response }: { response: LookupRecordResponse | string | n
         <span className="figures">{response.durationMs} ms</span>· {formatDateTime(response.at)}
       </p>
       {response.message && <AlertBanner tone="danger">{response.message}</AlertBanner>}
-      <pre className="max-h-[60vh] overflow-auto rounded-xl border border-psp-line bg-psp-canvas p-4 font-mono text-caption text-psp-ink">
-        {response.body ?? "(empty body)"}
-      </pre>
+      <div className="relative">
+        {response.body && <CopyButton text={response.body} />}
+        <pre
+          tabIndex={0}
+          aria-label="Response body"
+          className="max-h-[60vh] overflow-auto rounded-xl border border-psp-line bg-psp-canvas p-4 pr-24 font-mono text-caption text-psp-ink focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          {response.body ?? "(empty body)"}
+        </pre>
+      </div>
       <p className="text-caption text-psp-muted">
         The response as collection-service sent it, indented. Amounts appear as exact strings, never
         rounded.
@@ -132,6 +159,7 @@ export function LookupReports({
   const [opened, setOpened] = useState<LookupRow | null>(null);
   const [record, setRecord] = useState<LookupRecordResponse | string | null>(null);
   const latest = useRef(0);
+  const openTicket = useRef(0);
 
   const recordHealth = useCallback((entries: readonly EndpointHealth[]) => {
     setHealth((current) => ({ ...current, ...summariseHealth(entries) }));
@@ -179,7 +207,10 @@ export function LookupReports({
   const openRow = (item: LookupRow) => {
     setOpened(item);
     setRecord(null);
+    // Opening another record before this one answers drops this one's late reply.
+    const ticket = ++openTicket.current;
     loadLookupRecordAction({ source: item.source, publicId: item.row.publicId }).then((reply) => {
+      if (ticket !== openTicket.current) return;
       if (!reply.success) return setRecord(reply.message);
       setRecord(reply.data);
       recordHealth([
@@ -236,7 +267,7 @@ export function LookupReports({
               compact
               value={{ from: query.fromDay, to: query.toDay }}
               onChange={(range) => update({ fromDay: range.from, toDay: range.to })}
-              hint="UTC days, as collection-service filters them"
+              hint="Days run midnight to midnight UTC (03:00 to 03:00 EAT): collection-service filters by UTC day"
               maxDays={MAX_RANGE_DAYS}
               busy={pending}
             />
@@ -378,21 +409,19 @@ export function LookupReports({
                 ))}
               </FilterSelect>
             )}
-            <input
-              aria-label="Paybill number"
+            <ToolbarInput
+              label="Paybill"
               inputMode="numeric"
-              placeholder="Paybill"
               value={draft.shortcode}
-              onChange={(event) => setDraft({ ...draft, shortcode: event.target.value })}
-              className={cn(toolbarSelectClass, "min-w-0 w-32")}
+              onChange={(value) => setDraft({ ...draft, shortcode: value })}
+              className="w-44"
             />
-            <input
-              aria-label="Payer phone number"
+            <ToolbarInput
+              label="Payer phone"
               inputMode="tel"
-              placeholder="Payer phone"
               value={draft.msisdn}
-              onChange={(event) => setDraft({ ...draft, msisdn: event.target.value })}
-              className={cn(toolbarSelectClass, "min-w-0 w-40")}
+              onChange={(value) => setDraft({ ...draft, msisdn: value })}
+              className="w-56"
             />
           </>
         }
@@ -403,7 +432,7 @@ export function LookupReports({
           title="Over time"
           note={
             current?.timeline.ok
-              ? `${current.timeline.data.unit === "hour" ? "Per hour" : "Per day"} (UTC) · ${
+              ? `${current.timeline.data.unit === "hour" ? "Per hour" : "Per day"}, in UTC: a day starts at 03:00 EAT · ${
                   current.timeline.data.sampled >= current.timeline.data.total
                     ? `all ${formatCount(current.timeline.data.total)} records`
                     : `the latest ${formatCount(current.timeline.data.sampled)} of ${formatCount(current.timeline.data.total)} records; earlier buckets are incomplete`
@@ -567,6 +596,7 @@ export function LookupReports({
                       : 10
                   }
                   totalItems={current.recent.data.total}
+                  hint="Sorting a column orders this page only"
                   onPageChange={(page) => load({ ...query, page })}
                   onPageSizeChange={(size) => update({ pageSize: size })}
                 />

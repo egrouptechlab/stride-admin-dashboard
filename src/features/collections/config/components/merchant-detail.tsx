@@ -364,6 +364,7 @@ export function MerchantDetail({
         ) : (
           <LocalList
             label="Services"
+            empty={{ title: "No services", body: "Add one before this merchant can collect." }}
             rows={services.data}
             columns={serviceColumns}
             getRowId={(service) => service.id}
@@ -423,6 +424,10 @@ export function MerchantDetail({
         ) : (
           <LocalList
             label="Paybill links"
+            empty={{
+              title: "No paybill linked",
+              body: "This merchant can’t collect until one is linked.",
+            }}
             rows={links.data}
             columns={linkColumns}
             getRowId={(link) => link.id}
@@ -464,6 +469,7 @@ export function MerchantDetail({
         ) : (
           <LocalList
             label="Webhook endpoints"
+            empty={{ title: "No webhook endpoints", body: "This merchant receives no webhooks." }}
             rows={webhooks.data}
             columns={webhookColumns}
             getRowId={(endpoint) => endpoint.id}

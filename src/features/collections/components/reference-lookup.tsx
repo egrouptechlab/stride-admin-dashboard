@@ -92,7 +92,7 @@ export function ReferenceLookup({
             placeholder="e.g. 482 913 859"
             aria-invalid={Boolean(error) || undefined}
             aria-describedby="reference-help reference-error"
-            className="h-10 rounded-[10px] border border-psp-line-strong bg-white px-3 font-mono text-title font-normal text-psp-ink outline-none focus:border-psp-brand"
+            className="h-10 rounded-[10px] border border-psp-field-line bg-white px-3 font-mono text-title font-normal text-psp-ink outline-none focus:border-psp-brand"
           />
         </label>
         <Button type="submit" disabled={busy}>

@@ -6,7 +6,7 @@ export const PAGE_SIZES = [10, 15, 25, 30, 50, 100] as const;
 export type PageSize = (typeof PAGE_SIZES)[number];
 
 const pageButton =
-  "flex size-[34px] items-center justify-center rounded-lg border border-psp-line-strong bg-white text-psp-ink-soft disabled:opacity-40";
+  "flex size-[34px] pointer-coarse:size-11 items-center justify-center rounded-lg border border-psp-field-line bg-white text-psp-ink-soft disabled:opacity-40";
 
 /** Page numbers to show: all of them when few, else the ends and the current page's neighbours. */
 function pageList(page: number, pages: number): (number | "gap")[] {
@@ -54,7 +54,7 @@ export function Pagination({
         onPageSizeChange(Number(event.target.value) as PageSize);
         onPageChange(1);
       }}
-      className="h-[34px] rounded-lg border border-psp-line-strong bg-white px-2 text-psp-ink-soft"
+      className="h-[34px] pointer-coarse:h-11 rounded-lg border border-psp-field-line bg-white px-2 text-psp-ink-soft"
     >
       {PAGE_SIZES.map((size) => (
         <option key={size} value={size}>
@@ -86,7 +86,7 @@ export function Pagination({
             aria-label="Previous page"
             disabled={page <= 1}
             onClick={() => onPageChange(page - 1)}
-            className="flex size-[34px] items-center justify-center rounded-lg text-psp-ink-soft hover:bg-psp-surface disabled:opacity-35"
+            className="flex size-[34px] pointer-coarse:size-11 items-center justify-center rounded-lg text-psp-ink-soft hover:bg-psp-surface disabled:opacity-35"
           >
             <ChevronLeft size={18} aria-hidden="true" />
           </button>
@@ -102,7 +102,7 @@ export function Pagination({
                 aria-label={`Page ${item}`}
                 aria-current={item === page ? "page" : undefined}
                 onClick={() => onPageChange(item)}
-                className={`flex h-[34px] min-w-[34px] items-center justify-center rounded-lg border px-2 tabular-nums ${item === page ? "border-psp-accent-line bg-psp-accent-soft font-semibold text-psp-accent-strong" : "border-transparent text-psp-ink-soft hover:bg-psp-surface"}`}
+                className={`flex h-[34px] min-w-[34px] pointer-coarse:h-11 pointer-coarse:min-w-11 items-center justify-center rounded-lg border px-2 tabular-nums ${item === page ? "border-psp-accent-line bg-psp-accent-soft font-semibold text-psp-accent-strong" : "border-transparent text-psp-ink-soft hover:bg-psp-surface"}`}
               >
                 {item}
               </button>
@@ -113,7 +113,7 @@ export function Pagination({
             aria-label="Next page"
             disabled={page >= pages}
             onClick={() => onPageChange(page + 1)}
-            className="flex size-[34px] items-center justify-center rounded-lg text-psp-ink-soft hover:bg-psp-surface disabled:opacity-35"
+            className="flex size-[34px] pointer-coarse:size-11 items-center justify-center rounded-lg text-psp-ink-soft hover:bg-psp-surface disabled:opacity-35"
           >
             <ChevronRight size={18} aria-hidden="true" />
           </button>
@@ -135,7 +135,7 @@ export function Pagination({
               onPageSizeChange(Number(event.target.value) as PageSize);
               onPageChange(1);
             }}
-            className="h-[34px] rounded-lg border border-psp-line-strong bg-white px-2 font-semibold text-psp-ink-soft"
+            className="h-[34px] pointer-coarse:h-11 rounded-lg border border-psp-field-line bg-white px-2 font-semibold text-psp-ink-soft"
           >
             {PAGE_SIZES.map((size) => (
               <option key={size}>{size}</option>

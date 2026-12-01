@@ -4,11 +4,7 @@ import { useRouter } from "next/navigation";
 import { CircleCheck, CircleOff, Hash, Store } from "lucide-react";
 import { PeriodStatement } from "@/components/dashboard/period-statement";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
-import {
-  FilterSelect,
-  ListToolbar,
-  toolbarSelectClass,
-} from "@/components/data-table/list-toolbar";
+import { FilterSelect, ListToolbar, ToolbarInput } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { RefreshButton } from "@/components/dashboard/dashboard-parts";
 import { useClientSort } from "@/components/data-table/use-client-sort";
@@ -183,16 +179,14 @@ export function MerchantList({
         }}
         filters={
           <>
-            <label className="contents">
-              <span className="sr-only">Merchant code</span>
-              <input
-                value={code}
-                onChange={(event) => typed(search, event.target.value)}
-                placeholder="Merchant code"
-                maxLength={8}
-                className={cn(toolbarSelectClass, "w-40 min-w-0 font-mono uppercase")}
-              />
-            </label>
+            <ToolbarInput
+              label="Merchant code"
+              value={code}
+              onChange={(value) => typed(search, value)}
+              maxLength={8}
+              mono
+              className="w-56"
+            />
             <FilterSelect
               label="Identity status"
               value={query.identityStatus}
@@ -226,6 +220,10 @@ export function MerchantList({
           getRowId={(merchant) => merchant.id}
           label="Merchants"
           filtered={filtered}
+          empty={{
+            title: "No merchants",
+            body: "Merchants appear here once onboarding sets them up in collection-service.",
+          }}
           onRowOpen={(merchant) => router.push(merchantHref(merchant.id))}
           rowOpenLabel={(merchant) => `Open ${merchant.tradingName}`}
           framed={false}
@@ -236,6 +234,7 @@ export function MerchantList({
             page={query.page}
             pageSize={size}
             totalItems={page.totalRecords}
+            hint="Sorting a column orders this page only"
             // A size change also asks for page 1: carry the new size into that navigation.
             onPageChange={(to) => {
               const next = { ...query, page: to, size: nextSize.current ?? query.size };

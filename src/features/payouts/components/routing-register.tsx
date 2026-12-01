@@ -480,7 +480,7 @@ function RoutePreview({ options }: { options: PayoutRoutingOptions }) {
               setDestinationProviderId("");
             }}
             required
-            className="mt-1.5 block min-h-11 w-full rounded-[10px] border border-psp-line-strong bg-white px-3.5 text-body"
+            className="mt-1.5 block min-h-11 w-full rounded-[10px] border border-psp-field-line bg-white px-3.5 text-body"
           >
             {options.countries.map((country) => (
               <option key={country} value={country}>
@@ -495,7 +495,7 @@ function RoutePreview({ options }: { options: PayoutRoutingOptions }) {
             value={destinationType}
             onChange={(event) => setDestinationType(event.target.value)}
             required
-            className="mt-1.5 block min-h-11 w-full rounded-[10px] border border-psp-line-strong bg-white px-3.5 text-body"
+            className="mt-1.5 block min-h-11 w-full rounded-[10px] border border-psp-field-line bg-white px-3.5 text-body"
           >
             {options.destinationTypes.map((type) => (
               <option key={type} value={type}>
@@ -509,7 +509,7 @@ function RoutePreview({ options }: { options: PayoutRoutingOptions }) {
             id="field-previewProvider"
             value={destinationProviderId}
             onChange={(event) => setDestinationProviderId(event.target.value)}
-            className="mt-1.5 block min-h-11 w-full rounded-[10px] border border-psp-line-strong bg-white px-3.5 text-body"
+            className="mt-1.5 block min-h-11 w-full rounded-[10px] border border-psp-field-line bg-white px-3.5 text-body"
           >
             <option value="">Any provider</option>
             {providers.map((provider) => (
@@ -528,7 +528,7 @@ function RoutePreview({ options }: { options: PayoutRoutingOptions }) {
             pattern="[0-9]*"
             autoComplete="off"
             required
-            className="mt-1.5 block min-h-11 w-full rounded-[10px] border border-psp-line-strong bg-white px-3.5 text-body"
+            className="mt-1.5 block min-h-11 w-full rounded-[10px] border border-psp-field-line bg-white px-3.5 text-body"
           />
         </FormField>
         <div className="flex items-end sm:col-span-2 lg:col-span-4">
