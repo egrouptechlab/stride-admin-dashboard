@@ -46,7 +46,7 @@ export function AuthHeading({
           the top of the new step; it is not a control, so it takes no focus ring. */}
       <h1
         tabIndex={-1}
-        className="font-heading text-figure leading-tight font-semibold tracking-tight outline-none"
+        className="font-heading text-figure leading-tight font-semibold outline-none"
       >
         {title}
       </h1>
@@ -95,7 +95,6 @@ export function AuthAlert({
 
 interface AuthFieldProps extends Omit<ComponentProps<"input">, "className" | "id"> {
   label: string;
-  icon: LucideIcon;
   invalid?: boolean;
   /** Sits beside the label, e.g. the "Forgot password?" link. */
   labelAside?: ReactNode;
@@ -107,10 +106,9 @@ interface AuthFieldProps extends Omit<ComponentProps<"input">, "className" | "id
   children?: ReactNode;
 }
 
-/** A labelled text input in the design's bordered box with a leading icon. */
+/** A labelled text input in a filled, outlined box (3:1 on white, WCAG 1.4.11). */
 export function AuthField({
   label,
-  icon: Icon,
   invalid,
   labelAside,
   trailing,
@@ -124,19 +122,18 @@ export function AuthField({
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-baseline justify-between">
-        <label htmlFor={id} className="text-note font-medium text-psp-ink-soft">
+        <label htmlFor={id} className="text-body font-medium text-psp-ink-soft">
           {label}
         </label>
         {labelAside}
       </div>
       <div
         className={cn(
-          "flex h-11 items-center gap-2 rounded-[10px] border bg-white pl-3 transition-shadow focus-within:border-psp-login-link focus-within:ring-3 focus-within:ring-psp-login-link/15",
-          trailing ? "pr-1.5" : "pr-3.5",
+          "flex h-[52px] items-center gap-2 rounded-xl border bg-psp-canvas pl-4 transition-[box-shadow,background-color] focus-within:border-psp-login-link focus-within:bg-white focus-within:ring-3 focus-within:ring-psp-login-link/15",
+          trailing ? "pr-1.5" : "pr-4",
           flagged ? "border-psp-danger-line" : "border-psp-field-line"
         )}
       >
-        <Icon size={18} className="shrink-0 text-psp-faint" aria-hidden />
         <input
           id={id}
           aria-invalid={flagged || undefined}
@@ -184,7 +181,7 @@ export function SubmitButton({
         type="submit"
         disabled={disabled || loading}
         className={cn(
-          "flex h-11 w-full items-center justify-center gap-2 rounded-[10px] text-body font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-psp-login-link",
+          "flex h-[52px] w-full items-center justify-center gap-2 rounded-xl text-title font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-psp-login-link",
           loading
             ? "cursor-wait bg-psp-login-navy text-white"
             : disabled

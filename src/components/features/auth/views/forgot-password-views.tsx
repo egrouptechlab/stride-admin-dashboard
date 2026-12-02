@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { KeyRound, Mail, MessageSquareText, Smartphone } from "lucide-react";
+import { KeyRound, MessageSquareText } from "lucide-react";
 import {
   requestPasswordResetAction,
   verifyPasswordResetAction,
@@ -66,7 +66,6 @@ export function ForgotView({
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         <AuthField
           label="Email"
-          icon={Mail}
           type="email"
           autoComplete="email"
           value={email}
@@ -150,7 +149,6 @@ export function SentView({
       <form onSubmit={handleVerify} className="flex flex-col gap-4" noValidate>
         <AuthField
           label="Six-digit verification code"
-          icon={Smartphone}
           inputMode="numeric"
           autoComplete="one-time-code"
           placeholder="••••••"
@@ -175,7 +173,7 @@ export function SentView({
       <button
         type="button"
         onClick={onBack}
-        className="h-11 rounded-[10px] border border-psp-line-strong bg-white text-body font-semibold text-psp-ink-soft hover:bg-psp-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-psp-login-link"
+        className="h-[52px] rounded-xl border border-psp-line-strong text-title font-semibold text-psp-ink-soft hover:bg-psp-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-psp-login-link"
       >
         Back to sign in
       </button>

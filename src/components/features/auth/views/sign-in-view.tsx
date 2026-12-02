@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowBigUp, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
+import { ArrowBigUp, Eye, EyeOff } from "lucide-react";
 import { loginAction, type OtpChannels } from "@/lib/auth/actions";
 import { AuthAlert, AuthField, AuthHeading, CONNECTION_ERROR, SubmitButton } from "../auth-ui";
 
@@ -68,13 +68,14 @@ export function SignInView({
 
   return (
     <>
-      <AuthHeading title="Sign in">Use your Stride Pay work account.</AuthHeading>
+      <AuthHeading title="Sign in">
+        Use your Stride Pay work account to run collections, payouts and the books.
+      </AuthHeading>
       {/* Errors about the whole attempt sit above the form; a missing field's error sits under it. */}
       {error && !error.field && <AuthAlert tone={error.tone}>{error.message}</AuthAlert>}
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         <AuthField
           label="Work email or username"
-          icon={Mail}
           type="text"
           autoComplete="username"
           autoCapitalize="none"
@@ -89,7 +90,6 @@ export function SignInView({
         />
         <AuthField
           label="Password"
-          icon={LockKeyhole}
           type={showPassword ? "text" : "password"}
           autoComplete="current-password"
           value={password}
@@ -142,6 +142,11 @@ export function SignInView({
           {loading ? "Checking…" : "Continue"}
         </SubmitButton>
       </form>
+      {/* Staff accounts are made by an administrator; there is no sign-up. */}
+      <p className="text-center text-body text-psp-muted">
+        No account yet?{" "}
+        <span className="font-semibold text-psp-ink-soft">Ask your system administrator.</span>
+      </p>
     </>
   );
 }
