@@ -75,7 +75,12 @@ describe("featuresFor", () => {
   it("lists only the features the user's permissions allow, in the spec's terms", () => {
     // Collections reads collection-service live: its pages open with psp.collection.view, and
     // the screens the service has no route for (COL-02 to COL-06, COL-08) are hidden.
-    expect(featureIds("collections", grantsOf("PSP_COO"))).toEqual(["COL-01", "COL-07", "COL-LR"]);
+    expect(featureIds("collections", grantsOf("PSP_COO"))).toEqual([
+      "COL-01",
+      "COL-07",
+      "COL-LR",
+      "COL-CR",
+    ]);
     expect(featureIds("collections", grantsOf("PSP_CBO"))).toContain("COL-07");
     expect(featureIds("collections", grantsOf("PSP_ADMIN"))).toEqual([]);
   });

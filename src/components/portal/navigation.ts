@@ -123,6 +123,12 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           permissions: [PERMISSIONS.collectionView],
           icon: ChartColumn,
         },
+        {
+          label: "Charges report",
+          href: "/collections/charges-report",
+          permissions: [PERMISSIONS.collectionView],
+          icon: Coins,
+        },
       ],
     },
     {

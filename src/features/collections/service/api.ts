@@ -9,6 +9,7 @@ import type { ApiRouteTemplate } from "@/lib/api/transport";
 import {
   LIST_ENDPOINT,
   RECORD_ENDPOINT,
+  type ChargeReportPage,
   type ChargeType,
   type Country,
   type Currency,
@@ -22,6 +23,7 @@ import {
   type ServicePage,
 } from "./model";
 import {
+  chargeReportPageSchema,
   chargeTypeSchema,
   countrySchema,
   currencySchema,
@@ -162,6 +164,26 @@ export function createLookupApi(client: ApiClient, token: string) {
           envelope(z.unknown())
         );
         return { row: readRow(source, body.payload), body };
+      });
+    },
+
+    /**
+     * `GET /reports/payment-request-charges`: one page of the fees priced on payment requests,
+     * every merchant, with the amount totalled per currency over every matching row.
+     */
+    chargeReport(query: Record<string, string>): Promise<ServiceRead<ChargeReportPage>> {
+      return read("GET /reports/payment-request-charges", async () => {
+        const { payload } = await client.request(
+          {
+            method: "GET",
+            path: "/reports/payment-request-charges",
+            routeTemplate: "/reports/payment-request-charges",
+            query,
+            token,
+          },
+          envelope(chargeReportPageSchema)
+        );
+        return payload;
       });
     },
 

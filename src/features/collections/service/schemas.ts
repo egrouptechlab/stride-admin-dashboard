@@ -41,6 +41,8 @@ export const paymentRequestRowSchema = z.object({
   shortcode: text,
   providerName: text,
   currencyCode: text,
+  // The number the request was sent to; /reports only, added by the service on 2026-12-02.
+  payerMsisdn: text,
 });
 
 export const receiptRowSchema = z.object({
@@ -52,9 +54,53 @@ export const receiptRowSchema = z.object({
   status: z.string(),
   statusDescription: text,
   receivedAt: text,
+  // When collection-service recorded it; added on 2026-12-02.
+  createdAt: text,
   allocatedAt: text,
   paymentRequestPublicId: text,
   referenceCode: text,
+  allocationMethod: text,
+  // Who paid (/reports only, 2026-12-02): null when the provider sent a hashed number.
+  payerMsisdn: text,
+  payerFirstName: text,
+  merchantTradingName: text,
+  merchantCode: text,
+  serviceCode: text,
+  collectionAccountName: text,
+  shortcode: text,
+  providerName: text,
+  currencyCode: text,
+});
+
+/** One row of `GET /reports/payment-request-charges`: a fee priced on a payment request. */
+export const chargeReportRowSchema = z.object({
+  paymentRequestPublicId: z.string(),
+  merchantTransactionReference: text,
+  requestStatus: z.string(),
+  merchantTradingName: text,
+  merchantCode: text,
+  serviceCode: text,
+  chargeTypeCode: text,
+  chargeTypeName: text,
+  feePlanCode: text,
+  feePlanName: text,
+  paidBy: text,
+  baseAmount: amount,
+  amount,
+  payeeRef: text,
+  ledgerAccountCode: text,
+  currencyCode: text,
+  createdAt: text,
+});
+
+/** The charge report's page: the usual envelope plus the amount summed per currency. */
+export const chargeReportPageSchema = z.object({
+  records: z.array(chargeReportRowSchema),
+  pageNumber: z.number().int(),
+  pageSize: z.number().int(),
+  totalRecords: z.number().int(),
+  totalPages: z.number().int(),
+  totals: z.array(z.object({ currencyCode: z.string(), totalAmount: amount })).default([]),
 });
 
 export const pageSchema = z.object({
@@ -98,6 +144,23 @@ export const lookupQuerySchema = z
       .trim()
       .regex(/^[\d +()-]{0,20}$/, "Phone numbers are digits"),
     search: z.string().trim().max(64),
+    page: z.number().int().min(1).max(100_000),
+    pageSize: z.number().int().min(1).max(MAX_SERVICE_PAGE_SIZE),
+  })
+  .refine((query) => !query.fromDay || !query.toDay || query.toDay >= query.fromDay, {
+    message: "The range ends before it starts",
+    path: ["toDay"],
+  });
+
+/** The charge report's filters, as the browser sends them to the read action. */
+export const chargeReportQuerySchema = z
+  .object({
+    fromDay: day,
+    toDay: day,
+    merchantId: z.string().regex(/^\d{0,19}$/, "Choose a merchant from the list"),
+    chargeTypeId: z.string().regex(/^\d{0,19}$/, "Choose a charge type from the list"),
+    paidBy: z.enum(["", "CUSTOMER", "MERCHANT"]),
+    requestStatus: z.string().regex(/^[A-Z_]{0,40}$/),
     page: z.number().int().min(1).max(100_000),
     pageSize: z.number().int().min(1).max(MAX_SERVICE_PAGE_SIZE),
   })

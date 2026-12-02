@@ -7,6 +7,8 @@ import { lookupApi } from "./api";
 import {
   daySpan,
   MAX_RANGE_DAYS,
+  toChargeReportParams,
+  type ChargeReportPage,
   type LookupRecordResponse,
   type LookupReport,
   type LookupSummary,
@@ -22,7 +24,7 @@ import {
   type OverviewSelection,
 } from "./overview-model";
 import { loadCounts, loadLookupPage, loadLookupReport } from "./report";
-import { lookupQuerySchema, recordRequestSchema } from "./schemas";
+import { chargeReportQuerySchema, lookupQuerySchema, recordRequestSchema } from "./schemas";
 
 type Reply<T> =
   { success: true; data: T } | { success: false; message: string; error?: ServiceError };
@@ -131,4 +133,16 @@ export async function loadListCountsAction(input: unknown): Promise<Reply<Lookup
   return counts.ok
     ? { success: true, data: counts.data }
     : { success: false, message: counts.error.message, error: counts.error };
+}
+
+/** One page of the service-charge report, with its per-currency totals. */
+export async function loadChargeReportAction(input: unknown): Promise<Reply<ChargeReportPage>> {
+  if (!(await allowed())) return { success: false, message: "You can't view collection reports" };
+  const parsed = chargeReportQuerySchema.safeParse(input);
+  if (!parsed.success)
+    return { success: false, message: parsed.error.issues[0]?.message ?? "Check the filters" };
+  const page = await (await lookupApi()).chargeReport(toChargeReportParams(parsed.data));
+  return page.ok
+    ? { success: true, data: page.data }
+    : { success: false, message: page.error.message, error: page.error };
 }

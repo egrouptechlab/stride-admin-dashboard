@@ -246,6 +246,14 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       opensWith: [P.collectionView],
       href: "/collections/lookup-reports",
     },
+    {
+      id: "COL-CR",
+      name: "Charges report",
+      summary:
+        "Fees priced on payment requests, totalled per currency, live from collection-service",
+      opensWith: [P.collectionView],
+      href: "/collections/charges-report",
+    },
   ],
   payouts: [
     {

@@ -192,6 +192,8 @@ export interface PaymentRequestRow {
   shortcode: string | null;
   providerName: string | null;
   currencyCode: string | null;
+  /** The full number the request was sent to (back-office routes only). */
+  payerMsisdn: string | null;
 }
 
 /**
@@ -206,10 +208,29 @@ export interface ReceiptRow {
   netAmount: string | null;
   status: string;
   statusDescription: string | null;
+  /** The provider's time for the payment. */
   receivedAt: string | null;
+  /** When collection-service recorded it. */
+  createdAt: string | null;
   allocatedAt: string | null;
   paymentRequestPublicId: string | null;
   referenceCode: string | null;
+  allocationMethod: string | null;
+  /**
+   * The full number that paid: for STK the phone the push went to, for C2B the number the
+   * provider sent. Null when the provider sent a hash (Safaricom C2B does).
+   */
+  payerMsisdn: string | null;
+  /** The first name the provider sent with a C2B payment; null for STK. */
+  payerFirstName: string | null;
+  /** Null while the payment is in suspense: it has no merchant yet. */
+  merchantTradingName: string | null;
+  merchantCode: string | null;
+  serviceCode: string | null;
+  collectionAccountName: string | null;
+  shortcode: string | null;
+  providerName: string | null;
+  currencyCode: string | null;
 }
 
 export type LookupRow =
@@ -228,6 +249,14 @@ export function accountLabel(name: string | null): string | null {
   for (const [pattern, alias] of ACCOUNT_ALIASES)
     if (pattern.test(name)) return name.replace(pattern, alias);
   return name;
+}
+
+/**
+ * A C2B receipt with no payer number: the provider sent a hashed number, so there is nothing to
+ * show. An STK receipt (allocated by its payment request) always has the request's number.
+ */
+export function payerNumberHidden(row: ReceiptRow): boolean {
+  return !row.payerMsisdn && row.allocationMethod !== "PAYMENT_REQUEST";
 }
 
 /** When a row happened: created for a request, received for a receipt. */
@@ -692,3 +721,90 @@ export const CHARGE_TYPE_STATUS_LOOKS: StatusLooks = {
   ACTIVE: { label: "Active", tone: "success" },
   INACTIVE: { label: "Inactive", tone: "neutral" },
 };
+
+// ── Service-charge report (/reports/payment-request-charges) ─────────────────────────────
+
+/** One fee priced on a payment request when it was created. Amounts are exact decimal strings. */
+export interface ChargeReportRow {
+  paymentRequestPublicId: string;
+  merchantTransactionReference: string | null;
+  /** The request's status: PAID means the fee was on a request that was paid. */
+  requestStatus: string;
+  merchantTradingName: string | null;
+  merchantCode: string | null;
+  serviceCode: string | null;
+  chargeTypeCode: string | null;
+  chargeTypeName: string | null;
+  feePlanCode: string | null;
+  feePlanName: string | null;
+  paidBy: string | null;
+  baseAmount: string | null;
+  amount: string | null;
+  payeeRef: string | null;
+  ledgerAccountCode: string | null;
+  currencyCode: string | null;
+  createdAt: string | null;
+}
+
+/** The charge amount summed in one currency over every row matching the filters. */
+export interface ChargeTotal {
+  currencyCode: string;
+  totalAmount: string | null;
+}
+
+export interface ChargeReportPage extends ServicePage<ChargeReportRow> {
+  totals: ChargeTotal[];
+}
+
+/** The charge report's filters. Days are UTC days, compared against the charge's `createdAt`. */
+export interface ChargeReportQuery {
+  fromDay: string;
+  toDay: string;
+  merchantId: string;
+  chargeTypeId: string;
+  paidBy: "" | "CUSTOMER" | "MERCHANT";
+  requestStatus: string;
+  /** 1-based, as the pager shows it. */
+  page: number;
+  pageSize: number;
+}
+
+export const PAID_BY_LABELS: Record<string, string> = {
+  CUSTOMER: "Customer",
+  MERCHANT: "Merchant",
+};
+
+/** The last 30 UTC days, today included, charges on any request. */
+export function defaultChargeReportQuery(now: Date = new Date()): ChargeReportQuery {
+  const from = new Date(now.getTime() - 29 * 86_400_000);
+  return {
+    fromDay: utcDay(from),
+    toDay: utcDay(now),
+    merchantId: "",
+    chargeTypeId: "",
+    paidBy: "",
+    requestStatus: "",
+    page: 1,
+    pageSize: 25,
+  };
+}
+
+/** The service's query parameters for the charge report. Empty filters are left out. */
+export function toChargeReportParams(query: ChargeReportQuery): Record<string, string> {
+  const params: Record<string, string> = {};
+  if (query.fromDay) params.createdFrom = query.fromDay;
+  if (query.toDay) params.createdTo = query.toDay;
+  if (query.merchantId) params.merchantId = query.merchantId;
+  if (query.chargeTypeId) params.chargeTypeId = query.chargeTypeId;
+  if (query.paidBy) params.paidBy = query.paidBy;
+  if (query.requestStatus) params.requestStatus = query.requestStatus;
+  params.page = String(query.page - 1);
+  params.size = String(Math.min(Math.max(query.pageSize, 1), MAX_SERVICE_PAGE_SIZE));
+  return params;
+}
+
+/** A merchant the charge report can be narrowed to. */
+export interface MerchantOption {
+  id: number;
+  label: string;
+}

@@ -2,7 +2,13 @@
 import Link from "next/link";
 import { Panel } from "@/components/ui/panel";
 import { RecordHeadline, type HeadlineFact } from "@/components/ui/record-headline";
-import { formatAmount, PAYMENT_MODE_LABELS, rowMessage, type LookupRow } from "../model";
+import {
+  formatAmount,
+  PAYMENT_MODE_LABELS,
+  payerNumberHidden,
+  rowMessage,
+  type LookupRow,
+} from "../model";
 import { RecordFields, showTime, statusBadge } from "./parts";
 import { RECORD_HREF } from "./service-register";
 
@@ -19,6 +25,7 @@ function factsOf(item: LookupRow): HeadlineFact[] {
         label: "Payment mode",
         value: row.paymentMode ? (PAYMENT_MODE_LABELS[row.paymentMode] ?? row.paymentMode) : "—",
       },
+      { label: "Payer", value: row.payerMsisdn ?? "—", mono: true },
       { label: "Merchant reference", value: row.merchantTransactionReference ?? "—", mono: true },
       { label: "Created", value: when(row.createdAt) },
       { label: "Completed", value: when(row.completedAt) },
@@ -26,11 +33,23 @@ function factsOf(item: LookupRow): HeadlineFact[] {
   }
   const row = item.row;
   return [
+    { label: "Merchant", value: row.merchantTradingName ?? "—" },
+    {
+      label: "Payer",
+      value:
+        [
+          row.payerFirstName,
+          row.payerMsisdn ?? (payerNumberHidden(row) ? "number hidden by provider" : null),
+        ]
+          .filter(Boolean)
+          .join(" · ") || "—",
+    },
     { label: "Provider transaction", value: row.providerTransactionId ?? "—", mono: true },
     { label: "Reference", value: row.referenceCode ?? "—", mono: true },
     { label: "Charges", value: row.totalCharges ? formatAmount(row.totalCharges) : "—" },
     { label: "Net amount", value: row.netAmount ? formatAmount(row.netAmount) : "—" },
     { label: "Received", value: when(row.receivedAt) },
+    { label: "Created", value: when(row.createdAt) },
     { label: "Allocated", value: when(row.allocatedAt) },
   ];
 }
