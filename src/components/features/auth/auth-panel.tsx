@@ -31,10 +31,11 @@ export function AuthPanel() {
       {/* Not a heading: each step's own h1 stays the page's one top heading. */}
       <div className="mx-auto flex max-w-[520px] flex-col items-center gap-4 text-center">
         <p className="font-heading text-display font-semibold text-balance text-psp-ink">
-          The simplest way to run your payments
+          Every payment, one stride ahead
         </p>
         <p className="text-title text-balance text-psp-ink-soft">
-          Collections, payouts and the books for every merchant, in one secure back office.
+          Collect, pay out and reconcile for every merchant from one secure back office, so your
+          team keeps striding forward.
         </p>
       </div>
 
