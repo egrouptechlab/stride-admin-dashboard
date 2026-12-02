@@ -66,6 +66,8 @@ export const receiptRowSchema = z.object({
   payerMsisdnSource: text,
   payerFirstName: text,
   // The matched payment request; all null when none matched.
+  // The account reference the payer keyed in, as the merchant knows it (merchant_bill_ref).
+  merchantBillRef: text,
   paymentRequestReferenceCode: text,
   paymentRequestMerchantTransactionReference: text,
   paymentRequestStatus: text,

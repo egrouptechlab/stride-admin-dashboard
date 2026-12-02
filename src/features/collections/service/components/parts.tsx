@@ -351,6 +351,19 @@ export function columnsFor(source: LookupSource): DataColumn<LookupRow>[] {
       sortValue: (item) => textSortValue(receipt(item)?.providerTransactionId ?? null),
     },
     {
+      id: "billRef",
+      header: "Bill reference",
+      cell: (item) => {
+        const value = receipt(item)?.merchantBillRef;
+        return value ? (
+          <span className="font-mono text-note text-psp-ink">{value}</span>
+        ) : (
+          <span className="text-psp-faint">—</span>
+        );
+      },
+      sortValue: (item) => textSortValue(receipt(item)?.merchantBillRef ?? null),
+    },
+    {
       id: "paymentRequest",
       header: "Payment request",
       cell: (item) => {

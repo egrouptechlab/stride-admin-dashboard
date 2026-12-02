@@ -83,6 +83,7 @@ const live: LivePayouts = {
       destinationType: "MOBILE",
       recipient: "2547****678",
       recipientName: null,
+      merchantBillRef: null,
       amount: "2500",
       currency: "KES",
       submittedAt: "2026-12-01T06:00:00Z",

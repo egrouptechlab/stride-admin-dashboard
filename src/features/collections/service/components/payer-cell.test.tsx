@@ -27,3 +27,16 @@ describe("received payments payer cell", () => {
     expect(screen.queryByText("No name sent")).not.toBeInTheDocument();
   });
 });
+
+describe("received payments bill reference", () => {
+  it("shows the merchant's bill reference when the service sends one", () => {
+    const row = receiptRowSchema.parse({
+      publicId: "r-2",
+      status: "ALLOCATED",
+      merchantBillRef: "INV-2291",
+    });
+    const column = columnsFor("receipts").find((each) => each.id === "billRef")!;
+    render(<>{column.cell({ source: "receipts", row, raw: row } as LookupRow)}</>);
+    expect(screen.getByText("INV-2291")).toBeInTheDocument();
+  });
+});

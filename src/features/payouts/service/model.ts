@@ -23,6 +23,8 @@ export interface PayoutRow {
   destinationType: string | null;
   /** The phone, till, paybill or bank account paid, masked. */
   recipient: string | null;
+  /** The account reference sent with a paybill payout (the bill it pays); null otherwise. */
+  merchantBillRef: string | null;
   recipientName: string | null;
   amount: string | null;
   currency: string | null;
