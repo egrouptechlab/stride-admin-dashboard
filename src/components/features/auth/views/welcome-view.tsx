@@ -21,7 +21,7 @@ export function WelcomeView({ user, onOpen }: WelcomeViewProps) {
   return (
     <>
       <div className="flex flex-col items-start gap-2">
-        <span className="mb-1.5 grid size-12 place-items-center rounded-full bg-psp-login-navy text-title font-semibold text-white">
+        <span className="mb-1.5 grid size-12 place-items-center rounded-full bg-primary text-title font-semibold text-white">
           {user.initials}
         </span>
         <h1
@@ -35,12 +35,12 @@ export function WelcomeView({ user, onOpen }: WelcomeViewProps) {
         </p>
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-psp-neutral-soft">
-        <div className="h-full animate-[auth-progress_1.5s_linear_forwards] rounded-full bg-psp-login-navy motion-reduce:w-full motion-reduce:animate-none" />
+        <div className="h-full animate-[auth-progress_1.5s_linear_forwards] rounded-full bg-primary motion-reduce:w-full motion-reduce:animate-none" />
       </div>
       <button
         type="button"
         onClick={onOpen}
-        className="flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-psp-login-navy text-title font-semibold text-white hover:bg-psp-login-navy-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-psp-login-link"
+        className="flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-primary text-title font-semibold text-white hover:bg-psp-brand-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-psp-login-link"
       >
         Continue now
         <ArrowRight size={18} aria-hidden />

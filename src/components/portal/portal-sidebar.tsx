@@ -79,7 +79,7 @@ export function PortalSidebar({
           className={cn(
             "size-1.5 shrink-0 rounded-full transition-colors",
             active
-              ? "bg-psp-signal ring-[3px] ring-psp-signal/20"
+              ? "bg-primary ring-[3px] ring-primary/20"
               : "bg-psp-line-strong group-hover/page:bg-psp-body"
           )}
         />

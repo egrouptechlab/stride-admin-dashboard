@@ -109,7 +109,7 @@ function DialogFooter({
 
 /** The icon badge, tinted like the figure cards' icons; white on the danger band so it shows. */
 const BAND_BADGE = {
-  default: "bg-psp-pastel-sky text-psp-signal ring-1 ring-inset ring-psp-signal/15",
+  default: "bg-psp-pastel-sky text-primary ring-1 ring-inset ring-primary/15",
   danger: "bg-white text-psp-danger ring-1 ring-inset ring-psp-danger/20",
 } as const;
 

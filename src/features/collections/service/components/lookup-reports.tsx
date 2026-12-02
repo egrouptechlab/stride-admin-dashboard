@@ -278,7 +278,7 @@ export function LookupReports({
                 type="checkbox"
                 checked={auto}
                 onChange={(event) => setAuto(event.target.checked)}
-                className="size-4 accent-psp-signal"
+                className="size-4 accent-primary"
               />
               Auto-refresh 30 s
             </label>

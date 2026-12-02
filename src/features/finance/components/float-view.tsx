@@ -48,7 +48,7 @@ export function FloatView({
             <ArrowRightLeft aria-hidden />
             Start a sweep
           </Button>
-          <Button variant="accent" onClick={() => setTask({ kind: "FUND" })}>
+          <Button onClick={() => setTask({ kind: "FUND" })}>
             <PiggyBank aria-hidden />
             Record float funding
           </Button>

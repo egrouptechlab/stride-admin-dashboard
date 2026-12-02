@@ -125,7 +125,7 @@ export function SignInView({
               type="checkbox"
               checked={remember}
               onChange={(event) => setRemember(event.target.checked)}
-              className="size-4 accent-psp-login-navy"
+              className="size-4 accent-primary"
             />
             Keep me signed in for 12 hours
           </label>

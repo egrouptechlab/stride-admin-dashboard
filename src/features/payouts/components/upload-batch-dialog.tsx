@@ -193,7 +193,7 @@ function UploadBody({
         <Button type="button" variant="outline" onClick={onClose}>
           Cancel
         </Button>
-        <Button type="submit" variant="accent" disabled={!ready}>
+        <Button type="submit" disabled={!ready}>
           <Upload aria-hidden="true" />
           {submit.busy ? "Uploading…" : "Upload"}
         </Button>
