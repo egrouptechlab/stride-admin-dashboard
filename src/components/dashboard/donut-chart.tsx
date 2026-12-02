@@ -67,7 +67,8 @@ export function DonutChart({
 
   return (
     // The legend sits beside the ring only once the card itself is wide enough, wherever it sits.
-    <div className="@container w-full">
+    // `my-auto` centres it in a card stretched to its row's height.
+    <div className="@container my-auto w-full">
       <div className="flex flex-col items-center gap-5 py-2 @md:flex-row @md:gap-8">
         <div className="relative shrink-0" style={{ width: SIZE, height: SIZE }}>
           <PieChart width={SIZE} height={SIZE}>
