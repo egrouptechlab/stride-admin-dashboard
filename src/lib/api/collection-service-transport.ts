@@ -7,17 +7,17 @@ import type { ApiRequest, ApiRouteTemplate, ApiTransport } from "./transport";
 
 /*
  * collection-service, called directly rather than through the portal BFF, and always live: these
- * routes have no mock. The service sits behind a gateway that injects trusted `X-User-*` headers
- * (HeaderAuthFilter); until the BFF fronts it, the portal sends them from settings here. That is
- * the one place real auth replaces later.
+ * routes have no mock. The portal only calls its back-office routes (`/config/**` and the
+ * read-only `/reports/**`), authenticated with the dashboard key; it never poses as a merchant, so
+ * it sends no `X-User-*` identity.
  */
 
 /** The routes this transport serves, whatever PORTAL_API_MODE says for the rest. */
 export const COLLECTION_SERVICE_ROUTES: ReadonlySet<ApiRouteTemplate> = new Set([
-  "/charge",
-  "/charge/:publicId",
-  "/config/received-payments",
-  "/config/received-payments/:publicId",
+  "/reports/payment-requests",
+  "/reports/payment-requests/:publicId",
+  "/reports/received-payments",
+  "/reports/received-payments/:publicId",
   "/config/fee-plans",
   "/config/fee-plans/:id",
   "/config/fee-plans/:id/tiers",
@@ -101,13 +101,16 @@ export function collectionServiceSettings(
   return {
     baseUrl: serviceBaseUrl(env.COLLECTION_SERVICE_BASE_URL),
     timeoutMs: Number.isInteger(timeout) && timeout > 0 ? timeout : 10_000,
-    userId: env.COLLECTION_SERVICE_USER_ID || "1",
-    roles: env.COLLECTION_SERVICE_ROLES || "ROLE_MERCHANT",
-    organisationId: env.COLLECTION_SERVICE_ORGANISATION_ID || "1",
+    // Every collection-service route the portal calls is under /config or /reports (dashboard
+    // key), so no identity is ever sent: no organisation is configured or assumed.
+    userId: "",
+    roles: "",
+    organisationId: "",
     dashboardApiKey: env.COLLECTION_SERVICE_DASHBOARD_API_KEY ?? "",
     label: "collection-service",
     envPrefix: "COLLECTION_SERVICE",
-    keyedPrefixes: ["/config/"],
+    // Reports read with the dashboard key too, but only /config takes writes.
+    keyedPrefixes: ["/config/", "/reports/"],
     writablePrefixes: ["/config/"],
     exactKeys: EXACT_KEYS,
   };

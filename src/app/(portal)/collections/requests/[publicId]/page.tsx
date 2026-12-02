@@ -9,7 +9,10 @@ import { ServiceRecord } from "@/features/collections/service/components/service
 
 const PUBLIC_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** One payment request, live from collection-service (`GET /charge/{publicId}`). */
+/**
+ * One payment request, any merchant's, live from collection-service
+ * (`GET /reports/payment-requests/{publicId}`).
+ */
 export default async function PaymentRequestPage({
   params,
 }: PageProps<"/collections/requests/[publicId]">) {
@@ -18,7 +21,6 @@ export default async function PaymentRequestPage({
   const { publicId } = await params;
   if (!PUBLIC_ID.test(publicId)) notFound();
   const result = await (await lookupApi()).record("requests", publicId);
-  // Not found, or another organisation's: the service doesn't say which.
   if (!result.ok && result.error.status === 404) notFound();
   return (
     <>

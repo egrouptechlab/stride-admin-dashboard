@@ -16,7 +16,7 @@ import { loadLookupReport } from "@/features/collections/service/report";
 export default async function LookupReportsPage() {
   const session = await requireSession();
   if (!hasPermission(session.grants, PERMISSIONS.collectionView)) notFound();
-  const { baseUrl, organisationId } = collectionServiceSettings();
+  const { baseUrl } = collectionServiceSettings();
   const query = defaultLookupQuery();
   const report = await lookupApi()
     .then((api) => loadLookupReport(api, query))
@@ -28,7 +28,7 @@ export default async function LookupReportsPage() {
         initial={report}
         initialError={report ? null : "Could not build the report. Refresh to try again."}
         initialQuery={query}
-        info={{ baseUrl, organisationId }}
+        info={{ baseUrl }}
       />
     </>
   );

@@ -11,7 +11,7 @@ const PUBLIC_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
 
 /**
  * One received payment, any merchant's or in suspense, live from collection-service
- * (`GET /config/received-payments/{publicId}`).
+ * (`GET /reports/received-payments/{publicId}`).
  */
 export default async function ReceivedPaymentPage({
   params,

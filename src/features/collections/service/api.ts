@@ -55,10 +55,9 @@ export function serviceError(endpoint: string, error: unknown): ServiceError {
 }
 
 /*
- * collection-service's lookup routes (GET /charge, GET /config/received-payments and their
- * /{publicId} reads), through the portal's API client like every other module. Received payments
- * use the back-office route (dashboard key, every merchant, suspense included); payment requests
- * still go through the merchant-scoped `/charge`, read as the configured organisation. The client sends these routes
+ * collection-service's back-office lookup routes (GET /reports/payment-requests,
+ * GET /reports/received-payments and their /{publicId} reads), through the portal's API client like
+ * every other module: dashboard key, every merchant, suspense receipts included. The client sends these routes
  * to collection-service live in every mode (lib/api/collection-service-transport.ts).
  *
  * Every call returns its data or what the service answered (HTTP status and body), plus a health
@@ -76,11 +75,15 @@ const ROUTES: Record<
   LookupSource,
   { list: ApiRouteTemplate; record: ApiRouteTemplate; path: string }
 > = {
-  requests: { list: "/charge", record: "/charge/:publicId", path: "/charge" },
+  requests: {
+    list: "/reports/payment-requests",
+    record: "/reports/payment-requests/:publicId",
+    path: "/reports/payment-requests",
+  },
   receipts: {
-    list: "/config/received-payments",
-    record: "/config/received-payments/:publicId",
-    path: "/config/received-payments",
+    list: "/reports/received-payments",
+    record: "/reports/received-payments/:publicId",
+    path: "/reports/received-payments",
   },
 };
 
@@ -124,7 +127,10 @@ export function createLookupApi(client: ApiClient, token: string) {
     );
 
   return {
-    /** `GET /charge` or `GET /config/received-payments` with the service's own query parameters. */
+    /**
+     * `GET /reports/payment-requests` or `GET /reports/received-payments` with the service's own
+     * query parameters.
+     */
     list(source: LookupSource, query: Record<string, string>) {
       return call(LIST_ENDPOINT[source], async (): Promise<ServicePage<LookupRow>> => {
         const { payload } = await list(source, query);
@@ -141,8 +147,8 @@ export function createLookupApi(client: ApiClient, token: string) {
     },
 
     /**
-     * `GET /charge/{publicId}` or `GET /config/received-payments/{publicId}`, with the envelope as
-     * received.
+     * `GET /reports/payment-requests/{publicId}` or `GET /reports/received-payments/{publicId}`,
+     * with the envelope as received.
      */
     record(source: LookupSource, publicId: string) {
       return call(RECORD_ENDPOINT[source], async () => {

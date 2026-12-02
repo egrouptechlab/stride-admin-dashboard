@@ -6,6 +6,7 @@ import {
   collectionServiceSettings,
 } from "./collection-service-transport";
 import { ApiTransportError } from "./live-transport";
+import type { ApiRouteTemplate } from "./transport";
 
 const transport = new CollectionServiceTransport(
   collectionServiceSettings({
@@ -49,12 +50,18 @@ describe("CollectionServiceTransport writes", () => {
     expect(headers["X-User-Id"]).toBeUndefined();
   });
 
-  it("never writes to the lookup routes: a POST to /charge would start a payment", async () => {
+  it("never writes outside /config: a POST to /charge would start a payment", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     await expect(
       transport.request(
-        { method: "POST", path: "/charge", routeTemplate: "/charge", body: {}, correlationId: "c" },
+        {
+          method: "POST",
+          path: "/charge",
+          routeTemplate: "/charge" as ApiRouteTemplate,
+          body: {},
+          correlationId: "c",
+        },
         z.unknown()
       )
     ).rejects.toThrow("read-only");

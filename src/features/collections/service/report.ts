@@ -1,4 +1,5 @@
 import "server-only";
+import { configApi } from "../config/api";
 import type { LookupApi, ServiceResult } from "./api";
 import {
   detectSearch,
@@ -17,8 +18,22 @@ import {
   type LookupRow,
   type LookupSummary,
   type LookupTimeline,
+  type PaybillOption,
   type Section,
 } from "./model";
+
+/** The paybills a list can be narrowed to (`GET /config/collection-accounts`); null if unavailable. */
+export async function loadPaybillOptions(): Promise<PaybillOption[] | null> {
+  const paybills = await (await configApi()).paybills();
+  return paybills.ok
+    ? paybills.data.map(({ id, shortcode, name, providerName }) => ({
+        id,
+        shortcode,
+        name,
+        providerName,
+      }))
+    : null;
+}
 
 /** The chart reads at most this many rows (newest first) for its buckets. */
 const SAMPLE_PAGES = 10;

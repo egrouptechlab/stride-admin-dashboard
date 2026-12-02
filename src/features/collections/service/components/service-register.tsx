@@ -129,8 +129,8 @@ function ListMetrics({
 }
 
 /**
- * A live list from collection-service (`GET /charge`, read as one organisation, or
- * `GET /config/received-payments`, across every merchant): server-paged, newest first, with the
+ * A live list from collection-service's back-office routes (`GET /reports/payment-requests` or
+ * `GET /reports/received-payments`), across every merchant: server-paged, newest first, with the
  * service's own filters. A row opens the record's page.
  */
 export function ServiceRegister({
@@ -138,7 +138,6 @@ export function ServiceRegister({
   initialError,
   initialQuery,
   initialCounts,
-  organisationId,
   paybills,
 }: {
   initial: PageData | null;
@@ -146,10 +145,8 @@ export function ServiceRegister({
   initialCounts: LookupSummary | null;
   initialError: ServiceError | null;
   initialQuery: LookupQuery;
-  /** Payment requests only: the organisation `/charge` is read as. */
-  organisationId?: string;
-  /** Received payments only: the paybills to narrow by; null when they couldn't be loaded. */
-  paybills?: PaybillOption[] | null;
+  /** The paybills to narrow by; null when they couldn't be loaded. */
+  paybills: PaybillOption[] | null;
 }) {
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
@@ -158,11 +155,9 @@ export function ServiceRegister({
   const [counts, setCounts] = useState(initialCounts);
   const [countsFailed, setCountsFailed] = useState(!initialCounts);
   const [pending, startTransition] = useTransition();
-  const [draft, setDraft] = useState({ search: "", shortcode: "", msisdn: "" });
+  const [draft, setDraft] = useState({ search: "", msisdn: "" });
   const latest = useRef(0);
   const source = query.source;
-  const scope =
-    source === "receipts" ? "every merchant" : `organisation ${organisationId ?? "not set"}`;
 
   const load = useCallback((next: LookupQuery) => {
     setQuery(next);
@@ -185,12 +180,7 @@ export function ServiceRegister({
 
   // Text filters apply when typing pauses.
   useEffect(() => {
-    if (
-      draft.search === query.search &&
-      draft.shortcode === query.shortcode &&
-      draft.msisdn === query.msisdn
-    )
-      return;
+    if (draft.search === query.search && draft.msisdn === query.msisdn) return;
     const timer = setTimeout(() => load({ ...query, ...draft, page: 1 }), 450);
     return () => clearTimeout(timer);
   }, [draft, query, load]);
@@ -201,7 +191,6 @@ export function ServiceRegister({
     query.status ||
     query.paymentMode ||
     query.search ||
-    query.shortcode ||
     query.collectionAccountId ||
     query.msisdn ||
     query.fromDay
@@ -248,32 +237,19 @@ export function ServiceRegister({
                 ))}
               </FilterSelect>
             )}
-            {source === "receipts" ? (
-              <FilterSelect
-                label="Paybill"
-                value={query.collectionAccountId}
-                onChange={(value) => update({ collectionAccountId: value })}
-              >
-                <option value="">
-                  {paybills === null ? "Paybills unavailable" : "Any paybill"}
+            <FilterSelect
+              label="Paybill"
+              value={query.collectionAccountId}
+              onChange={(value) => update({ collectionAccountId: value })}
+            >
+              <option value="">{paybills === null ? "Paybills unavailable" : "Any paybill"}</option>
+              {(paybills ?? []).map((paybill) => (
+                <option key={paybill.id} value={String(paybill.id)}>
+                  {paybill.name} · {paybill.shortcode}
+                  {paybill.providerName ? ` · ${paybill.providerName}` : ""}
                 </option>
-                {(paybills ?? []).map((paybill) => (
-                  <option key={paybill.id} value={String(paybill.id)}>
-                    {paybill.name} · {paybill.shortcode}
-                    {paybill.providerName ? ` · ${paybill.providerName}` : ""}
-                  </option>
-                ))}
-              </FilterSelect>
-            ) : (
-              <input
-                aria-label="Paybill number"
-                inputMode="numeric"
-                placeholder="Paybill"
-                value={draft.shortcode}
-                onChange={(event) => setDraft({ ...draft, shortcode: event.target.value })}
-                className={cn(toolbarSelectClass, "w-32 min-w-0")}
-              />
-            )}
+              ))}
+            </FilterSelect>
             <input
               aria-label="Payer phone number"
               inputMode="tel"
@@ -313,8 +289,8 @@ export function ServiceRegister({
       >
         <p id="register-note" className="sr-only">
           {data?.search
-            ? `Searching by ${SEARCH_LABELS[data.search].toLowerCase()}, ${scope}`
-            : `Newest first, live from collection-service, ${scope}. Sorting applies to this page.`}
+            ? `Searching by ${SEARCH_LABELS[data.search].toLowerCase()}, every merchant`
+            : "Newest first, live from collection-service, every merchant. Sorting applies to this page."}
         </p>
         <DataTable
           columns={columns}

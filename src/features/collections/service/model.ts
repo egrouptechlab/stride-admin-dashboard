@@ -1,6 +1,7 @@
 /*
  * Lookup reports: a read-only view of what collection-service's lookup endpoints return
- * (`GET /charge`, `GET /config/received-payments` and their `/{publicId}` reads). Shared by server and
+ * (`GET /reports/payment-requests`, `GET /reports/received-payments` and their `/{publicId}` reads),
+ * across every merchant. Shared by server and
  * client, so nothing here imports server code. Field names follow the service's own DTOs
  * (PaymentRequestSummaryDto, ReceivedPaymentSummaryDto): the Postman collection saves no example
  * responses.
@@ -20,20 +21,20 @@ export const SOURCE_LABELS: Record<LookupSource, string> = {
 
 /** The four endpoints, as the health strip names them. */
 export const LOOKUP_ENDPOINTS = [
-  "GET /charge",
-  "GET /charge/{publicId}",
-  "GET /config/received-payments",
-  "GET /config/received-payments/{publicId}",
+  "GET /reports/payment-requests",
+  "GET /reports/payment-requests/{publicId}",
+  "GET /reports/received-payments",
+  "GET /reports/received-payments/{publicId}",
 ] as const;
 export type LookupEndpoint = (typeof LOOKUP_ENDPOINTS)[number];
 
 export const LIST_ENDPOINT: Record<LookupSource, LookupEndpoint> = {
-  requests: "GET /charge",
-  receipts: "GET /config/received-payments",
+  requests: "GET /reports/payment-requests",
+  receipts: "GET /reports/received-payments",
 };
 export const RECORD_ENDPOINT: Record<LookupSource, LookupEndpoint> = {
-  requests: "GET /charge/{publicId}",
-  receipts: "GET /config/received-payments/{publicId}",
+  requests: "GET /reports/payment-requests/{publicId}",
+  receipts: "GET /reports/received-payments/{publicId}",
 };
 
 // The service's enums (PaymentRequestStatus, ReceivedPaymentStatus, PaymentRequestPushStatus,
@@ -195,7 +196,7 @@ export interface PaymentRequestRow {
 
 /**
  * One received payment (STK or C2B, any merchant, suspense included) as
- * `GET /config/received-payments` returns it.
+ * `GET /reports/received-payments` returns it.
  */
 export interface ReceiptRow {
   publicId: string;
@@ -260,7 +261,7 @@ export interface LookupQuery {
   status: string;
   paymentMode: string;
   shortcode: string;
-  /** Received payments only: the paybill's `collection_account.id`, empty for any paybill. */
+  /** The paybill's `collection_account.id`; empty for any paybill. */
   collectionAccountId: string;
   msisdn: string;
   search: string;
@@ -353,7 +354,7 @@ export function toServiceParams(
   if (query.status) params.status = query.status;
   if (requests && query.paymentMode) params.paymentMode = query.paymentMode;
   if (query.shortcode.trim()) params.shortcode = query.shortcode.trim();
-  if (!requests && query.collectionAccountId) params.collectionAccountId = query.collectionAccountId;
+  if (query.collectionAccountId) params.collectionAccountId = query.collectionAccountId;
   if (query.msisdn.trim()) params.msisdn = query.msisdn.trim();
   if (extra.search && extra.search.kind !== "publicId")
     params[extra.search.kind] = extra.search.value;
@@ -573,17 +574,12 @@ export function timeBuckets(
   return { unit, buckets };
 }
 
-/**
- * What the page shows about where it reads from: the service address, and the organisation the
- * payment-request lookup (`GET /charge`) reads as. Received payments are read across every
- * merchant through the dashboard key, with no organisation.
- */
+/** What the page shows about where it reads from: the service address. */
 export interface LookupSourceInfo {
   baseUrl: string;
-  organisationId: string;
 }
 
-/** A paybill the Received payments list can be narrowed to. */
+/** A paybill a list can be narrowed to. */
 export interface PaybillOption {
   id: number;
   shortcode: string;
