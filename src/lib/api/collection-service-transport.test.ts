@@ -119,3 +119,31 @@ describe("CollectionServiceTransport writes", () => {
     });
   });
 });
+
+describe("CollectionServiceTransport amounts", () => {
+  it("keeps the charge report's amounts as exact decimal strings", async () => {
+    const body =
+      '{"success":true,"payload":{"records":[{"baseAmount":1.00,"amount":0.10}],' +
+      '"totals":[{"currencyCode":"KES","totalAmount":12500.50}]}}';
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(body, { status: 200 }))
+    );
+    const result = await transport.request(
+      {
+        method: "GET",
+        path: "/reports/payment-request-charges",
+        routeTemplate: "/reports/payment-request-charges" as ApiRouteTemplate,
+        correlationId: "corr-3",
+      },
+      z.unknown()
+    );
+    expect(result).toEqual({
+      success: true,
+      payload: {
+        records: [{ baseAmount: "1.00", amount: "0.10" }],
+        totals: [{ currencyCode: "KES", totalAmount: "12500.50" }],
+      },
+    });
+  });
+});
