@@ -223,7 +223,10 @@ export interface ReceiptRow {
   payerMsisdn: string | null;
   /** "PROVIDER" or "PAYMENT_REQUEST": where `payerMsisdn` came from. */
   payerMsisdnSource: string | null;
-  /** The first name the provider sent with a C2B payment; null for STK. */
+  /**
+   * The first name on the paybill's C2B confirmation for this transaction; Safaricom sends one for
+   * STK payments too. Null until a confirmation arrives.
+   */
   payerFirstName: string | null;
   /** The matched payment request's own details; all null when no request matched. */
   paymentRequestReferenceCode: string | null;
