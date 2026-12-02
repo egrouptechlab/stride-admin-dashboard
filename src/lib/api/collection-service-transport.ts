@@ -16,8 +16,8 @@ import type { ApiRequest, ApiRouteTemplate, ApiTransport } from "./transport";
 export const COLLECTION_SERVICE_ROUTES: ReadonlySet<ApiRouteTemplate> = new Set([
   "/charge",
   "/charge/:publicId",
-  "/payments/c2b",
-  "/payments/c2b/:publicId",
+  "/config/received-payments",
+  "/config/received-payments/:publicId",
   "/config/fee-plans",
   "/config/fee-plans/:id",
   "/config/fee-plans/:id/tiers",

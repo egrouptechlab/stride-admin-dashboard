@@ -246,7 +246,7 @@ export function LookupReports({
         against=""
         caption={`Live from collection-service at ${
           info.baseUrl || "(COLLECTION_SERVICE_BASE_URL not set)"
-        } · organisation ${info.organisationId} · ${
+        } · ${source === "requests" ? `organisation ${info.organisationId}` : "every merchant"} · ${
           current ? `updated ${formatDateTime(current.generatedAt)}` : "not loaded yet"
         }`}
         controls={
@@ -610,8 +610,12 @@ export function LookupReports({
         <RecordDrawer
           open
           onClose={() => setOpened(null)}
-          initials={opened.source === "requests" ? "PR" : "C2B"}
-          kind={`${opened.source === "requests" ? "Payment request" : "C2B receipt"} · organisation ${info.organisationId}`}
+          initials={opened.source === "requests" ? "PR" : "RP"}
+          kind={
+            opened.source === "requests"
+              ? `Payment request · organisation ${info.organisationId}`
+              : "Received payment"
+          }
           title={opened.row.publicId}
           subtitle={showTime(rowTime(opened))}
           status={statusBadge(opened.source, opened.row.status)}

@@ -92,6 +92,7 @@ export const lookupQuerySchema = z
       .string()
       .trim()
       .regex(/^\d{0,12}$/, "Paybill numbers are digits"),
+    collectionAccountId: z.string().regex(/^\d{0,19}$/, "Choose a paybill from the list"),
     msisdn: z
       .string()
       .trim()

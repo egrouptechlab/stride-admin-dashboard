@@ -177,8 +177,8 @@ export const API_ROUTE_TEMPLATES = [
   // collection-service, called directly and always live (lib/api/collection-service-transport.ts).
   "/charge",
   "/charge/:publicId",
-  "/payments/c2b",
-  "/payments/c2b/:publicId",
+  "/config/received-payments",
+  "/config/received-payments/:publicId",
   "/config/fee-plans",
   "/config/fee-plans/:id",
   "/config/fee-plans/:id/tiers",

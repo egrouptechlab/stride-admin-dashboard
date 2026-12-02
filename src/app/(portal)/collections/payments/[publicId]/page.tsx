@@ -9,7 +9,10 @@ import { ServiceRecord } from "@/features/collections/service/components/service
 
 const PUBLIC_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** One confirmed C2B receipt, live from collection-service (`GET /payments/c2b/{publicId}`). */
+/**
+ * One received payment, any merchant's or in suspense, live from collection-service
+ * (`GET /config/received-payments/{publicId}`).
+ */
 export default async function ReceivedPaymentPage({
   params,
 }: PageProps<"/collections/payments/[publicId]">) {
@@ -18,7 +21,6 @@ export default async function ReceivedPaymentPage({
   const { publicId } = await params;
   if (!PUBLIC_ID.test(publicId)) notFound();
   const result = await (await lookupApi()).record("receipts", publicId);
-  // Not found, or another organisation's: the service doesn't say which.
   if (!result.ok && result.error.status === 404) notFound();
   return (
     <>

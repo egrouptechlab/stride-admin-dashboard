@@ -1,6 +1,6 @@
 /*
  * Lookup reports: a read-only view of what collection-service's lookup endpoints return
- * (`GET /charge`, `GET /payments/c2b` and their `/{publicId}` reads). Shared by server and
+ * (`GET /charge`, `GET /config/received-payments` and their `/{publicId}` reads). Shared by server and
  * client, so nothing here imports server code. Field names follow the service's own DTOs
  * (PaymentRequestSummaryDto, ReceivedPaymentSummaryDto): the Postman collection saves no example
  * responses.
@@ -15,25 +15,25 @@ export type LookupSource = "requests" | "receipts";
 
 export const SOURCE_LABELS: Record<LookupSource, string> = {
   requests: "Payment requests",
-  receipts: "C2B receipts",
+  receipts: "Received payments",
 };
 
 /** The four endpoints, as the health strip names them. */
 export const LOOKUP_ENDPOINTS = [
   "GET /charge",
   "GET /charge/{publicId}",
-  "GET /payments/c2b",
-  "GET /payments/c2b/{publicId}",
+  "GET /config/received-payments",
+  "GET /config/received-payments/{publicId}",
 ] as const;
 export type LookupEndpoint = (typeof LOOKUP_ENDPOINTS)[number];
 
 export const LIST_ENDPOINT: Record<LookupSource, LookupEndpoint> = {
   requests: "GET /charge",
-  receipts: "GET /payments/c2b",
+  receipts: "GET /config/received-payments",
 };
 export const RECORD_ENDPOINT: Record<LookupSource, LookupEndpoint> = {
   requests: "GET /charge/{publicId}",
-  receipts: "GET /payments/c2b/{publicId}",
+  receipts: "GET /config/received-payments/{publicId}",
 };
 
 // The service's enums (PaymentRequestStatus, ReceivedPaymentStatus, PaymentRequestPushStatus,
@@ -193,7 +193,10 @@ export interface PaymentRequestRow {
   currencyCode: string | null;
 }
 
-/** One confirmed C2B receipt as `GET /payments/c2b` returns it. */
+/**
+ * One received payment (STK or C2B, any merchant, suspense included) as
+ * `GET /config/received-payments` returns it.
+ */
 export interface ReceiptRow {
   publicId: string;
   providerTransactionId: string | null;
@@ -257,6 +260,8 @@ export interface LookupQuery {
   status: string;
   paymentMode: string;
   shortcode: string;
+  /** Received payments only: the paybill's `collection_account.id`, empty for any paybill. */
+  collectionAccountId: string;
   msisdn: string;
   search: string;
   /** 1-based, as the pager shows it; the service's `page` is 0-based. */
@@ -282,6 +287,7 @@ export function defaultLookupQuery(now: Date = new Date()): LookupQuery {
     status: "",
     paymentMode: "",
     shortcode: "",
+    collectionAccountId: "",
     msisdn: "",
     search: "",
     page: 1,
@@ -329,7 +335,14 @@ export function detectSearch(
 export function toServiceParams(
   query: Pick<
     LookupQuery,
-    "source" | "fromDay" | "toDay" | "status" | "paymentMode" | "shortcode" | "msisdn"
+    | "source"
+    | "fromDay"
+    | "toDay"
+    | "status"
+    | "paymentMode"
+    | "shortcode"
+    | "collectionAccountId"
+    | "msisdn"
   >,
   extra: { search?: { kind: SearchKind; value: string } | null; page: number; size: number }
 ): Record<string, string> {
@@ -340,6 +353,7 @@ export function toServiceParams(
   if (query.status) params.status = query.status;
   if (requests && query.paymentMode) params.paymentMode = query.paymentMode;
   if (query.shortcode.trim()) params.shortcode = query.shortcode.trim();
+  if (!requests && query.collectionAccountId) params.collectionAccountId = query.collectionAccountId;
   if (query.msisdn.trim()) params.msisdn = query.msisdn.trim();
   if (extra.search && extra.search.kind !== "publicId")
     params[extra.search.kind] = extra.search.value;
@@ -559,10 +573,22 @@ export function timeBuckets(
   return { unit, buckets };
 }
 
-/** What the page shows about where it reads from: the service address and the organisation. */
+/**
+ * What the page shows about where it reads from: the service address, and the organisation the
+ * payment-request lookup (`GET /charge`) reads as. Received payments are read across every
+ * merchant through the dashboard key, with no organisation.
+ */
 export interface LookupSourceInfo {
   baseUrl: string;
   organisationId: string;
+}
+
+/** A paybill the Received payments list can be narrowed to. */
+export interface PaybillOption {
+  id: number;
+  shortcode: string;
+  name: string;
+  providerName: string | null;
 }
 
 /** A list's opening filters: any date, newest first. */
