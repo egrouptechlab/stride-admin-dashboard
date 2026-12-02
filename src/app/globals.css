@@ -22,8 +22,8 @@
   background: #ffffff;
   border: 1px solid var(--psp-paper-line);
   box-shadow:
-    0 1px 2px rgb(26 29 46 / 0.04),
-    0 8px 24px -16px rgb(53 99 233 / 0.22);
+    0 1px 2px rgb(46 36 28 / 0.05),
+    0 8px 24px -16px rgb(74 52 24 / 0.18);
 }
 
 /* The card shadow: a hairline and a soft blue-grey lift, so cards float on the wash. */
@@ -77,7 +77,6 @@
   --color-psp-accent-strong: var(--psp-accent-strong);
   --color-psp-accent-soft: var(--psp-accent-soft);
   --color-psp-accent-line: var(--psp-accent-line);
-  --color-psp-accent-solid: var(--psp-accent-solid);
   --color-psp-header: var(--psp-header);
   --color-psp-navy: var(--psp-navy);
   --color-psp-sky: var(--psp-sky);
@@ -119,7 +118,6 @@
   --color-psp-series-amber: var(--psp-series-amber);
   --color-psp-series-grey: var(--psp-series-grey);
   --color-psp-login-navy: var(--psp-login-navy);
-  --color-psp-login-navy-strong: var(--psp-login-navy-strong);
   --color-psp-login-link: var(--psp-login-link);
   --color-psp-sidebar: var(--psp-sidebar);
   --color-psp-sidebar-line: var(--psp-sidebar-line);
@@ -192,8 +190,6 @@
   --psp-accent-strong: #b23e0c;
   --psp-accent-soft: #feefe7;
   --psp-accent-line: #f6cdb8;
-  /* Fill for orange buttons: white text on it passes AA. Orange marks the current tab, period and page. */
-  --psp-accent-solid: #c2410c;
   /* Table header rows and dashboard panel headings: a warm stone from the CREAW neutrals, kept
      clear of the status tints and the orange highlight (OKLab distance 2.5 or more from each). */
   --psp-header: #ece8e1;
@@ -213,12 +209,12 @@
   /* The outline of an input, select or filter: 3:1 or more on white and canvas (WCAG 1.4.11). */
   --psp-field-line: #8a8179;
   --psp-divider: #f0ece7;
-  --psp-neutral-soft: #eff1f3;
+  --psp-neutral-soft: #f4f2ef;
   /* Shaded panels (the workspace picker's welcome card). Every text tone passes AA on it. */
   --psp-shade: #eeeae5;
   /* Table header rows: a neutral slate band, no blue or peach, so it holds apart from the page
      wash and every card tint. Every text tone passes AA on it. */
-  --psp-table-head: #e8ebf0;
+  --psp-table-head: #ebe7e1;
   /* Status tones: meaning only, never decoration. Red is failure and destruction. */
   --psp-danger: #c0221e;
   --psp-danger-soft: #fdecea;
@@ -253,11 +249,10 @@
   /* The sidebar: warm stone, one step darker and warmer than the page so navigation has its own
      edge. Its hairline goes a step deeper; a hovered row lifts a step lighter, toward the white
      page cards, so every text colour keeps AA on it. */
-  /* The sign-in screens sit on the portal's canvas, like every page. A warm navy (Stride navy
-     pulled toward plum) for the main button, and the logo's orange deepened for links and the focus ring inside
-     the white card (5.4:1 on white). */
+  /* The sign-in screens: buttons in the portal's brand blue like every page; a warm navy (Stride
+     navy pulled toward plum) for the sign-in illustrations and icons, and the logo's orange
+     deepened for links and the focus ring inside the white card (5.4:1 on white). */
   --psp-login-navy: #2e2a47;
-  --psp-login-navy-strong: #221f36;
   --psp-login-link: #b4470f;
   --psp-sidebar: #efebe4;
   --psp-sidebar-line: #e2ddd4;
@@ -289,7 +284,7 @@
   --primary-foreground: #fff;
   --secondary: var(--psp-neutral-soft);
   --secondary-foreground: var(--psp-ink);
-  --muted: oklch(0.97 0 0);
+  --muted: var(--psp-neutral-soft);
   --muted-foreground: oklch(0.556 0 0);
   --accent: var(--psp-neutral-soft);
   --accent-foreground: var(--psp-ink);

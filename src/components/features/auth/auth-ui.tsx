@@ -183,10 +183,10 @@ export function SubmitButton({
         className={cn(
           "flex h-[52px] w-full items-center justify-center gap-2 rounded-xl text-title font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-psp-login-link",
           loading
-            ? "cursor-wait bg-psp-login-navy text-white"
+            ? "cursor-wait bg-primary text-white"
             : disabled
               ? "cursor-not-allowed bg-psp-neutral-soft text-psp-muted"
-              : "bg-psp-login-navy text-white hover:bg-psp-login-navy-strong"
+              : "bg-primary text-white hover:bg-psp-brand-strong"
         )}
       >
         {loading && (

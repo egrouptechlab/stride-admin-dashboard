@@ -59,7 +59,7 @@ function Tabs({ view, totals }: { view: AdjustmentView; totals: Record<string, n
 /** The page's create action, for holders of `psp.ledger.adjust`. */
 export function NewAdjustmentButton() {
   return (
-    <Link href={NEW_ADJUSTMENT_HREF} className={buttonVariants({ variant: "accent" })}>
+    <Link href={NEW_ADJUSTMENT_HREF} className={buttonVariants()}>
       <Plus aria-hidden />
       New adjustment
     </Link>

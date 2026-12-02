@@ -15,7 +15,6 @@ const tokens: Record<string, string> = {
   "psp-accent-strong": "#b23e0c",
   "psp-accent-soft": "#feefe7",
   "psp-accent-line": "#f6cdb8",
-  "psp-accent-solid": "#c2410c",
   "psp-header": "#ece8e1",
   "psp-navy": "#243080",
   "psp-sky": "#58b0f8",
@@ -30,7 +29,7 @@ const tokens: Record<string, string> = {
   "psp-line-strong": "#d6d0c9",
   "psp-field-line": "#8a8179",
   "psp-divider": "#f0ece7",
-  "psp-neutral-soft": "#eff1f3",
+  "psp-neutral-soft": "#f4f2ef",
   "psp-shade": "#eeeae5",
   "psp-danger": "#c0221e",
   "psp-danger-soft": "#fdecea",
@@ -44,7 +43,7 @@ const tokens: Record<string, string> = {
   "psp-info": "#1f5fae",
   "psp-info-soft": "#e8f0fb",
   "psp-info-line": "#c7d7ef",
-  "psp-table-head": "#e8ebf0",
+  "psp-table-head": "#ebe7e1",
   "psp-workspace-onboarding": "#0e7c86",
   "psp-workspace-collections": "#1f7fc9",
   "psp-workspace-payouts": "#7a3f97",
@@ -57,7 +56,6 @@ const tokens: Record<string, string> = {
   "psp-series-amber": "#d79a1e",
   "psp-series-grey": "#9aa0a8",
   "psp-login-navy": "#2e2a47",
-  "psp-login-navy-strong": "#221f36",
   "psp-login-link": "#b4470f",
   "psp-sidebar": "#efebe4",
   "psp-sidebar-line": "#e2ddd4",
@@ -265,15 +263,14 @@ describe("design tokens", () => {
       expect(contrast(tokens["psp-brand"], tokens["psp-pastel-sky"])).toBeGreaterThanOrEqual(4.5);
     });
 
-    it("keeps the sign-in screens at WCAG AA: text on the canvas, white on the navy button, the link on white", () => {
+    it("keeps the sign-in screens at WCAG AA: text on the canvas, white on navy, the link on white", () => {
       for (const name of ["psp-ink", "psp-ink-soft", "psp-muted"])
         expect(contrast(tokens[name], tokens["psp-canvas"]), name).toBeGreaterThanOrEqual(4.5);
       expect(contrast("#ffffff", tokens["psp-login-navy"])).toBeGreaterThanOrEqual(4.5);
       expect(contrast(tokens["psp-login-link"], "#ffffff")).toBeGreaterThanOrEqual(4.5);
     });
 
-    it("keeps white text at WCAG AA on the orange and blue buttons", () => {
-      expect(contrast("#ffffff", tokens["psp-accent-solid"])).toBeGreaterThanOrEqual(4.5);
+    it("keeps white text at WCAG AA on the blue buttons and the deep orange", () => {
       expect(contrast("#ffffff", tokens["psp-accent-strong"])).toBeGreaterThanOrEqual(4.5);
       expect(contrast("#ffffff", tokens["psp-brand"])).toBeGreaterThanOrEqual(4.5);
     });

@@ -154,7 +154,7 @@ function ConfirmBody({
         <Button
           type="submit"
           disabled={!reasonOk || submit.busy}
-          className={cn(tone === "danger" && "bg-psp-danger hover:bg-psp-danger/90")}
+          variant={tone === "danger" ? "destructive" : "default"}
         >
           {submit.busy ? "Working…" : confirmLabel}
         </Button>

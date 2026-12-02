@@ -15,9 +15,9 @@ const idle = "font-medium text-psp-body hover:text-psp-ink";
 const capsule =
   "inline-flex items-center gap-0.5 rounded-full border border-psp-paper-line bg-white p-1 shadow-[0_1px_2px_rgb(26_29_46/0.05)]";
 const capsulePill =
-  "flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 text-note transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-psp-signal";
+  "flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 text-note transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 const capsuleChosen =
-  "bg-psp-signal font-semibold text-white shadow-[0_4px_12px_-4px_rgb(53_99_233/0.6)]";
+  "bg-primary font-semibold text-white shadow-[0_4px_12px_-4px_rgb(47_98_192/0.55)]";
 const capsuleIdle = "font-medium text-psp-body hover:bg-psp-pastel-sky hover:text-psp-ink";
 
 export interface SegmentOption {

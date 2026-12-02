@@ -163,7 +163,7 @@ export function MerchantRegister({
     </div>
   );
   const capture = canCapture ? (
-    <Link href="/onboarding/merchants/new" className={buttonVariants({ variant: "accent" })}>
+    <Link href="/onboarding/merchants/new" className={buttonVariants()}>
       <Plus aria-hidden="true" />
       Capture merchant
     </Link>

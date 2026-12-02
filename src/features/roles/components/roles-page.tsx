@@ -263,7 +263,7 @@ function RolesTab({
         }
         actions={
           canManage && (
-            <Button variant="accent" size="lg" className="h-11 px-4" onClick={onCreate}>
+            <Button size="lg" className="h-11 px-4" onClick={onCreate}>
               <Plus />
               New role
             </Button>

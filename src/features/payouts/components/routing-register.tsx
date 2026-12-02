@@ -294,7 +294,7 @@ export function RoutingRegister({ initial, options }: Props) {
             </h2>
             <p className="text-body text-psp-body">Inactive routes remain configured.</p>
           </div>
-          <Button type="button" variant="accent" onClick={() => setEditing(null)}>
+          <Button type="button" onClick={() => setEditing(null)}>
             Add route
           </Button>
         </div>

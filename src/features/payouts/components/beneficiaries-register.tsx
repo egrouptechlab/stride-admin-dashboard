@@ -245,7 +245,7 @@ export function BeneficiariesRegister({
           ),
           actions:
             canManage && merchants.length ? (
-              <Button variant="accent" onClick={() => setAdding(true)}>
+              <Button onClick={() => setAdding(true)}>
                 <Plus aria-hidden="true" />
                 Add beneficiary
               </Button>

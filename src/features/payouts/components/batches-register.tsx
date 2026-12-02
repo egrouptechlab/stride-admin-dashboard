@@ -214,12 +214,7 @@ export function BatchesRegister({
             </>
           ),
           actions: canUpload && (
-            <Button
-              variant="accent"
-              size="lg"
-              className="h-11 px-4"
-              onClick={() => setUploading(true)}
-            >
+            <Button size="lg" className="h-11 px-4" onClick={() => setUploading(true)}>
               <Upload aria-hidden="true" />
               Upload a file
             </Button>

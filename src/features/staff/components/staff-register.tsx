@@ -187,12 +187,7 @@ export function StaffRegister({
             </FilterSelect>
           ),
           actions: (
-            <Button
-              variant="accent"
-              size="lg"
-              className="h-11 px-4"
-              onClick={() => setCreating(true)}
-            >
+            <Button size="lg" className="h-11 px-4" onClick={() => setCreating(true)}>
               <Plus aria-hidden="true" />
               New staff account
             </Button>

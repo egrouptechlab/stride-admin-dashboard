@@ -157,7 +157,7 @@ export function ResetDoneView({ onContinue }: { onContinue: () => void }) {
       <button
         type="button"
         onClick={onContinue}
-        className="h-[52px] rounded-xl bg-psp-login-navy text-title font-semibold text-white hover:bg-psp-login-navy-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-psp-login-link"
+        className="h-[52px] rounded-xl bg-primary text-title font-semibold text-white hover:bg-psp-brand-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-psp-login-link"
       >
         Continue to sign in
       </button>

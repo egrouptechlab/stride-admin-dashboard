@@ -34,7 +34,7 @@ export function SidebarToggle({
         aria-describedby="sidebar-toggle-tip"
         aria-keyshortcuts="Control+B Meta+B"
         onClick={onToggle}
-        className="flex size-7 items-center justify-center rounded-full border border-psp-line-strong bg-white text-psp-body shadow-md transition-colors hover:border-psp-signal hover:bg-psp-signal hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        className="flex size-7 items-center justify-center rounded-full border border-psp-line-strong bg-white text-psp-body shadow-md transition-colors hover:border-primary hover:bg-primary hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
         <Icon size={16} aria-hidden="true" />
       </button>
