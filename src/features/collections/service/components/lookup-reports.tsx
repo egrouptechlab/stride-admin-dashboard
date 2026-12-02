@@ -1,4 +1,5 @@
 "use client";
+import { Bone } from "@/components/ui/skeleton";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -97,8 +98,9 @@ function CopyButton({ text }: { text: string }) {
 function RawResponse({ response }: { response: LookupRecordResponse | string | null }) {
   if (response === null)
     return (
-      <div role="status" className="h-40 animate-pulse rounded-xl bg-muted">
+      <div role="status" className="skeleton-appear">
         <span className="sr-only">Loading the record</span>
+        <Bone className="h-40 rounded-xl" />
       </div>
     );
   if (typeof response === "string") return <AlertBanner tone="danger">{response}</AlertBanner>;
