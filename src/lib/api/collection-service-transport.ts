@@ -46,6 +46,8 @@ export const COLLECTION_SERVICE_ROUTES: ReadonlySet<ApiRouteTemplate> = new Set(
 /** Money and rate fields in collection-service responses: kept as exact decimal strings. */
 const EXACT_KEYS = new Set([
   "amount",
+  "baseAmount",
+  "totalAmount",
   "customerCharges",
   "customerAmount",
   "totalCharges",
