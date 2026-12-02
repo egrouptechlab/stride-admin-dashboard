@@ -62,7 +62,15 @@ export const receiptRowSchema = z.object({
   allocationMethod: text,
   // Who paid (/reports only, 2026-12-02): null when the provider sent a hashed number.
   payerMsisdn: text,
+  // Where the number came from: PROVIDER or PAYMENT_REQUEST (the matched request's number).
+  payerMsisdnSource: text,
   payerFirstName: text,
+  // The matched payment request; all null when none matched.
+  paymentRequestReferenceCode: text,
+  paymentRequestMerchantTransactionReference: text,
+  paymentRequestStatus: text,
+  paymentRequestAmount: amount,
+  paymentRequestCreatedAt: text,
   merchantTradingName: text,
   merchantCode: text,
   serviceCode: text,

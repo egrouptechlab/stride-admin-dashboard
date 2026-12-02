@@ -5,6 +5,7 @@ import { RecordHeadline, type HeadlineFact } from "@/components/ui/record-headli
 import {
   formatAmount,
   PAYMENT_MODE_LABELS,
+  payerNumberFromRequest,
   payerNumberHidden,
   rowMessage,
   type LookupRow,
@@ -39,10 +40,25 @@ function factsOf(item: LookupRow): HeadlineFact[] {
       value:
         [
           row.payerFirstName,
-          row.payerMsisdn ?? (payerNumberHidden(row) ? "number hidden by provider" : null),
+          row.payerMsisdn
+            ? `${row.payerMsisdn}${payerNumberFromRequest(row) ? " (from request)" : ""}`
+            : payerNumberHidden(row)
+              ? "number hidden by provider"
+              : null,
         ]
           .filter(Boolean)
           .join(" · ") || "—",
+    },
+    {
+      label: "Payment request",
+      value: row.paymentRequestPublicId
+        ? [
+            row.paymentRequestReferenceCode ?? row.paymentRequestMerchantTransactionReference,
+            row.paymentRequestStatus,
+          ]
+            .filter(Boolean)
+            .join(" · ") || "Matched"
+        : "None matched",
     },
     { label: "Provider transaction", value: row.providerTransactionId ?? "—", mono: true },
     { label: "Reference", value: row.referenceCode ?? "—", mono: true },

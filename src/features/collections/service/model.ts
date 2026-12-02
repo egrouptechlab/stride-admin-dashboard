@@ -217,12 +217,20 @@ export interface ReceiptRow {
   referenceCode: string | null;
   allocationMethod: string | null;
   /**
-   * The full number that paid: for STK the phone the push went to, for C2B the number the
-   * provider sent. Null when the provider sent a hash (Safaricom C2B does).
+   * The payer's full number: the one the provider sent when it is real, otherwise the matched
+   * request's number (Safaricom C2B sends a hash). Null with neither.
    */
   payerMsisdn: string | null;
+  /** "PROVIDER" or "PAYMENT_REQUEST": where `payerMsisdn` came from. */
+  payerMsisdnSource: string | null;
   /** The first name the provider sent with a C2B payment; null for STK. */
   payerFirstName: string | null;
+  /** The matched payment request's own details; all null when no request matched. */
+  paymentRequestReferenceCode: string | null;
+  paymentRequestMerchantTransactionReference: string | null;
+  paymentRequestStatus: string | null;
+  paymentRequestAmount: string | null;
+  paymentRequestCreatedAt: string | null;
   /** Null while the payment is in suspense: it has no merchant yet. */
   merchantTradingName: string | null;
   merchantCode: string | null;
@@ -252,11 +260,19 @@ export function accountLabel(name: string | null): string | null {
 }
 
 /**
- * A C2B receipt with no payer number: the provider sent a hashed number, so there is nothing to
- * show. An STK receipt (allocated by its payment request) always has the request's number.
+ * A C2B receipt with no payer number: the provider sent a hashed number and no payment request
+ * matched to fall back on. An STK receipt (allocated by its request) always has the request's number.
  */
 export function payerNumberHidden(row: ReceiptRow): boolean {
   return !row.payerMsisdn && row.allocationMethod !== "PAYMENT_REQUEST";
+}
+
+/**
+ * A C2B receipt's number taken from its matched request because the provider hid the real one:
+ * it is who was asked to pay, not necessarily who paid, so the page says so.
+ */
+export function payerNumberFromRequest(row: ReceiptRow): boolean {
+  return row.payerMsisdnSource === "PAYMENT_REQUEST" && row.allocationMethod !== "PAYMENT_REQUEST";
 }
 
 /** When a row happened: created for a request, received for a receipt. */

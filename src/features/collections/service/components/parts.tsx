@@ -13,6 +13,7 @@ import {
   accountLabel,
   formatAmount,
   LOOKUP_ENDPOINTS,
+  payerNumberFromRequest,
   payerNumberHidden,
   PAYMENT_MODE_LABELS,
   PUSH_STATUS_LOOKS,
@@ -184,6 +185,14 @@ export function columnsFor(source: LookupSource): DataColumn<LookupRow>[] {
           {number ? (
             <span className={cn("whitespace-nowrap font-mono text-note", name && "text-psp-muted")}>
               {number}
+              {item.source === "receipts" && payerNumberFromRequest(item.row) && (
+                <span
+                  className="ml-1 font-sans text-caption text-psp-muted"
+                  title="The provider hid the payer's number; this is the number the payment request was sent to"
+                >
+                  (from request)
+                </span>
+              )}
             </span>
           ) : (
             <span
@@ -320,6 +329,36 @@ export function columnsFor(source: LookupSource): DataColumn<LookupRow>[] {
       header: "Reference code",
       cell: (item) => <span className="font-mono text-note">{item.row.referenceCode ?? "—"}</span>,
       sortValue: (item) => textSortValue(item.row.referenceCode),
+    },
+    {
+      id: "paymentRequest",
+      header: "Payment request",
+      cell: (item) => {
+        const row = receipt(item);
+        if (!row?.paymentRequestPublicId)
+          return <span className="text-psp-faint">None matched</span>;
+        return (
+          <span className="flex min-w-0 flex-col items-start gap-1">
+            <span className="font-mono text-note text-psp-ink">
+              {row.paymentRequestReferenceCode ??
+                row.paymentRequestMerchantTransactionReference ??
+                "—"}
+            </span>
+            {row.paymentRequestReferenceCode && row.paymentRequestMerchantTransactionReference && (
+              <span className="font-mono text-caption text-psp-muted">
+                {row.paymentRequestMerchantTransactionReference}
+              </span>
+            )}
+            {row.paymentRequestStatus && statusBadge("requests", row.paymentRequestStatus)}
+          </span>
+        );
+      },
+      sortValue: (item) =>
+        textSortValue(
+          receipt(item)?.paymentRequestReferenceCode ??
+            receipt(item)?.paymentRequestMerchantTransactionReference ??
+            null
+        ),
     },
     {
       ...amount,
