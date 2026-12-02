@@ -40,10 +40,10 @@ export function UserMenu({
     setDialog(next);
   };
 
-  async function signOut(allDevices = false) {
+  async function signOut() {
     setSigningOut(true);
     try {
-      await logoutAction(allDevices);
+      await logoutAction();
       router.push("/login");
       router.refresh();
     } catch {
@@ -167,15 +167,15 @@ export function UserMenu({
         busy={signingOut}
         onClose={() => setDialog(null)}
         title="Sign out"
-        description="Sign out on this device or end every active session? Unsaved changes will be lost."
+        tone="danger"
+        icon={LogOut}
+        summary="Sign out of Stride Pay?"
+        description="Anything you haven't saved on this page will be lost."
         error={error}
       >
         <div className="flex justify-end gap-2">
           <Button variant="outline" disabled={signingOut} onClick={() => setDialog(null)}>
             Cancel
-          </Button>
-          <Button variant="outline" disabled={signingOut} onClick={() => void signOut(true)}>
-            Sign out all devices
           </Button>
           <Button disabled={signingOut} onClick={() => void signOut()}>
             {signingOut ? "Signing out…" : "Sign out"}

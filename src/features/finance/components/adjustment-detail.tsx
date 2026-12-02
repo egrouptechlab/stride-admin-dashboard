@@ -203,6 +203,7 @@ export function AdjustmentDetail({
         effect={`Posts ${amount} to the ledger across ${adjustment.lines.length} accounts, prepared by ${adjustment.requestedBy.name}. Balances change at once; a posted entry can only be corrected by reversing it.`}
         confirmLabel={`Post ${amount}`}
         successMessage={`ADJ-${adjustment.id} is posted`}
+        tone="danger"
         onConfirm={({ idempotencyKey }) =>
           decideAdjustmentAction({
             adjustmentId: adjustment.id,

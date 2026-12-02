@@ -1,6 +1,6 @@
 "use client";
 import { useState, type ReactNode } from "react";
-import { ShieldCheck, TriangleAlert } from "lucide-react";
+import { CircleAlert, TriangleAlert } from "lucide-react";
 import { ActionDialog } from "./action-dialog";
 import { Button } from "./button";
 import { fieldClass } from "./form-styles";
@@ -64,8 +64,9 @@ export function ConfirmActionDialog({
       title={confirmLabel}
       summary={question}
       description={effect}
-      tone={tone}
-      icon={tone === "danger" ? TriangleAlert : ShieldCheck}
+      // Every confirmation has the red header; the confirm button's colour still marks the stakes.
+      tone="danger"
+      icon={tone === "danger" ? TriangleAlert : CircleAlert}
     >
       {open && (
         <ConfirmBody

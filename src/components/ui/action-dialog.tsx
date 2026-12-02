@@ -28,7 +28,7 @@ export function ActionDialog({
 }: {
   /** A badge beside the title: what kind of action this is. */
   icon?: LucideIcon;
-  /** Danger tints the header red, for an action that can't be taken back lightly. */
+  /** Danger tints the header red: every confirmation takes it. Forms keep the white header. */
   tone?: "default" | "danger";
   open: boolean;
   /** While true, Escape, the close button and outside clicks are ignored. */

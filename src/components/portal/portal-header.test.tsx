@@ -43,21 +43,11 @@ describe("UserMenu", () => {
     fireEvent.click(screen.getByRole("button", { name: "Account for Judy Mwangi" }));
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
     const dialog = await screen.findByRole("dialog", { name: "Sign out" });
-    expect(dialog).toHaveTextContent(
-      "Sign out on this device or end every active session? Unsaved changes will be lost."
-    );
+    expect(dialog).toHaveTextContent("Sign out of Stride Pay?");
+    expect(within(dialog).queryByRole("checkbox")).not.toBeInTheDocument();
     expect(logoutAction).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "Sign out" }));
     expect(logoutAction).toHaveBeenCalledOnce();
-    expect(logoutAction).toHaveBeenCalledWith(false);
-  });
-
-  it("can end every active session", async () => {
-    render(<UserMenu user={user} canManageUsers canViewAudit />);
-    fireEvent.click(screen.getByRole("button", { name: "Account for Judy Mwangi" }));
-    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
-    const dialog = await screen.findByRole("dialog", { name: "Sign out" });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Sign out all devices" }));
-    expect(logoutAction).toHaveBeenCalledWith(true);
+    expect(logoutAction).toHaveBeenCalledWith();
   });
 });
