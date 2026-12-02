@@ -411,6 +411,11 @@
   from {
     transform: translateX(-100%);
   }
+  to {
+    transform: translateX(300%);
+  }
+}
+
 /* Loading placeholders (components/ui/skeleton.tsx). A block is warm stone that breathes slowly
    between two stone tones; a whole placeholder fades in after 300ms, so a page that loads quickly
    never flashes grey. Both stop for anyone who asks for less motion. */
@@ -434,11 +439,6 @@
 @media (prefers-reduced-motion: reduce) {
   .skeleton-bone {
     animation: none;
-  }
-}
-
-  to {
-    transform: translateX(300%);
   }
 }
 
