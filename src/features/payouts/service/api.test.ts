@@ -50,7 +50,7 @@ describe("payout lookups", () => {
       content: [payout],
       totalElements: 41,
       number: 1,
-      size: 25,
+      size: 10,
     });
     const read = await createPayoutLookupApi(client, "t").list({
       ...defaultPayoutQuery(),
@@ -58,7 +58,7 @@ describe("payout lookups", () => {
       fromDay: "2026-11-01",
       page: 2,
     });
-    expect(read.ok && read.data).toMatchObject({ page: 2, size: 25, total: 41 });
+    expect(read.ok && read.data).toMatchObject({ page: 2, size: 10, total: 41 });
     expect(read.ok && read.data.records[0]).toMatchObject({
       payoutId: "7d0c",
       recipient: "2547•••••001",
@@ -66,7 +66,7 @@ describe("payout lookups", () => {
     });
     expect(request.mock.calls[0][0]).toMatchObject({
       routeTemplate: "/payout",
-      query: { status: "SUCCESS", submittedFrom: "2026-11-01", page: 1, size: 25 },
+      query: { status: "SUCCESS", submittedFrom: "2026-11-01", page: 1, size: 10 },
     });
   });
 

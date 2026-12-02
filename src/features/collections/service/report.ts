@@ -1,6 +1,6 @@
 import "server-only";
 import { configApi } from "../config/api";
-import type { LookupApi, ServiceResult } from "./api";
+import type { LookupApi, ServiceRead, ServiceResult } from "./api";
 import {
   detectSearch,
   FAILURE_STATUSES,
@@ -12,6 +12,10 @@ import {
   summarise,
   timeBuckets,
   toServiceParams,
+  CHARGE_PAYERS,
+  toChargeReportParams,
+  type ChargeReportPage,
+  type ChargeReportQuery,
   type EndpointHealth,
   type LookupQuery,
   type LookupReport,
@@ -226,4 +230,32 @@ export async function loadMerchantOptions(): Promise<MerchantOption[] | null> {
           : merchant.tradingName,
       }))
     : null;
+}
+
+/**
+ * One page of the charge report plus each payer's totals. The service totals whatever the filters
+ * match, so each payer's totals come from its own one-row read with "Paid by" set to that payer;
+ * a payer the filter leaves out is not read.
+ */
+export async function loadChargeReport(
+  api: LookupApi,
+  query: ChargeReportQuery
+): Promise<ServiceRead<ChargeReportPage>> {
+  const payers = CHARGE_PAYERS.filter((payer) => !query.paidBy || query.paidBy === payer);
+  const [page, ...splits] = await Promise.all([
+    api.chargeReport(toChargeReportParams(query)),
+    ...payers.map((paidBy) =>
+      query.paidBy === paidBy
+        ? null
+        : api.chargeReport(toChargeReportParams({ ...query, paidBy, page: 1, pageSize: 1 }))
+    ),
+  ]);
+  if (!page.ok) return page;
+  const byPayer: ChargeReportPage["byPayer"] = {};
+  payers.forEach((payer, index) => {
+    const split = splits[index];
+    // With "Paid by" set, the page's own totals are that payer's.
+    byPayer[payer] = split === null ? page.data.totals : split.ok ? split.data.totals : null;
+  });
+  return { ok: true, data: { ...page.data, byPayer } };
 }

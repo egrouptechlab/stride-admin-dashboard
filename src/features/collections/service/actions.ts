@@ -7,7 +7,6 @@ import { lookupApi } from "./api";
 import {
   daySpan,
   MAX_RANGE_DAYS,
-  toChargeReportParams,
   type ChargeReportPage,
   type LookupRecordResponse,
   type LookupReport,
@@ -23,7 +22,7 @@ import {
   type OverviewPreset,
   type OverviewSelection,
 } from "./overview-model";
-import { loadCounts, loadLookupPage, loadLookupReport } from "./report";
+import { loadChargeReport, loadCounts, loadLookupPage, loadLookupReport } from "./report";
 import { chargeReportQuerySchema, lookupQuerySchema, recordRequestSchema } from "./schemas";
 
 type Reply<T> =
@@ -141,7 +140,7 @@ export async function loadChargeReportAction(input: unknown): Promise<Reply<Char
   const parsed = chargeReportQuerySchema.safeParse(input);
   if (!parsed.success)
     return { success: false, message: parsed.error.issues[0]?.message ?? "Check the filters" };
-  const page = await (await lookupApi()).chargeReport(toChargeReportParams(parsed.data));
+  const page = await loadChargeReport(await lookupApi(), parsed.data);
   return page.ok
     ? { success: true, data: page.data }
     : { success: false, message: page.error.message, error: page.error };

@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Coins, Copy, ExternalLink, ListChecks, RefreshCw } from "lucide-react";
+import { Coins, Copy, ExternalLink, ListChecks, RefreshCw, Store, UserRound } from "lucide-react";
 import { PeriodStatement, type StatementFigure } from "@/components/dashboard/period-statement";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { FilterSelect, ListToolbar } from "@/components/data-table/list-toolbar";
@@ -19,10 +19,12 @@ import { loadChargeReportAction } from "../actions";
 import {
   formatAmount,
   formatCount,
+  CHARGE_PAYERS,
   PAID_BY_LABELS,
   readServiceTime,
   REQUEST_STATUS_LOOKS,
   REQUEST_STATUSES,
+  type ChargePayer,
   type ChargeReportPage,
   type ChargeReportQuery,
   type ChargeReportRow,
@@ -124,7 +126,30 @@ const columns: DataColumn<ChargeReportRow>[] = [
   },
 ];
 
-/** The report's figures: how many charges match, then the total per currency. */
+/** One payer's total: the first currency's amount, with any other currencies counted in the note. */
+function payerFigure(
+  payer: ChargePayer,
+  page: ChargeReportPage | null,
+  unavailable: string
+): StatementFigure {
+  const label = `${PAID_BY_LABELS[payer]} charges`;
+  const base = { id: `payer-${payer}`, icon: payer === "MERCHANT" ? Store : UserRound, label };
+  const hue = payer === "MERCHANT" ? ("violet" as const) : ("amber" as const);
+  const totals = page?.byPayer?.[payer];
+  if (!page || totals === null) return { ...base, hue, value: page ? "Unavailable" : unavailable };
+  if (totals === undefined) return { ...base, hue, value: "—", note: "Filtered out" };
+  const [first, ...rest] = totals;
+  return {
+    ...base,
+    hue,
+    value: first ? `${first.currencyCode} ${formatAmount(first.totalAmount)}` : "0",
+    note: rest.length
+      ? `+${rest.length} ${rest.length === 1 ? "currency" : "currencies"}`
+      : undefined,
+  };
+}
+
+/** The report's figures: how many charges match, the total per currency, then each payer's. */
 function ChargeFigures({ page, failed }: { page: ChargeReportPage | null; failed: boolean }) {
   const unavailable = failed ? "Unavailable" : "—";
   const totals = page?.totals ?? [];
@@ -156,6 +181,7 @@ function ChargeFigures({ page, failed }: { page: ChargeReportPage | null; failed
             note: "Every matching row, not just this page",
           } satisfies StatementFigure,
         ]),
+    ...CHARGE_PAYERS.map((payer) => payerFigure(payer, page, unavailable)),
   ];
   return <PeriodStatement label="Charges report figures" figures={figures} />;
 }

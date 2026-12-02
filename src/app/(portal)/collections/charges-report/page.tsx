@@ -5,11 +5,8 @@ import { hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
 import { lookupApi } from "@/features/collections/service/api";
 import { ChargeReport } from "@/features/collections/service/components/charge-report";
-import {
-  defaultChargeReportQuery,
-  toChargeReportParams,
-} from "@/features/collections/service/model";
-import { loadMerchantOptions } from "@/features/collections/service/report";
+import { defaultChargeReportQuery } from "@/features/collections/service/model";
+import { loadChargeReport, loadMerchantOptions } from "@/features/collections/service/report";
 
 /**
  * Charges report: every fee priced on a payment request, across every merchant, live from
@@ -22,7 +19,7 @@ export default async function ChargesReportPage() {
   const query = defaultChargeReportQuery();
   const api = await lookupApi();
   const [page, merchants, configuration] = await Promise.all([
-    api.chargeReport(toChargeReportParams(query)),
+    loadChargeReport(api, query),
     loadMerchantOptions(),
     api.configuration(),
   ]);
