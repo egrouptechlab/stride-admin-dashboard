@@ -181,7 +181,19 @@ export function columnsFor(source: LookupSource): DataColumn<LookupRow>[] {
       if (!name && !number && !hidden) return <span className="text-psp-faint">—</span>;
       return (
         <span className="flex min-w-0 flex-col">
-          {name && <span className="truncate text-psp-ink">{name}</span>}
+          {name ? (
+            <span className="truncate text-psp-ink">{name}</span>
+          ) : (
+            // STK payments: the provider's callback carries no name, so the service has none.
+            item.source === "receipts" && (
+              <span
+                className="whitespace-nowrap text-caption text-psp-muted"
+                title="The provider sent no name for this payment"
+              >
+                No name sent
+              </span>
+            )
+          )}
           {number ? (
             <span className={cn("whitespace-nowrap font-mono text-note", name && "text-psp-muted")}>
               {number}
