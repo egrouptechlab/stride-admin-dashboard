@@ -40,7 +40,7 @@ export function WelcomeView({ user, onOpen }: WelcomeViewProps) {
       <button
         type="button"
         onClick={onOpen}
-        className="flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-psp-login-navy text-body font-semibold text-white hover:bg-psp-login-navy-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-psp-login-link"
+        className="flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-psp-login-navy text-title font-semibold text-white hover:bg-psp-login-navy-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-psp-login-link"
       >
         Continue now
         <ArrowRight size={18} aria-hidden />

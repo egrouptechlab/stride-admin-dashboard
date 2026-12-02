@@ -1,15 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  Circle,
-  CircleCheck,
-  CircleCheckBig,
-  Eye,
-  EyeOff,
-  LockKeyhole,
-  RotateCcwKey,
-} from "lucide-react";
+import { Circle, CircleCheck, CircleCheckBig, Eye, EyeOff, LockKeyhole } from "lucide-react";
 import { confirmPasswordResetAction } from "@/lib/auth/password-actions";
 import { PASSWORD_RULES, passwordScore } from "@/lib/auth/password-rules";
 import { cn } from "@/lib/utils";
@@ -82,7 +74,6 @@ export function ResetView({ email, code, onDone, onRequestNewCode }: ResetViewPr
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         <AuthField
           label="New password"
-          icon={LockKeyhole}
           type={showPassword ? "text" : "password"}
           autoComplete="new-password"
           placeholder="At least 10 characters"
@@ -138,7 +129,6 @@ export function ResetView({ email, code, onDone, onRequestNewCode }: ResetViewPr
         </ul>
         <AuthField
           label="Confirm new password"
-          icon={RotateCcwKey}
           type={showPassword ? "text" : "password"}
           autoComplete="new-password"
           value={confirmation}
@@ -167,7 +157,7 @@ export function ResetDoneView({ onContinue }: { onContinue: () => void }) {
       <button
         type="button"
         onClick={onContinue}
-        className="h-11 rounded-[10px] bg-psp-login-navy text-body font-semibold text-white hover:bg-psp-login-navy-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-psp-login-link"
+        className="h-[52px] rounded-xl bg-psp-login-navy text-title font-semibold text-white hover:bg-psp-login-navy-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-psp-login-link"
       >
         Continue to sign in
       </button>
