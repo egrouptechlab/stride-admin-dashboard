@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { z } from "zod";
+import { readFileSync } from "node:fs";
 import {
   CollectionServiceTransport,
   collectionServiceSettings,
+  EXACT_KEYS,
 } from "./collection-service-transport";
 import { ApiTransportError } from "./live-transport";
 import type { ApiRouteTemplate } from "./transport";
@@ -145,5 +147,19 @@ describe("CollectionServiceTransport amounts", () => {
         totals: [{ currencyCode: "KES", totalAmount: "12500.50" }],
       },
     });
+  });
+});
+
+describe("CollectionServiceTransport exact keys", () => {
+  it("keeps every field the Collections schemas read as an exact decimal", () => {
+    const fields = ["service", "config"].flatMap((folder) =>
+      [
+        ...readFileSync(`src/features/collections/${folder}/schemas.ts`, "utf8").matchAll(
+          /\b(\w+): (?:amount|exact)\b/g
+        ),
+      ].map((match) => match[1])
+    );
+    expect(fields.length).toBeGreaterThan(10);
+    expect(fields.filter((field) => !EXACT_KEYS.has(field))).toEqual([]);
   });
 });
