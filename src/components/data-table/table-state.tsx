@@ -1,3 +1,4 @@
+import { TableSkeleton } from "@/components/ui/skeleton";
 import { StateMessage } from "@/components/ui/state-message";
 import { Button } from "@/components/ui/button";
 
@@ -21,15 +22,7 @@ export function TableState({
   /** What an empty, unfiltered list means here, e.g. "No services" / "Add one before…". */
   empty?: TableEmpty;
 }) {
-  if (loading)
-    return (
-      <div role="status" aria-live="polite" className="space-y-4 p-8">
-        <span className="sr-only">Loading records</span>
-        {[1, 2, 3, 4].map((row) => (
-          <div key={row} aria-hidden="true" className="h-9 animate-pulse rounded bg-muted" />
-        ))}
-      </div>
-    );
+  if (loading) return <TableSkeleton />;
   if (error)
     return (
       <StateMessage

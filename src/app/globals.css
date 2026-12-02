@@ -411,6 +411,32 @@
   from {
     transform: translateX(-100%);
   }
+/* Loading placeholders (components/ui/skeleton.tsx). A block is warm stone that breathes slowly
+   between two stone tones; a whole placeholder fades in after 300ms, so a page that loads quickly
+   never flashes grey. Both stop for anyone who asks for less motion. */
+@utility skeleton-bone {
+  background: var(--psp-shade);
+  animation: skeleton-breathe 1.8s ease-in-out infinite;
+}
+@utility skeleton-appear {
+  animation: skeleton-appear 0.2s ease-out 0.3s both;
+}
+@keyframes skeleton-breathe {
+  50% {
+    background: var(--psp-divider);
+  }
+}
+@keyframes skeleton-appear {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-bone {
+    animation: none;
+  }
+}
+
   to {
     transform: translateX(300%);
   }
