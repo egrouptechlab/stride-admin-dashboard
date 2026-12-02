@@ -53,7 +53,7 @@ export const DEFAULT_PAYOUT_EVENT_GROUP = "PAYOUTS";
 
 export const MERCHANT_CODE_PATTERN = /^[A-Z][A-Z0-9]{2,7}$/;
 export const MCC_PATTERN = /^\d{4}$/;
-export const MERCHANT_PAGE_SIZE = 25;
+export const MERCHANT_PAGE_SIZE = 10;
 /** The list's page-size choices: the shared pager's sizes (a client module, so restated here). */
 export const MERCHANT_PAGE_SIZES = [10, 15, 25, 30, 50, 100] as const;
 

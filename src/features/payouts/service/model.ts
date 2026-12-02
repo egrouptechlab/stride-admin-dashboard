@@ -86,7 +86,7 @@ export interface PayoutQuery {
   size: number;
 }
 
-export const PAYOUT_PAGE_SIZE = 25;
+export const PAYOUT_PAGE_SIZE = 10;
 
 export const defaultPayoutQuery = (): PayoutQuery => ({
   status: "",

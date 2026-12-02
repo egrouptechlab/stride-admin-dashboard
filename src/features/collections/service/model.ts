@@ -752,8 +752,15 @@ export interface ChargeTotal {
   totalAmount: string | null;
 }
 
+export type ChargePayer = "CUSTOMER" | "MERCHANT";
+
 export interface ChargeReportPage extends ServicePage<ChargeReportRow> {
   totals: ChargeTotal[];
+  /**
+   * The totals for each payer over every row matching the other filters. A payer's entry is null
+   * when its read failed, and absent when the "Paid by" filter leaves it out.
+   */
+  byPayer?: Partial<Record<ChargePayer, ChargeTotal[] | null>>;
 }
 
 /** The charge report's filters. Days are UTC days, compared against the charge's `createdAt`. */
@@ -762,12 +769,14 @@ export interface ChargeReportQuery {
   toDay: string;
   merchantId: string;
   chargeTypeId: string;
-  paidBy: "" | "CUSTOMER" | "MERCHANT";
+  paidBy: "" | ChargePayer;
   requestStatus: string;
   /** 1-based, as the pager shows it. */
   page: number;
   pageSize: number;
 }
+
+export const CHARGE_PAYERS: readonly ChargePayer[] = ["MERCHANT", "CUSTOMER"];
 
 export const PAID_BY_LABELS: Record<string, string> = {
   CUSTOMER: "Customer",
@@ -785,7 +794,7 @@ export function defaultChargeReportQuery(now: Date = new Date()): ChargeReportQu
     paidBy: "",
     requestStatus: "",
     page: 1,
-    pageSize: 25,
+    pageSize: 10,
   };
 }
 

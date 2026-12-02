@@ -25,7 +25,7 @@ describe("payout list query", () => {
       fromDay: "2026-11-01",
       toDay: "",
       page: 3,
-      size: 25,
+      size: 10,
       merchantTransactionId: "",
     });
   });
