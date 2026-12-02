@@ -268,6 +268,7 @@ export function AttentionList({
         }
         confirmLabel="Send again"
         successMessage="Sent again"
+        tone="danger"
         onConfirm={({ idempotencyKey }) => {
           if (!retrying) return Promise.resolve({ success: false, message: "Nothing to retry" });
           // The version now shown: after a refused stale retry the list holds the fresh row.

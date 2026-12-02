@@ -113,6 +113,15 @@ const BAND_BADGE = {
   danger: "bg-white text-psp-danger ring-1 ring-inset ring-psp-danger/20",
 } as const;
 
+const BAND = {
+  default: "dialog-band",
+  danger: "dialog-band-danger",
+};
+const BAND_LINE = {
+  default: "bg-psp-line",
+  danger: "bg-psp-danger-line",
+};
+
 /**
  * Every dialog's header: a white band over a hairline (pale red for a dangerous action, so only
  * those stand out), an optional tinted icon badge and a short title that names the
@@ -137,7 +146,7 @@ function DialogBand({
       data-slot="dialog-band"
       className={cn(
         "relative flex shrink-0 items-center gap-3 py-3.5 pr-16 pl-6",
-        tone === "danger" ? "dialog-band-danger" : "dialog-band",
+        BAND[tone],
         className
       )}
     >
@@ -156,10 +165,7 @@ function DialogBand({
       {aside && <div className="shrink-0">{aside}</div>}
       <span
         aria-hidden="true"
-        className={cn(
-          "pointer-events-none absolute inset-x-0 bottom-0 h-px",
-          tone === "danger" ? "bg-psp-danger-line" : "bg-psp-line"
-        )}
+        className={cn("pointer-events-none absolute inset-x-0 bottom-0 h-px", BAND_LINE[tone])}
       />
     </div>
   );
