@@ -102,6 +102,12 @@ export const payoutColumns: DataColumn<PayoutRow>[] = [
     sortValue: (row) => textSortValue(destination(row)),
   },
   {
+    id: "billRef",
+    header: "Bill reference",
+    cell: (row) => mono(row.merchantBillRef),
+    sortValue: (row) => textSortValue(row.merchantBillRef),
+  },
+  {
     id: "amount",
     header: "Amount",
     className: "figures text-right tabular-nums",

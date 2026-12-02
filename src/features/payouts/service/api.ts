@@ -46,6 +46,9 @@ const payoutSchema = z
     phone: text,
     recipientIdentifier: text,
     recipientName: text,
+    merchantBillRef: text,
+    businessAccountRef: text,
+    accountReference: text,
     amount: text,
     currency: text,
     submittedAt: text,
@@ -84,6 +87,8 @@ function toRow(payout: z.output<typeof payoutSchema>): PayoutRow {
     destinationType: payout.destinationType ?? payout.method,
     recipient: recipient ? maskIdentifier(recipient) : null,
     recipientName: payout.recipientName,
+    // The service's name for it has varied; the paybill account reference is not masked.
+    merchantBillRef: payout.merchantBillRef ?? payout.businessAccountRef ?? payout.accountReference,
     amount: payout.amount,
     currency: payout.currency,
     submittedAt: payout.submittedAt ?? payout.createdAt,

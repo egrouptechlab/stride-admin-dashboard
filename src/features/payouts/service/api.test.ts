@@ -29,6 +29,25 @@ function clientAnswering(body: unknown) {
 }
 
 describe("payout lookups", () => {
+  it("reads a paybill payout's bill reference under either of the service's names", async () => {
+    const { client } = clientAnswering({
+      content: [
+        { ...payout, merchantBillRef: "INV-1" },
+        { ...payout, payoutId: "7d0d", businessAccountRef: "ACC-2" },
+        { ...payout, payoutId: "7d0e" },
+      ],
+      page: 0,
+      size: 10,
+      totalElements: 3,
+    });
+    const read = await createPayoutLookupApi(client, "t").list(defaultPayoutQuery());
+    expect(read.ok && read.data.records.map((row) => row.merchantBillRef)).toEqual([
+      "INV-1",
+      "ACC-2",
+      null,
+    ]);
+  });
+
   it("reads payout-service's own page shape (`page` from 0, as the sandbox sends it)", async () => {
     const { client } = clientAnswering({
       content: [payout],

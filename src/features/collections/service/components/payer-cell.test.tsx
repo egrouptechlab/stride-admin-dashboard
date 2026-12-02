@@ -14,9 +14,9 @@ const payerCell = (fields: Record<string, unknown>) => {
 afterEach(cleanup);
 
 describe("received payments payer cell", () => {
-  it("says no name was sent when an STK payment has only the number", () => {
+  it("says the name is still to come when an STK payment has only the number", () => {
     payerCell({ payerMsisdn: "254706006083", allocationMethod: "PAYMENT_REQUEST" });
-    expect(screen.getByText("No name sent")).toBeInTheDocument();
+    expect(screen.getByText("No name yet")).toBeInTheDocument();
     expect(screen.getByText("254706006083")).toBeInTheDocument();
   });
 
@@ -24,6 +24,19 @@ describe("received payments payer cell", () => {
     payerCell({ payerFirstName: "SAMUEL", allocationMethod: "REFERENCE_CODE" });
     expect(screen.getByText("SAMUEL")).toBeInTheDocument();
     expect(screen.getByText("Number hidden by provider")).toBeInTheDocument();
-    expect(screen.queryByText("No name sent")).not.toBeInTheDocument();
+    expect(screen.queryByText("No name yet")).not.toBeInTheDocument();
+  });
+});
+
+describe("received payments bill reference", () => {
+  it("shows the merchant's bill reference when the service sends one", () => {
+    const row = receiptRowSchema.parse({
+      publicId: "r-2",
+      status: "ALLOCATED",
+      merchantBillRef: "INV-2291",
+    });
+    const column = columnsFor("receipts").find((each) => each.id === "billRef")!;
+    render(<>{column.cell({ source: "receipts", row, raw: row } as LookupRow)}</>);
+    expect(screen.getByText("INV-2291")).toBeInTheDocument();
   });
 });

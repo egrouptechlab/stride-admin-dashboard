@@ -228,6 +228,8 @@ export interface ReceiptRow {
    * STK payments too. Null until a confirmation arrives.
    */
   payerFirstName: string | null;
+  /** The account reference the payer keyed in, as the merchant knows it; null when none. */
+  merchantBillRef?: string | null;
   /** The matched payment request's own details; all null when no request matched. */
   paymentRequestReferenceCode: string | null;
   paymentRequestMerchantTransactionReference: string | null;
