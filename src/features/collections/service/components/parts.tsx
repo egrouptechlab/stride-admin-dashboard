@@ -184,13 +184,13 @@ export function columnsFor(source: LookupSource): DataColumn<LookupRow>[] {
           {name ? (
             <span className="truncate text-psp-ink">{name}</span>
           ) : (
-            // STK payments: the provider's callback carries no name, so the service has none.
+            // The name comes with the paybill's C2B confirmation, which may not have arrived yet.
             item.source === "receipts" && (
               <span
                 className="whitespace-nowrap text-caption text-psp-muted"
-                title="The provider sent no name for this payment"
+                title="The name comes with the paybill's confirmation, which hasn't arrived for this payment"
               >
-                No name sent
+                No name yet
               </span>
             )
           )}
