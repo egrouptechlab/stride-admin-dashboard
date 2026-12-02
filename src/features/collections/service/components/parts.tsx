@@ -7,11 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Identifier } from "@/components/ui/identifier";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { statusLook } from "@/lib/status";
+import { cn } from "@/lib/utils";
 import { formatDateTime } from "@/lib/time";
 import {
   accountLabel,
   formatAmount,
   LOOKUP_ENDPOINTS,
+  payerNumberHidden,
   PAYMENT_MODE_LABELS,
   PUSH_STATUS_LOOKS,
   readServiceTime,
@@ -143,29 +145,68 @@ export function columnsFor(source: LookupSource): DataColumn<LookupRow>[] {
     cell: (item) => <span className="whitespace-nowrap">{showTime(rowTime(item))}</span>,
     sortValue: (item) => dateSortValue(readServiceTime(rowTime(item))),
   };
+  // Both rows carry the merchant's names and the payer's number (back-office routes only).
+  const merchant: DataColumn<LookupRow> = {
+    id: "merchant",
+    header: "Merchant",
+    cell: (item) => {
+      const row = item.row;
+      if (!row.merchantTradingName && !row.merchantCode)
+        return item.source === "receipts" && item.row.status === "SUSPENSE" ? (
+          <span className="text-psp-muted">None yet</span>
+        ) : (
+          "—"
+        );
+      return (
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate font-semibold text-psp-ink">
+            {row.merchantTradingName ?? row.merchantCode}
+          </span>
+          <span className="font-mono text-caption text-psp-muted">
+            {[row.merchantCode, row.serviceCode].filter(Boolean).join(" · ")}
+          </span>
+        </span>
+      );
+    },
+    sortValue: (item) => textSortValue(item.row.merchantTradingName),
+  };
+  const payer: DataColumn<LookupRow> = {
+    id: "payer",
+    header: "Payer",
+    cell: (item) => {
+      const name = item.source === "receipts" ? item.row.payerFirstName : null;
+      const number = item.row.payerMsisdn;
+      const hidden = item.source === "receipts" && payerNumberHidden(item.row);
+      if (!name && !number && !hidden) return <span className="text-psp-faint">—</span>;
+      return (
+        <span className="flex min-w-0 flex-col">
+          {name && <span className="truncate text-psp-ink">{name}</span>}
+          {number ? (
+            <span className={cn("whitespace-nowrap font-mono text-note", name && "text-psp-muted")}>
+              {number}
+            </span>
+          ) : (
+            <span
+              className="whitespace-nowrap text-caption text-psp-muted"
+              title="The provider sent a hashed number, not the phone number"
+            >
+              Number hidden by provider
+            </span>
+          )}
+        </span>
+      );
+    },
+    sortValue: (item) =>
+      textSortValue(
+        (item.source === "receipts" ? item.row.payerFirstName : null) ?? item.row.payerMsisdn
+      ),
+  };
   if (source === "requests") {
     const request = (item: LookupRow) => (item.source === "requests" ? item.row : null);
     return [
       id,
-      {
-        id: "merchant",
-        header: "Merchant",
-        cell: (item) => {
-          const row = request(item);
-          if (!row?.merchantTradingName && !row?.merchantCode) return "—";
-          return (
-            <span className="flex min-w-0 flex-col">
-              <span className="truncate font-semibold text-psp-ink">
-                {row.merchantTradingName ?? row.merchantCode}
-              </span>
-              <span className="font-mono text-caption text-psp-muted">
-                {[row.merchantCode, row.serviceCode].filter(Boolean).join(" · ")}
-              </span>
-            </span>
-          );
-        },
-        sortValue: (item) => textSortValue(request(item)?.merchantTradingName ?? null),
-      },
+      merchant,
+      payer,
       {
         id: "reference",
         header: "Reference code",
@@ -259,8 +300,11 @@ export function columnsFor(source: LookupSource): DataColumn<LookupRow>[] {
       time,
     ];
   }
+  const receipt = (item: LookupRow) => (item.source === "receipts" ? item.row : null);
   return [
     id,
+    merchant,
+    payer,
     {
       id: "transaction",
       header: "Provider transaction",
@@ -277,9 +321,28 @@ export function columnsFor(source: LookupSource): DataColumn<LookupRow>[] {
       cell: (item) => <span className="font-mono text-note">{item.row.referenceCode ?? "—"}</span>,
       sortValue: (item) => textSortValue(item.row.referenceCode),
     },
-    amount,
+    {
+      ...amount,
+      cell: (item) => {
+        const currency = receipt(item)?.currencyCode;
+        return (
+          <span className="figures whitespace-nowrap">
+            {currency && <span className="mr-1 text-caption text-psp-muted">{currency}</span>}
+            {formatAmount(item.row.amount)}
+          </span>
+        );
+      },
+    },
     status,
     time,
+    {
+      id: "createdAt",
+      header: "Created",
+      cell: (item) => (
+        <span className="whitespace-nowrap">{showTime(receipt(item)?.createdAt ?? null)}</span>
+      ),
+      sortValue: (item) => dateSortValue(readServiceTime(receipt(item)?.createdAt ?? null)),
+    },
   ];
 }
 

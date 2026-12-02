@@ -179,6 +179,7 @@ export const API_ROUTE_TEMPLATES = [
   "/reports/payment-requests/:publicId",
   "/reports/received-payments",
   "/reports/received-payments/:publicId",
+  "/reports/payment-request-charges",
   "/config/fee-plans",
   "/config/fee-plans/:id",
   "/config/fee-plans/:id/tiers",

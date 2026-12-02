@@ -18,6 +18,7 @@ import {
   type LookupRow,
   type LookupSummary,
   type LookupTimeline,
+  type MerchantOption,
   type PaybillOption,
   type Section,
 } from "./model";
@@ -210,4 +211,19 @@ export async function loadLookupPage(
       search: search?.kind ?? null,
     },
   };
+}
+
+/** The merchants the charge report can be narrowed to (first 100 by the service's order); null if unavailable. */
+export async function loadMerchantOptions(): Promise<MerchantOption[] | null> {
+  const merchants = await (
+    await configApi()
+  ).merchants({ search: "", merchantCode: "", identityStatus: "", page: 1 }, MAX_SERVICE_PAGE_SIZE);
+  return merchants.ok
+    ? merchants.data.records.map((merchant) => ({
+        id: merchant.id,
+        label: merchant.merchantCode
+          ? `${merchant.tradingName} · ${merchant.merchantCode}`
+          : merchant.tradingName,
+      }))
+    : null;
 }
