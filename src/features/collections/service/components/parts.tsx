@@ -316,19 +316,27 @@ export function columnsFor(source: LookupSource): DataColumn<LookupRow>[] {
     payer,
     {
       id: "transaction",
-      header: "Provider transaction",
-      cell: (item) =>
-        item.source === "receipts" ? (
-          <span className="font-mono text-note">{item.row.providerTransactionId ?? "—"}</span>
-        ) : null,
-      sortValue: (item) =>
-        item.source === "receipts" ? textSortValue(item.row.providerTransactionId) : null,
-    },
-    {
-      id: "reference",
-      header: "Reference code",
-      cell: (item) => <span className="font-mono text-note">{item.row.referenceCode ?? "—"}</span>,
-      sortValue: (item) => textSortValue(item.row.referenceCode),
+      header: "Transaction",
+      cell: (item) => {
+        const row = receipt(item);
+        if (!row) return null;
+        // The code the payer used; left out when it is the matched request's own, shown beside it.
+        const usedCode =
+          row.referenceCode && row.referenceCode !== row.paymentRequestReferenceCode
+            ? row.referenceCode
+            : null;
+        return (
+          <span className="flex min-w-0 flex-col">
+            <span className="font-mono text-note text-psp-ink">
+              {row.providerTransactionId ?? "—"}
+            </span>
+            {usedCode && (
+              <span className="font-mono text-caption text-psp-muted">Ref {usedCode}</span>
+            )}
+          </span>
+        );
+      },
+      sortValue: (item) => textSortValue(receipt(item)?.providerTransactionId ?? null),
     },
     {
       id: "paymentRequest",
@@ -363,24 +371,44 @@ export function columnsFor(source: LookupSource): DataColumn<LookupRow>[] {
     {
       ...amount,
       cell: (item) => {
-        const currency = receipt(item)?.currencyCode;
+        const row = receipt(item);
+        const charged = row?.totalCharges && Number(row.totalCharges) !== 0;
         return (
-          <span className="figures whitespace-nowrap">
-            {currency && <span className="mr-1 text-caption text-psp-muted">{currency}</span>}
-            {formatAmount(item.row.amount)}
+          <span className="flex flex-col items-end">
+            <span className="figures whitespace-nowrap">
+              {row?.currencyCode && (
+                <span className="mr-1 text-caption text-psp-muted">{row.currencyCode}</span>
+              )}
+              {formatAmount(item.row.amount)}
+            </span>
+            {charged && (
+              <span className="figures whitespace-nowrap text-caption text-psp-muted">
+                Net {formatAmount(row.netAmount)}
+              </span>
+            )}
           </span>
         );
       },
     },
     status,
-    time,
     {
-      id: "createdAt",
-      header: "Created",
-      cell: (item) => (
-        <span className="whitespace-nowrap">{showTime(receipt(item)?.createdAt ?? null)}</span>
-      ),
-      sortValue: (item) => dateSortValue(readServiceTime(receipt(item)?.createdAt ?? null)),
+      ...time,
+      cell: (item) => {
+        const created = receipt(item)?.createdAt ?? null;
+        return (
+          <span className="flex flex-col">
+            <span className="whitespace-nowrap">{showTime(rowTime(item))}</span>
+            {created && (
+              <span
+                className="whitespace-nowrap text-caption text-psp-muted"
+                title="When collection-service recorded it"
+              >
+                Recorded {showTime(created)}
+              </span>
+            )}
+          </span>
+        );
+      },
     },
   ];
 }
