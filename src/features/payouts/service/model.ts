@@ -72,12 +72,20 @@ export const PAYOUT_STATUS_LOOKS: StatusLooks = {
   AWAITING_APPROVAL: { label: "Awaiting approval", tone: "warning" },
 };
 
-export const DESTINATION_TYPES = ["MOBILE", "TILL", "PAYBILL", "BANK"] as const;
+/** payout-service's destination types (`payout_request.destination_type`). */
+export const DESTINATION_TYPES = [
+  "MOBILE_MONEY",
+  "PESALINK_PHONE",
+  "BANK_ACCOUNT",
+  "TILL",
+  "PAYBILL",
+] as const;
 export const DESTINATION_LABELS: Record<string, string> = {
-  MOBILE: "Mobile money",
+  MOBILE_MONEY: "Mobile money",
+  PESALINK_PHONE: "PesaLink (phone)",
+  BANK_ACCOUNT: "Bank account",
   TILL: "Till",
   PAYBILL: "Paybill",
-  BANK: "Bank account",
 };
 
 export const PAYOUT_TYPES = ["PAYOUT", "REFUND", "REVERSAL"] as const;
@@ -297,8 +305,11 @@ export const payoutHref = (payoutId: string) => `/payouts/list/${encodeURICompon
 /** Field names that carry an account number. Phone and MSISDN fields are shown whole. */
 const SENSITIVE = /recipientIdentifier|accountNumber|destinationAccount/i;
 
-/** Whether the payee of a record is a mobile number, which is shown whole. */
-export const isMobileDestination = (type: unknown) => String(type ?? "").toUpperCase() === "MOBILE";
+const PHONE_DESTINATIONS = new Set(["MOBILE_MONEY", "PESALINK_PHONE"]);
+
+/** Whether a record's payee is a phone number (mobile money or PesaLink), shown whole. */
+export const isMobileDestination = (type: unknown) =>
+  PHONE_DESTINATIONS.has(String(type ?? "").toUpperCase());
 
 /** "2547•••••001": the first four and last three characters; shorter values all hidden. */
 export function maskIdentifier(value: string): string {

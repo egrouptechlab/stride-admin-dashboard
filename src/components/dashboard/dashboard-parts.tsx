@@ -16,7 +16,16 @@ export interface DashboardPeriod {
   fromDay: string;
   toDay: string;
 }
-export type Preset = "today" | "7" | "30" | "custom";
+export type Preset = "today" | "3" | "7" | "30" | "90" | "custom";
+
+/** The presets ending today, by their length in days, in the order the switch shows them. */
+const PRESET_DAYS = [
+  ["today", 1],
+  ["3", 3],
+  ["7", 7],
+  ["30", 30],
+  ["90", 90],
+] as const;
 
 /** `day` moved by `days` (negative for earlier), on the calendar: no time zones involved. */
 export function shiftDay(day: string, days: number) {
@@ -27,10 +36,8 @@ export function shiftDay(day: string, days: number) {
 /** The picker's choice that shows `period`: a preset when it is one, custom otherwise. */
 export function presetFor(period: DashboardPeriod, today: string): Preset {
   if (period.toDay !== today) return "custom";
-  if (period.fromDay === today) return "today";
-  if (period.fromDay === shiftDay(today, -6)) return "7";
-  if (period.fromDay === shiftDay(today, -29)) return "30";
-  return "custom";
+  const match = PRESET_DAYS.find(([, days]) => period.fromDay === shiftDay(today, 1 - days));
+  return match ? match[0] : "custom";
 }
 
 /** "previous day", "previous 7 days": the period a comparison is against. */
@@ -51,8 +58,7 @@ const dayMonth = new Intl.DateTimeFormat("en-GB", {
 /** The period as a card's corner label: "Today", "Last 7 days", "3 Nov – 24 Nov". */
 export function periodLabel(preset: Preset, period: DashboardPeriod) {
   if (preset === "today") return "Today";
-  if (preset === "7") return "Last 7 days";
-  if (preset === "30") return "Last 30 days";
+  if (preset !== "custom") return `Last ${preset} days`;
   const day = (value: string) => dayMonth.format(new Date(`${value}T00:00:00Z`));
   return period.fromDay === period.toDay
     ? day(period.fromDay)
@@ -117,7 +123,7 @@ export function useDashboardPeriod<T>(
   return { preset, setPreset, period, setPeriod, data, error, loading };
 }
 
-/** Today, the last 7 or 30 days, or a custom range of EAT days. */
+/** Today, the last 3, 7, 30 or 90 days, or a custom range of EAT days. */
 export function PeriodControls({
   today,
   preset,
@@ -136,9 +142,8 @@ export function PeriodControls({
   const choose = (value: string) => {
     const next = value as Preset;
     setPreset(next);
-    if (next === "today") setPeriod({ fromDay: today, toDay: today });
-    if (next === "7") setPeriod({ fromDay: shiftDay(today, -6), toDay: today });
-    if (next === "30") setPeriod({ fromDay: shiftDay(today, -29), toDay: today });
+    const days = PRESET_DAYS.find(([preset]) => preset === next)?.[1];
+    if (days) setPeriod({ fromDay: shiftDay(today, 1 - days), toDay: today });
   };
   return (
     <div className="flex flex-wrap items-center gap-3">
@@ -148,9 +153,10 @@ export function PeriodControls({
         value={preset}
         onChange={choose}
         options={[
-          { value: "today", label: "Today" },
-          { value: "7", label: "7 days" },
-          { value: "30", label: "30 days" },
+          ...PRESET_DAYS.map(([value]) => ({
+            value,
+            label: value === "today" ? "Today" : `${value} days`,
+          })),
           { value: "custom", label: "Custom" },
         ]}
       />

@@ -35,7 +35,7 @@ const opsRow = {
   merchantCode: "ACME",
   serviceCode: "MOBILE_MONEY",
   merchantTransactionReference: "pm-1",
-  destinationType: "MOBILE",
+  destinationType: "MOBILE_MONEY",
   destinationAccount: "254700000001",
   payoutAccountIdentifier: "600111",
   payoutAccountName: "Acme B2C",
@@ -118,7 +118,7 @@ describe("payout lookups", () => {
 
   it("still masks a bank account paid before the row leaves the server (rule 2)", async () => {
     const { client } = clientAnswering(
-      opsPage([{ ...opsRow, destinationType: "BANK", destinationAccount: "0123456789012" }])
+      opsPage([{ ...opsRow, destinationType: "BANK_ACCOUNT", destinationAccount: "0123456789012" }])
     );
     const read = await createPayoutLookupApi(client, "t").list(defaultPayoutQuery());
     expect(read.ok && read.data.records[0].recipient).toBe("0123••••••012");
