@@ -98,21 +98,25 @@ describe("masking (rule 2)", () => {
     expect(maskIdentifier("123456")).toBe("••••••");
   });
 
-  it("masks phone and account numbers at any depth, and nothing else", () => {
+  it("masks account numbers at any depth, and leaves mobile numbers whole", () => {
     expect(
       maskSensitive({
         phone: "254700000001",
         recipientIdentifier: 2044699985,
-        phoneMasked: "2547****001",
+        accountNumber: "0123456789012",
         amount: "200.00",
         attempts: [{ msisdn: "254711222333", status: "SUCCESS" }],
+        mobile: { destinationType: "MOBILE", destinationAccount: "254722000111" },
+        bank: { destinationType: "BANK", destinationAccount: "9988776655" },
       })
     ).toEqual({
-      phone: "2547•••••001",
+      phone: "254700000001",
       recipientIdentifier: "2044•••985",
-      phoneMasked: "2547****001",
+      accountNumber: "0123••••••012",
       amount: "200.00",
-      attempts: [{ msisdn: "2547•••••333", status: "SUCCESS" }],
+      attempts: [{ msisdn: "254711222333", status: "SUCCESS" }],
+      mobile: { destinationType: "MOBILE", destinationAccount: "254722000111" },
+      bank: { destinationType: "BANK", destinationAccount: "9988•••655" },
     });
   });
 });

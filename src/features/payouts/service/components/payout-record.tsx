@@ -48,7 +48,8 @@ const label = (entry: ServiceFields, keys: string[], fallback: string) => {
 /**
  * One payout from payout-service: the headline, every field it sent, then what happened to it:
  * each provider attempt, the charges applied at creation and the callbacks received. Each part
- * reads its own endpoint, so one failing never hides the rest. Numbers are masked.
+ * reads its own endpoint, so one failing never hides the rest. Account numbers are masked;
+ * mobile numbers are shown whole.
  */
 export function PayoutRecord({
   row,
@@ -74,7 +75,8 @@ export function PayoutRecord({
         message={row.resultDescription}
         facts={[
           { label: "Merchant", value: row.merchantTradingName ?? "—" },
-          { label: "Recipient", value: row.recipientName ?? row.recipient ?? "—" },
+          { label: "Recipient", value: row.recipientName ?? "—" },
+          { label: "Recipient number", value: row.recipient ?? "—", mono: true },
           {
             label: "Paid to",
             value: row.destinationType
@@ -82,8 +84,10 @@ export function PayoutRecord({
               : "—",
           },
           { label: "Source account", value: row.payoutAccountIdentifier ?? "—", mono: true },
+          { label: "Created", value: showPayoutTime(row.createdAt) },
           { label: "Submitted", value: showPayoutTime(row.submittedAt) },
           { label: "Completed", value: showPayoutTime(row.completedAt) },
+          { label: "Last updated", value: showPayoutTime(row.updatedAt) },
         ]}
         actions={<JsonViewer value={body} title="payout-service response" label="View response" />}
       />

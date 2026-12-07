@@ -9,17 +9,17 @@ import {
   Copy,
   ExternalLink,
   Hourglass,
-  RefreshCw,
 } from "lucide-react";
+import { ListPeriodBar } from "@/components/dashboard/list-period-bar";
 import { PeriodStatement } from "@/components/dashboard/period-statement";
+import { useColumnChoice } from "@/components/data-table/column-choice";
 import { DataTable } from "@/components/data-table/data-table";
 import { FilterSelect, ListToolbar, ToolbarInput } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { RowActions } from "@/components/data-table/row-actions";
 import { useClientSort } from "@/components/data-table/use-client-sort";
-import { DateRangePicker } from "@/components/portal/date-range-picker";
-import { Button } from "@/components/ui/button";
 import { statusLook } from "@/lib/status";
+import { eatToday } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { formatCount } from "@/features/collections/service/model";
 import { ServiceErrorNotice } from "@/features/collections/service/components/parts";
@@ -51,7 +51,7 @@ export interface PayoutCounts {
 
 /**
  * Every merchant's payouts, live from payout-service (`GET /ops/payouts`), laid out like Payment
- * requests: the figures, one row of filters, then the table. The service filters and pages, so the
+ * requests: the period bar, the figures, one row of filters, then the table. The service filters and pages, so the
  * URL carries the filters and links can be shared; sorting orders the page on screen. Days are
  * EAT, as the service bounds them.
  */
@@ -73,7 +73,9 @@ export function PayoutList({
   const [pending, startTransition] = useTransition();
   const [reference, setReference] = useState(query.merchantTransactionId);
   const [account, setAccount] = useState(query.payoutAccountIdentifier);
-  const sorted = useClientSort(page?.records ?? [], payoutColumns);
+  const [today] = useState(() => eatToday());
+  const columns = useColumnChoice("payouts", payoutColumns);
+  const sorted = useClientSort(page?.records ?? [], columns.visible);
   const nextSize = useRef<number | null>(null);
   const filtered = Boolean(
     query.status ||
@@ -106,6 +108,16 @@ export function PayoutList({
 
   return (
     <div className="flex flex-col gap-4">
+      <ListPeriodBar
+        range={{ fromDay: query.fromDay, toDay: query.toDay }}
+        today={today}
+        onChange={(range) => go(range)}
+        onRefresh={refresh}
+        busy={pending}
+        all="All payouts"
+        caption="Every merchant · EAT days, by when the payout was submitted"
+        hint="EAT days, when the payout was submitted"
+      />
       <PeriodStatement
         label="Payout figures"
         figures={[
@@ -227,22 +239,9 @@ export function PayoutList({
               mono
               className="w-40"
             />
-            <DateRangePicker
-              compact
-              clearable
-              value={{ from: query.fromDay, to: query.toDay }}
-              onChange={(range) => go({ fromDay: range.from, toDay: range.to })}
-              hint="EAT days, when the payout was submitted"
-              busy={pending}
-            />
           </>
         }
-        actions={
-          <Button variant="outline" onClick={refresh} disabled={pending}>
-            <RefreshCw aria-hidden="true" className={cn(pending && "animate-spin")} />
-            Refresh
-          </Button>
-        }
+        actions={columns.menu}
       />
       {error && <ServiceErrorNotice error={error} onRetry={refresh} />}
       <section
@@ -254,7 +253,7 @@ export function PayoutList({
         )}
       >
         <DataTable
-          columns={payoutColumns}
+          columns={columns.visible}
           rows={sorted.rows}
           {...sorted.sorting}
           getRowId={(row) => row.payoutId}
