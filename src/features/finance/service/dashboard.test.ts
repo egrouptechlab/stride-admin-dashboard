@@ -1,0 +1,87 @@
+import { describe, expect, it } from "vitest";
+import { financeAttention, revenueCurrencies } from "./dashboard";
+import type { FinanceDashboard, RevenueTotals } from "./model";
+
+const totals = (currency: string, feeRevenue: string): RevenueTotals => ({
+  currency,
+  feeRevenue,
+  providerFeeExpense: "0.00",
+  netRevenue: feeRevenue,
+  exciseDuty: "0.00",
+  partnerCommission: "0.00",
+});
+
+const quiet: FinanceDashboard["waiting"] = {
+  openFindings: {},
+  recentDrops: 0,
+  parkedForwards: 0,
+  oldActiveHolds: { count: 0, amountByCurrency: [], oldestCreatedAt: null },
+  unsentRefundResults: 0,
+  ledgerBreaks: 0,
+};
+const dashboard = (waiting: Partial<FinanceDashboard["waiting"]>) =>
+  ({ waiting: { ...quiet, ...waiting } }) as FinanceDashboard;
+
+describe("finance dashboard: what waits", () => {
+  it("waits on nothing when every count is zero", () => {
+    expect(financeAttention(dashboard({})).filter((item) => item.waiting)).toEqual([]);
+  });
+
+  it("counts open findings across rules and names each rule with its count", () => {
+    const findings = financeAttention(
+      dashboard({
+        openFindings: {
+          DRIFT: { count: 2, oldestFirstSeenAt: "2026-12-05T10:00:00Z" },
+          NO_PROVIDER_BALANCE: { count: 1, oldestFirstSeenAt: "2026-12-06T10:00:00Z" },
+          LEDGER_BEHIND: { count: 0, oldestFirstSeenAt: null },
+        },
+      })
+    ).find((item) => item.id === "findings")!;
+    expect(findings.value).toBe(3);
+    expect(findings.waiting).toBe(true);
+    expect(findings.detail).toMatch(/^Drift 2, No provider balance 1; the oldest first seen /);
+  });
+
+  it("shows old holds' money per currency as the service summed it, never added across", () => {
+    const holds = financeAttention(
+      dashboard({
+        oldActiveHolds: {
+          count: 4,
+          amountByCurrency: [
+            { currency: "KES", amount: "250000.00" },
+            { currency: "USD", amount: "120.50" },
+          ],
+          oldestCreatedAt: null,
+        },
+      })
+    ).find((item) => item.id === "holds")!;
+    expect(holds.detail).toBe("KES 250,000 and USD 120.50");
+  });
+
+  it("names an age past a week as its date, the month still capitalised", () => {
+    const holds = financeAttention(
+      dashboard({
+        oldActiveHolds: { count: 1, amountByCurrency: [], oldestCreatedAt: "2026-10-01T10:00:00Z" },
+      })
+    ).find((item) => item.id === "holds")!;
+    expect(holds.detail).toMatch(/^the oldest held \d{2} Oct 2026$/);
+  });
+});
+
+describe("finance dashboard: which currency leads", () => {
+  it("leads with the largest fee revenue, compared exactly", () => {
+    const pick = revenueCurrencies({
+      revenue: [totals("USD", "999.99"), totals("KES", "90071992547409931.00")],
+      previousRevenue: [totals("KES", "10.00")],
+    });
+    expect(pick.main?.currency).toBe("KES");
+    expect(pick.before?.feeRevenue).toBe("10.00");
+    expect(pick.others).toEqual(["USD"]);
+  });
+
+  it("falls back to the previous period's currency when nothing moved now", () => {
+    const pick = revenueCurrencies({ revenue: [], previousRevenue: [totals("KES", "5.00")] });
+    expect(pick.main?.currency).toBe("KES");
+    expect(pick.now).toBeUndefined();
+  });
+});

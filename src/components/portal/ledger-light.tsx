@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import type { LedgerHealth } from "@/features/finance/model";
+import type { LedgerHealth } from "@/features/finance/service/model";
 
 /**
  * The ledger's status light (spec FIN-03), in the header for every signed-in staff member: green

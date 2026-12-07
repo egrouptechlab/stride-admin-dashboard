@@ -12,6 +12,7 @@ import {
   FileSpreadsheet,
   GitCompareArrows,
   LayoutDashboard,
+  NotebookText,
   Landmark,
   Lock,
   PiggyBank,
@@ -321,6 +322,12 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           href: "/finance/accounts",
           permissions: [PERMISSIONS.ledgerView],
           icon: BookOpen,
+        },
+        {
+          label: "Journal entries",
+          href: "/finance/entries",
+          permissions: [PERMISSIONS.ledgerView],
+          icon: NotebookText,
         },
         {
           label: "Reconciliation",

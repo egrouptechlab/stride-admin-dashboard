@@ -9,7 +9,7 @@ import { UserMenu } from "./user-menu";
 import { openWorkspaces } from "./workspaces";
 import { LedgerLight } from "./ledger-light";
 import { BrandMark } from "./brand-mark";
-import type { LedgerHealth } from "@/features/finance/model";
+import type { LedgerHealth } from "@/features/finance/service/model";
 
 /** The workspaces the user can open, for the profile: "Payouts, Finance", or "—". */
 function scopeOf(grants: readonly EffectiveGrant[]) {

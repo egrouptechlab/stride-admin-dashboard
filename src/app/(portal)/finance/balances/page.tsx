@@ -1,16 +1,18 @@
 import { notFound } from "next/navigation";
 import { PageHeading } from "@/components/portal/page-heading";
-import { AlertBanner } from "@/components/ui/alert-banner";
 import { PERMISSIONS } from "@/lib/auth/catalog";
-import { hasAnyPermission, hasPermission } from "@/lib/auth/permissions";
+import { hasAnyPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
-import { enumParam } from "@/lib/url-params";
-import { financeApi } from "@/features/finance/api";
-import { BalancesRegister } from "@/features/finance/components/balances-register";
-import { ACCOUNT_LOOKS, type BalanceQuery } from "@/features/finance/model";
-import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
+import { enumParam, idParam } from "@/lib/url-params";
+import { financeReportsApi } from "@/features/finance/service/api";
+import { BalancesRegister } from "@/features/finance/service/components/balances-register";
+import {
+  defaultBalancesQuery,
+  isCurrencyCode,
+  type BalancesQuery,
+} from "@/features/finance/service/model";
 
-/** FIN-01: merchant balances; ledger or payout viewers read, a controller freezes. */
+/** Merchant balances per currency, live from the ledger; ledger or payout viewers, read-only. */
 export default async function MerchantBalancesPage({
   searchParams,
 }: PageProps<"/finance/balances">) {
@@ -18,27 +20,22 @@ export default async function MerchantBalancesPage({
   if (!hasAnyPermission(session.grants, [PERMISSIONS.ledgerView, PERMISSIONS.payoutView]))
     notFound();
   const params = await searchParams;
-  const initialQuery: BalanceQuery = {
-    page: 1,
-    pageSize: DEFAULT_PAGE_SIZE,
-    status: enumParam(params.status, Object.keys(ACCOUNT_LOOKS)),
+  const currency = typeof params.currency === "string" ? params.currency : "";
+  const query: BalancesQuery = {
+    ...defaultBalancesQuery(),
+    organisationId: String(idParam(params.organisation) ?? ""),
+    currency: isCurrencyCode(currency) ? currency : "",
+    status: enumParam(params.status, ["ACTIVE", "FROZEN", "CLOSED"] as const) ?? "",
   };
-  const page = await financeApi.balances(initialQuery).catch(() => null);
+  const result = await (await financeReportsApi()).merchantBalances(query);
   return (
     <>
       <PageHeading title="Merchant balances" section="Finance" />
-      {page ? (
-        <BalancesRegister
-          initial={page}
-          initialQuery={initialQuery}
-          canFreeze={hasPermission(session.grants, PERMISSIONS.ledgerAdjust)}
-          canOpenStatements={hasPermission(session.grants, PERMISSIONS.ledgerView)}
-        />
-      ) : (
-        <AlertBanner tone="warning">
-          Merchant balances could not be loaded. Refresh the page to try again.
-        </AlertBanner>
-      )}
+      <BalancesRegister
+        initial={result.ok ? result.data : null}
+        initialError={result.ok ? null : result.error}
+        initialQuery={query}
+      />
     </>
   );
 }

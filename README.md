@@ -128,6 +128,31 @@ Screens the service has no route for yet (the dashboard, STK pushes, reference l
 
 The service trusts these headers from its gateway; until the BFF fronts it, the portal sends them from the settings above. Real authentication replaces them in that one transport. With the service down or the base URL unset, each panel shows the error and the rest of the portal is unaffected.
 
+### Finance: live from finance-service
+
+The Finance workspace reads stride-finance-service (the ledger) directly, not through the BFF, and always live, whatever `PORTAL_API_MODE` says. Every route is a read-only `GET /reports/**` with the dashboard key; the portal never writes to the ledger.
+
+| Page                       | finance-service route                                       |
+| -------------------------- | ----------------------------------------------------------- |
+| Overview (dashboard)       | `GET /reports/dashboard?from=&to=`                          |
+| Ledger controls            | `GET /reports/controls`                                     |
+| Header ledger light        | `GET /reports/health` (staff only, reused for 60 s)         |
+| Merchant balances          | `GET /reports/merchant-balances`                            |
+| Ledger accounts, statement | `GET /reports/accounts`, `/reports/accounts/{id}/statement` |
+| Journal entries, entry     | `GET /reports/entries`, `/reports/entries/{journalEntryId}` |
+| Reconciliation             | `GET /reports/reconcile-findings`, with `/reports/float`    |
+| Float                      | `GET /reports/float`                                        |
+| Revenue and costs          | `GET /reports/revenue?from=&to=`                            |
+| Holds                      | `GET /reports/holds`                                        |
+
+Periods are East Africa days sent as UTC instants (`from` included, `to` excluded, at most 366 days); pages count from 0 on the wire and hold 1–100 rows. Adjustments still read the in-process mock until the service has routes for them. The client is `src/lib/api/finance-service.ts`; the feature is in `src/features/finance/service/`.
+
+| Variable                            | Default | Purpose                                                                      |
+| ----------------------------------- | ------- | ---------------------------------------------------------------------------- |
+| `FINANCE_SERVICE_BASE_URL`          | none    | The service with its context path, e.g. `http://localhost:8082/api/v1`       |
+| `FINANCE_SERVICE_TIMEOUT_MS`        | `10000` | Per-request timeout (the header light uses 3 s)                              |
+| `FINANCE_SERVICE_DASHBOARD_API_KEY` | none    | Sent as `X-Dashboard-Api-Key` on `/reports/**`; without it nothing is called |
+
 ## Scripts
 
 | Command             | Purpose                                               |

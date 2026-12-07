@@ -348,28 +348,28 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
     {
       id: "FIN-01",
       name: "Merchant balances",
-      summary: "Available, reserved and holds; freeze or unfreeze",
+      summary: "Available, reserved and active holds per merchant and currency",
       opensWith: [P.ledgerView, P.payoutView],
       href: "/finance/balances",
     },
     {
       id: "FIN-02",
       name: "Statements and entries",
-      summary: "Account statements and every entry's lines",
+      summary: "Ledger accounts, their statements, and every journal entry's lines",
       opensWith: [P.ledgerView],
       href: "/finance/accounts",
     },
     {
       id: "FIN-04",
       name: "Reconciliation",
-      summary: "Collections, suspense, holds and float against the ledger",
+      summary: "Where providers' balances and the ledger disagree",
       opensWith: [P.ledgerView],
       href: "/finance/reconciliation",
     },
     {
       id: "FIN-05",
       name: "Holds",
-      summary: "Active holds by age, chased through their payouts",
+      summary: "Payout and refund holds, the longest held first",
       opensWith: [P.ledgerView, P.payoutView],
       href: "/finance/holds",
     },
@@ -383,16 +383,16 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
     },
     {
       id: "FIN-07",
-      name: "Float funding and sweeps",
-      summary: "Fund the float, start and complete sweeps",
-      // A posting screen: the card is Finance's. Ledger viewers read the page from the menu.
+      name: "Float",
+      summary: "Money held at providers beside what they last reported",
+      // The card is Finance's. Ledger viewers read the page from the menu.
       opensWith: [P.floatFund],
       href: "/finance/float",
     },
     {
       id: "FIN-08",
       name: "Revenue and costs",
-      summary: "Fees earned and provider charges for a period, checked against the ledger",
+      summary: "Fee revenue, provider fees, excise duty and commission for a period",
       // Ledger figures: psp.ledger.view, like the rest of Finance. Export needs psp.report.view.
       opensWith: [P.ledgerView],
       href: "/finance/revenue",
