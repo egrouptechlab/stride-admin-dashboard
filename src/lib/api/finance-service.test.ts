@@ -1,0 +1,130 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
+import { z } from "zod";
+import { DirectServiceTransport } from "./collection-service-transport";
+import { financeServiceSettings } from "./finance-service";
+
+const settings = (env: Record<string, string>) =>
+  financeServiceSettings(env as unknown as NodeJS.ProcessEnv);
+const transport = new DirectServiceTransport(
+  settings({
+    FINANCE_SERVICE_BASE_URL: "https://finance.test/api/v1/",
+    FINANCE_SERVICE_DASHBOARD_API_KEY: "finance-key",
+  })
+);
+
+const headersOf = (fetchMock: ReturnType<typeof vi.fn>) =>
+  (fetchMock.mock.calls[0] as unknown as [URL, RequestInit])[1].headers as Record<string, string>;
+const urlOf = (fetchMock: ReturnType<typeof vi.fn>) =>
+  (fetchMock.mock.calls[0] as unknown as [URL])[0].toString();
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("finance-service transport", () => {
+  it("reads reports with the dashboard key only: no identity is ever sent", async () => {
+    const fetchMock = vi.fn(async () => new Response('{"payload":{}}', { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await transport.request(
+      {
+        method: "GET",
+        path: "/reports/health",
+        routeTemplate: "/reports/health",
+        correlationId: "c",
+      },
+      z.unknown()
+    );
+    const headers = headersOf(fetchMock);
+    expect(urlOf(fetchMock)).toBe("https://finance.test/api/v1/reports/health");
+    expect(headers["X-Dashboard-Api-Key"]).toBe("finance-key");
+    expect(headers["X-User-Id"]).toBeUndefined();
+    expect(headers["X-User-Grants"]).toBeUndefined();
+  });
+
+  it("never writes to the ledger: any non-GET is refused before a request is made", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(
+      transport.request(
+        {
+          method: "POST",
+          path: "/reports/holds",
+          routeTemplate: "/reports/holds",
+          body: {},
+          correlationId: "c",
+        },
+        z.unknown()
+      )
+    ).rejects.toThrow("Lookups against finance-service are read-only");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses to call without a key rather than sending an empty one", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const keyless = new DirectServiceTransport(
+      settings({ FINANCE_SERVICE_BASE_URL: "https://finance.test/api/v1" })
+    );
+    await expect(
+      keyless.request(
+        {
+          method: "GET",
+          path: "/reports/health",
+          routeTemplate: "/reports/health",
+          correlationId: "c",
+        },
+        z.unknown()
+      )
+    ).rejects.toThrow("FINANCE_SERVICE_DASHBOARD_API_KEY is not set");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps a ledger amount sent as a JSON number exact instead of rounding it", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response('{"payload":{"balance":12345678901234567.89,"accountId":7}}', {
+            status: 200,
+          })
+      )
+    );
+    const body = await transport.request(
+      {
+        method: "GET",
+        path: "/reports/accounts",
+        routeTemplate: "/reports/accounts",
+        correlationId: "c",
+      },
+      z.object({ payload: z.object({ balance: z.string(), accountId: z.number() }) })
+    );
+    expect(body.payload).toEqual({ balance: "12345678901234567.89", accountId: 7 });
+  });
+
+  it("passes the service's 401 through in its own words, with its code", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            '{"resultCode":401,"success":false,"message":"Invalid X-Dashboard-Api-Key.","errorCode":"UNAUTHORIZED"}',
+            { status: 401 }
+          )
+      )
+    );
+    await expect(
+      transport.request(
+        {
+          method: "GET",
+          path: "/reports/float",
+          routeTemplate: "/reports/float",
+          correlationId: "c",
+        },
+        z.unknown()
+      )
+    ).rejects.toMatchObject({
+      status: 401,
+      message: "Invalid X-Dashboard-Api-Key. (UNAUTHORIZED)",
+    });
+  });
+});
