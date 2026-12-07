@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  DESTINATION_LABELS,
+  DESTINATION_TYPES,
   chargeReportHref,
   defaultChargeQuery,
   defaultPayoutQuery,
@@ -106,8 +108,9 @@ describe("masking (rule 2)", () => {
         accountNumber: "0123456789012",
         amount: "200.00",
         attempts: [{ msisdn: "254711222333", status: "SUCCESS" }],
-        mobile: { destinationType: "MOBILE", destinationAccount: "254722000111" },
-        bank: { destinationType: "BANK", destinationAccount: "9988776655" },
+        mobile: { destinationType: "MOBILE_MONEY", destinationAccount: "254722000111" },
+        pesalink: { destinationType: "PESALINK_PHONE", destinationAccount: "254733000222" },
+        bank: { destinationType: "BANK_ACCOUNT", destinationAccount: "9988776655" },
       })
     ).toEqual({
       phone: "254700000001",
@@ -115,8 +118,18 @@ describe("masking (rule 2)", () => {
       accountNumber: "0123••••••012",
       amount: "200.00",
       attempts: [{ msisdn: "254711222333", status: "SUCCESS" }],
-      mobile: { destinationType: "MOBILE", destinationAccount: "254722000111" },
-      bank: { destinationType: "BANK", destinationAccount: "9988•••655" },
+      mobile: { destinationType: "MOBILE_MONEY", destinationAccount: "254722000111" },
+      pesalink: { destinationType: "PESALINK_PHONE", destinationAccount: "254733000222" },
+      bank: { destinationType: "BANK_ACCOUNT", destinationAccount: "9988•••655" },
     });
+  });
+});
+
+describe("destination types", () => {
+  it("filters by payout-service's own values (payout_request.destination_type)", () => {
+    expect([...DESTINATION_TYPES].sort()).toEqual(
+      ["BANK_ACCOUNT", "MOBILE_MONEY", "PAYBILL", "PESALINK_PHONE", "TILL"].sort()
+    );
+    for (const type of DESTINATION_TYPES) expect(DESTINATION_LABELS[type]).toBeTruthy();
   });
 });

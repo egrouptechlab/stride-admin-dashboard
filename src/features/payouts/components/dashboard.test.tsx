@@ -81,7 +81,7 @@ const live: LivePayouts = {
       payoutAccountName: null,
       providerCode: null,
       providerName: null,
-      destinationType: "MOBILE",
+      destinationType: "MOBILE_MONEY",
       payoutType: "PAYOUT",
       recipient: "2547****678",
       recipientName: null,
