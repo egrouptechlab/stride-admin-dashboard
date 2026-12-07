@@ -1,6 +1,7 @@
 "use client";
-import { Landmark, Receipt, Stamp, Wallet } from "lucide-react";
-import { AttentionList } from "@/components/dashboard/attention-list";
+import { Landmark, Receipt, Stamp, TriangleAlert, Wallet } from "lucide-react";
+import { GroupedBarChart } from "@/components/dashboard/bar-chart";
+import { BreakdownList } from "@/components/dashboard/breakdown-list";
 import { ChartCard } from "@/components/dashboard/chart-card";
 import {
   DashboardError,
@@ -13,6 +14,8 @@ import {
   type DashboardPeriod,
 } from "@/components/dashboard/dashboard-parts";
 import { PeriodStatement, type StatementFigure } from "@/components/dashboard/period-statement";
+import { RankedTable } from "@/components/dashboard/ranked-table";
+import { Money } from "@/components/ui/money";
 import { MoneyAreaChart } from "@/components/dashboard/trend-charts";
 import { comparisonLabel, moneyLineColumns } from "@/lib/dashboard-series";
 import { formatMoney } from "@/lib/money";
@@ -20,7 +23,13 @@ import { eatDayToUtcRange } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { loadFinanceDashboardAction } from "../actions";
 import { financeAttention, revenueCurrencies } from "../dashboard";
-import { amountChange, type FinanceDashboard, type NetRevenueBucket } from "../model";
+import {
+  amountChange,
+  findingsHref,
+  type FinanceDashboard,
+  type NetRevenueBucket,
+  type RevenueTotals,
+} from "../model";
 
 /** The dashboard's loader in the shape the shared period hook expects. */
 async function loadPeriod(period: DashboardPeriod) {
@@ -34,9 +43,10 @@ const netOf = (bucket: NetRevenueBucket) =>
   bucket.netRevenue.map((item) => ({ ...item, count: 0 }));
 
 /**
- * The Finance home, live from the ledger: what waits for finance now (breaks, findings, old
- * holds, parked forwards), then the period's revenue against the previous period of equal
- * length, then net revenue charted over the period.
+ * The Finance home, live from the ledger, laid out as the Collections and Payouts overviews are:
+ * the period bar, the figure cards against the previous period of equal length, then wide and
+ * narrow pairs of cards: net revenue over time beside each currency's totals, and this period's
+ * revenue and costs against the last beside what waits for finance now.
  */
 export function FinanceDashboardView({
   initial,
@@ -93,25 +103,42 @@ export function FinanceDashboardView({
 
       {data && (
         <div className={cn("flex flex-col gap-5 transition-opacity", loading && "opacity-60")}>
-          <AttentionList items={financeAttention(data)} />
           <PeriodStatement figures={figures(data)} against={comparedWith} />
-          <ChartCard
-            title="Net revenue"
-            hue="blue"
-            period={label}
-            note="Fee revenue less provider fees"
-            action={{
-              href: `/finance/revenue?from=${period.fromDay}&to=${period.toDay}`,
-              label: "View revenue",
-            }}
-          >
-            <NetRevenueChart data={data} against={against} />
-          </ChartCard>
+          <div className={PAIR}>
+            <ChartCard
+              title="Net revenue"
+              hue="blue"
+              period={label}
+              action={{
+                href: `/finance/revenue?from=${period.fromDay}&to=${period.toDay}`,
+                label: "View revenue",
+              }}
+            >
+              <NetRevenueChart data={data} against={against} />
+            </ChartCard>
+            <ChartCard title="By currency" hue="violet" period={label}>
+              <CurrencyTable rows={data.revenue} />
+            </ChartCard>
+          </div>
+          <div className={PAIR}>
+            <ChartCard title="Revenue and costs" hue="teal" period={`${label} vs ${against}`}>
+              <RevenueAgainstBefore data={data} against={against} />
+            </ChartCard>
+            <ChartCard title="Waiting on finance" hue="orange" period="Now">
+              <Waiting data={data} />
+            </ChartCard>
+          </div>
         </div>
       )}
     </section>
   );
 }
+
+/** Wide card beside a narrow one, as on the other overviews. */
+const PAIR = "grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]";
+
+const openFindings = (data: FinanceDashboard) =>
+  Object.values(data.waiting.openFindings).reduce((sum, rule) => sum + rule.count, 0);
 
 /** The period's revenue in its leading currency, each figure against the previous period. */
 function figures(data: FinanceDashboard): StatementFigure[] {
@@ -122,7 +149,7 @@ function figures(data: FinanceDashboard): StatementFigure[] {
   const trend = main
     ? moneyLineColumns(data.series, data.previousSeries, data.unit, currency, netOf)
     : null;
-  const otherNote = others.length ? `. Also ${others.join(", ")} in revenue` : "";
+  const findings = openFindings(data);
   return [
     {
       id: "net",
@@ -130,8 +157,8 @@ function figures(data: FinanceDashboard): StatementFigure[] {
       icon: Wallet,
       hue: "blue",
       href,
-      value: now ? formatMoney(now.netRevenue, currency) : "Nothing yet",
-      note: `Fee revenue less provider fees${otherNote}`,
+      value: now ? formatMoney(now.netRevenue, currency) : "None yet",
+      note: others.length ? `+${others.length} currency` : undefined,
       warn: Boolean(now && now.netRevenue.startsWith("-")),
       change: amountChange(now?.netRevenue ?? "0.00", before?.netRevenue, { positiveBase: true }),
       trend: trend
@@ -148,7 +175,6 @@ function figures(data: FinanceDashboard): StatementFigure[] {
       hue: "teal",
       href,
       value: money(now?.feeRevenue),
-      note: "What the fee accounts earned",
       change: amountChange(now?.feeRevenue ?? "0.00", before?.feeRevenue),
     },
     {
@@ -158,24 +184,112 @@ function figures(data: FinanceDashboard): StatementFigure[] {
       hue: "orange",
       href,
       value: money(now?.providerFeeExpense),
-      note: "What providers charged",
       change: amountChange(now?.providerFeeExpense ?? "0.00", before?.providerFeeExpense),
       good: "down",
     },
     {
       id: "duty",
-      label: "Excise duty accrued",
+      label: "Excise duty",
       icon: Stamp,
       hue: "violet",
       href,
       value: money(now?.exciseDuty),
-      note: now
-        ? `Partner commission ${formatMoney(now.partnerCommission, currency)}`
-        : "Owed on fees",
       change: amountChange(now?.exciseDuty ?? "0.00", before?.exciseDuty),
       good: "down",
     },
+    {
+      id: "findings",
+      label: "Open findings",
+      icon: TriangleAlert,
+      hue: findings ? "red" : "teal",
+      href: findingsHref(),
+      value: String(findings),
+      warn: findings > 0,
+    },
   ];
+}
+
+/** Each currency's fee and net revenue for the period, as the service sent them. */
+function CurrencyTable({ rows }: { rows: readonly RevenueTotals[] }) {
+  return (
+    <RankedTable
+      caption="Revenue per currency"
+      columns={["Currency", "Fee revenue", "Net revenue"]}
+      empty="Nothing earned in the period."
+      rows={rows.map((row) => ({
+        key: row.currency,
+        name: row.currency,
+        href: "/finance/revenue",
+        cells: [
+          <Money key="fee" amount={row.feeRevenue} currency={row.currency} />,
+          <Money key="net" amount={row.netRevenue} currency={row.currency} />,
+        ],
+      }))}
+    />
+  );
+}
+
+/**
+ * This period's revenue and costs beside the previous period's, in the leading currency. Bar
+ * lengths are drawn from the amounts; every figure shown is the service's exact one.
+ */
+function RevenueAgainstBefore({ data, against }: { data: FinanceDashboard; against: string }) {
+  const { main, now, before } = revenueCurrencies(data);
+  if (!main || (!now && !before))
+    return <Empty>Nothing earned or charged in this or the previous period.</Empty>;
+  const currency = main.currency;
+  const lines: { key: keyof RevenueTotals; label: string }[] = [
+    { key: "feeRevenue", label: "Fee revenue" },
+    { key: "providerFeeExpense", label: "Provider fees" },
+    { key: "netRevenue", label: "Net revenue" },
+    { key: "exciseDuty", label: "Excise duty" },
+    { key: "partnerCommission", label: "Partner commission" },
+  ];
+  const amount = (row: RevenueTotals | undefined, key: keyof RevenueTotals) =>
+    row ? row[key] : "0.00";
+  return (
+    <GroupedBarChart
+      empty="Nothing earned or charged in the period."
+      caption={`${currency}, this period against the ${against}`}
+      series={[
+        { label: "This period", hue: "blue" },
+        { label: `The ${against}`, hue: "grey" },
+      ]}
+      groups={lines.map((line) => ({
+        key: line.key,
+        label: line.label,
+        // Sizes the bars only; the figures below are formatted from the exact strings.
+        a: Math.max(0, Number(amount(now, line.key))),
+        b: Math.max(0, Number(amount(before, line.key))),
+        detail: [
+          { label: "This period", value: formatMoney(amount(now, line.key), currency) },
+          { label: `The ${against}`, value: formatMoney(amount(before, line.key), currency) },
+        ],
+      }))}
+    />
+  );
+}
+
+/** What waits for finance now, largest first; each opens the list where it is dealt with. */
+function Waiting({ data }: { data: FinanceDashboard }) {
+  const items = financeAttention(data)
+    .filter((item) => item.waiting)
+    .map((item) => ({ ...item, count: Number(item.value) || 0 }))
+    .sort((a, b) => b.count - a.count);
+  const top = items[0]?.count ?? 0;
+  return (
+    <BreakdownList
+      empty="Nothing waiting on finance."
+      rows={items.map((item) => ({
+        key: item.id,
+        label: item.label,
+        href: item.href,
+        value: String(item.count),
+        share: top ? (item.count / top) * 100 : 0,
+        tone: item.tone === "danger" ? "danger" : undefined,
+      }))}
+    />
+  );
 }
 
 function NetRevenueChart({ data, against }: { data: FinanceDashboard; against: string }) {
@@ -187,8 +301,8 @@ function NetRevenueChart({ data, against }: { data: FinanceDashboard; against: s
       columns={moneyLineColumns(data.series, data.previousSeries, data.unit, main.currency, netOf)}
       label="Net revenue"
       previousLabel={`The ${against}`}
-      caption={`${main.currency} per ${data.unit}, fee revenue less provider fees${
-        others.length ? `. ${others.join(", ")} not charted; see revenue` : ""
+      caption={`${main.currency} per ${data.unit}${
+        others.length ? ` · ${others.join(", ")} not charted` : ""
       }`}
     />
   );
