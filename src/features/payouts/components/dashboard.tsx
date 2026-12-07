@@ -40,7 +40,6 @@ import { statusLook } from "@/lib/status";
 import { eatDayToUtcRange } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { formatBps } from "@/features/collections/fee-plans";
-import { showTime } from "@/features/collections/service/components/parts";
 import { formatAmount } from "@/features/collections/service/model";
 import { loadPayoutDashboardAction } from "../dashboard-actions";
 import { payoutAttention } from "../dashboard-attention";
@@ -53,6 +52,7 @@ import {
   defaultPayoutQuery,
   payoutHref,
   payoutListHref,
+  showPayoutTime,
 } from "../service/model";
 
 const whole = new Intl.NumberFormat("en-GB");
@@ -334,7 +334,7 @@ function RecentPayouts({ live, error }: { live: LivePayouts | null; error: strin
               <PayoutStatus status={row.status} />
             </span>
             <span className="hidden whitespace-nowrap text-right text-note text-psp-muted md:block">
-              {showTime(row.submittedAt)}
+              {showPayoutTime(row.submittedAt)}
             </span>
           </Link>
         </li>

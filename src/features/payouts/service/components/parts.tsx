@@ -4,11 +4,12 @@ import type { DataColumn } from "@/components/data-table/data-table";
 import { dateSortValue, textSortValue } from "@/components/data-table/sorting";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { statusLook } from "@/lib/status";
-import { showTime } from "@/features/collections/service/components/parts";
 import { formatAmount } from "@/features/collections/service/model";
 import {
   DESTINATION_LABELS,
   PAYOUT_STATUS_LOOKS,
+  PAYOUT_TYPE_LABELS,
+  showPayoutTime,
   type PayoutRow,
   type ServiceFields,
 } from "../model";
@@ -32,7 +33,7 @@ const mono = (value: string | null | undefined) =>
 
 const when = (value: string | null) =>
   value ? (
-    <span className="whitespace-nowrap text-note text-psp-body">{showTime(value)}</span>
+    <span className="whitespace-nowrap text-note text-psp-body">{showPayoutTime(value)}</span>
   ) : (
     none
   );
@@ -41,6 +42,24 @@ const merchantName = (row: PayoutRow) =>
   row.merchantTradingName ?? (row.merchantId ? `Merchant ${row.merchantId}` : null);
 const destination = (row: PayoutRow) =>
   row.destinationType ? (DESTINATION_LABELS[row.destinationType] ?? row.destinationType) : null;
+const payoutType = (row: PayoutRow) =>
+  row.payoutType ? (PAYOUT_TYPE_LABELS[row.payoutType] ?? row.payoutType) : null;
+const amountColumn = (
+  id: string,
+  header: string,
+  value: (row: PayoutRow) => string | null,
+  optional = false
+): DataColumn<PayoutRow> => ({
+  id,
+  header,
+  optional,
+  className: "figures text-right tabular-nums",
+  cell: (row) => formatAmount(value(row)),
+  sortValue: (row) => {
+    const amount = value(row);
+    return amount === null ? null : Number(amount);
+  },
+});
 
 /**
  * The payout tables' columns, one value per cell: the merchant's reference and the payout's id,
@@ -83,14 +102,20 @@ export const payoutColumns: DataColumn<PayoutRow>[] = [
     sortValue: (row) => textSortValue(row.serviceCode),
   },
   {
+    id: "type",
+    header: "Type",
+    cell: (row) => plain(payoutType(row)),
+    sortValue: (row) => textSortValue(payoutType(row)),
+  },
+  {
     id: "recipientName",
+    optional: true,
     header: "Recipient name",
     cell: (row) => plain(row.recipientName),
     sortValue: (row) => textSortValue(row.recipientName),
   },
   {
     id: "recipient",
-    optional: true,
     header: "Recipient number",
     cell: (row) => mono(row.recipient),
     sortValue: (row) => textSortValue(row.recipient),
@@ -103,17 +128,14 @@ export const payoutColumns: DataColumn<PayoutRow>[] = [
   },
   {
     id: "billRef",
+    optional: true,
     header: "Bill reference",
     cell: (row) => mono(row.merchantBillRef),
     sortValue: (row) => textSortValue(row.merchantBillRef),
   },
-  {
-    id: "amount",
-    header: "Amount",
-    className: "figures text-right tabular-nums",
-    cell: (row) => formatAmount(row.amount),
-    sortValue: (row) => (row.amount === null ? null : Number(row.amount)),
-  },
+  amountColumn("amount", "Amount", (row) => row.amount),
+  amountColumn("customerCharges", "Customer charges", (row) => row.customerCharges, true),
+  amountColumn("merchantCharges", "Merchant charges", (row) => row.merchantCharges, true),
   {
     id: "currency",
     header: "Currency",
@@ -189,7 +211,7 @@ function FieldValue({ name, value }: { name: string; value: unknown }) {
     );
   const text = String(value);
   if (name === "status") return <PayoutStatus status={text} />;
-  if (/At$|Time$/.test(name)) return <span title={text}>{showTime(text)}</span>;
+  if (/At$|Time$/.test(name)) return <span title={text}>{showPayoutTime(text)}</span>;
   if (AMOUNT.test(name) && /^-?\d+(\.\d+)?$/.test(text))
     return <span className="figures">{formatAmount(text)}</span>;
   return (

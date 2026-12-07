@@ -3,9 +3,9 @@ import { JsonViewer } from "@/components/ui/json-viewer";
 import { Panel } from "@/components/ui/panel";
 import { RecordHeadline } from "@/components/ui/record-headline";
 import type { ServiceRead } from "@/features/collections/service/api";
-import { ServiceErrorNotice, showTime } from "@/features/collections/service/components/parts";
+import { ServiceErrorNotice } from "@/features/collections/service/components/parts";
 import { formatAmount } from "@/features/collections/service/model";
-import { DESTINATION_LABELS, type PayoutRow, type ServiceFields } from "../model";
+import { DESTINATION_LABELS, showPayoutTime, type PayoutRow, type ServiceFields } from "../model";
 import { FieldList, PayoutStatus, timeOf } from "./parts";
 
 /** A payout's sub-list (attempts, charges or callbacks): one card per entry, in order. */
@@ -29,7 +29,9 @@ function Entries({
           <p className="mb-2 flex flex-wrap items-center gap-2 text-body font-semibold text-psp-ink">
             <span>{heading(entry, index)}</span>
             {typeof entry.status === "string" && <PayoutStatus status={entry.status} />}
-            <span className="text-note font-normal text-psp-muted">{showTime(timeOf(entry))}</span>
+            <span className="text-note font-normal text-psp-muted">
+              {showPayoutTime(timeOf(entry))}
+            </span>
           </p>
           <FieldList fields={entry} />
         </li>
@@ -80,8 +82,8 @@ export function PayoutRecord({
               : "—",
           },
           { label: "Source account", value: row.payoutAccountIdentifier ?? "—", mono: true },
-          { label: "Submitted", value: showTime(row.submittedAt) },
-          { label: "Completed", value: row.completedAt ? showTime(row.completedAt) : "—" },
+          { label: "Submitted", value: showPayoutTime(row.submittedAt) },
+          { label: "Completed", value: showPayoutTime(row.completedAt) },
         ]}
         actions={<JsonViewer value={body} title="payout-service response" label="View response" />}
       />

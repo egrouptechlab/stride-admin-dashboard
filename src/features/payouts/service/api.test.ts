@@ -4,7 +4,7 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined })
 import type { ApiClient } from "@/lib/api/client";
 import { ApiTransportError } from "@/lib/api/live-transport";
 import { createPayoutLookupApi } from "./api";
-import { defaultPayoutQuery } from "./model";
+import { defaultChargeQuery, defaultPayoutQuery } from "./model";
 
 const payout = {
   payoutId: "7d0c",
@@ -28,64 +28,163 @@ function clientAnswering(body: unknown) {
   return { client: { request } as unknown as ApiClient, request };
 }
 
+const opsRow = {
+  payoutId: "7d0c2b1e-0d6f-4c2f-9d55-2f0a1d6c1b11",
+  merchantId: 1042,
+  merchantTradingName: "Acme",
+  merchantCode: "ACME",
+  serviceCode: "MOBILE_MONEY",
+  merchantTransactionReference: "pm-1",
+  destinationType: "MOBILE",
+  destinationAccount: "254700000001",
+  payoutAccountIdentifier: "600111",
+  payoutAccountName: "Acme B2C",
+  providerCode: "MPESA",
+  providerName: "Safaricom",
+  amount: "100.00",
+  currency: "KES",
+  customerCharges: "0.00",
+  merchantCharges: "12.50",
+  providerRequestId: "AG_1",
+  providerTransactionId: "SKD1",
+  submittedAt: "2026-12-07T09:30:00",
+  completedAt: null,
+  status: "SUBMITTED",
+  statusDescription: "Awaiting provider result",
+  payoutType: "PAYOUT",
+};
+
+const opsPage = (content: unknown[], extra: Record<string, unknown> = {}) => ({
+  success: true,
+  resultCode: 200,
+  payload: { content, page: 0, size: 10, totalElements: content.length, totalPages: 1, ...extra },
+});
+
 describe("payout lookups", () => {
-  it("reads a paybill payout's bill reference under either of the service's names", async () => {
-    const { client } = clientAnswering({
-      content: [
-        { ...payout, merchantBillRef: "INV-1" },
-        { ...payout, payoutId: "7d0d", businessAccountRef: "ACC-2" },
-        { ...payout, payoutId: "7d0e" },
-      ],
-      page: 0,
-      size: 10,
-      totalElements: 3,
+  it("lists payouts across merchants from /ops/payouts, with the service's own params", async () => {
+    const { client, request } = clientAnswering(opsPage([opsRow]));
+    await createPayoutLookupApi(client, "t").list({
+      ...defaultPayoutQuery(),
+      status: "SUCCESS",
+      payoutType: "REFUND",
+      merchantId: "1042",
+      merchantTransactionId: "pm-1",
+      fromDay: "2026-11-01",
+      toDay: "2026-11-30",
+      page: 2,
     });
-    const read = await createPayoutLookupApi(client, "t").list(defaultPayoutQuery());
-    expect(read.ok && read.data.records.map((row) => row.merchantBillRef)).toEqual([
-      "INV-1",
-      "ACC-2",
-      null,
-    ]);
+    expect(request.mock.calls[0][0]).toMatchObject({
+      method: "GET",
+      path: "/ops/payouts",
+      routeTemplate: "/ops/payouts",
+      query: {
+        status: "SUCCESS",
+        payoutType: "REFUND",
+        merchantId: "1042",
+        merchantTransactionReference: "pm-1",
+        // EAT days, sent as they are: the service bounds them in Nairobi time.
+        submittedFrom: "2026-11-01",
+        submittedTo: "2026-11-30",
+        page: 1,
+        size: 10,
+      },
+    });
   });
 
-  it("reads payout-service's own page shape (`page` from 0, as the sandbox sends it)", async () => {
-    const { client } = clientAnswering({
-      content: [payout],
-      page: 2,
-      size: 10,
-      totalElements: 31,
-      totalPages: 4,
+  it("masks the account paid before the row leaves the server (rule 2)", async () => {
+    const { client } = clientAnswering(opsPage([opsRow]));
+    const read = await createPayoutLookupApi(client, "t").list(defaultPayoutQuery());
+    expect(read.ok && read.data.records[0]).toMatchObject({
+      merchantTransactionId: "pm-1",
+      recipient: "2547•••••001",
+      payoutType: "PAYOUT",
+      merchantCharges: "12.50",
+      providerCode: "MPESA",
     });
+    expect(JSON.stringify(read.ok && read.data)).not.toContain("254700000001");
+  });
+
+  it("reads payout-service's page shape (`page` from 0) into 1-based pages", async () => {
+    const { client } = clientAnswering(
+      opsPage([opsRow], { page: 2, totalElements: 31, totalPages: 4 })
+    );
     const read = await createPayoutLookupApi(client, "t").list({
       ...defaultPayoutQuery(),
       page: 3,
-      size: 10,
     });
     expect(read.ok && read.data).toMatchObject({ page: 3, size: 10, total: 31 });
   });
 
-  it("reads a Spring page into 1-based pages with the recipient masked", async () => {
-    const { client, request } = clientAnswering({
-      content: [payout],
-      totalElements: 41,
-      number: 1,
-      size: 10,
+  it("counts with a one-row read of the same filters", async () => {
+    const { client, request } = clientAnswering(opsPage([], { totalElements: 7 }));
+    const read = await createPayoutLookupApi(client, "t").count(defaultPayoutQuery(), "FAILED");
+    expect(read).toEqual({ ok: true, data: 7 });
+    expect(request.mock.calls[0][0]).toMatchObject({
+      routeTemplate: "/ops/payouts",
+      query: { status: "FAILED", page: 0, size: 1 },
     });
-    const read = await createPayoutLookupApi(client, "t").list({
-      ...defaultPayoutQuery(),
-      status: "SUCCESS",
-      fromDay: "2026-11-01",
-      page: 2,
-    });
-    expect(read.ok && read.data).toMatchObject({ page: 2, size: 10, total: 41 });
-    expect(read.ok && read.data.records[0]).toMatchObject({
-      payoutId: "7d0c",
-      recipient: "2547•••••001",
-      submittedAt: "2026-11-30T09:00:00",
+  });
+
+  it("reads the charge report with its totals over every matching row", async () => {
+    const { client, request } = clientAnswering(
+      opsPage(
+        [
+          {
+            payoutPublicId: opsRow.payoutId,
+            merchantTransactionReference: "pm-1",
+            payoutStatus: "SUCCESS",
+            merchantTradingName: "Acme",
+            merchantCode: "ACME",
+            serviceCode: "MOBILE_MONEY",
+            chargeTypeCode: "B2C_FEE",
+            chargeTypeName: null,
+            feePlanCode: null,
+            feePlanName: null,
+            paidBy: "MERCHANT",
+            baseAmount: "100.00",
+            amount: "12.50",
+            payeeRef: null,
+            ledgerAccountCode: "FEE_REVENUE",
+            currency: "KES",
+            createdAt: "2026-12-07T09:30:00",
+          },
+        ],
+        {
+          totalElements: 41,
+          totals: [
+            { currency: "KES", totalAmount: "512.50" },
+            { currency: "USD", totalAmount: "3.00" },
+          ],
+        }
+      )
+    );
+    const read = await createPayoutLookupApi(client, "t").charges({
+      ...defaultChargeQuery(),
+      paidBy: "MERCHANT",
+      merchantId: "1042",
+      fromDay: "2026-12-01",
+      toDay: "2026-12-07",
     });
     expect(request.mock.calls[0][0]).toMatchObject({
-      routeTemplate: "/payout",
-      query: { status: "SUCCESS", submittedFrom: "2026-11-01", page: 1, size: 10 },
+      path: "/ops/payouts/charges",
+      query: {
+        paidBy: "MERCHANT",
+        merchantId: "1042",
+        createdFrom: "2026-12-01",
+        createdTo: "2026-12-07",
+        page: 0,
+        size: 25,
+      },
+    });
+    expect(read.ok && read.data.totals).toEqual([
+      { currency: "KES", amount: "512.50" },
+      { currency: "USD", amount: "3.00" },
+    ]);
+    expect(read.ok && read.data.page).toMatchObject({ page: 1, total: 41 });
+    expect(read.ok && read.data.page.records[0]).toMatchObject({
+      chargeTypeName: null,
+      amount: "12.50",
+      paidBy: "MERCHANT",
     });
   });
 

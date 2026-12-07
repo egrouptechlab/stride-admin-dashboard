@@ -1,10 +1,13 @@
 import type { StatusLooks } from "@/lib/status";
+import { formatDateTime } from "@/lib/time";
 
 /*
- * payout-service's payout reads (`GET /payout`, `/payout/{id}` and its attempts, charges and
- * callbacks, `/payout/accounts`) and the ops worklist (`GET /ops/payouts/unknown`). Fields are
- * read leniently: the service may add some, and the page shows what it sends. Phone and account
- * numbers are masked on the server before anything reaches the browser (rule 2).
+ * payout-service's payout reads: the cross-merchant list and charge report (`GET /ops/payouts`,
+ * `/ops/payouts/charges`), one payout (`/payout/{id}` and its attempts, charges and callbacks),
+ * `/payout/accounts`, and the ops worklist (`GET /ops/payouts/unknown`). Fields are read
+ * leniently: the service may add some, and the page shows what it sends. Phone and account
+ * numbers are masked on the server before anything reaches the browser (rule 2). Times come
+ * without a zone and are Nairobi time (`readPayoutTime`).
  */
 
 /** One payout as the list and the record show it. Amounts are exact decimal strings. */
@@ -19,8 +22,11 @@ export interface PayoutRow {
   serviceCode: string | null;
   payoutAccountIdentifier: string | null;
   payoutAccountName: string | null;
+  providerCode: string | null;
   providerName: string | null;
   destinationType: string | null;
+  /** PAYOUT, REFUND or REVERSAL. */
+  payoutType: string | null;
   /** The phone, till, paybill or bank account paid, masked. */
   recipient: string | null;
   /** The account reference sent with a paybill payout (the bill it pays); null otherwise. */
@@ -28,6 +34,8 @@ export interface PayoutRow {
   recipientName: string | null;
   amount: string | null;
   currency: string | null;
+  customerCharges: string | null;
+  merchantCharges: string | null;
   submittedAt: string | null;
   completedAt: string | null;
   resultDescription: string | null;
@@ -44,14 +52,8 @@ export interface PayoutPage<T> {
 /** A sub-record (attempt, charge, callback, account): its fields as sent, masked. */
 export type ServiceFields = Record<string, unknown>;
 
-export const PAYOUT_STATUSES = [
-  "PENDING",
-  "SUBMITTED",
-  "SUCCESS",
-  "FAILED",
-  "UNKNOWN",
-  "REVERSED",
-] as const;
+/** The statuses payout-service filters by; any other value makes it refuse the list. */
+export const PAYOUT_STATUSES = ["PENDING", "SUBMITTED", "SUCCESS", "FAILED", "UNKNOWN"] as const;
 
 /** Labels and tones; a status the service adds later still shows, in neutral. */
 export const PAYOUT_STATUS_LOOKS: StatusLooks = {
@@ -75,12 +77,21 @@ export const DESTINATION_LABELS: Record<string, string> = {
   BANK: "Bank account",
 };
 
-/** The list's filters, as the URL carries them. Days are `YYYY-MM-DD`. */
+export const PAYOUT_TYPES = ["PAYOUT", "REFUND", "REVERSAL"] as const;
+export const PAYOUT_TYPE_LABELS: Record<string, string> = {
+  PAYOUT: "Payout",
+  REFUND: "Refund",
+  REVERSAL: "Reversal",
+};
+
+/** The list's filters, as the URL carries them. Days are EAT `YYYY-MM-DD`. */
 export interface PayoutQuery {
   status: string;
   destinationType: string;
-  serviceCode: string;
+  payoutType: string;
+  merchantId: string;
   payoutAccountIdentifier: string;
+  /** The merchant's own reference (the service's `merchantTransactionReference`). */
   merchantTransactionId: string;
   fromDay: string;
   toDay: string;
@@ -93,7 +104,8 @@ export const PAYOUT_PAGE_SIZE = 10;
 export const defaultPayoutQuery = (): PayoutQuery => ({
   status: "",
   destinationType: "",
-  serviceCode: "",
+  payoutType: "",
+  merchantId: "",
   payoutAccountIdentifier: "",
   merchantTransactionId: "",
   fromDay: "",
@@ -104,41 +116,163 @@ export const defaultPayoutQuery = (): PayoutQuery => ({
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const SIZES = [10, 15, 25, 30, 50, 100];
+const MERCHANT_ID = /^\d{1,18}$/;
+type SearchParams = Record<string, string | string[] | undefined>;
 
-/** The query from a page's search params; anything malformed falls back to its default. */
-export function readPayoutQuery(
-  params: Record<string, string | string[] | undefined>
-): PayoutQuery {
+/** A reader for one page's search params: a value that fails its pattern reads as "". */
+function paramReader(params: SearchParams) {
   const text = (key: string, pattern: RegExp) => {
     const raw = params[key];
     const value = ((Array.isArray(raw) ? raw[0] : raw) ?? "").trim();
     return pattern.test(value) ? value : "";
   };
-  const page = Number(text("page", /^\d{1,6}$/));
-  const size = Number(text("size", /^\d{1,3}$/));
+  const oneOf = (key: string, values: readonly string[]) => {
+    const value = text(key, /^[A-Z_]{1,40}$/);
+    return values.includes(value) ? value : "";
+  };
+  const paging = (fallbackSize: number) => {
+    const page = Number(text("page", /^\d{1,6}$/));
+    const size = Number(text("size", /^\d{1,3}$/));
+    return { page: page >= 1 ? page : 1, size: SIZES.includes(size) ? size : fallbackSize };
+  };
+  return { text, oneOf, paging };
+}
+
+/** A page's URL for a query; defaults are left out. */
+function hrefFor<Q extends object>(path: string, query: Q, defaults: Q): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query))
+    if (value !== "" && value !== defaults[key as keyof Q]) params.set(key, String(value));
+  const text = params.toString();
+  return `${path}${text ? `?${text}` : ""}`;
+}
+
+/** The query from a page's search params; anything malformed falls back to its default. */
+export function readPayoutQuery(params: SearchParams): PayoutQuery {
+  const { text, oneOf, paging } = paramReader(params);
   return {
-    status: text("status", /^[A-Z_]{1,40}$/),
+    status: oneOf("status", PAYOUT_STATUSES),
     destinationType: text("destinationType", /^[A-Z_]{1,40}$/),
-    serviceCode: text("serviceCode", /^[A-Za-z0-9_-]{1,60}$/),
+    payoutType: oneOf("payoutType", PAYOUT_TYPES),
+    merchantId: text("merchantId", MERCHANT_ID),
     payoutAccountIdentifier: text("payoutAccountIdentifier", /^[A-Za-z0-9_-]{1,60}$/),
     merchantTransactionId: text("merchantTransactionId", /^[\w.:-]{1,100}$/),
     fromDay: text("fromDay", DAY),
     toDay: text("toDay", DAY),
-    page: page >= 1 ? page : 1,
-    size: SIZES.includes(size) ? size : PAYOUT_PAGE_SIZE,
+    ...paging(PAYOUT_PAGE_SIZE),
   };
 }
 
 /** The list's URL for a query; defaults are left out. */
-export function payoutListHref(query: PayoutQuery): string {
-  const params = new URLSearchParams();
-  const defaults = defaultPayoutQuery();
-  for (const [key, value] of Object.entries(query))
-    if (value !== "" && value !== defaults[key as keyof PayoutQuery])
-      params.set(key, String(value));
-  const text = params.toString();
-  return `/payouts/list${text ? `?${text}` : ""}`;
+export const payoutListHref = (query: PayoutQuery) =>
+  hrefFor("/payouts/list", query, defaultPayoutQuery());
+
+// ── Charge report ───────────────────────────────────────────────────────────────────────────
+
+export const PAID_BY = ["MERCHANT", "CUSTOMER"] as const;
+export const PAID_BY_LABELS: Record<string, string> = {
+  MERCHANT: "Merchant",
+  CUSTOMER: "Customer",
+};
+
+/** One charge a payout carried, as the charge report sends it. Amounts are exact strings. */
+export interface PayoutChargeRow {
+  payoutPublicId: string;
+  merchantTransactionReference: string | null;
+  payoutStatus: string | null;
+  merchantTradingName: string | null;
+  merchantCode: string | null;
+  serviceCode: string | null;
+  chargeTypeCode: string | null;
+  chargeTypeName: string | null;
+  feePlanCode: string | null;
+  feePlanName: string | null;
+  paidBy: string | null;
+  baseAmount: string | null;
+  amount: string | null;
+  payeeRef: string | null;
+  ledgerAccountCode: string | null;
+  currency: string | null;
+  createdAt: string | null;
 }
+
+/** A currency's sum over every charge matching the filters, not just the page shown. */
+export interface ChargeTotal {
+  currency: string;
+  amount: string;
+}
+
+export interface ChargeReport {
+  page: PayoutPage<PayoutChargeRow>;
+  totals: ChargeTotal[];
+}
+
+/** The charge report's filters, as the URL carries them. Days are EAT `YYYY-MM-DD`. */
+export interface ChargeQuery {
+  merchantId: string;
+  chargeTypeId: string;
+  paidBy: string;
+  payoutStatus: string;
+  /** A whole payout UUID: the service refuses anything else. */
+  payoutPublicId: string;
+  fromDay: string;
+  toDay: string;
+  page: number;
+  size: number;
+}
+
+export const CHARGE_PAGE_SIZE = 25;
+export const PAYOUT_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const defaultChargeQuery = (): ChargeQuery => ({
+  merchantId: "",
+  chargeTypeId: "",
+  paidBy: "",
+  payoutStatus: "",
+  payoutPublicId: "",
+  fromDay: "",
+  toDay: "",
+  page: 1,
+  size: CHARGE_PAGE_SIZE,
+});
+
+export function readChargeQuery(params: SearchParams): ChargeQuery {
+  const { text, oneOf, paging } = paramReader(params);
+  return {
+    merchantId: text("merchantId", MERCHANT_ID),
+    chargeTypeId: text("chargeTypeId", MERCHANT_ID),
+    paidBy: oneOf("paidBy", PAID_BY),
+    payoutStatus: oneOf("payoutStatus", PAYOUT_STATUSES),
+    payoutPublicId: text("payoutPublicId", PAYOUT_UUID),
+    fromDay: text("fromDay", DAY),
+    toDay: text("toDay", DAY),
+    ...paging(CHARGE_PAGE_SIZE),
+  };
+}
+
+export const chargeReportHref = (query: ChargeQuery) =>
+  hrefFor("/payouts/charges", query, defaultChargeQuery());
+
+// ── Times ───────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * A payout-service time as a UTC instant. The service writes `LocalDateTime` in Nairobi time
+ * (its TimeConfig zone) with no offset, so one without a zone is read at +03:00; a value that
+ * carries its own zone is kept. Null for a value that can't be read.
+ */
+export function readPayoutTime(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const text = value.trim().replace(/(\.\d{3})\d+/, "$1");
+  const zoned = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(text) ? text : `${text}+03:00`;
+  const time = Date.parse(zoned);
+  return Number.isNaN(time) ? null : new Date(time).toISOString();
+}
+
+/** A payout-service time on screen, in EAT with its zone; a dash when there is none. */
+export const showPayoutTime = (value: string | null | undefined) => {
+  const instant = readPayoutTime(value);
+  return instant ? formatDateTime(instant) : "—";
+};
 
 export const payoutHref = (payoutId: string) => `/payouts/list/${encodeURIComponent(payoutId)}`;
 

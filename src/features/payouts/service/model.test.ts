@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  chargeReportHref,
+  defaultChargeQuery,
+  defaultPayoutQuery,
   maskIdentifier,
   maskSensitive,
+  PAYOUT_STATUSES,
   payoutListHref,
+  readChargeQuery,
   readPayoutQuery,
-  defaultPayoutQuery,
+  readPayoutTime,
 } from "./model";
 
 describe("payout list query", () => {
@@ -12,7 +17,8 @@ describe("payout list query", () => {
     expect(
       readPayoutQuery({
         status: "SUCCESS",
-        serviceCode: "MOBILE_MONEY",
+        payoutType: "REFUND",
+        merchantId: "1042",
         fromDay: "2026-11-01",
         toDay: "not-a-day",
         page: "3",
@@ -21,13 +27,20 @@ describe("payout list query", () => {
       })
     ).toMatchObject({
       status: "SUCCESS",
-      serviceCode: "MOBILE_MONEY",
+      payoutType: "REFUND",
+      merchantId: "1042",
       fromDay: "2026-11-01",
       toDay: "",
       page: 3,
       size: 10,
       merchantTransactionId: "",
     });
+    expect(readPayoutQuery({ merchantId: "12a" }).merchantId).toBe("");
+  });
+
+  it("offers only the statuses payout-service accepts as a filter", () => {
+    // Anything else makes the service refuse the whole list (400 on its enum).
+    expect([...PAYOUT_STATUSES]).toEqual(["PENDING", "SUBMITTED", "SUCCESS", "FAILED", "UNKNOWN"]);
   });
 
   it("writes only what differs from the defaults", () => {
@@ -35,6 +48,47 @@ describe("payout list query", () => {
     expect(payoutListHref({ ...defaultPayoutQuery(), status: "FAILED", page: 2 })).toBe(
       "/payouts/list?status=FAILED&page=2"
     );
+  });
+});
+
+describe("payout charge report query", () => {
+  const uuid = "7d0c2b1e-0d6f-4c2f-9d55-2f0a1d6c1b11";
+
+  it("keeps a payout ID only when it is a whole UUID, as the service requires", () => {
+    expect(readChargeQuery({ payoutPublicId: uuid }).payoutPublicId).toBe(uuid);
+    expect(readChargeQuery({ payoutPublicId: "7d0c2b1e" }).payoutPublicId).toBe("");
+  });
+
+  it("keeps who paid and the payout status only from the service's values", () => {
+    expect(readChargeQuery({ paidBy: "CUSTOMER", payoutStatus: "FAILED" })).toMatchObject({
+      paidBy: "CUSTOMER",
+      payoutStatus: "FAILED",
+    });
+    expect(readChargeQuery({ paidBy: "PARTNER", payoutStatus: "REVERSED" })).toMatchObject({
+      paidBy: "",
+      payoutStatus: "",
+    });
+  });
+
+  it("writes only what differs from the defaults", () => {
+    expect(chargeReportHref(defaultChargeQuery())).toBe("/payouts/charges");
+    expect(chargeReportHref({ ...defaultChargeQuery(), paidBy: "MERCHANT", page: 2 })).toBe(
+      "/payouts/charges?paidBy=MERCHANT&page=2"
+    );
+  });
+});
+
+describe("payout-service times", () => {
+  it("reads a time without a zone as Nairobi time, as the service writes it", () => {
+    expect(readPayoutTime("2026-12-07T09:30:00")).toBe("2026-12-07T06:30:00.000Z");
+    expect(readPayoutTime("2026-12-07T09:30:00.123456")).toBe("2026-12-07T06:30:00.123Z");
+  });
+
+  it("keeps a time that carries its own zone, and refuses what it can't read", () => {
+    expect(readPayoutTime("2026-12-07T09:30:00Z")).toBe("2026-12-07T09:30:00.000Z");
+    expect(readPayoutTime("2026-12-07T09:30:00+01:00")).toBe("2026-12-07T08:30:00.000Z");
+    expect(readPayoutTime("soon")).toBeNull();
+    expect(readPayoutTime(null)).toBeNull();
   });
 });
 

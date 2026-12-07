@@ -17,7 +17,10 @@ import { readSessionToken } from "./session-api";
 /** Money and rate fields in payout-service responses: kept as exact decimal strings. */
 const EXACT_KEYS: ReadonlySet<string> = new Set([
   "amount",
+  "baseAmount",
   "totalAmount",
+  "customerCharges",
+  "merchantCharges",
   "chargeAmount",
   "totalCharges",
   "netAmount",

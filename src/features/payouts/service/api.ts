@@ -7,6 +7,9 @@ import { envelope, read, type ServiceRead } from "@/features/collections/service
 import {
   maskIdentifier,
   maskSensitive,
+  type ChargeQuery,
+  type ChargeReport,
+  type PayoutChargeRow,
   type PayoutPage,
   type PayoutQuery,
   type PayoutRow,
@@ -14,10 +17,12 @@ import {
 } from "./model";
 
 /*
- * payout-service's payout reads, called directly (lib/api/payout-service.ts). The merchant
- * routes (`/payout/**`) answer with the record itself, not the `{ payload }` envelope, and page
- * the Spring way (`content`, `totalElements`, page numbers from 0). `/ops/**` uses the envelope.
- * Every read masks phone and account numbers before returning (rule 2).
+ * payout-service's payout reads, called directly (lib/api/payout-service.ts). The list, its counts
+ * and the charge report are the cross-merchant ops reports (`/ops/**`, dashboard key, `{ payload }`
+ * envelope); one payout is still read from the merchant routes (`/payout/**`), which answer with
+ * the record itself and see one organisation. Both page the Spring way (`content`,
+ * `totalElements`, page numbers from 0). Every read masks phone and account numbers before
+ * returning (rule 2).
  */
 
 const text = z
@@ -33,6 +38,7 @@ const payoutSchema = z
     payoutId: z.union([z.string(), z.number()]).transform(String),
     status: z.string(),
     merchantTransactionId: text,
+    merchantTransactionReference: text,
     reference: text,
     merchantId: z.number().int().nullish(),
     merchantTradingName: text,
@@ -40,8 +46,11 @@ const payoutSchema = z
     serviceCode: text,
     payoutAccountIdentifier: text,
     payoutAccountName: text,
+    providerCode: text,
     providerName: text,
     destinationType: text,
+    destinationAccount: text,
+    payoutType: text,
     method: text,
     phone: text,
     recipientIdentifier: text,
@@ -51,6 +60,8 @@ const payoutSchema = z
     accountReference: text,
     amount: text,
     currency: text,
+    customerCharges: text,
+    merchantCharges: text,
     submittedAt: text,
     createdAt: text,
     completedAt: text,
@@ -71,11 +82,11 @@ const springPage = <T extends z.ZodType>(item: T) =>
 
 /** The row the screens show, with the recipient masked. */
 function toRow(payout: z.output<typeof payoutSchema>): PayoutRow {
-  const recipient = payout.recipientIdentifier ?? payout.phone;
+  const recipient = payout.recipientIdentifier ?? payout.phone ?? payout.destinationAccount;
   return {
     payoutId: payout.payoutId,
     status: payout.status,
-    merchantTransactionId: payout.merchantTransactionId,
+    merchantTransactionId: payout.merchantTransactionId ?? payout.merchantTransactionReference,
     reference: payout.reference,
     merchantId: payout.merchantId ?? null,
     merchantTradingName: payout.merchantTradingName,
@@ -83,14 +94,18 @@ function toRow(payout: z.output<typeof payoutSchema>): PayoutRow {
     serviceCode: payout.serviceCode,
     payoutAccountIdentifier: payout.payoutAccountIdentifier,
     payoutAccountName: payout.payoutAccountName,
+    providerCode: payout.providerCode,
     providerName: payout.providerName,
     destinationType: payout.destinationType ?? payout.method,
+    payoutType: payout.payoutType,
     recipient: recipient ? maskIdentifier(recipient) : null,
     recipientName: payout.recipientName,
     // The service's name for it has varied; the paybill account reference is not masked.
     merchantBillRef: payout.merchantBillRef ?? payout.businessAccountRef ?? payout.accountReference,
     amount: payout.amount,
     currency: payout.currency,
+    customerCharges: payout.customerCharges,
+    merchantCharges: payout.merchantCharges,
     submittedAt: payout.submittedAt ?? payout.createdAt,
     completedAt: payout.completedAt,
     resultDescription: payout.resultDescription ?? payout.statusDescription,
@@ -109,19 +124,63 @@ function toPage<T>(
   };
 }
 
-/** The list's query as payout-service's parameters (page numbers from 0). */
+const chargeSchema = z.object({
+  payoutPublicId: z.union([z.string(), z.number()]).transform(String),
+  merchantTransactionReference: text,
+  payoutStatus: text,
+  merchantTradingName: text,
+  merchantCode: text,
+  serviceCode: text,
+  chargeTypeCode: text,
+  chargeTypeName: text,
+  feePlanCode: text,
+  feePlanName: text,
+  paidBy: text,
+  baseAmount: text,
+  amount: text,
+  payeeRef: text,
+  ledgerAccountCode: text,
+  currency: text,
+  createdAt: text,
+}) satisfies z.ZodType<PayoutChargeRow, unknown>;
+
+/** The charge report: a page with the per-currency totals flattened in beside it. */
+const chargeReportSchema = springPage(chargeSchema).extend({
+  totals: z
+    .array(z.object({ currency: z.string(), totalAmount: z.string() }))
+    .nullish()
+    .transform((totals) => totals ?? []),
+});
+
+/** The list's query as `/ops/payouts` parameters (page numbers from 0, EAT days as they are). */
 export function payoutParams(query: PayoutQuery, overrides: Partial<PayoutQuery> = {}) {
   const q = { ...query, ...overrides };
   return {
     status: q.status || undefined,
     destinationType: q.destinationType || undefined,
-    serviceCode: q.serviceCode || undefined,
+    payoutType: q.payoutType || undefined,
+    merchantId: q.merchantId || undefined,
     payoutAccountIdentifier: q.payoutAccountIdentifier || undefined,
-    merchantTransactionId: q.merchantTransactionId || undefined,
+    merchantTransactionReference: q.merchantTransactionId || undefined,
     submittedFrom: q.fromDay || undefined,
     submittedTo: q.toDay || undefined,
     page: q.page - 1,
     size: q.size,
+  };
+}
+
+/** The charge report's query as `/ops/payouts/charges` parameters. */
+export function chargeParams(query: ChargeQuery) {
+  return {
+    merchantId: query.merchantId || undefined,
+    chargeTypeId: query.chargeTypeId || undefined,
+    paidBy: query.paidBy || undefined,
+    payoutStatus: query.payoutStatus || undefined,
+    payoutPublicId: query.payoutPublicId || undefined,
+    createdFrom: query.fromDay || undefined,
+    createdTo: query.toDay || undefined,
+    page: query.page - 1,
+    size: query.size,
   };
 }
 
@@ -142,38 +201,61 @@ export function createPayoutLookupApi(client: ApiClient, token: string) {
     });
 
   return {
-    /** `GET /payout` for the configured organisation, filtered and paged by the service. */
+    /** `GET /ops/payouts`: every merchant's payouts, filtered and paged by the service. */
     list(query: PayoutQuery): Promise<ServiceRead<PayoutPage<PayoutRow>>> {
-      return read("GET /payout", async () => {
-        const page = await client.request(
+      return read("GET /ops/payouts", async () => {
+        const body = await client.request(
           {
             method: "GET",
-            path: "/payout",
-            routeTemplate: "/payout",
+            path: "/ops/payouts",
+            routeTemplate: "/ops/payouts",
             query: payoutParams(query),
             token,
           },
-          springPage(payoutSchema)
+          envelope(springPage(payoutSchema))
         );
-        const shaped = toPage(page, query.size);
+        const shaped = toPage(body.payload, query.size);
         return { ...shaped, records: shaped.records.map(toRow) };
       });
     },
 
     /** How many payouts match: one row requested, `totalElements` read. */
     count(query: PayoutQuery, status: string): Promise<ServiceRead<number>> {
-      return read("GET /payout", async () => {
-        const page = await client.request(
+      return read("GET /ops/payouts", async () => {
+        const body = await client.request(
           {
             method: "GET",
-            path: "/payout",
-            routeTemplate: "/payout",
+            path: "/ops/payouts",
+            routeTemplate: "/ops/payouts",
             query: { ...payoutParams(query, { status, page: 1 }), size: 1 },
             token,
           },
-          springPage(z.unknown())
+          envelope(springPage(z.unknown()))
         );
-        return page.totalElements;
+        return body.payload.totalElements;
+      });
+    },
+
+    /** `GET /ops/payouts/charges`: the charges payouts carried, with per-currency totals. */
+    charges(query: ChargeQuery): Promise<ServiceRead<ChargeReport>> {
+      return read("GET /ops/payouts/charges", async () => {
+        const body = await client.request(
+          {
+            method: "GET",
+            path: "/ops/payouts/charges",
+            routeTemplate: "/ops/payouts/charges",
+            query: chargeParams(query),
+            token,
+          },
+          envelope(chargeReportSchema)
+        );
+        return {
+          page: toPage(body.payload, query.size),
+          totals: body.payload.totals.map((total) => ({
+            currency: total.currency,
+            amount: total.totalAmount,
+          })),
+        };
       });
     },
 
@@ -197,7 +279,7 @@ export function createPayoutLookupApi(client: ApiClient, token: string) {
     },
 
     attempts: (payoutId: string) => subList(payoutId, "attempts"),
-    charges: (payoutId: string) => subList(payoutId, "charges"),
+    payoutCharges: (payoutId: string) => subList(payoutId, "charges"),
     callbacks: (payoutId: string) => subList(payoutId, "callbacks"),
 
     /** The organisation's payout sources (`GET /payout/accounts`), masked. */
