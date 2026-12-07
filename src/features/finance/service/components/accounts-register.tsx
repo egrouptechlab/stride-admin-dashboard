@@ -1,10 +1,11 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { BookOpen } from "lucide-react";
+import { BookOpen, Landmark } from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { FilterSelect, ToolbarInput } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
-import { RegisterLayout } from "@/components/data-table/register-layout";
+import { useColumnChoice } from "@/components/data-table/column-choice";
+import { formatCount } from "@/features/collections/service/model";
 import { RowActions } from "@/components/data-table/row-actions";
 import { loadAccountsAction } from "../actions";
 import {
@@ -18,48 +19,62 @@ import {
   type ReportPage,
   type ServiceError,
 } from "../model";
-import { Amount, OwnerCell, ReportProblem, showTime, Status } from "./cells";
-import { RefreshAction, useReportList, useTypedFilter } from "./parts";
+import { Amount, Plain, ReportProblem, Status, TimeCell } from "./cells";
+import { FinanceList, RefreshAction, useReportList, useTypedFilter } from "./parts";
 
+/** One value to a cell; the rarer columns wait in the Columns menu. */
 const columns: DataColumn<AccountRow>[] = [
   {
     id: "account",
     header: "Account",
     pinned: true,
-    cell: (row) => (
-      <span className="flex min-w-0 flex-col">
-        <span className="truncate font-semibold text-psp-ink">{row.accountName}</span>
-        <span className="text-note text-psp-muted">
-          {label(ACCOUNT_TYPE_LABELS, row.accountType)} · #{row.accountId}
-        </span>
-      </span>
-    ),
+    cell: (row) => <span className="truncate font-semibold text-psp-ink">{row.accountName}</span>,
+  },
+  {
+    id: "accountId",
+    header: "Account ID",
+    cell: (row) => <Plain value={`#${row.accountId}`} mono />,
+  },
+  {
+    id: "type",
+    header: "Type",
+    cell: (row) => <Plain value={label(ACCOUNT_TYPE_LABELS, row.accountType)} />,
   },
   {
     id: "owner",
     header: "Owner",
-    cell: (row) => <OwnerCell ownerType={row.ownerType} ownerRef={row.ownerRef} />,
+    cell: (row) => <Plain value={label(OWNER_TYPE_LABELS, row.ownerType)} />,
+  },
+  {
+    id: "ownerRef",
+    header: "Owner reference",
+    cell: (row) => <Plain value={row.ownerRef} mono />,
+  },
+  {
+    id: "currency",
+    header: "Currency",
+    cell: (row) => <Plain value={row.currency} mono />,
   },
   {
     id: "side",
     header: "Grows by",
-    cell: (row) => (
-      <span className="text-psp-body">
-        {row.balanceIncreasesOn === "DEBIT" ? "Debit" : "Credit"}
-      </span>
-    ),
+    optional: true,
+    cell: (row) => <Plain value={row.balanceIncreasesOn === "DEBIT" ? "Debit" : "Credit"} />,
   },
   {
     id: "balance",
     header: "Balance",
     className: "text-right",
+    // Below zero is a problem only where the account may not go there.
     cell: (row) => (
-      <span className="flex flex-col items-end">
-        {/* Below zero is a problem only where the account may not go there. */}
-        <Amount amount={row.balance} currency={row.currency} strong problem={!row.allowNegative} />
-        {row.allowNegative && <span className="text-note text-psp-muted">May go negative</span>}
-      </span>
+      <Amount amount={row.balance} currency={row.currency} strong problem={!row.allowNegative} />
     ),
+  },
+  {
+    id: "negative",
+    header: "May go negative",
+    optional: true,
+    cell: (row) => <Plain value={row.allowNegative ? "Yes" : "No"} />,
   },
   {
     id: "status",
@@ -68,8 +83,8 @@ const columns: DataColumn<AccountRow>[] = [
   },
   {
     id: "updated",
-    header: "Updated",
-    cell: (row) => <span className="whitespace-nowrap">{showTime(row.updatedAt)}</span>,
+    header: "Last updated",
+    cell: (row) => <TimeCell value={row.updatedAt} />,
   },
 ];
 
@@ -92,12 +107,24 @@ export function AccountsRegister({
   const [currency, setCurrency] = useTypedFilter(query.currency, (value) =>
     list.update({ currency: value.toUpperCase() })
   );
+  const choice = useColumnChoice("finance-accounts", columns);
   const filtered = Boolean(
     query.accountType || query.ownerType || query.ownerRef || query.currency || query.status
   );
 
   return (
-    <RegisterLayout
+    <FinanceList
+      label="Ledger accounts"
+      busy={list.pending}
+      figures={[
+        {
+          id: "accounts",
+          icon: Landmark,
+          hue: "blue",
+          label: filtered ? "Matching accounts" : "Ledger accounts",
+          value: data ? formatCount(data.totalRecords) : "—",
+        },
+      ]}
       banner={
         list.error ? (
           <ReportProblem error={list.error} onRetry={() => list.load(query)} />
@@ -172,14 +199,19 @@ export function AccountsRegister({
             </FilterSelect>
           </>
         ),
-        actions: <RefreshAction onClick={() => list.load(query)} busy={list.pending} />,
+        actions: (
+          <>
+            {choice.menu}
+            <RefreshAction onClick={() => list.load(query)} busy={list.pending} />
+          </>
+        ),
       }}
       table={
         <DataTable
           framed={false}
           look="modern"
           label="Ledger accounts"
-          columns={columns}
+          columns={choice.visible}
           rows={data?.records ?? []}
           getRowId={(row) => row.accountId}
           loading={list.pending && !data}
@@ -206,7 +238,6 @@ export function AccountsRegister({
       pagination={
         data && (
           <Pagination
-            layout="centered"
             page={query.page}
             pageSize={query.pageSize as PageSize}
             totalItems={data.totalRecords}

@@ -27,6 +27,8 @@ export function ListPeriodBar({
   all,
   caption,
   hint,
+  maxDays,
+  allowAll = true,
 }: {
   range: ListRange;
   /** Today's day in the zone the service filters by. */
@@ -39,6 +41,10 @@ export function ListPeriodBar({
   caption: string;
   /** The custom picker's note on whose days these are. */
   hint: string;
+  /** The longest custom range the service takes. */
+  maxDays?: number;
+  /** False where the service needs a period (a statement): no "All" capsule. */
+  allowAll?: boolean;
 }) {
   const current = listPresetFor(range, today);
   // "Custom" shows the picker before a range is chosen; the URL decides otherwise.
@@ -68,7 +74,10 @@ export function ListPeriodBar({
             label="Period"
             value={choice}
             onChange={choose}
-            options={LIST_PRESETS.map((value) => ({ value, label: LIST_PRESET_LABELS[value] }))}
+            options={LIST_PRESETS.filter((value) => allowAll || value !== "all").map((value) => ({
+              value,
+              label: LIST_PRESET_LABELS[value],
+            }))}
           />
           {choice === "custom" && (
             <DateRangePicker
@@ -80,6 +89,7 @@ export function ListPeriodBar({
                 onChange({ fromDay: picked.from, toDay: picked.to });
               }}
               hint={hint}
+              maxDays={maxDays}
               busy={busy}
             />
           )}

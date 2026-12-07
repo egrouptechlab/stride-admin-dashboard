@@ -16,7 +16,7 @@ import {
   PAID_BY_LABELS,
   type EntryDetail,
 } from "../model";
-import { AccountCell, Amount, EntryLink, showTime } from "./cells";
+import { AccountLink, Plain, Amount, EntryLink, showTime } from "./cells";
 
 const { head, cell } = TABLE;
 
@@ -87,6 +87,7 @@ export function EntryView({ data }: { data: EntryDetail }) {
             <thead className={head}>
               <tr>
                 <th className={cell}>Account</th>
+                <th className={cell}>Account type</th>
                 <th className={cn(cell, "text-right")}>Debit</th>
                 <th className={cn(cell, "text-right")}>Credit</th>
                 <th className={cn(cell, "text-right")}>Balance after</th>
@@ -97,11 +98,13 @@ export function EntryView({ data }: { data: EntryDetail }) {
                 <Fragment key={line.journalLineId}>
                   <tr className="border-t border-psp-divider align-top">
                     <td className={cell}>
-                      <AccountCell
+                      <AccountLink
                         accountId={line.account.accountId}
                         accountName={line.account.accountName}
-                        accountType={line.account.accountType}
                       />
+                    </td>
+                    <td className={cell}>
+                      <Plain value={label(ACCOUNT_TYPE_LABELS, line.account.accountType)} />
                     </td>
                     <td className={cn(cell, "text-right")}>{dash(line.debit)}</td>
                     <td className={cn(cell, "text-right")}>{dash(line.credit)}</td>
@@ -111,7 +114,7 @@ export function EntryView({ data }: { data: EntryDetail }) {
                   </tr>
                   {line.chargeAllocations.length > 0 && (
                     <tr className="bg-psp-header/40">
-                      <td colSpan={4} className={cn(cell, "pt-0")}>
+                      <td colSpan={5} className={cn(cell, "pt-0")}>
                         <ul className="flex flex-col gap-1 border-l-2 border-psp-line pl-3 text-note">
                           {line.chargeAllocations.map((charge, index) => (
                             <li key={index} className="flex flex-wrap items-baseline gap-x-3">

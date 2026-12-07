@@ -1,6 +1,16 @@
 "use client";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { RefreshCw } from "lucide-react";
+import { PeriodStatement, type StatementFigure } from "@/components/dashboard/period-statement";
+import { ListToolbar } from "@/components/data-table/list-toolbar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { ReportReply } from "../actions";
@@ -13,6 +23,55 @@ export function RefreshAction({ onClick, busy }: { onClick: () => void; busy: bo
       <RefreshCw aria-hidden="true" className={cn(busy && "animate-spin")} />
       Refresh
     </Button>
+  );
+}
+
+/**
+ * A finance list laid out as the Collections and Payouts lists are: the period bar (when the list
+ * has days), the figure cards, a notice, the toolbar, then the table on a paper card with its
+ * pagination underneath. The table dims while a new page loads.
+ */
+export function FinanceList({
+  label,
+  period,
+  figures,
+  banner,
+  tabs,
+  toolbar,
+  busy,
+  table,
+  pagination,
+}: {
+  /** Names the figures and the table for assistive technology. */
+  label: string;
+  period?: ReactNode;
+  figures?: StatementFigure[];
+  banner?: ReactNode;
+  tabs?: ReactNode;
+  toolbar: ComponentProps<typeof ListToolbar>;
+  busy: boolean;
+  table: ReactNode;
+  pagination?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-4">
+      {period}
+      {figures && <PeriodStatement label={`${label} figures`} figures={figures} />}
+      {banner}
+      {tabs}
+      <ListToolbar {...toolbar} />
+      <section
+        aria-label={label}
+        aria-busy={busy}
+        className={cn(
+          "overflow-hidden rounded-xl surface-paper transition-opacity",
+          busy && "opacity-60"
+        )}
+      >
+        {table}
+        {pagination && <div className="border-t border-psp-divider px-5 py-3">{pagination}</div>}
+      </section>
+    </div>
   );
 }
 

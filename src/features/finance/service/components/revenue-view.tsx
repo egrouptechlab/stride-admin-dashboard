@@ -1,6 +1,6 @@
 "use client";
-import { Landmark, Receipt, Stamp, Wallet } from "lucide-react";
-import { ListStats } from "@/components/data-table/list-stats";
+import { Handshake, Landmark, Receipt, Stamp, Wallet } from "lucide-react";
+import { PeriodStatement } from "@/components/dashboard/period-statement";
 import {
   DashboardError,
   PeriodBar,
@@ -77,37 +77,45 @@ export function RevenueView({
 
       {data && (
         <div className={cn("flex flex-col gap-5 transition-opacity", loading && "opacity-60")}>
-          <ListStats
-            items={[
+          <PeriodStatement
+            label="Revenue figures"
+            figures={[
               {
+                id: "net",
                 icon: Wallet,
+                hue: main && isNegativeAmount(main.netRevenue) ? "red" : "blue",
                 label: "Net revenue",
                 value: main ? formatMoney(main.netRevenue, main.currency) : "—",
-                note: `Fee revenue less provider fees${also}`,
-                tone: main && isNegativeAmount(main.netRevenue) ? "danger" : "brand",
+                note: also ? also.replace(/^ · /, "") : undefined,
+                warn: Boolean(main && isNegativeAmount(main.netRevenue)),
               },
               {
+                id: "fees",
                 icon: Receipt,
+                hue: "teal",
                 label: "Fee revenue",
                 value: main ? formatMoney(main.feeRevenue, main.currency) : "—",
-                note: "What the fee accounts earned",
-                tone: "success",
               },
               {
+                id: "provider",
                 icon: Landmark,
+                hue: "amber",
                 label: "Provider fees",
                 value: main ? formatMoney(main.providerFeeExpense, main.currency) : "—",
-                note: "What providers charged",
-                tone: "warning",
               },
               {
+                id: "excise",
                 icon: Stamp,
+                hue: "grey",
                 label: "Excise duty accrued",
                 value: main ? formatMoney(main.exciseDuty, main.currency) : "—",
-                note: main
-                  ? `Partner commission ${formatMoney(main.partnerCommission, main.currency)}`
-                  : "Nothing moved in the period",
-                tone: "neutral",
+              },
+              {
+                id: "commission",
+                icon: Handshake,
+                hue: "violet",
+                label: "Partner commission",
+                value: main ? formatMoney(main.partnerCommission, main.currency) : "—",
               },
             ]}
           />

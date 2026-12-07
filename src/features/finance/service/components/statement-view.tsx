@@ -1,13 +1,17 @@
 "use client";
+import { useState } from "react";
 import { ArrowDownToLine, ArrowUpFromLine, ListOrdered } from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
-import { ListStats } from "@/components/data-table/list-stats";
+import { useColumnChoice } from "@/components/data-table/column-choice";
+import { ListPeriodBar } from "@/components/dashboard/list-period-bar";
+import { PeriodStatement } from "@/components/dashboard/period-statement";
+import { formatCount } from "@/features/collections/service/model";
+import { cn } from "@/lib/utils";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
-import { DateRangePicker } from "@/components/portal/date-range-picker";
 import { Identifier } from "@/components/ui/identifier";
 import { RecordHeadline } from "@/components/ui/record-headline";
 import { formatMoney } from "@/lib/money";
-import { formatEatDate } from "@/lib/time";
+import { eatToday, formatEatDate } from "@/lib/time";
 import { loadStatementAction } from "../actions";
 import {
   ACCOUNT_LOOKS,
@@ -15,14 +19,15 @@ import {
   ENTRY_TYPE_LABELS,
   isZeroAmount,
   label,
+  MAX_PERIOD_DAYS,
   OWNER_TYPE_LABELS,
   type AccountStatement,
   type ServiceError,
   type StatementLine,
   type StatementQuery,
 } from "../model";
-import { Amount, EntryLink, ReportProblem, showTime, Status } from "./cells";
-import { RefreshAction, useReportList } from "./parts";
+import { Amount, EntryLink, Plain, ReportProblem, showTime, Status, TimeCell } from "./cells";
+import { useReportList } from "./parts";
 
 function columnsFor(currency: string): DataColumn<StatementLine>[] {
   const side = (amount: string) =>
@@ -32,35 +37,30 @@ function columnsFor(currency: string): DataColumn<StatementLine>[] {
       <Amount amount={amount} currency={currency} />
     );
   return [
+    { id: "posted", header: "Posted", cell: (row) => <TimeCell value={row.postedAt} /> },
     {
-      id: "posted",
-      header: "Posted",
-      cell: (row) => (
-        <span className="flex flex-col whitespace-nowrap">
-          <span>{showTime(row.postedAt)}</span>
-          {row.businessDate && (
-            <span className="text-note text-psp-muted">
-              Business date {formatEatDate(row.businessDate)}
-            </span>
-          )}
-        </span>
-      ),
+      id: "businessDate",
+      header: "Business date",
+      optional: true,
+      cell: (row) => <Plain value={row.businessDate ? formatEatDate(row.businessDate) : null} />,
     },
     { id: "entry", header: "Entry", cell: (row) => <EntryLink id={row.journalEntryId} /> },
     {
       id: "type",
       header: "Type",
-      cell: (row) => label(ENTRY_TYPE_LABELS, row.entryType),
+      cell: (row) => <Plain value={label(ENTRY_TYPE_LABELS, row.entryType)} />,
     },
     {
-      id: "source",
-      header: "Source",
-      cell: (row) => (
-        <span className="flex flex-col gap-0.5">
-          <span className="text-note text-psp-muted">{row.sourceSystem ?? "—"}</span>
-          {row.sourceReference && <Identifier value={row.sourceReference} />}
-        </span>
-      ),
+      id: "system",
+      header: "Source system",
+      optional: true,
+      cell: (row) => <Plain value={row.sourceSystem} />,
+    },
+    {
+      id: "reference",
+      header: "Source reference",
+      cell: (row) =>
+        row.sourceReference ? <Identifier value={row.sourceReference} /> : <Plain value={null} />,
     },
     { id: "debit", header: "Debit", className: "text-right", cell: (row) => side(row.debit) },
     { id: "credit", header: "Credit", className: "text-right", cell: (row) => side(row.credit) },
@@ -91,7 +91,8 @@ export function StatementView({
   // The account never goes away once loaded; a failed reload keeps the last good statement.
   const data = list.data ?? initial;
   const { account } = data;
-  const columns = columnsFor(account.currency);
+  const choice = useColumnChoice("finance-statement", columnsFor(account.currency));
+  const [today] = useState(() => eatToday());
 
   return (
     <div className="flex flex-col gap-5">
@@ -108,57 +109,69 @@ export function StatementView({
           { label: "Owner ref", value: account.ownerRef ?? "—", mono: true },
           { label: "Grows by", value: account.balanceIncreasesOn === "DEBIT" ? "Debit" : "Credit" },
           { label: "May go negative", value: account.allowNegative ? "Yes" : "No" },
-          { label: "Updated", value: showTime(account.updatedAt) },
+          { label: "Last updated", value: showTime(account.updatedAt) },
         ]}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <DateRangePicker
-          compact
-          value={{ from: query.fromDay, to: query.toDay }}
-          hint="posted on, East Africa Time"
-          maxDays={366}
-          busy={list.pending}
-          onChange={(range) =>
-            range.from && range.to && list.update({ fromDay: range.from, toDay: range.to })
-          }
-        />
-        <RefreshAction onClick={() => list.load(query)} busy={list.pending} />
-      </div>
+      <ListPeriodBar
+        range={{ fromDay: query.fromDay, toDay: query.toDay }}
+        today={today}
+        onChange={(range) => list.update(range)}
+        onRefresh={() => list.load(query)}
+        busy={list.pending}
+        all=""
+        allowAll={false}
+        caption="Live from the ledger · EAT days, by when each line was posted"
+        hint="posted on, East Africa Time"
+        maxDays={MAX_PERIOD_DAYS}
+      />
 
-      {list.error && <ReportProblem error={list.error} onRetry={() => list.load(query)} />}
-
-      <ListStats
-        items={[
+      <PeriodStatement
+        label="Statement figures"
+        figures={[
           {
+            id: "opening",
             icon: ArrowDownToLine,
+            hue: "grey",
             label: "Opening balance",
             value: formatMoney(data.openingBalance, account.currency),
             note: `Before ${showTime(data.from)}`,
-            tone: "neutral",
           },
           {
+            id: "closing",
             icon: ArrowUpFromLine,
+            hue: "blue",
             label: "Closing balance",
             value: formatMoney(data.closingBalance, account.currency),
             note: `At ${showTime(data.to)}`,
           },
           {
+            id: "lines",
             icon: ListOrdered,
-            label: "Lines in the period",
-            value: data.lines.totalRecords,
-            tone: "neutral",
-            note: "Oldest first",
+            hue: "violet",
+            label: "Lines",
+            value: formatCount(data.lines.totalRecords),
           },
         ]}
       />
 
-      <section aria-label="Statement lines" className="overflow-hidden rounded-xl surface-paper">
+      {list.error && <ReportProblem error={list.error} onRetry={() => list.load(query)} />}
+
+      {choice.menu && <div className="flex justify-end">{choice.menu}</div>}
+
+      <section
+        aria-label="Statement lines"
+        aria-busy={list.pending}
+        className={cn(
+          "overflow-hidden rounded-xl surface-paper transition-opacity",
+          list.pending && "opacity-60"
+        )}
+      >
         <DataTable
           framed={false}
           look="modern"
           label="Statement lines"
-          columns={columns}
+          columns={choice.visible}
           rows={data.lines.records}
           getRowId={(row) => row.journalLineId}
           loading={list.pending && !data}
@@ -168,9 +181,8 @@ export function StatementView({
             body: "Choose a longer period to see earlier lines.",
           }}
         />
-        <div className="border-t border-psp-divider px-5">
+        <div className="border-t border-psp-divider px-5 py-3">
           <Pagination
-            layout="centered"
             page={query.page}
             pageSize={query.pageSize as PageSize}
             totalItems={data.lines.totalRecords}

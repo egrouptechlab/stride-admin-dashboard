@@ -4,7 +4,8 @@ import { BookOpen, CircleCheck, Lock, Snowflake, Wallet } from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { FilterSelect, ToolbarInput } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
-import { RegisterLayout } from "@/components/data-table/register-layout";
+import { useColumnChoice } from "@/components/data-table/column-choice";
+import { formatCount } from "@/features/collections/service/model";
 import { RowActions, type RowAction } from "@/components/data-table/row-actions";
 import { loadMerchantBalancesAction } from "../actions";
 import {
@@ -17,20 +18,23 @@ import {
   type ServiceError,
 } from "../model";
 import { amountsTile } from "./figures";
-import { Amount, ReportProblem, showTime, Status } from "./cells";
-import { RefreshAction, useReportList, useTypedFilter } from "./parts";
+import { Amount, Plain, ReportProblem, Status, TimeCell } from "./cells";
+import { FinanceList, RefreshAction, useReportList, useTypedFilter } from "./parts";
 
+/** One value to a cell: each amount in its own column. */
 const columns: DataColumn<MerchantBalanceRow>[] = [
   {
     id: "organisation",
     header: "Organisation",
     pinned: true,
     cell: (row) => (
-      <span className="flex flex-col">
-        <span className="font-mono font-semibold text-psp-ink">#{row.organisationId}</span>
-        <span className="text-note text-psp-muted">{row.currency}</span>
-      </span>
+      <span className="font-mono font-semibold text-psp-ink">#{row.organisationId}</span>
     ),
+  },
+  {
+    id: "currency",
+    header: "Currency",
+    cell: (row) => <Plain value={row.currency} mono />,
   },
   {
     id: "available",
@@ -54,14 +58,17 @@ const columns: DataColumn<MerchantBalanceRow>[] = [
     id: "holds",
     header: "Active holds",
     className: "text-right",
+    cell: (row) => <span className="figures text-psp-ink">{formatCount(row.activeHoldCount)}</span>,
+  },
+  {
+    id: "heldAmount",
+    header: "Held by active holds",
+    className: "text-right",
     cell: (row) =>
       row.activeHoldCount ? (
-        <span className="flex flex-col items-end">
-          <span className="figures font-semibold">{row.activeHoldCount}</span>
-          <Amount amount={row.activeHoldAmount} currency={row.currency} />
-        </span>
+        <Amount amount={row.activeHoldAmount} currency={row.currency} />
       ) : (
-        <span className="text-psp-muted">None</span>
+        <Plain value={null} />
       ),
   },
   {
@@ -71,8 +78,8 @@ const columns: DataColumn<MerchantBalanceRow>[] = [
   },
   {
     id: "updated",
-    header: "Updated",
-    cell: (row) => <span className="whitespace-nowrap">{showTime(row.updatedAt)}</span>,
+    header: "Last updated",
+    cell: (row) => <TimeCell value={row.updatedAt} />,
   },
 ];
 
@@ -98,6 +105,7 @@ export function BalancesRegister({
   const [currency, setCurrency] = useTypedFilter(query.currency, (value) =>
     list.update({ currency: value.toUpperCase() })
   );
+  const choice = useColumnChoice("finance-balances", columns);
   const totals = data?.totalsByStatus ?? {};
   const filtered = Boolean(query.organisationId || query.currency || query.status);
   const available = amountsTile(data?.availableByCurrency, filtered);
@@ -105,34 +113,42 @@ export function BalancesRegister({
   const merchants = Object.values(totals).reduce((sum, count) => sum + count, 0);
 
   return (
-    <RegisterLayout
-      stats={[
+    <FinanceList
+      label="Merchant balances"
+      busy={list.pending}
+      figures={[
         {
+          id: "balances",
           icon: Wallet,
+          hue: "blue",
           label: "Merchant balances",
-          value: data ? merchants : "—",
-          note: "One per merchant and currency",
+          value: data ? formatCount(merchants) : "—",
+          note: "Per merchant and currency",
         },
         {
+          id: "available",
           icon: CircleCheck,
+          hue: "teal",
           label: "Available",
-          value: data ? available.value : "—",
+          value: available.value,
           note: available.note,
-          tone: "success",
         },
         {
+          id: "reserved",
           icon: Lock,
+          hue: "amber",
           label: "Reserved by payouts",
-          value: data ? reserved.value : "—",
+          value: reserved.value,
           note: reserved.note,
-          tone: "warning",
         },
         {
+          id: "frozen",
           icon: Snowflake,
+          hue: totals.FROZEN ? "red" : "grey",
           label: "Frozen",
-          value: data ? (totals.FROZEN ?? 0) : "—",
-          note: "Payouts stop until unfrozen",
-          tone: totals.FROZEN ? "danger" : "neutral",
+          value: data ? formatCount(totals.FROZEN ?? 0) : "—",
+          warn: Boolean(totals.FROZEN),
+          note: totals.FROZEN ? "Payouts stopped" : undefined,
         },
       ]}
       banner={
@@ -186,14 +202,19 @@ export function BalancesRegister({
             </FilterSelect>
           </>
         ),
-        actions: <RefreshAction onClick={() => list.load(query)} busy={list.pending} />,
+        actions: (
+          <>
+            {choice.menu}
+            <RefreshAction onClick={() => list.load(query)} busy={list.pending} />
+          </>
+        ),
       }}
       table={
         <DataTable
           framed={false}
           look="modern"
           label="Merchant balances"
-          columns={columns}
+          columns={choice.visible}
           rows={data?.page.records ?? []}
           getRowId={(row) => `${row.organisationId}-${row.currency}`}
           loading={list.pending && !data}
@@ -219,7 +240,6 @@ export function BalancesRegister({
       pagination={
         data && (
           <Pagination
-            layout="centered"
             page={query.page}
             pageSize={query.pageSize as PageSize}
             totalItems={data.page.totalRecords}
