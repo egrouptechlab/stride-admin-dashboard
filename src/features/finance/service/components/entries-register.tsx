@@ -1,12 +1,15 @@
 "use client";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Copy, FileText, Undo2 } from "lucide-react";
+import { BookText, Copy, FileText, Undo2 } from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { FilterSelect, ToolbarInput } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
-import { RegisterLayout } from "@/components/data-table/register-layout";
+import { useColumnChoice } from "@/components/data-table/column-choice";
+import { ListPeriodBar } from "@/components/dashboard/list-period-bar";
+import { eatToday } from "@/lib/time";
+import { formatCount } from "@/features/collections/service/model";
 import { RowActions, type RowAction } from "@/components/data-table/row-actions";
-import { DateRangePicker } from "@/components/portal/date-range-picker";
 import { Identifier } from "@/components/ui/identifier";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { loadEntriesAction } from "../actions";
@@ -15,42 +18,40 @@ import {
   ENTRY_TYPE_LABELS,
   entryHref,
   label,
+  MAX_PERIOD_DAYS,
   type EntriesQuery,
   type EntryRow,
   type ReportPage,
   type ServiceError,
 } from "../model";
-import { Amount, ReportProblem, showTime } from "./cells";
-import { RefreshAction, useReportList, useTypedFilter } from "./parts";
+import { Amount, Plain, ReportProblem, TimeCell } from "./cells";
+import { FinanceList, useReportList, useTypedFilter } from "./parts";
 
+/** One value to a cell; the posting key and reversal wait in the Columns menu. */
 const columns: DataColumn<EntryRow>[] = [
   {
     id: "entry",
     header: "Entry",
     pinned: true,
     cell: (row) => (
-      <span className="flex flex-col items-start gap-1">
-        <span className="font-mono font-semibold text-psp-ink">JE-{row.journalEntryId}</span>
-        {row.reversesEntryId !== null && (
-          <StatusBadge tone="info">Reverses JE-{row.reversesEntryId}</StatusBadge>
-        )}
-      </span>
+      <span className="font-mono font-semibold text-psp-ink">JE-{row.journalEntryId}</span>
     ),
   },
   {
     id: "type",
     header: "Type",
-    cell: (row) => <span className="text-psp-ink">{label(ENTRY_TYPE_LABELS, row.entryType)}</span>,
+    cell: (row) => <Plain value={label(ENTRY_TYPE_LABELS, row.entryType)} />,
   },
   {
-    id: "source",
-    header: "Source",
-    cell: (row) => (
-      <span className="flex flex-col gap-0.5">
-        <span className="text-note text-psp-muted">{row.sourceSystem ?? "—"}</span>
-        {row.sourceReference ? <Identifier value={row.sourceReference} /> : null}
-      </span>
-    ),
+    id: "system",
+    header: "Source system",
+    cell: (row) => <Plain value={row.sourceSystem} />,
+  },
+  {
+    id: "reference",
+    header: "Source reference",
+    cell: (row) =>
+      row.sourceReference ? <Identifier value={row.sourceReference} /> : <Plain value={null} />,
   },
   {
     id: "amount",
@@ -59,14 +60,30 @@ const columns: DataColumn<EntryRow>[] = [
     cell: (row) => <Amount amount={row.totalAmount} currency={row.currency} strong />,
   },
   {
-    id: "posted",
-    header: "Posted",
-    cell: (row) => <span className="whitespace-nowrap">{showTime(row.postedAt)}</span>,
+    id: "reverses",
+    header: "Reverses",
+    cell: (row) =>
+      row.reversesEntryId !== null ? (
+        <StatusBadge tone="info">JE-{row.reversesEntryId}</StatusBadge>
+      ) : (
+        <Plain value={null} />
+      ),
+  },
+  {
+    id: "postingKey",
+    header: "Posting key",
+    optional: true,
+    cell: (row) => <Plain value={row.postingKey} mono />,
   },
   {
     id: "by",
     header: "Posted by",
-    cell: (row) => <span className="text-psp-body">{createdByText(row.createdBy)}</span>,
+    cell: (row) => <Plain value={createdByText(row.createdBy)} />,
+  },
+  {
+    id: "posted",
+    header: "Posted",
+    cell: (row) => <TimeCell value={row.postedAt} />,
   },
 ];
 
@@ -92,12 +109,38 @@ export function EntriesRegister({
   const [currency, setCurrency] = useTypedFilter(query.currency, (value) =>
     list.update({ currency: value.toUpperCase() })
   );
+  const [today] = useState(() => eatToday());
+  const choice = useColumnChoice("finance-entries", columns);
   const filtered = Boolean(
     query.sourceReference || query.entryType || query.currency || query.fromDay
   );
 
   return (
-    <RegisterLayout
+    <FinanceList
+      label="Journal entries"
+      busy={list.pending}
+      period={
+        <ListPeriodBar
+          range={{ fromDay: query.fromDay, toDay: query.toDay }}
+          today={today}
+          onChange={(range) => list.update(range)}
+          onRefresh={() => list.load(query)}
+          busy={list.pending}
+          all="All entries"
+          caption="Live from the ledger · EAT days, by when the entry was posted"
+          hint="posted on, East Africa Time"
+          maxDays={MAX_PERIOD_DAYS}
+        />
+      }
+      figures={[
+        {
+          id: "entries",
+          icon: BookText,
+          hue: "blue",
+          label: filtered ? "Matching entries" : "Journal entries",
+          value: data ? formatCount(data.totalRecords) : "—",
+        },
+      ]}
       banner={
         list.error ? (
           <ReportProblem error={list.error} onRetry={() => list.load(query)} />
@@ -133,25 +176,16 @@ export function EntriesRegister({
               mono
               className="w-32"
             />
-            <DateRangePicker
-              compact
-              clearable
-              value={{ from: query.fromDay, to: query.toDay }}
-              hint="posted on, East Africa Time"
-              maxDays={366}
-              busy={list.pending}
-              onChange={(range) => list.update({ fromDay: range.from, toDay: range.to })}
-            />
           </>
         ),
-        actions: <RefreshAction onClick={() => list.load(query)} busy={list.pending} />,
+        actions: choice.menu,
       }}
       table={
         <DataTable
           framed={false}
           look="modern"
           label="Journal entries"
-          columns={columns}
+          columns={choice.visible}
           rows={data?.records ?? []}
           getRowId={(row) => row.journalEntryId}
           loading={list.pending && !data}
@@ -175,7 +209,6 @@ export function EntriesRegister({
       pagination={
         data && (
           <Pagination
-            layout="centered"
             page={query.page}
             pageSize={query.pageSize as PageSize}
             totalItems={data.totalRecords}

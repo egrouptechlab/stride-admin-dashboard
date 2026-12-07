@@ -1,6 +1,8 @@
+"use client";
 import Link from "next/link";
 import { Clock, Coins, Landmark, TriangleAlert } from "lucide-react";
-import { ListStats } from "@/components/data-table/list-stats";
+import { PeriodStatement } from "@/components/dashboard/period-statement";
+import { formatCount } from "@/features/collections/service/model";
 import { Panel } from "@/components/ui/panel";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { TABLE } from "@/components/ui/table-styles";
@@ -15,7 +17,7 @@ import {
   type FloatPosition,
   type ProviderHeldAccount,
 } from "../model";
-import { AccountCell, Amount, showTime } from "./cells";
+import { AccountLink, Amount, Plain, showTime, TimeCell } from "./cells";
 
 const { head, cell } = TABLE;
 
@@ -29,23 +31,39 @@ export function FloatView({ data }: { data: FloatPosition }) {
   const findings = all.reduce((sum, item) => sum + item.openFindings.length, 0);
   return (
     <div className="flex flex-col gap-5">
-      <ListStats
-        items={[
-          { icon: Coins, label: "Payout floats", value: data.floatAccounts.length },
-          { icon: Landmark, label: "Collection clearing", value: data.clearingAccounts.length },
+      <PeriodStatement
+        label="Float figures"
+        figures={[
           {
-            icon: Clock,
-            label: "Stale balances",
-            value: stale,
-            tone: stale ? "warning" : "success",
-            note: stale ? "No recent balance from the provider" : "Every provider reported lately",
+            id: "floats",
+            icon: Coins,
+            hue: "blue",
+            label: "Payout floats",
+            value: formatCount(data.floatAccounts.length),
           },
           {
+            id: "clearing",
+            icon: Landmark,
+            hue: "violet",
+            label: "Collection clearing",
+            value: formatCount(data.clearingAccounts.length),
+          },
+          {
+            id: "stale",
+            icon: Clock,
+            hue: stale ? "amber" : "teal",
+            label: "Stale balances",
+            value: formatCount(stale),
+            warn: Boolean(stale),
+          },
+          {
+            id: "findings",
             icon: TriangleAlert,
+            hue: findings ? "red" : "teal",
             label: "Open findings",
-            value: findings,
-            tone: findings ? "danger" : "success",
-            note: findings ? "Where provider and ledger disagree" : "Provider and ledger agree",
+            value: formatCount(findings),
+            href: findings ? findingsHref({}) : undefined,
+            warn: Boolean(findings),
           },
         ]}
       />
@@ -85,11 +103,14 @@ function HeldAccounts({
             <thead className={head}>
               <tr>
                 <th className={cell}>Account</th>
-                <th className={cell}>Provider account</th>
+                <th className={cell}>Account ID</th>
+                <th className={cell}>Held by</th>
+                <th className={cell}>Provider reference</th>
                 <th className={cn(cell, "text-right")}>Ledger balance</th>
                 <th className={cn(cell, "text-right")}>Provider balance</th>
+                <th className={cell}>Provider reported</th>
                 <th className={cn(cell, "text-right")}>Difference then</th>
-                <th className={cell}>Findings</th>
+                <th className={cell}>Open findings</th>
               </tr>
             </thead>
             <tbody>
@@ -112,37 +133,38 @@ function HeldAccountRow({ item }: { item: ProviderHeldAccount }) {
   return (
     <tr className="border-t border-psp-divider align-top">
       <td className={cell}>
-        <AccountCell
-          accountId={account.accountId}
-          accountName={account.accountName}
-          accountType={account.accountType}
-        />
+        <AccountLink accountId={account.accountId} accountName={account.accountName} />
       </td>
       <td className={cell}>
-        <span className="flex flex-col">
-          <span>{label(OWNER_TYPE_LABELS, account.ownerType)}</span>
-          {account.ownerRef && (
-            <span className="font-mono text-note text-psp-muted">{account.ownerRef}</span>
-          )}
-        </span>
+        <Plain value={`#${account.accountId}`} mono />
+      </td>
+      <td className={cell}>
+        <Plain value={label(OWNER_TYPE_LABELS, account.ownerType)} />
+      </td>
+      <td className={cell}>
+        <Plain value={account.ownerRef} mono />
       </td>
       <td className={cn(cell, "text-right")}>
         <Amount amount={account.balance} currency={account.currency} strong />
       </td>
       <td className={cn(cell, "text-right")}>
         {latest ? (
-          <span className="flex flex-col items-end">
-            <Amount amount={latest.providerBalance} currency={account.currency} />
-            <span
-              className={cn("text-note", item.stale ? "text-psp-warning" : "text-psp-muted")}
-              title={showTime(latest.providerBalanceAt)}
-            >
-              {item.stale ? "Stale · " : ""}
-              {formatUpdated(latest.providerBalanceAt)}
-            </span>
-          </span>
+          <Amount amount={latest.providerBalance} currency={account.currency} />
         ) : (
           <StatusBadge tone="warning">Never reported</StatusBadge>
+        )}
+      </td>
+      <td className={cell}>
+        {latest ? (
+          item.stale ? (
+            <StatusBadge tone="warning">
+              Stale · {formatUpdated(latest.providerBalanceAt)}
+            </StatusBadge>
+          ) : (
+            <TimeCell value={latest.providerBalanceAt} />
+          )
+        ) : (
+          <Plain value={null} />
         )}
       </td>
       <td className={cn(cell, "text-right")}>
@@ -158,18 +180,14 @@ function HeldAccountRow({ item }: { item: ProviderHeldAccount }) {
         {item.openFindings.length ? (
           <Link
             href={findingsHref({ account: String(account.accountId) })}
-            className="flex flex-col gap-1 hover:underline"
+            className="hover:underline"
+            title={[
+              ...new Set(
+                item.openFindings.map((finding) => RULE_LABELS[finding.rule]?.label ?? finding.rule)
+              ),
+            ].join(", ")}
           >
             <StatusBadge tone="danger">{item.openFindings.length} open</StatusBadge>
-            <span className="text-note text-psp-body">
-              {[
-                ...new Set(
-                  item.openFindings.map(
-                    (finding) => RULE_LABELS[finding.rule]?.label ?? finding.rule
-                  )
-                ),
-              ].join(", ")}
-            </span>
           </Link>
         ) : (
           <StatusBadge tone="success">None</StatusBadge>

@@ -4,13 +4,14 @@ import { Panel } from "@/components/ui/panel";
 import { TABLE } from "@/components/ui/table-styles";
 import { cn } from "@/lib/utils";
 import {
+  ACCOUNT_TYPE_LABELS,
   ENTRY_TYPE_LABELS,
   findingsHref,
   isZeroAmount,
   label,
   type LedgerControls,
 } from "../model";
-import { AccountCell, Amount, EntryLink, showTime } from "./cells";
+import { AccountLink, Plain, Amount, EntryLink, showTime } from "./cells";
 
 const { head, cell } = TABLE;
 
@@ -166,6 +167,7 @@ export function ControlsView({ data }: { data: LedgerControls }) {
               <thead className={head}>
                 <tr>
                   <th className={cell}>Account</th>
+                  <th className={cell}>Account type</th>
                   <th className={cn(cell, "text-right")}>Stored</th>
                   <th className={cn(cell, "text-right")}>Newest line</th>
                   <th className={cn(cell, "text-right")}>Difference</th>
@@ -175,11 +177,10 @@ export function ControlsView({ data }: { data: LedgerControls }) {
                 {data.balanceMismatches.map((row) => (
                   <tr key={row.accountId} className="border-t border-psp-divider">
                     <td className={cell}>
-                      <AccountCell
-                        accountId={row.accountId}
-                        accountName={row.accountName}
-                        accountType={row.accountType}
-                      />
+                      <AccountLink accountId={row.accountId} accountName={row.accountName} />
+                    </td>
+                    <td className={cell}>
+                      <Plain value={label(ACCOUNT_TYPE_LABELS, row.accountType)} />
                     </td>
                     <td className={cn(cell, "text-right")}>
                       <Amount amount={row.storedBalance} currency={row.currency} />

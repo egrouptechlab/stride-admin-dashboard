@@ -1,16 +1,18 @@
 "use client";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Banknote, CircleCheck, ExternalLink, FileText, Lock, Undo2 } from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { FilterSelect, ToolbarInput } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
-import { RegisterLayout } from "@/components/data-table/register-layout";
+import { useColumnChoice } from "@/components/data-table/column-choice";
+import { ListPeriodBar } from "@/components/dashboard/list-period-bar";
+import { eatToday } from "@/lib/time";
+import { formatCount } from "@/features/collections/service/model";
 import { RowActions, type RowAction } from "@/components/data-table/row-actions";
-import { DateRangePicker } from "@/components/portal/date-range-picker";
 import { Identifier } from "@/components/ui/identifier";
 import { SegmentedFilter } from "@/components/ui/segmented-filter";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { formatUpdated } from "@/lib/format";
 import { statusLook } from "@/lib/status";
 import { loadHoldsAction } from "../actions";
 import {
@@ -19,6 +21,7 @@ import {
   HOLD_KIND_LABELS,
   HOLD_LOOKS,
   label,
+  MAX_PERIOD_DAYS,
   payoutHref,
   type HoldRow,
   type HoldsQuery,
@@ -26,50 +29,48 @@ import {
   type ServiceError,
 } from "../model";
 import { amountsTile } from "./figures";
-import { Amount, ReportProblem, showTime, Status } from "./cells";
-import { RefreshAction, useReportList, useTypedFilter } from "./parts";
+import { Amount, Plain, ReportProblem, Status, TimeCell } from "./cells";
+import { FinanceList, useReportList, useTypedFilter } from "./parts";
 
+/** One value to a cell; refund details and forward tries wait in the Columns menu. */
 const columns: DataColumn<HoldRow>[] = [
   {
     id: "hold",
     header: "Hold",
     pinned: true,
     cell: (row) => (
-      <span className="flex flex-col">
-        <span className="font-mono font-semibold text-psp-ink">H-{row.payoutHoldId}</span>
-        <span className="text-note text-psp-muted">{label(HOLD_KIND_LABELS, row.holdKind)}</span>
-      </span>
+      <span className="font-mono font-semibold text-psp-ink">H-{row.payoutHoldId}</span>
     ),
   },
   {
-    id: "for",
-    header: "For",
+    id: "kind",
+    header: "Kind",
+    cell: (row) => <Plain value={label(HOLD_KIND_LABELS, row.holdKind)} />,
+  },
+  {
+    id: "payout",
+    header: "Payout ID",
     cell: (row) =>
-      row.payoutPublicId ? (
-        <span className="flex flex-col gap-0.5">
-          <span className="text-note text-psp-muted">Payout</span>
-          <Identifier value={row.payoutPublicId} />
-        </span>
-      ) : row.receiptId ? (
-        <span className="flex flex-col gap-0.5">
-          <span className="text-note text-psp-muted">
-            Receipt{row.caseId !== null ? ` · case #${row.caseId}` : ""}
-          </span>
-          <Identifier value={row.receiptId} />
-        </span>
-      ) : (
-        <span className="text-psp-muted">—</span>
-      ),
+      row.payoutPublicId ? <Identifier value={row.payoutPublicId} /> : <Plain value={null} />,
+  },
+  {
+    id: "receipt",
+    header: "Receipt ID",
+    optional: true,
+    cell: (row) => (row.receiptId ? <Identifier value={row.receiptId} /> : <Plain value={null} />),
+  },
+  {
+    id: "case",
+    header: "Suspense case",
+    optional: true,
+    cell: (row) => <Plain value={row.caseId !== null ? `#${row.caseId}` : null} mono />,
   },
   {
     id: "organisation",
     header: "Organisation",
-    cell: (row) =>
-      row.organisationId !== null ? (
-        <span className="font-mono">#{row.organisationId}</span>
-      ) : (
-        <span className="text-psp-muted">—</span>
-      ),
+    cell: (row) => (
+      <Plain value={row.organisationId !== null ? `#${row.organisationId}` : null} mono />
+    ),
   },
   {
     id: "amount",
@@ -86,36 +87,27 @@ const columns: DataColumn<HoldRow>[] = [
     id: "forward",
     header: "Forward to payout",
     cell: (row) => {
-      if (!row.forwardStatus) return <span className="text-psp-muted">—</span>;
+      if (!row.forwardStatus) return <Plain value={null} />;
       const look = statusLook(FORWARD_LOOKS, row.forwardStatus);
-      return (
-        <span className="flex flex-col items-start gap-1">
-          <StatusBadge tone={look.tone}>{look.label}</StatusBadge>
-          {row.forwardTries > 0 && (
-            <span className="text-note text-psp-muted">
-              {row.forwardTries} {row.forwardTries === 1 ? "try" : "tries"}
-            </span>
-          )}
-        </span>
-      );
+      return <StatusBadge tone={look.tone}>{look.label}</StatusBadge>;
     },
+  },
+  {
+    id: "tries",
+    header: "Forward tries",
+    optional: true,
+    className: "text-right",
+    cell: (row) => <span className="figures text-psp-ink">{formatCount(row.forwardTries)}</span>,
   },
   {
     id: "created",
     header: "Held since",
-    cell: (row) => (
-      <span className="flex flex-col whitespace-nowrap">
-        <span>{showTime(row.createdAt)}</span>
-        {row.status === "ACTIVE" && row.createdAt && (
-          <span className="text-note text-psp-muted">{formatUpdated(row.createdAt)}</span>
-        )}
-      </span>
-    ),
+    cell: (row) => <TimeCell value={row.createdAt} />,
   },
   {
     id: "closed",
     header: "Closed",
-    cell: (row) => <span className="whitespace-nowrap">{showTime(row.closedAt)}</span>,
+    cell: (row) => <TimeCell value={row.closedAt} />,
   },
 ];
 
@@ -144,37 +136,61 @@ export function HoldsRegister({
   const [currency, setCurrency] = useTypedFilter(query.currency, (value) =>
     list.update({ currency: value.toUpperCase() })
   );
+  const [today] = useState(() => eatToday());
+  const choice = useColumnChoice("finance-holds", columns);
   const totals = data?.totalsByStatus ?? {};
   const filtered = Boolean(
     query.holdKind || query.organisationId || query.currency || query.forwardStatus || query.fromDay
   );
   const amounts = amountsTile(data?.amountByCurrency, filtered);
   /** A status's count as the service sent it; a dash until the report has loaded. */
-  const count = (status: string) => (data ? (totals[status] ?? 0) : "—");
+  const count = (status: string) => (data ? formatCount(totals[status] ?? 0) : "—");
   const open = (row: HoldRow) =>
     row.payoutPublicId
       ? router.push(payoutHref(row.payoutPublicId))
       : row.reserveEntryId !== null && router.push(entryHref(row.reserveEntryId));
 
   return (
-    <RegisterLayout
-      stats={[
+    <FinanceList
+      label="Holds"
+      busy={list.pending}
+      period={
+        <ListPeriodBar
+          range={{ fromDay: query.fromDay, toDay: query.toDay }}
+          today={today}
+          onChange={(range) => list.update(range)}
+          onRefresh={() => list.load(query)}
+          busy={list.pending}
+          all="All holds"
+          caption="Live from the ledger · EAT days, by when the money was held"
+          hint="held on, East Africa Time"
+          maxDays={MAX_PERIOD_DAYS}
+        />
+      }
+      figures={[
         {
+          id: "held",
           icon: Lock,
+          hue: "amber",
           label: "Held now",
           value: count("ACTIVE"),
-          tone: "warning",
-          active: query.status === "ACTIVE",
-          note: "Every hold, whatever the filters",
+          note: "Any filters",
         },
-        { icon: CircleCheck, label: "Captured", value: count("CAPTURED"), tone: "success" },
-        { icon: Undo2, label: "Released", value: count("RELEASED"), tone: "neutral" },
         {
+          id: "captured",
+          icon: CircleCheck,
+          hue: "teal",
+          label: "Captured",
+          value: count("CAPTURED"),
+        },
+        { id: "released", icon: Undo2, hue: "grey", label: "Released", value: count("RELEASED") },
+        {
+          id: "amount",
           icon: Banknote,
+          hue: "blue",
           label: `${STATUS_NAMES[query.status]} amount`,
           value: amounts.value,
           note: amounts.note,
-          tone: query.status === "ACTIVE" ? "warning" : "neutral",
         },
       ]}
       tabs={
@@ -240,25 +256,16 @@ export function HoldsRegister({
               mono
               className="w-32"
             />
-            <DateRangePicker
-              compact
-              clearable
-              value={{ from: query.fromDay, to: query.toDay }}
-              hint="held on, East Africa Time"
-              maxDays={366}
-              busy={list.pending}
-              onChange={(range) => list.update({ fromDay: range.from, toDay: range.to })}
-            />
           </>
         ),
-        actions: <RefreshAction onClick={() => list.load(query)} busy={list.pending} />,
+        actions: choice.menu,
       }}
       table={
         <DataTable
           framed={false}
           look="modern"
           label="Holds"
-          columns={columns}
+          columns={choice.visible}
           rows={data?.page.records ?? []}
           getRowId={(row) => row.payoutHoldId}
           loading={list.pending && !data}
@@ -282,7 +289,6 @@ export function HoldsRegister({
       pagination={
         data && (
           <Pagination
-            layout="centered"
             page={query.page}
             pageSize={query.pageSize as PageSize}
             totalItems={data.page.totalRecords}

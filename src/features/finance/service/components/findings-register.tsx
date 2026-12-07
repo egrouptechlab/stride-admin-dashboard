@@ -1,11 +1,12 @@
 "use client";
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { BookOpen } from "lucide-react";
+import { BookOpen, CircleCheck, Landmark, TriangleAlert } from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
-import { RegisterLayout } from "@/components/data-table/register-layout";
+import { useColumnChoice } from "@/components/data-table/column-choice";
+import { formatCount } from "@/features/collections/service/model";
 import { RowActions } from "@/components/data-table/row-actions";
 import { InfoNote } from "@/components/ui/info-note";
 import { SegmentedFilter } from "@/components/ui/segmented-filter";
@@ -22,8 +23,8 @@ import {
   type ReportPage,
   type ServiceError,
 } from "../model";
-import { Amount, ReportProblem, showTime } from "./cells";
-import { RefreshAction, useReportList } from "./parts";
+import { Amount, Plain, ReportProblem, TimeCell } from "./cells";
+import { FinanceList, RefreshAction, useReportList } from "./parts";
 
 /** A provider-held account, as the float position names it; findings carry only its id. */
 export interface HeldAccount {
@@ -41,30 +42,30 @@ function columnsFor(accounts: ReadonlyMap<number, HeldAccount>): DataColumn<Find
       header: "Finding",
       pinned: true,
       cell: (row) => (
-        <span className="flex flex-col">
-          <span className="font-semibold text-psp-ink">
-            {RULE_LABELS[row.rule]?.label ?? row.rule}
-          </span>
-          <span className="font-mono text-note text-psp-muted">F-{row.findingId}</span>
-        </span>
+        <span className="font-mono font-semibold text-psp-ink">F-{row.findingId}</span>
       ),
+    },
+    {
+      id: "rule",
+      header: "Rule",
+      cell: (row) => <Plain value={RULE_LABELS[row.rule]?.label ?? row.rule} />,
     },
     {
       id: "account",
       header: "Account",
+      cell: (row) => (
+        <span className="truncate font-semibold text-psp-ink">
+          {accounts.get(row.accountId)?.accountName ?? `Account #${row.accountId}`}
+        </span>
+      ),
+    },
+    {
+      id: "accountType",
+      header: "Account type",
+      optional: true,
       cell: (row) => {
         const account = accounts.get(row.accountId);
-        return (
-          <span className="flex min-w-0 flex-col">
-            <span className="truncate font-semibold text-psp-ink">
-              {account?.accountName ?? `Account #${row.accountId}`}
-            </span>
-            <span className="text-note text-psp-muted">
-              {account ? `${label(ACCOUNT_TYPE_LABELS, account.accountType)} · ` : ""}#
-              {row.accountId}
-            </span>
-          </span>
-        );
+        return <Plain value={account ? label(ACCOUNT_TYPE_LABELS, account.accountType) : null} />;
       },
     },
     {
@@ -84,7 +85,7 @@ function columnsFor(accounts: ReadonlyMap<number, HeldAccount>): DataColumn<Find
       className: "text-right",
       cell: (row) =>
         row.ledgerBalance === null ? (
-          <span className="text-psp-muted">—</span>
+          <Plain value={null} />
         ) : (
           <Amount amount={row.ledgerBalance} currency={currencyOf(row)} />
         ),
@@ -95,7 +96,7 @@ function columnsFor(accounts: ReadonlyMap<number, HeldAccount>): DataColumn<Find
       className: "text-right",
       cell: (row) =>
         row.difference === null ? (
-          <span className="text-psp-muted">—</span>
+          <Plain value={null} />
         ) : (
           <span
             className={cn(
@@ -108,21 +109,14 @@ function columnsFor(accounts: ReadonlyMap<number, HeldAccount>): DataColumn<Find
         ),
     },
     {
-      id: "seen",
-      header: "Seen",
-      cell: (row) => (
-        <span className="flex flex-col whitespace-nowrap">
-          <span>First {showTime(row.firstSeenAt)}</span>
-          <span className="text-note text-psp-muted">
-            {row.resolvedAt
-              ? `Resolved ${showTime(row.resolvedAt)}`
-              : row.lastSeenAt
-                ? `Last seen ${showTime(row.lastSeenAt)}`
-                : ""}
-          </span>
-        </span>
-      ),
+      id: "providerAt",
+      header: "Provider balance at",
+      optional: true,
+      cell: (row) => <TimeCell value={row.providerBalanceAt} />,
     },
+    { id: "first", header: "First seen", cell: (row) => <TimeCell value={row.firstSeenAt} /> },
+    { id: "last", header: "Last seen", cell: (row) => <TimeCell value={row.lastSeenAt} /> },
+    { id: "resolved", header: "Resolved", cell: (row) => <TimeCell value={row.resolvedAt} /> },
   ];
 }
 
@@ -150,10 +144,30 @@ export function FindingsRegister({
     [accounts]
   );
   const columns = useMemo(() => columnsFor(byId), [byId]);
+  const choice = useColumnChoice("finance-findings", columns);
   const filtered = Boolean(query.rule || query.accountId);
 
   return (
-    <RegisterLayout
+    <FinanceList
+      label="Reconcile findings"
+      busy={list.pending}
+      figures={[
+        {
+          id: "findings",
+          icon: query.status === "OPEN" ? TriangleAlert : CircleCheck,
+          hue: query.status === "OPEN" ? (data?.totalRecords ? "red" : "teal") : "grey",
+          label: query.status === "OPEN" ? "Open findings" : "Resolved findings",
+          value: data ? formatCount(data.totalRecords) : "—",
+          warn: query.status === "OPEN" && Boolean(data?.totalRecords),
+        },
+        {
+          id: "accounts",
+          icon: Landmark,
+          hue: "blue",
+          label: "Provider-held accounts",
+          value: accounts ? formatCount(accounts.length) : "—",
+        },
+      ]}
       tabs={
         <SegmentedFilter
           label="Finding status"
@@ -205,14 +219,19 @@ export function FindingsRegister({
             </FilterSelect>
           </>
         ),
-        actions: <RefreshAction onClick={() => list.load(query)} busy={list.pending} />,
+        actions: (
+          <>
+            {choice.menu}
+            <RefreshAction onClick={() => list.load(query)} busy={list.pending} />
+          </>
+        ),
       }}
       table={
         <DataTable
           framed={false}
           look="modern"
           label="Reconcile findings"
-          columns={columns}
+          columns={choice.visible}
           rows={data?.records ?? []}
           getRowId={(row) => row.findingId}
           loading={list.pending && !data}
@@ -246,7 +265,6 @@ export function FindingsRegister({
       pagination={
         data && (
           <Pagination
-            layout="centered"
             page={query.page}
             pageSize={query.pageSize as PageSize}
             totalItems={data.totalRecords}
