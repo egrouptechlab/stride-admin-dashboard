@@ -5,6 +5,7 @@ import { withPayoutServiceApi } from "@/lib/api/payout-service";
 import { prettyExactJson } from "@/lib/exact-json";
 import { envelope, read, type ServiceRead } from "@/features/collections/service/api";
 import {
+  isMobileDestination,
   maskIdentifier,
   maskSensitive,
   type ChargeQuery,
@@ -21,7 +22,7 @@ import {
  * and the charge report are the cross-merchant ops reports (`/ops/**`, dashboard key, `{ payload }`
  * envelope); one payout is still read from the merchant routes (`/payout/**`), which answer with
  * the record itself and see one organisation. Both page the Spring way (`content`,
- * `totalElements`, page numbers from 0). Every read masks phone and account numbers before
+ * `totalElements`, page numbers from 0). Every read masks account numbers (not mobile ones) before
  * returning (rule 2).
  */
 
@@ -65,6 +66,7 @@ const payoutSchema = z
     submittedAt: text,
     createdAt: text,
     completedAt: text,
+    updatedAt: text,
     resultDescription: text,
     statusDescription: text,
   })
@@ -80,9 +82,12 @@ const springPage = <T extends z.ZodType>(item: T) =>
     size: z.number().int().optional(),
   });
 
-/** The row the screens show, with the recipient masked. */
+/** The row the screens show: a mobile recipient's number whole, any other account masked. */
 function toRow(payout: z.output<typeof payoutSchema>): PayoutRow {
-  const recipient = payout.recipientIdentifier ?? payout.phone ?? payout.destinationAccount;
+  const phone =
+    payout.phone ??
+    (isMobileDestination(payout.destinationType) ? payout.destinationAccount : null);
+  const account = payout.recipientIdentifier ?? payout.destinationAccount;
   return {
     payoutId: payout.payoutId,
     status: payout.status,
@@ -98,7 +103,7 @@ function toRow(payout: z.output<typeof payoutSchema>): PayoutRow {
     providerName: payout.providerName,
     destinationType: payout.destinationType ?? payout.method,
     payoutType: payout.payoutType,
-    recipient: recipient ? maskIdentifier(recipient) : null,
+    recipient: phone ?? (account ? maskIdentifier(account) : null),
     recipientName: payout.recipientName,
     // The service's name for it has varied; the paybill account reference is not masked.
     merchantBillRef: payout.merchantBillRef ?? payout.businessAccountRef ?? payout.accountReference,
@@ -106,8 +111,10 @@ function toRow(payout: z.output<typeof payoutSchema>): PayoutRow {
     currency: payout.currency,
     customerCharges: payout.customerCharges,
     merchantCharges: payout.merchantCharges,
-    submittedAt: payout.submittedAt ?? payout.createdAt,
+    createdAt: payout.createdAt,
+    submittedAt: payout.submittedAt,
     completedAt: payout.completedAt,
+    updatedAt: payout.updatedAt,
     resultDescription: payout.resultDescription ?? payout.statusDescription,
   };
 }

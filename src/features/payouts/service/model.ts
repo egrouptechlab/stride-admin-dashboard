@@ -5,8 +5,9 @@ import { formatDateTime } from "@/lib/time";
  * payout-service's payout reads: the cross-merchant list and charge report (`GET /ops/payouts`,
  * `/ops/payouts/charges`), one payout (`/payout/{id}` and its attempts, charges and callbacks),
  * `/payout/accounts`, and the ops worklist (`GET /ops/payouts/unknown`). Fields are read
- * leniently: the service may add some, and the page shows what it sends. Phone and account
- * numbers are masked on the server before anything reaches the browser (rule 2). Times come
+ * leniently: the service may add some, and the page shows what it sends. Mobile numbers are shown
+ * whole (the user's decision, 2026-12-07, as Collections shows the payer's number); bank and other
+ * account numbers are masked on the server before anything reaches the browser (rule 2). Times come
  * without a zone and are Nairobi time (`readPayoutTime`).
  */
 
@@ -27,7 +28,7 @@ export interface PayoutRow {
   destinationType: string | null;
   /** PAYOUT, REFUND or REVERSAL. */
   payoutType: string | null;
-  /** The phone, till, paybill or bank account paid, masked. */
+  /** The phone (whole), or the till, paybill or bank account paid (masked). */
   recipient: string | null;
   /** The account reference sent with a paybill payout (the bill it pays); null otherwise. */
   merchantBillRef: string | null;
@@ -36,8 +37,10 @@ export interface PayoutRow {
   currency: string | null;
   customerCharges: string | null;
   merchantCharges: string | null;
+  createdAt: string | null;
   submittedAt: string | null;
   completedAt: string | null;
+  updatedAt: string | null;
   resultDescription: string | null;
 }
 
@@ -291,8 +294,11 @@ export const payoutHref = (payoutId: string) => `/payouts/list/${encodeURICompon
 
 // ── Masking ─────────────────────────────────────────────────────────────────────────────────
 
-/** Field names that carry a phone or account number. */
-const SENSITIVE = /phone|msisdn|recipientIdentifier|accountNumber|destinationAccount/i;
+/** Field names that carry an account number. Phone and MSISDN fields are shown whole. */
+const SENSITIVE = /recipientIdentifier|accountNumber|destinationAccount/i;
+
+/** Whether the payee of a record is a mobile number, which is shown whole. */
+export const isMobileDestination = (type: unknown) => String(type ?? "").toUpperCase() === "MOBILE";
 
 /** "2547•••••001": the first four and last three characters; shorter values all hidden. */
 export function maskIdentifier(value: string): string {
@@ -301,13 +307,15 @@ export function maskIdentifier(value: string): string {
   return `${text.slice(0, 4)}${"•".repeat(text.length - 7)}${text.slice(-3)}`;
 }
 
-/** A response with every phone and account number masked, at any depth. */
+/** A response with every account number masked, at any depth; a mobile payee's stays whole. */
 export function maskSensitive<T>(value: T): T {
   if (Array.isArray(value)) return value.map(maskSensitive) as T;
   if (!value || typeof value !== "object") return value;
+  const mobile = isMobileDestination((value as Record<string, unknown>).destinationType);
   return Object.fromEntries(
     Object.entries(value).map(([key, item]) => [
       key,
+      !mobile &&
       SENSITIVE.test(key) &&
       !/masked/i.test(key) &&
       (typeof item === "string" || typeof item === "number")

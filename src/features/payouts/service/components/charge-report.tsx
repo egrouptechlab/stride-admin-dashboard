@@ -1,27 +1,19 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Coins,
-  Copy,
-  ExternalLink,
-  ListChecks,
-  ReceiptText,
-  RefreshCw,
-  Store,
-  UserRound,
-} from "lucide-react";
+import { Coins, Copy, ExternalLink, ListChecks, ReceiptText, Store, UserRound } from "lucide-react";
+import { ListPeriodBar } from "@/components/dashboard/list-period-bar";
 import { PeriodStatement, type StatementFigure } from "@/components/dashboard/period-statement";
+import { useColumnChoice } from "@/components/data-table/column-choice";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { FilterSelect, ListToolbar } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { RowActions } from "@/components/data-table/row-actions";
 import { dateSortValue, textSortValue } from "@/components/data-table/sorting";
 import { useClientSort } from "@/components/data-table/use-client-sort";
-import { DateRangePicker } from "@/components/portal/date-range-picker";
-import { Button } from "@/components/ui/button";
 import { Identifier } from "@/components/ui/identifier";
 import { statusLook } from "@/lib/status";
+import { eatToday } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { ServiceErrorNotice } from "@/features/collections/service/components/parts";
 import { formatAmount, formatCount, type ServiceError } from "@/features/collections/service/model";
@@ -44,72 +36,80 @@ import {
 import { MoneyCell, PayoutStatus } from "./parts";
 
 const none = <span className="text-psp-faint">—</span>;
-const codes = (...values: (string | null)[]) => values.filter(Boolean).join(" · ");
+const plain = (value: string | null | undefined, mono = false) =>
+  value ? (
+    <span className={cn("truncate text-psp-ink", mono && "font-mono text-note")}>{value}</span>
+  ) : (
+    none
+  );
+const paidBy = (row: PayoutChargeRow) =>
+  row.paidBy ? (PAID_BY_LABELS[row.paidBy] ?? row.paidBy) : null;
 
-/** Eight columns, two lines to a cell, as the Collections charges report lays them out. */
+/** One value to a cell; the codes behind each charge wait in the Columns menu. */
 const columns: DataColumn<PayoutChargeRow>[] = [
   {
     id: "payout",
-    header: "Payout",
-    cell: (row) => (
-      <span className="flex min-w-0 flex-col">
-        <Identifier value={row.payoutPublicId} keep={4} />
-        {row.merchantTransactionReference && (
-          <span className="truncate font-mono text-caption text-psp-muted">
-            {row.merchantTransactionReference}
-          </span>
-        )}
-      </span>
-    ),
+    header: "Payout ID",
+    pinned: true,
+    cell: (row) => <Identifier value={row.payoutPublicId} keep={4} />,
+    sortValue: (row) => row.payoutPublicId,
+  },
+  {
+    id: "reference",
+    header: "Merchant transaction ID",
+    cell: (row) => plain(row.merchantTransactionReference, true),
     sortValue: (row) => textSortValue(row.merchantTransactionReference),
   },
   {
     id: "merchant",
     header: "Merchant",
     cell: (row) =>
-      row.merchantTradingName || row.merchantCode ? (
-        <span className="flex min-w-0 flex-col">
-          <span className="truncate font-semibold text-psp-ink">
-            {row.merchantTradingName ?? row.merchantCode}
-          </span>
-          <span className="truncate font-mono text-caption text-psp-muted">
-            {codes(row.merchantCode, row.serviceCode)}
-          </span>
-        </span>
+      row.merchantTradingName ? (
+        <span className="truncate font-semibold text-psp-ink">{row.merchantTradingName}</span>
       ) : (
         none
       ),
     sortValue: (row) => textSortValue(row.merchantTradingName),
   },
   {
+    id: "merchantCode",
+    header: "Merchant code",
+    optional: true,
+    cell: (row) => plain(row.merchantCode, true),
+    sortValue: (row) => textSortValue(row.merchantCode),
+  },
+  {
     id: "charge",
-    header: "Charge",
-    cell: (row) => (
-      <span className="flex min-w-0 flex-col">
-        <span className="truncate text-psp-ink">
-          {row.chargeTypeName ?? row.chargeTypeCode ?? "—"}
-        </span>
-        <span className="truncate font-mono text-caption text-psp-muted">
-          {codes(row.feePlanName ?? row.feePlanCode, row.ledgerAccountCode)}
-        </span>
-      </span>
-    ),
+    header: "Charge type",
+    cell: (row) => plain(row.chargeTypeName ?? row.chargeTypeCode),
     sortValue: (row) => textSortValue(row.chargeTypeName ?? row.chargeTypeCode),
+  },
+  {
+    id: "feePlan",
+    header: "Fee plan",
+    optional: true,
+    cell: (row) => plain(row.feePlanName ?? row.feePlanCode),
+    sortValue: (row) => textSortValue(row.feePlanName ?? row.feePlanCode),
+  },
+  {
+    id: "ledger",
+    header: "Ledger account",
+    optional: true,
+    cell: (row) => plain(row.ledgerAccountCode, true),
+    sortValue: (row) => textSortValue(row.ledgerAccountCode),
   },
   {
     id: "paidBy",
     header: "Paid by",
-    cell: (row) => (
-      <span className="flex min-w-0 flex-col">
-        <span className="text-psp-ink">
-          {row.paidBy ? (PAID_BY_LABELS[row.paidBy] ?? row.paidBy) : "—"}
-        </span>
-        {row.payeeRef && (
-          <span className="truncate font-mono text-caption text-psp-muted">To {row.payeeRef}</span>
-        )}
-      </span>
-    ),
-    sortValue: (row) => textSortValue(row.paidBy),
+    cell: (row) => plain(paidBy(row)),
+    sortValue: (row) => textSortValue(paidBy(row)),
+  },
+  {
+    id: "payee",
+    header: "Paid to",
+    optional: true,
+    cell: (row) => plain(row.payeeRef, true),
+    sortValue: (row) => textSortValue(row.payeeRef),
   },
   {
     id: "base",
@@ -133,8 +133,15 @@ const columns: DataColumn<PayoutChargeRow>[] = [
   },
   {
     id: "created",
-    header: "Charged",
-    cell: (row) => <span className="whitespace-nowrap">{showPayoutTime(row.createdAt)}</span>,
+    header: "Created",
+    cell: (row) =>
+      row.createdAt ? (
+        <span className="whitespace-nowrap text-note text-psp-body">
+          {showPayoutTime(row.createdAt)}
+        </span>
+      ) : (
+        none
+      ),
     sortValue: (row) => dateSortValue(readPayoutTime(row.createdAt)),
   },
 ];
@@ -204,8 +211,8 @@ function ChargeFigures({ report, failed }: { report: ChargeReport | null; failed
 
 /**
  * The charges payouts carried, across merchants, live from payout-service
- * (`GET /ops/payouts/charges`), laid out like the Collections charges report: the figures, one
- * row of filters, then the table. Totals are the service's own, per currency over every matching
+ * (`GET /ops/payouts/charges`), laid out like the Collections charges report: the period bar, the
+ * figures, one row of filters, then the table. Totals are the service's own, per currency over every matching
  * charge, never added across currencies. Days are EAT, matched on when each charge was recorded.
  */
 export function ChargeReportView({
@@ -228,7 +235,9 @@ export function ChargeReportView({
   const rows = report?.page.records ?? [];
   // The service sends no charge ID, and one payout can carry several charges: key by position.
   const keys = new Map(rows.map((row, index) => [row, `${query.page}-${index}`]));
-  const sorted = useClientSort(rows, columns);
+  const [today] = useState(() => eatToday());
+  const choice = useColumnChoice("payout-charges", columns);
+  const sorted = useClientSort(rows, choice.visible);
   const nextSize = useRef<number | null>(null);
   const filtered = Boolean(
     query.merchantId ||
@@ -254,6 +263,16 @@ export function ChargeReportView({
 
   return (
     <div className="flex flex-col gap-4">
+      <ListPeriodBar
+        range={{ fromDay: query.fromDay, toDay: query.toDay }}
+        today={today}
+        onChange={(range) => go(range)}
+        onRefresh={refresh}
+        busy={pending}
+        all="All charges"
+        caption="Every merchant · EAT days, by when the charge was recorded"
+        hint="EAT days, when the charge was recorded"
+      />
       <ChargeFigures report={report} failed={Boolean(error)} />
       <ListToolbar
         search={{
@@ -322,22 +341,9 @@ export function ChargeReportView({
                 </option>
               ))}
             </FilterSelect>
-            <DateRangePicker
-              compact
-              clearable
-              value={{ from: query.fromDay, to: query.toDay }}
-              onChange={(range) => go({ fromDay: range.from, toDay: range.to })}
-              hint="EAT days, when the charge was recorded"
-              busy={pending}
-            />
           </>
         }
-        actions={
-          <Button variant="outline" onClick={refresh} disabled={pending}>
-            <RefreshCw aria-hidden="true" className={cn(pending && "animate-spin")} />
-            Refresh
-          </Button>
-        }
+        actions={choice.menu}
       />
       {error && <ServiceErrorNotice error={error} onRetry={refresh} />}
       <section
@@ -349,7 +355,7 @@ export function ChargeReportView({
         )}
       >
         <DataTable
-          columns={columns}
+          columns={choice.visible}
           rows={sorted.rows}
           {...sorted.sorting}
           getRowId={(row) => keys.get(row) ?? row.payoutPublicId}

@@ -1,9 +1,10 @@
 "use client";
 import { useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CircleHelp, Clock, Copy, RefreshCw, Store } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { CircleHelp, Clock, Copy, ListChecks, Store } from "lucide-react";
+import { PeriodBar, RefreshButton } from "@/components/dashboard/dashboard-parts";
 import { PeriodStatement } from "@/components/dashboard/period-statement";
+import { useColumnChoice } from "@/components/data-table/column-choice";
 import { DataTable } from "@/components/data-table/data-table";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { RowActions } from "@/components/data-table/row-actions";
@@ -40,7 +41,8 @@ export function UnknownPayouts({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const sorted = useClientSort(page?.records ?? [], payoutColumns);
+  const columns = useColumnChoice("unknown-payouts", payoutColumns);
+  const sorted = useClientSort(page?.records ?? [], columns.visible);
   const nextSize = useRef<number | null>(null);
   const rows = page?.records ?? [];
   const oldest = rows.find((row) => row.submittedAt)?.submittedAt ?? null;
@@ -48,6 +50,16 @@ export function UnknownPayouts({
 
   return (
     <div className="flex flex-col gap-4">
+      <PeriodBar
+        groupLabel="Worklist"
+        icon={ListChecks}
+        label="Every unresolved payout"
+        against=""
+        caption="Every merchant · check each with the provider before any retry"
+        controls={
+          <RefreshButton onClick={() => startTransition(() => router.refresh())} busy={pending} />
+        }
+      />
       <PeriodStatement
         label="Unknown outcome figures"
         figures={[
@@ -78,20 +90,7 @@ export function UnknownPayouts({
           },
         ]}
       />
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-note text-psp-muted">
-          Check each with the provider before any retry: an unknown payout may already have been
-          paid.
-        </p>
-        <Button
-          variant="outline"
-          onClick={() => startTransition(() => router.refresh())}
-          disabled={pending}
-        >
-          <RefreshCw aria-hidden="true" className={cn(pending && "animate-spin")} />
-          Refresh
-        </Button>
-      </div>
+      {columns.menu && <div className="flex justify-end">{columns.menu}</div>}
       {error && <ServiceErrorNotice error={error} onRetry={() => router.refresh()} />}
       <section
         aria-label="Payouts with an unknown outcome"
@@ -102,7 +101,7 @@ export function UnknownPayouts({
         )}
       >
         <DataTable
-          columns={payoutColumns}
+          columns={columns.visible}
           rows={sorted.rows}
           {...sorted.sorting}
           getRowId={(row) => row.payoutId}

@@ -91,17 +91,48 @@ describe("payout lookups", () => {
     });
   });
 
-  it("masks the account paid before the row leaves the server (rule 2)", async () => {
-    const { client } = clientAnswering(opsPage([opsRow]));
+  it("shows a mobile recipient's full number, with their name and the row's times", async () => {
+    const { client } = clientAnswering(
+      opsPage([
+        {
+          ...opsRow,
+          recipientName: "Faith Wanjiku",
+          createdAt: "2026-12-07T09:29:58",
+          updatedAt: "2026-12-07T09:31:00",
+        },
+      ])
+    );
     const read = await createPayoutLookupApi(client, "t").list(defaultPayoutQuery());
     expect(read.ok && read.data.records[0]).toMatchObject({
       merchantTransactionId: "pm-1",
-      recipient: "2547•••••001",
+      recipient: "254700000001",
+      recipientName: "Faith Wanjiku",
       payoutType: "PAYOUT",
       merchantCharges: "12.50",
       providerCode: "MPESA",
+      createdAt: "2026-12-07T09:29:58",
+      submittedAt: "2026-12-07T09:30:00",
+      updatedAt: "2026-12-07T09:31:00",
     });
-    expect(JSON.stringify(read.ok && read.data)).not.toContain("254700000001");
+  });
+
+  it("still masks a bank account paid before the row leaves the server (rule 2)", async () => {
+    const { client } = clientAnswering(
+      opsPage([{ ...opsRow, destinationType: "BANK", destinationAccount: "0123456789012" }])
+    );
+    const read = await createPayoutLookupApi(client, "t").list(defaultPayoutQuery());
+    expect(read.ok && read.data.records[0].recipient).toBe("0123••••••012");
+    expect(JSON.stringify(read.ok && read.data)).not.toContain("0123456789012");
+  });
+
+  it("leaves Created empty rather than borrowing the submitted time", async () => {
+    const { client } = clientAnswering(opsPage([opsRow]));
+    const read = await createPayoutLookupApi(client, "t").list(defaultPayoutQuery());
+    expect(read.ok && read.data.records[0]).toMatchObject({
+      createdAt: null,
+      updatedAt: null,
+      submittedAt: "2026-12-07T09:30:00",
+    });
   });
 
   it("reads payout-service's page shape (`page` from 0) into 1-based pages", async () => {
@@ -188,11 +219,12 @@ describe("payout lookups", () => {
     });
   });
 
-  it("masks the raw response too", async () => {
-    const { client } = clientAnswering(payout);
+  it("keeps the phone whole in the raw response, and masks bank accounts there", async () => {
+    const { client } = clientAnswering({ ...payout, accountNumber: "0123456789012" });
     const read = await createPayoutLookupApi(client, "t").payout("7d0c");
-    expect(read.ok && read.data.body).toContain("2547•••••001");
-    expect(read.ok && read.data.body).not.toContain("254700000001");
+    expect(read.ok && read.data.body).toContain("254700000001");
+    expect(read.ok && read.data.body).toContain("0123••••••012");
+    expect(read.ok && read.data.body).not.toContain("0123456789012");
   });
 
   it("reads the ops worklist from its envelope", async () => {
