@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { CircleCheck, Receipt, Send, Timer } from "lucide-react";
+import { CircleCheck, CircleHelp, Receipt, Send, Timer } from "lucide-react";
 import {
   DashboardError,
   Empty,
@@ -12,8 +12,6 @@ import {
   useDashboardPeriod,
   type DashboardPeriod,
 } from "@/components/dashboard/dashboard-parts";
-import type { AttentionItem } from "@/components/dashboard/attention";
-import { AttentionList } from "@/components/dashboard/attention-list";
 import { GroupedBarChart } from "@/components/dashboard/bar-chart";
 import { BreakdownList } from "@/components/dashboard/breakdown-list";
 import { ChartCard, type ChartTable } from "@/components/dashboard/chart-card";
@@ -42,7 +40,6 @@ import { cn } from "@/lib/utils";
 import { formatBps } from "@/features/collections/fee-plans";
 import { formatAmount } from "@/features/collections/service/model";
 import { loadPayoutDashboardAction } from "../dashboard-actions";
-import { payoutAttention } from "../dashboard-attention";
 import { RAIL_LABELS, labelOf, type PayoutsDashboard } from "../model";
 import { PayoutStatus } from "../service/components/parts";
 import type { LivePayouts } from "../service/live";
@@ -92,10 +89,11 @@ function useLivePayouts(initial: LivePayouts | null, period: DashboardPeriod) {
 }
 
 /**
- * PAY-11: the payouts dashboard, laid out like the Collections overview: the period, anything
- * waiting on the payout team (only when something is), the period's figures, pairs of chart
- * cards, then the latest payouts live from payout-service. Words are kept to titles; each card's
- * figures are one click from the list behind them.
+ * PAY-11: the payouts dashboard, laid out like the Collections overview: the period, the period's
+ * figures (with payout-service's live count of unknown outcomes), pairs of chart cards, then the
+ * latest payouts live from payout-service. Words are kept to titles and a short note; each card's
+ * figures are one click from the list behind them. What waits on the team has its own page,
+ * Needing attention.
  */
 export function PayoutsDashboardView({
   initial,
@@ -145,10 +143,6 @@ export function PayoutsDashboardView({
   );
   const many = data ? data.paidOut.length > 1 : false;
 
-  // Only what is waiting: a clear item is no news, and the cards below carry the period.
-  const waiting = data
-    ? withLiveUnknown(payoutAttention(data), live).filter((item) => item.waiting)
-    : [];
   const pair = "grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]";
 
   return (
@@ -162,20 +156,14 @@ export function PayoutsDashboardView({
       <PeriodBar
         label={label}
         against={comparedWith}
-        caption={
-          sample
-            ? `vs ${comparedWith} · Sample figures; status and latest payouts are live`
-            : undefined
-        }
+        caption={sample ? `vs ${comparedWith} · Sample figures` : undefined}
         controls={controls}
       />
       {error && <DashboardError message={error} />}
 
       {data && (
         <div className={cn("flex flex-col gap-5 transition-opacity", loading && "opacity-60")}>
-          {waiting.length > 0 && <AttentionList items={waiting} />}
-
-          <PeriodStatement figures={statement(data, list)} against={comparedWith} />
+          <PeriodStatement figures={statement(data, list, live)} against={comparedWith} />
 
           <div className={pair}>
             <ChartCard
@@ -249,26 +237,6 @@ export function PayoutsDashboardView({
         <RecentPayouts live={live} error={liveError} />
       </ChartCard>
     </section>
-  );
-}
-
-/**
- * The attention list's "Outcome unknown" as payout-service holds it, when it could be read: the
- * live worklist's size, opening the worklist. Otherwise the portal API's figure stays.
- */
-function withLiveUnknown(items: AttentionItem[], live: LivePayouts | null): AttentionItem[] {
-  if (live?.unknown === null || live?.unknown === undefined) return items;
-  const count = live.unknown;
-  return items.map((item) =>
-    item.id === "UNKNOWN"
-      ? {
-          ...item,
-          href: "/payouts/unknown",
-          value: count,
-          detail: "Check with the provider before any retry",
-          waiting: count > 0,
-        }
-      : item
   );
 }
 
@@ -377,8 +345,15 @@ function providerTable(data: PayoutsDashboard): ChartTable {
 
 type Part = { data: PayoutsDashboard; list: (filters?: string) => string };
 
-/** The period's figures in the main currency, each against the previous period. */
-function statement(data: PayoutsDashboard, list: Part["list"]): StatementFigure[] {
+/**
+ * The period's figures in the main currency, each against the previous period, then the payouts
+ * whose outcome is unknown, live from payout-service, whatever the period.
+ */
+function statement(
+  data: PayoutsDashboard,
+  list: Part["list"],
+  live: LivePayouts | null
+): StatementFigure[] {
   const main = data.paidOut[0];
   const before = main && data.previous.paidOut.find((row) => row.currency === main.currency);
   const others = data.paidOut.length - 1;
@@ -400,9 +375,7 @@ function statement(data: PayoutsDashboard, list: Part["list"]): StatementFigure[
       hue: "blue",
       href: main ? list(`status=SUCCESS&currency=${main.currency}`) : list("status=SUCCESS"),
       value: main ? formatMoney(main.amount, main.currency) : "Nothing yet",
-      note: `${whole.format(main?.count ?? 0)} of ${whole.format(data.payouts.total)} paid${
-        others ? ` · +${others} ${others === 1 ? "currency" : "currencies"}` : ""
-      }`,
+      note: others ? `+${others} ${others === 1 ? "currency" : "currencies"}` : undefined,
       change: main ? moneyChange(main.amount, before?.amount ?? "0") : null,
       trend: money && {
         now: money.map((column) => column.amount),
@@ -428,8 +401,8 @@ function statement(data: PayoutsDashboard, list: Part["list"]): StatementFigure[
       note:
         rate.rateBps === null
           ? undefined
-          : `${whole.format(rate.success)} of ${whole.format(rate.ended)}${
-              smallSample(rate.ended) ? " · small sample" : ""
+          : `${whole.format(rate.success)} of ${whole.format(rate.ended)} paid${
+              smallSample(rate.ended) ? ", small sample" : ""
             }`,
       change: rateChange(rate.rateBps, data.previous.successRate.rateBps),
       trend: {
@@ -444,12 +417,23 @@ function statement(data: PayoutsDashboard, list: Part["list"]): StatementFigure[
       icon: Timer,
       hue: "orange",
       value: formatSeconds(time.p50),
-      note: time.count ? `Median · 95% within ${formatSeconds(time.p95)}` : undefined,
+      note: time.count ? "Median" : undefined,
       change:
         time.p50 !== null && data.previous.completionSeconds.p50 !== null
           ? countChange(time.p50, data.previous.completionSeconds.p50)
           : null,
       good: "down",
+    },
+    {
+      id: "unknown",
+      label: "Outcome unknown",
+      icon: CircleHelp,
+      hue: "red",
+      href: "/payouts/unknown",
+      value:
+        live?.unknown === null || live?.unknown === undefined ? "—" : whole.format(live.unknown),
+      note: "Check before any retry",
+      warn: Boolean(live?.unknown),
     },
   ];
 }
