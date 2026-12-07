@@ -17,7 +17,7 @@ export default async function PayoutPage({ params }: PageProps<"/payouts/list/[p
   const [payout, attempts, charges, callbacks] = await Promise.all([
     api.payout(publicId),
     api.attempts(publicId),
-    api.charges(publicId),
+    api.payoutCharges(publicId),
     api.callbacks(publicId),
   ]);
   if (!payout.ok && (payout.error.status === 404 || payout.error.status === 403)) notFound();

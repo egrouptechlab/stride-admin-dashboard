@@ -210,6 +210,8 @@ export const API_ROUTE_TEMPLATES = [
   "/payout/:payoutId/attempts",
   "/payout/:payoutId/charges",
   "/payout/:payoutId/callbacks",
+  "/ops/payouts",
+  "/ops/payouts/charges",
   "/ops/payouts/unknown",
   // finance-service, called directly and read-only (lib/api/finance-service.ts).
   "/reports/dashboard",

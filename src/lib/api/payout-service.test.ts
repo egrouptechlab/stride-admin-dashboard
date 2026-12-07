@@ -69,6 +69,41 @@ describe("payout-service transport", () => {
     expect(body).toEqual({ payload: { content: [{ amount: "1500.50" }], totalElements: 1 } });
   });
 
+  it("keeps the ops reports' charge amounts and totals exact, beyond 2^53", async () => {
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(
+          '{"payload":{"content":[{"amount":100.00,"customerCharges":12.50,' +
+            '"merchantCharges":90071992547409931.25,"baseAmount":1000.00}],' +
+            '"totals":[{"currency":"KES","totalAmount":90071992547409931.25}]}}',
+          { status: 200 }
+        )
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const body = await transport.request(
+      {
+        method: "GET",
+        path: "/ops/payouts/charges",
+        routeTemplate: "/ops/payouts/charges",
+        correlationId: "c",
+      },
+      z.unknown()
+    );
+    expect(body).toEqual({
+      payload: {
+        content: [
+          {
+            amount: "100.00",
+            customerCharges: "12.50",
+            merchantCharges: "90071992547409931.25",
+            baseAmount: "1000.00",
+          },
+        ],
+        totals: [{ currency: "KES", totalAmount: "90071992547409931.25" }],
+      },
+    });
+  });
+
   it("names payout-service when its address isn't set", async () => {
     const unset = new DirectServiceTransport(
       payoutServiceSettings({} as unknown as NodeJS.ProcessEnv)

@@ -30,6 +30,8 @@ import {
   DESTINATION_TYPES,
   PAYOUT_STATUS_LOOKS,
   PAYOUT_STATUSES,
+  PAYOUT_TYPE_LABELS,
+  PAYOUT_TYPES,
   payoutHref,
   payoutListHref,
   type PayoutPage,
@@ -50,28 +52,26 @@ export interface PayoutCounts {
 const show = (value: number | null) => (value === null ? "—" : formatCount(value));
 
 /**
- * Payouts live from payout-service (`GET /payout`), for the organisation the portal is set up
- * with, laid out like Payment requests: the period on top, the figures, the filters, then the
- * table. The service filters and pages, so the URL carries the filters and links can be shared;
- * sorting orders the page on screen.
+ * Every merchant's payouts, live from payout-service (`GET /ops/payouts`), laid out like Payment
+ * requests: the period on top, the figures, the filters, then the table. The service filters and
+ * pages, so the URL carries the filters and links can be shared; sorting orders the page on
+ * screen. Days are EAT, as the service bounds them.
  */
 export function PayoutList({
   page,
   error,
   query,
   counts,
-  organisationId,
 }: {
   page: PayoutPage<PayoutRow> | null;
   error: ServiceError | null;
   query: PayoutQuery;
   counts: PayoutCounts;
-  organisationId: string;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [reference, setReference] = useState(query.merchantTransactionId);
-  const [service, setService] = useState(query.serviceCode);
+  const [merchant, setMerchant] = useState(query.merchantId);
   const [account, setAccount] = useState(query.payoutAccountIdentifier);
   const sorted = useClientSort(page?.records ?? [], payoutColumns);
   const choice = useColumnChoice("Payouts", payoutColumns);
@@ -79,7 +79,8 @@ export function PayoutList({
   const filtered = Boolean(
     query.status ||
     query.destinationType ||
-    query.serviceCode ||
+    query.payoutType ||
+    query.merchantId ||
     query.payoutAccountIdentifier ||
     query.merchantTransactionId ||
     query.fromDay
@@ -108,7 +109,7 @@ export function PayoutList({
         icon={Database}
         label={query.fromDay ? `${query.fromDay} to ${query.toDay}` : "All dates"}
         against=""
-        caption={`Organisation ${organisationId} · UTC days`}
+        caption="All merchants · EAT days"
         controls={
           <div className="flex flex-wrap items-center gap-2">
             <DateRangePicker
@@ -116,7 +117,7 @@ export function PayoutList({
               clearable
               value={{ from: query.fromDay, to: query.toDay }}
               onChange={(range) => go({ fromDay: range.from, toDay: range.to })}
-              hint="the day each payout was submitted (UTC)"
+              hint="the day each payout was submitted (EAT)"
               busy={pending}
             />
             <RefreshButton onClick={() => startTransition(() => router.refresh())} busy={pending} />
@@ -196,6 +197,18 @@ export function PayoutList({
               ))}
             </FilterSelect>
             <FilterSelect
+              label="Type"
+              value={query.payoutType}
+              onChange={(value) => go({ payoutType: value })}
+            >
+              <option value="">Any type</option>
+              {PAYOUT_TYPES.map((value) => (
+                <option key={value} value={value}>
+                  {PAYOUT_TYPE_LABELS[value]}
+                </option>
+              ))}
+            </FilterSelect>
+            <FilterSelect
               label="Paid to"
               value={query.destinationType}
               onChange={(value) => go({ destinationType: value })}
@@ -208,15 +221,17 @@ export function PayoutList({
               ))}
             </FilterSelect>
             <ToolbarInput
-              label="Service code"
-              value={service}
+              label="Merchant ID"
+              value={merchant}
               onChange={(value) => {
-                setService(value);
-                typed({ serviceCode: value.trim() });
+                setMerchant(value);
+                const id = value.trim();
+                if (id === "" || /^\d{1,18}$/.test(id)) typed({ merchantId: id });
               }}
-              maxLength={60}
+              inputMode="numeric"
+              maxLength={18}
               mono
-              className="w-48"
+              className="w-36"
             />
             <ToolbarInput
               label="Source account"
@@ -253,7 +268,7 @@ export function PayoutList({
           filtered={filtered}
           empty={{
             title: "No payouts",
-            body: `Organisation ${organisationId} has sent no payouts through payout-service yet.`,
+            body: "No merchant has sent a payout through payout-service yet.",
           }}
           onRowOpen={(row) => router.push(payoutHref(row.payoutId))}
           rowOpenLabel={(row) => `Open payout ${row.merchantTransactionId ?? row.payoutId}`}

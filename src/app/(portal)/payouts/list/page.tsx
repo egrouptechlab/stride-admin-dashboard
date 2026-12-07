@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
 import { PageHeading } from "@/components/portal/page-heading";
-import { payoutOrganisationId } from "@/lib/api/payout-service";
 import { PERMISSIONS } from "@/lib/auth/catalog";
 import { hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
@@ -8,7 +7,7 @@ import { payoutLookupApi } from "@/features/payouts/service/api";
 import { PayoutList } from "@/features/payouts/service/components/payout-list";
 import { readPayoutQuery } from "@/features/payouts/service/model";
 
-/** Payouts live from payout-service (`GET /payout`), filtered and paged by the service. */
+/** Every merchant's payouts, live from payout-service (`GET /ops/payouts`), filtered and paged there. */
 export default async function PayoutsPage({ searchParams }: PageProps<"/payouts/list">) {
   const session = await requireSession();
   if (!hasPermission(session.grants, PERMISSIONS.payoutView)) notFound();
@@ -40,7 +39,6 @@ export default async function PayoutsPage({ searchParams }: PageProps<"/payouts/
           failed,
           unknown,
         }}
-        organisationId={payoutOrganisationId()}
       />
     </>
   );

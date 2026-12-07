@@ -10,9 +10,9 @@ import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { RowActions } from "@/components/data-table/row-actions";
 import { useClientSort } from "@/components/data-table/use-client-sort";
 import { cn } from "@/lib/utils";
-import { ServiceErrorNotice, showTime } from "@/features/collections/service/components/parts";
+import { ServiceErrorNotice } from "@/features/collections/service/components/parts";
 import { formatCount, type ServiceError } from "@/features/collections/service/model";
-import type { PayoutPage, PayoutRow } from "../model";
+import { showPayoutTime, type PayoutPage, type PayoutRow } from "../model";
 import { payoutColumns } from "./parts";
 
 /** The worklist's URL for a page and size. */
@@ -67,7 +67,7 @@ export function UnknownPayouts({
             icon: Clock,
             hue: "amber",
             label: "Waiting longest",
-            value: oldest ? showTime(oldest) : "—",
+            value: showPayoutTime(oldest),
             note: "Submitted; first on the list",
           },
           {
