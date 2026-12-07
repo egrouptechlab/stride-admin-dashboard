@@ -1,18 +1,26 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Copy, ExternalLink, Receipt, ReceiptText, Wallet } from "lucide-react";
-import { PeriodBar, RefreshButton } from "@/components/dashboard/dashboard-parts";
-import { PeriodStatement } from "@/components/dashboard/period-statement";
-import { useColumnChoice } from "@/components/data-table/column-choice";
+import {
+  Coins,
+  Copy,
+  ExternalLink,
+  ListChecks,
+  ReceiptText,
+  RefreshCw,
+  Store,
+  UserRound,
+} from "lucide-react";
+import { PeriodStatement, type StatementFigure } from "@/components/dashboard/period-statement";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
-import { FilterSelect, ListToolbar, ToolbarInput } from "@/components/data-table/list-toolbar";
+import { FilterSelect, ListToolbar } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { RowActions } from "@/components/data-table/row-actions";
 import { dateSortValue, textSortValue } from "@/components/data-table/sorting";
 import { useClientSort } from "@/components/data-table/use-client-sort";
 import { DateRangePicker } from "@/components/portal/date-range-picker";
-import { formatMoney } from "@/lib/money";
+import { Button } from "@/components/ui/button";
+import { Identifier } from "@/components/ui/identifier";
 import { statusLook } from "@/lib/status";
 import { cn } from "@/lib/utils";
 import { ServiceErrorNotice } from "@/features/collections/service/components/parts";
@@ -25,116 +33,97 @@ import {
   PAYOUT_STATUSES,
   PAYOUT_UUID,
   payoutHref,
+  readPayoutTime,
   showPayoutTime,
+  type ChargePayer,
   type ChargeQuery,
   type ChargeReport,
+  type FilterOption,
   type PayoutChargeRow,
 } from "../model";
-import { PayoutStatus } from "./parts";
+import { MoneyCell, PayoutStatus } from "./parts";
 
-const none = <span className="text-psp-muted">—</span>;
-const plain = (value: string | null) =>
-  value ? <span className="whitespace-nowrap text-psp-ink">{value}</span> : none;
-const mono = (value: string | null) =>
-  value ? (
-    <span className="whitespace-nowrap font-mono text-note font-semibold text-psp-ink">
-      {value}
-    </span>
-  ) : (
-    none
-  );
-const amount = (value: string | null) => formatAmount(value);
-const amountSort = (value: string | null) => (value === null ? null : Number(value));
-const chargeType = (row: PayoutChargeRow) => row.chargeTypeName ?? row.chargeTypeCode;
-const feePlan = (row: PayoutChargeRow) => row.feePlanName ?? row.feePlanCode;
-const paidBy = (row: PayoutChargeRow) =>
-  row.paidBy ? (PAID_BY_LABELS[row.paidBy] ?? row.paidBy) : null;
+const none = <span className="text-psp-faint">—</span>;
+const codes = (...values: (string | null)[]) => values.filter(Boolean).join(" · ");
 
-/** One value per cell: when, which payout, whose, what charge, who paid, and how much. */
-const chargeColumns: DataColumn<PayoutChargeRow>[] = [
+/** Eight columns, two lines to a cell, as the Collections charges report lays them out. */
+const columns: DataColumn<PayoutChargeRow>[] = [
   {
-    id: "created",
-    header: "Charged",
+    id: "payout",
+    header: "Payout",
     cell: (row) => (
-      <span className="whitespace-nowrap text-note text-psp-body">
-        {showPayoutTime(row.createdAt)}
+      <span className="flex min-w-0 flex-col">
+        <Identifier value={row.payoutPublicId} keep={4} />
+        {row.merchantTransactionReference && (
+          <span className="truncate font-mono text-caption text-psp-muted">
+            {row.merchantTransactionReference}
+          </span>
+        )}
       </span>
     ),
-    sortValue: (row) => dateSortValue(row.createdAt),
-  },
-  {
-    id: "reference",
-    header: "Merchant transaction ID",
-    pinned: true,
-    cell: (row) => mono(row.merchantTransactionReference),
     sortValue: (row) => textSortValue(row.merchantTransactionReference),
-  },
-  {
-    id: "payoutId",
-    optional: true,
-    header: "Payout ID",
-    cell: (row) => mono(row.payoutPublicId),
-    sortValue: (row) => textSortValue(row.payoutPublicId),
   },
   {
     id: "merchant",
     header: "Merchant",
-    cell: (row) => plain(row.merchantTradingName),
+    cell: (row) =>
+      row.merchantTradingName || row.merchantCode ? (
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate font-semibold text-psp-ink">
+            {row.merchantTradingName ?? row.merchantCode}
+          </span>
+          <span className="truncate font-mono text-caption text-psp-muted">
+            {codes(row.merchantCode, row.serviceCode)}
+          </span>
+        </span>
+      ) : (
+        none
+      ),
     sortValue: (row) => textSortValue(row.merchantTradingName),
   },
   {
-    id: "merchantCode",
-    optional: true,
-    header: "Merchant code",
-    cell: (row) => mono(row.merchantCode),
-    sortValue: (row) => textSortValue(row.merchantCode),
-  },
-  {
-    id: "service",
-    optional: true,
-    header: "Service code",
-    cell: (row) => mono(row.serviceCode),
-    sortValue: (row) => textSortValue(row.serviceCode),
-  },
-  {
-    id: "chargeType",
-    header: "Charge type",
-    cell: (row) => plain(chargeType(row)),
-    sortValue: (row) => textSortValue(chargeType(row)),
-  },
-  {
-    id: "feePlan",
-    optional: true,
-    header: "Fee plan",
-    cell: (row) => plain(feePlan(row)),
-    sortValue: (row) => textSortValue(feePlan(row)),
+    id: "charge",
+    header: "Charge",
+    cell: (row) => (
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate text-psp-ink">
+          {row.chargeTypeName ?? row.chargeTypeCode ?? "—"}
+        </span>
+        <span className="truncate font-mono text-caption text-psp-muted">
+          {codes(row.feePlanName ?? row.feePlanCode, row.ledgerAccountCode)}
+        </span>
+      </span>
+    ),
+    sortValue: (row) => textSortValue(row.chargeTypeName ?? row.chargeTypeCode),
   },
   {
     id: "paidBy",
     header: "Paid by",
-    cell: (row) => plain(paidBy(row)),
-    sortValue: (row) => textSortValue(paidBy(row)),
+    cell: (row) => (
+      <span className="flex min-w-0 flex-col">
+        <span className="text-psp-ink">
+          {row.paidBy ? (PAID_BY_LABELS[row.paidBy] ?? row.paidBy) : "—"}
+        </span>
+        {row.payeeRef && (
+          <span className="truncate font-mono text-caption text-psp-muted">To {row.payeeRef}</span>
+        )}
+      </span>
+    ),
+    sortValue: (row) => textSortValue(row.paidBy),
   },
   {
     id: "base",
-    optional: true,
     header: "Charged on",
-    className: "figures text-right tabular-nums",
-    cell: (row) => amount(row.baseAmount),
-    sortValue: (row) => amountSort(row.baseAmount),
+    className: "text-right tabular-nums",
+    cell: (row) => <span className="figures">{formatAmount(row.baseAmount)}</span>,
+    sortValue: (row) => (row.baseAmount === null ? null : Number(row.baseAmount)),
   },
   {
     id: "amount",
     header: "Charge",
-    className: "figures text-right tabular-nums",
-    cell: (row) => amount(row.amount),
-    sortValue: (row) => amountSort(row.amount),
-  },
-  {
-    id: "currency",
-    header: "Currency",
-    cell: (row) => row.currency ?? "—",
-    sortValue: (row) => textSortValue(row.currency),
+    className: "text-right tabular-nums",
+    cell: (row) => <MoneyCell amount={row.amount} currency={row.currency} />,
+    sortValue: (row) => (row.amount === null ? null : Number(row.amount)),
   },
   {
     id: "payoutStatus",
@@ -143,46 +132,103 @@ const chargeColumns: DataColumn<PayoutChargeRow>[] = [
     sortValue: (row) => textSortValue(row.payoutStatus),
   },
   {
-    id: "ledger",
-    optional: true,
-    header: "Ledger account",
-    cell: (row) => mono(row.ledgerAccountCode),
-    sortValue: (row) => textSortValue(row.ledgerAccountCode),
-  },
-  {
-    id: "payee",
-    optional: true,
-    header: "Payee",
-    cell: (row) => mono(row.payeeRef),
-    sortValue: (row) => textSortValue(row.payeeRef),
+    id: "created",
+    header: "Charged",
+    cell: (row) => <span className="whitespace-nowrap">{showPayoutTime(row.createdAt)}</span>,
+    sortValue: (row) => dateSortValue(readPayoutTime(row.createdAt)),
   },
 ];
 
+/** One payer's total: the first currency's amount, with any other currencies counted in the note. */
+function payerFigure(
+  payer: ChargePayer,
+  report: ChargeReport | null,
+  unavailable: string
+): StatementFigure {
+  const base = {
+    id: `payer-${payer}`,
+    icon: payer === "MERCHANT" ? Store : UserRound,
+    hue: payer === "MERCHANT" ? ("violet" as const) : ("amber" as const),
+    label: `${PAID_BY_LABELS[payer]} charges`,
+  };
+  const totals = report?.byPayer?.[payer];
+  if (!report || totals === null) return { ...base, value: report ? "Unavailable" : unavailable };
+  if (totals === undefined) return { ...base, value: "—", note: "Filtered out" };
+  const [first, ...rest] = totals;
+  return {
+    ...base,
+    value: first ? `${first.currency} ${formatAmount(first.amount)}` : "0",
+    note: rest.length
+      ? `+${rest.length} ${rest.length === 1 ? "currency" : "currencies"}`
+      : undefined,
+  };
+}
+
+/** The report's figures: how many charges match, the total per currency, then each payer's. */
+function ChargeFigures({ report, failed }: { report: ChargeReport | null; failed: boolean }) {
+  const unavailable = failed ? "Unavailable" : "—";
+  const totals = report?.totals ?? [];
+  const note = "Every matching row, not just this page";
+  const figures: StatementFigure[] = [
+    {
+      id: "count",
+      icon: ListChecks,
+      hue: "blue",
+      label: "Charges",
+      value: report ? formatCount(report.page.total) : unavailable,
+      note: "Matching the filters",
+    },
+    ...(totals.length
+      ? totals.map((total): StatementFigure => ({
+          id: `total-${total.currency}`,
+          icon: Coins,
+          hue: "teal",
+          label: `Total charged, ${total.currency}`,
+          value: `${total.currency} ${formatAmount(total.amount)}`,
+          note,
+        }))
+      : [
+          {
+            id: "total",
+            icon: Coins,
+            hue: "teal",
+            label: "Total charged",
+            value: report ? "0" : unavailable,
+            note,
+          } satisfies StatementFigure,
+        ]),
+    ...PAID_BY.map((payer) => payerFigure(payer, report, unavailable)),
+  ];
+  return <PeriodStatement label="Payout charge figures" figures={figures} />;
+}
+
 /**
  * The charges payouts carried, across merchants, live from payout-service
- * (`GET /ops/payouts/charges`). The cards show the service's own totals per currency over every
- * matching charge, not just this page, and never add currencies together. Days are EAT, matched
- * on when each charge was recorded.
+ * (`GET /ops/payouts/charges`), laid out like the Collections charges report: the figures, one
+ * row of filters, then the table. Totals are the service's own, per currency over every matching
+ * charge, never added across currencies. Days are EAT, matched on when each charge was recorded.
  */
 export function ChargeReportView({
   report,
   error,
   query,
+  merchants,
+  chargeTypes,
 }: {
   report: ChargeReport | null;
   error: ServiceError | null;
   query: ChargeQuery;
+  /** Null when the lists couldn't be loaded; the filter then says so. */
+  merchants: FilterOption[] | null;
+  chargeTypes: FilterOption[] | null;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [payoutId, setPayoutId] = useState(query.payoutPublicId);
-  const [merchant, setMerchant] = useState(query.merchantId);
-  const [chargeTypeId, setChargeTypeId] = useState(query.chargeTypeId);
   const rows = report?.page.records ?? [];
   // The service sends no charge ID, and one payout can carry several charges: key by position.
   const keys = new Map(rows.map((row, index) => [row, `${query.page}-${index}`]));
-  const sorted = useClientSort(rows, chargeColumns);
-  const choice = useColumnChoice("Payout charges", chargeColumns);
+  const sorted = useClientSort(rows, columns);
   const nextSize = useRef<number | null>(null);
   const filtered = Boolean(
     query.merchantId ||
@@ -195,92 +241,63 @@ export function ChargeReportView({
 
   const go = (change: Partial<ChargeQuery>) =>
     startTransition(() => router.replace(chargeReportHref({ ...query, page: 1, ...change })));
+  const refresh = () => startTransition(() => router.refresh());
 
-  // Typed filters apply when typing pauses, and only once they are something the service takes.
+  // The payout ID applies once typing pauses on a whole UUID (the service takes nothing less).
   const typing = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const typed = (change: Partial<ChargeQuery>) => {
-    if (typing.current) clearTimeout(typing.current);
-    typing.current = setTimeout(() => go(change), 450);
-  };
   useEffect(
     () => () => {
       if (typing.current) clearTimeout(typing.current);
     },
     []
   );
-  const whole = (value: string) => value === "" || /^\d{1,18}$/.test(value);
-
-  const totals = report?.totals ?? [];
-  const totalNote = filtered ? "Every page, these filters" : "Every page";
 
   return (
     <div className="flex flex-col gap-4">
-      <PeriodBar
-        groupLabel="Charged between"
-        icon={ReceiptText}
-        label={query.fromDay ? `${query.fromDay} to ${query.toDay}` : "All dates"}
-        against=""
-        caption="All merchants · EAT days"
-        controls={
-          <div className="flex flex-wrap items-center gap-2">
-            <DateRangePicker
-              compact
-              clearable
-              value={{ from: query.fromDay, to: query.toDay }}
-              onChange={(range) => go({ fromDay: range.from, toDay: range.to })}
-              hint="the day each charge was recorded (EAT)"
-              busy={pending}
-            />
-            <RefreshButton onClick={() => startTransition(() => router.refresh())} busy={pending} />
-          </div>
-        }
-      />
-      <PeriodStatement
-        label="Charge figures"
-        figures={[
-          {
-            id: "count",
-            icon: Receipt,
-            hue: "blue",
-            label: "Charges",
-            value: report ? formatCount(report.page.total) : "—",
-            note: filtered ? "Matching the filters below" : "Every charge recorded",
-          },
-          ...(report && totals.length === 0
-            ? [
-                {
-                  id: "total",
-                  icon: Wallet,
-                  hue: "teal" as const,
-                  label: "Total charged",
-                  value: "—",
-                  note: filtered ? "None for these filters" : "None yet",
-                },
-              ]
-            : (report ? totals : [{ currency: "", amount: "" }]).map((total) => ({
-                id: `total-${total.currency || "none"}`,
-                icon: Wallet,
-                hue: "teal" as const,
-                label: total.currency ? `Total charged, ${total.currency}` : "Total charged",
-                value: report ? formatMoney(total.amount, total.currency) : "—",
-                note: report ? totalNote : undefined,
-              }))),
-        ]}
-      />
+      <ChargeFigures report={report} failed={Boolean(error)} />
       <ListToolbar
         search={{
           value: payoutId,
           onChange: (value) => {
             setPayoutId(value);
             const id = value.trim();
-            if (id === "" || PAYOUT_UUID.test(id)) typed({ payoutPublicId: id.toLowerCase() });
+            if (id !== "" && !PAYOUT_UUID.test(id)) return;
+            if (typing.current) clearTimeout(typing.current);
+            typing.current = setTimeout(() => go({ payoutPublicId: id.toLowerCase() }), 450);
           },
           label: "Show one payout's charges by its payout ID",
           placeholder: "Payout ID",
         }}
-        actions={choice.menu}
         filters={
           <>
+            <FilterSelect
+              label="Merchant"
+              value={query.merchantId}
+              onChange={(value) => go({ merchantId: value })}
+            >
+              <option value="">
+                {merchants === null ? "Merchants unavailable" : "Any merchant"}
+              </option>
+              {(merchants ?? []).map((merchant) => (
+                <option key={merchant.id} value={String(merchant.id)}>
+                  {merchant.label}
+                </option>
+              ))}
+            </FilterSelect>
+            <FilterSelect
+              label="Charge type"
+              value={query.chargeTypeId}
+              onChange={(value) => go({ chargeTypeId: value })}
+            >
+              <option value="">
+                {chargeTypes === null ? "Charge types unavailable" : "Any charge type"}
+              </option>
+              {(chargeTypes ?? []).map((type) => (
+                <option key={type.id} value={String(type.id)}>
+                  {type.label}
+                </option>
+              ))}
+            </FilterSelect>
             <FilterSelect
               label="Paid by"
               value={query.paidBy}
@@ -298,41 +315,31 @@ export function ChargeReportView({
               value={query.payoutStatus}
               onChange={(value) => go({ payoutStatus: value })}
             >
-              <option value="">Any status</option>
+              <option value="">Any payout status</option>
               {PAYOUT_STATUSES.map((value) => (
                 <option key={value} value={value}>
                   {statusLook(PAYOUT_STATUS_LOOKS, value).label}
                 </option>
               ))}
             </FilterSelect>
-            <ToolbarInput
-              label="Merchant ID"
-              value={merchant}
-              onChange={(value) => {
-                setMerchant(value);
-                if (whole(value.trim())) typed({ merchantId: value.trim() });
-              }}
-              inputMode="numeric"
-              maxLength={18}
-              mono
-              className="w-36"
-            />
-            <ToolbarInput
-              label="Charge type ID"
-              value={chargeTypeId}
-              onChange={(value) => {
-                setChargeTypeId(value);
-                if (whole(value.trim())) typed({ chargeTypeId: value.trim() });
-              }}
-              inputMode="numeric"
-              maxLength={18}
-              mono
-              className="w-36"
+            <DateRangePicker
+              compact
+              clearable
+              value={{ from: query.fromDay, to: query.toDay }}
+              onChange={(range) => go({ fromDay: range.from, toDay: range.to })}
+              hint="EAT days, when the charge was recorded"
+              busy={pending}
             />
           </>
         }
+        actions={
+          <Button variant="outline" onClick={refresh} disabled={pending}>
+            <RefreshCw aria-hidden="true" className={cn(pending && "animate-spin")} />
+            Refresh
+          </Button>
+        }
       />
-      {error && <ServiceErrorNotice error={error} onRetry={() => router.refresh()} />}
+      {error && <ServiceErrorNotice error={error} onRetry={refresh} />}
       <section
         aria-label="Payout charges"
         aria-busy={pending}
@@ -342,13 +349,13 @@ export function ChargeReportView({
         )}
       >
         <DataTable
-          columns={choice.visible}
+          columns={columns}
           rows={sorted.rows}
           {...sorted.sorting}
           getRowId={(row) => keys.get(row) ?? row.payoutPublicId}
           label="Payout charges"
-          error={!report && error ? "The payout charges could not be loaded." : undefined}
-          onRetry={() => router.refresh()}
+          error={!report && error ? "The report could not be loaded." : undefined}
+          onRetry={refresh}
           filtered={filtered}
           empty={{
             title: "No charges",

@@ -1,10 +1,9 @@
 "use client";
 import { useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CircleHelp, Clock, Copy, Store } from "lucide-react";
-import { RefreshButton } from "@/components/dashboard/dashboard-parts";
+import { CircleHelp, Clock, Copy, RefreshCw, Store } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { PeriodStatement } from "@/components/dashboard/period-statement";
-import { useColumnChoice } from "@/components/data-table/column-choice";
 import { DataTable } from "@/components/data-table/data-table";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { RowActions } from "@/components/data-table/row-actions";
@@ -42,7 +41,6 @@ export function UnknownPayouts({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const sorted = useClientSort(page?.records ?? [], payoutColumns);
-  const choice = useColumnChoice("Unknown outcomes", payoutColumns);
   const nextSize = useRef<number | null>(null);
   const rows = page?.records ?? [];
   const oldest = rows.find((row) => row.submittedAt)?.submittedAt ?? null;
@@ -85,10 +83,14 @@ export function UnknownPayouts({
           Check each with the provider before any retry: an unknown payout may already have been
           paid.
         </p>
-        <div className="flex items-center gap-2">
-          {choice.menu}
-          <RefreshButton onClick={() => startTransition(() => router.refresh())} busy={pending} />
-        </div>
+        <Button
+          variant="outline"
+          onClick={() => startTransition(() => router.refresh())}
+          disabled={pending}
+        >
+          <RefreshCw aria-hidden="true" className={cn(pending && "animate-spin")} />
+          Refresh
+        </Button>
       </div>
       {error && <ServiceErrorNotice error={error} onRetry={() => router.refresh()} />}
       <section
@@ -100,7 +102,7 @@ export function UnknownPayouts({
         )}
       >
         <DataTable
-          columns={choice.visible}
+          columns={payoutColumns}
           rows={sorted.rows}
           {...sorted.sorting}
           getRowId={(row) => row.payoutId}

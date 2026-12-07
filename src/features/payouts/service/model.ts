@@ -205,6 +205,19 @@ export interface ChargeTotal {
 export interface ChargeReport {
   page: PayoutPage<PayoutChargeRow>;
   totals: ChargeTotal[];
+  /**
+   * Each payer's totals, read with the same filters: null when that read failed, undefined when
+   * the "Paid by" filter leaves the payer out. Absent until loaded.
+   */
+  byPayer?: Partial<Record<ChargePayer, ChargeTotal[] | null>>;
+}
+
+export type ChargePayer = (typeof PAID_BY)[number];
+
+/** A choice in a filter: an id the service takes, and the name people know it by. */
+export interface FilterOption {
+  id: number;
+  label: string;
 }
 
 /** The charge report's filters, as the URL carries them. Days are EAT `YYYY-MM-DD`. */
