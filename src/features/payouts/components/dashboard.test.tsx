@@ -108,6 +108,13 @@ const view = (liveData: LivePayouts | null = live) =>
     />
   );
 
+/** The figure card a label heads: its term and value in the period's figures. */
+function figureCard(label: string) {
+  const term = screen.getAllByRole("term").find((node) => node.textContent?.trim() === label);
+  if (!term?.parentElement) throw new Error(`No figure card "${label}"`);
+  return term.parentElement;
+}
+
 describe("payouts overview", () => {
   it("lays out cards like the Collections overview, with no band headings", () => {
     view();
@@ -117,12 +124,9 @@ describe("payouts overview", () => {
       expect(screen.getByRole("heading", { level: 3, name })).toBeInTheDocument();
   });
 
-  it("shows Needs attention only for what is waiting", () => {
+  it("keeps to figure cards, as Collections does: no Needs attention list", () => {
     view();
-    const attention = screen.getByRole("region", { name: /Needs attention/ });
-    expect(within(attention).getAllByRole("link")).toHaveLength(1);
-    view({ ...live, unknown: 0 });
-    expect(screen.getAllByRole("region", { name: /Needs attention/ })).toHaveLength(1);
+    expect(screen.queryByRole("region", { name: /Needs attention/ })).not.toBeInTheDocument();
   });
 
   it("shows providers once, with the success rate beside each", () => {
@@ -135,12 +139,14 @@ describe("payouts overview", () => {
     expect(within(card).getByText("75.00%")).toBeInTheDocument();
   });
 
-  it("counts unknown outcomes from payout-service and opens its worklist", () => {
+  it("counts unknown outcomes from payout-service in a figure card opening its worklist", () => {
     view();
-    const attention = screen.getByRole("region", { name: /Needs attention/ });
-    const link = within(attention).getByRole("link", { name: /Outcome unknown/ });
-    expect(link).toHaveAttribute("href", "/payouts/unknown");
-    expect(within(link).getByText("2")).toBeInTheDocument();
+    const card = figureCard("Outcome unknown");
+    expect(within(card).getByRole("link", { name: "Outcome unknown" })).toHaveAttribute(
+      "href",
+      "/payouts/unknown"
+    );
+    expect(within(card).getByText("2")).toBeInTheDocument();
   });
 
   it("lists the latest payouts, each opening its record", () => {
@@ -154,8 +160,7 @@ describe("payouts overview", () => {
   it("says so when payout-service can't be read, keeping the portal figures", () => {
     view(null);
     expect(screen.getAllByText(/payout-service could not be reached/).length).toBeGreaterThan(0);
-    const attention = screen.getByRole("region", { name: /Needs attention/ });
-    const link = within(attention).getByRole("link", { name: /Outcome unknown/ });
-    expect(link).toHaveAttribute("href", "/payouts/attention?reason=UNKNOWN");
+    // The count is payout-service's alone: a dash when it can't be read, never the portal's guess.
+    expect(within(figureCard("Outcome unknown")).getByText("—")).toBeInTheDocument();
   });
 });
