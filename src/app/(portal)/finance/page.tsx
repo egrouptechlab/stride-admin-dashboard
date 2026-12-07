@@ -5,12 +5,12 @@ import { PERMISSIONS } from "@/lib/auth/catalog";
 import { hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
 import { eatToday } from "@/lib/time";
-import { FinanceDashboardView } from "@/features/finance/components/finance-dashboard";
-import { financeDashboardApi } from "@/features/finance/dashboard-api";
+import { financeReportsApi } from "@/features/finance/service/api";
+import { FinanceDashboardView } from "@/features/finance/service/components/dashboard-view";
 
 /**
- * The Finance home: the dashboard (FIN-09) for ledger viewers, opening on today in EAT. Payout
- * viewers who only read balances and holds go to the first Finance page they may open.
+ * The Finance home: the dashboard, live from the ledger, opening on today in EAT. Payout viewers
+ * who only read balances and holds go to the first Finance page they may open.
  */
 export default async function FinancePage() {
   const session = await requireSession();
@@ -20,13 +20,19 @@ export default async function FinancePage() {
     notFound();
   }
   const today = eatToday();
-  const dashboard = await financeDashboardApi.dashboard(today, today).catch(() => null);
+  const period = { fromDay: today, toDay: today };
+  const result = await financeReportsApi()
+    .then((api) => api.dashboard(period))
+    .catch(() => null);
   return (
     <>
       <PageHeading title="Overview" section="Finance" />
       <FinanceDashboardView
-        initial={dashboard}
-        initialPeriod={{ fromDay: today, toDay: today }}
+        initial={result?.ok ? result.data : null}
+        initialError={
+          result?.ok ? null : (result?.error.message ?? "Could not reach the finance service.")
+        }
+        initialPeriod={period}
         today={today}
       />
     </>

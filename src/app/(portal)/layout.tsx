@@ -1,11 +1,13 @@
 import { requireSession } from "@/lib/auth/session-server";
 import { PortalShell } from "@/components/portal/portal-shell";
-import { financeApi } from "@/features/finance/api";
+import { ledgerHealth } from "@/features/finance/service/health";
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   const session = await requireSession();
-  // The ledger light (FIN-03) for every signed-in staff member; hidden when it can't be read.
-  const ledger = await financeApi.health().catch(() => null);
+  // The ledger light for staff only (their codes are `psp.*`), live; hidden when it can't be
+  // read. It is the platform's whole ledger, so a merchant's user never gets it.
+  const staff = session.grants.some((grant) => grant.permissionCode.startsWith("psp."));
+  const ledger = staff ? await ledgerHealth() : null;
   return (
     <PortalShell session={session} ledger={ledger}>
       {children}

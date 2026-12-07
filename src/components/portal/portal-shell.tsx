@@ -2,7 +2,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import type { Session } from "@/lib/auth/session";
-import type { LedgerHealth } from "@/features/finance/model";
+import type { LedgerHealth } from "@/features/finance/service/model";
 import { cn } from "@/lib/utils";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { PortalSidebar } from "./portal-sidebar";

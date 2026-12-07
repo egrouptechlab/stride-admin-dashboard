@@ -24,6 +24,15 @@ export function shiftDay(day: string, days: number) {
   return new Date(Date.UTC(year, month - 1, date + days)).toISOString().slice(0, 10);
 }
 
+/** The picker's choice that shows `period`: a preset when it is one, custom otherwise. */
+export function presetFor(period: DashboardPeriod, today: string): Preset {
+  if (period.toDay !== today) return "custom";
+  if (period.fromDay === today) return "today";
+  if (period.fromDay === shiftDay(today, -6)) return "7";
+  if (period.fromDay === shiftDay(today, -29)) return "30";
+  return "custom";
+}
+
 /** "previous day", "previous 7 days": the period a comparison is against. */
 export function previousPeriodLabel(period: DashboardPeriod) {
   const days =
@@ -66,12 +75,18 @@ export const Empty = ({
 export function useDashboardPeriod<T>(
   initial: T | null,
   initialPeriod: DashboardPeriod,
-  load: (period: DashboardPeriod) => Promise<{ success: boolean; message: string; data: T | null }>
+  load: (period: DashboardPeriod) => Promise<{ success: boolean; message: string; data: T | null }>,
+  /** The picker's choice for `initialPeriod`, when it isn't today (a link to a range). */
+  initialPreset: Preset = "today",
+  /** Why the server's first read failed, in the service's words, when it said. */
+  initialError?: string | null
 ) {
-  const [preset, setPreset] = useState<Preset>("today");
+  const [preset, setPreset] = useState<Preset>(initialPreset);
   const [period, setPeriod] = useState(initialPeriod);
   const [data, setData] = useState(initial);
-  const [error, setError] = useState(initial ? "" : "The dashboard could not be loaded.");
+  const [error, setError] = useState(
+    initial ? "" : initialError || "The dashboard could not be loaded."
+  );
   const [loading, setLoading] = useState(false);
   const first = useRef(true);
   const loader = useRef(load);

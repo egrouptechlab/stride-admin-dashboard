@@ -85,6 +85,7 @@ const screenRoutes: Record<string, string[]> = {
     "(portal)/finance/accounts/[id]/page.tsx",
     "(portal)/finance/balances/page.tsx",
     "(portal)/finance/controls/page.tsx",
+    "(portal)/finance/entries/page.tsx",
     "(portal)/finance/entries/[id]/page.tsx",
     "(portal)/finance/float/page.tsx",
     "(portal)/finance/holds/page.tsx",
