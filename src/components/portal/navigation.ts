@@ -17,6 +17,7 @@ import {
   Lock,
   PiggyBank,
   Receipt,
+  ReceiptText,
   Rows3,
   Plus,
   RadioTower,
@@ -196,6 +197,12 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           href: "/payouts/unknown",
           permissions: [PERMISSIONS.payoutView],
           icon: CircleHelp,
+        },
+        {
+          label: "Payout charges",
+          href: "/payouts/charges",
+          permissions: [PERMISSIONS.payoutView],
+          icon: ReceiptText,
         },
         {
           label: "Needing attention",
