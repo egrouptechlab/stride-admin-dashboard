@@ -6,6 +6,7 @@ import { requireSession } from "@/lib/auth/session-server";
 import { payoutLookupApi } from "@/features/payouts/service/api";
 import { PayoutList } from "@/features/payouts/service/components/payout-list";
 import { readPayoutQuery } from "@/features/payouts/service/model";
+import { loadPayoutMerchantOptions } from "@/features/payouts/service/report";
 
 /** Every merchant's payouts, live from payout-service (`GET /ops/payouts`), filtered and paged there. */
 export default async function PayoutsPage({ searchParams }: PageProps<"/payouts/list">) {
@@ -16,7 +17,7 @@ export default async function PayoutsPage({ searchParams }: PageProps<"/payouts/
   // The cards: one-row reads of the same filters, by status (the status filter aside).
   const count = (status: string) =>
     api.count(query, status).then((read) => (read.ok ? read.data : null));
-  const [page, total, success, pending, submitted, failed, unknown] = await Promise.all([
+  const [page, total, success, pending, submitted, failed, unknown, merchants] = await Promise.all([
     api.list(query),
     count(""),
     count("SUCCESS"),
@@ -24,6 +25,7 @@ export default async function PayoutsPage({ searchParams }: PageProps<"/payouts/
     count("SUBMITTED"),
     count("FAILED"),
     count("UNKNOWN"),
+    loadPayoutMerchantOptions().catch(() => null),
   ]);
   return (
     <>
@@ -39,6 +41,7 @@ export default async function PayoutsPage({ searchParams }: PageProps<"/payouts/
           failed,
           unknown,
         }}
+        merchants={merchants}
       />
     </>
   );

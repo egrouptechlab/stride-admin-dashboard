@@ -7,19 +7,18 @@ import {
   CircleHelp,
   CircleX,
   Copy,
-  Database,
   ExternalLink,
   Hourglass,
+  RefreshCw,
 } from "lucide-react";
-import { PeriodBar, RefreshButton } from "@/components/dashboard/dashboard-parts";
 import { PeriodStatement } from "@/components/dashboard/period-statement";
-import { useColumnChoice } from "@/components/data-table/column-choice";
 import { DataTable } from "@/components/data-table/data-table";
 import { FilterSelect, ListToolbar, ToolbarInput } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { RowActions } from "@/components/data-table/row-actions";
 import { useClientSort } from "@/components/data-table/use-client-sort";
 import { DateRangePicker } from "@/components/portal/date-range-picker";
+import { Button } from "@/components/ui/button";
 import { statusLook } from "@/lib/status";
 import { cn } from "@/lib/utils";
 import { formatCount } from "@/features/collections/service/model";
@@ -34,6 +33,7 @@ import {
   PAYOUT_TYPES,
   payoutHref,
   payoutListHref,
+  type FilterOption,
   type PayoutPage,
   type PayoutQuery,
   type PayoutRow,
@@ -49,32 +49,31 @@ export interface PayoutCounts {
   unknown: number | null;
 }
 
-const show = (value: number | null) => (value === null ? "—" : formatCount(value));
-
 /**
  * Every merchant's payouts, live from payout-service (`GET /ops/payouts`), laid out like Payment
- * requests: the period on top, the figures, the filters, then the table. The service filters and
- * pages, so the URL carries the filters and links can be shared; sorting orders the page on
- * screen. Days are EAT, as the service bounds them.
+ * requests: the figures, one row of filters, then the table. The service filters and pages, so the
+ * URL carries the filters and links can be shared; sorting orders the page on screen. Days are
+ * EAT, as the service bounds them.
  */
 export function PayoutList({
   page,
   error,
   query,
   counts,
+  merchants,
 }: {
   page: PayoutPage<PayoutRow> | null;
   error: ServiceError | null;
   query: PayoutQuery;
   counts: PayoutCounts;
+  /** payout-service's merchants to narrow by; null when they couldn't be loaded. */
+  merchants: FilterOption[] | null;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [reference, setReference] = useState(query.merchantTransactionId);
-  const [merchant, setMerchant] = useState(query.merchantId);
   const [account, setAccount] = useState(query.payoutAccountIdentifier);
   const sorted = useClientSort(page?.records ?? [], payoutColumns);
-  const choice = useColumnChoice("Payouts", payoutColumns);
   const nextSize = useRef<number | null>(null);
   const filtered = Boolean(
     query.status ||
@@ -85,9 +84,12 @@ export function PayoutList({
     query.merchantTransactionId ||
     query.fromDay
   );
+  const show = (value: number | null) =>
+    value === null ? (error ? "Unavailable" : "—") : formatCount(value);
 
   const go = (change: Partial<PayoutQuery>) =>
     startTransition(() => router.replace(payoutListHref({ ...query, page: 1, ...change })));
+  const refresh = () => startTransition(() => router.refresh());
 
   // Typed filters apply when typing pauses; the service does the matching.
   const typing = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -104,26 +106,6 @@ export function PayoutList({
 
   return (
     <div className="flex flex-col gap-4">
-      <PeriodBar
-        groupLabel="Submitted between"
-        icon={Database}
-        label={query.fromDay ? `${query.fromDay} to ${query.toDay}` : "All dates"}
-        against=""
-        caption="All merchants · EAT days"
-        controls={
-          <div className="flex flex-wrap items-center gap-2">
-            <DateRangePicker
-              compact
-              clearable
-              value={{ from: query.fromDay, to: query.toDay }}
-              onChange={(range) => go({ fromDay: range.from, toDay: range.to })}
-              hint="the day each payout was submitted (EAT)"
-              busy={pending}
-            />
-            <RefreshButton onClick={() => startTransition(() => router.refresh())} busy={pending} />
-          </div>
-        }
-      />
       <PeriodStatement
         label="Payout figures"
         figures={[
@@ -133,7 +115,7 @@ export function PayoutList({
             hue: "blue",
             label: "All payouts",
             value: show(counts.total),
-            note: "Matching the filters below, any status",
+            note: "Matching the filters, any status",
           },
           {
             id: "success",
@@ -166,7 +148,7 @@ export function PayoutList({
             hue: "orange",
             label: "Outcome unknown",
             value: show(counts.unknown),
-            note: "Needs reconciling before any retry",
+            note: "Reconcile before any retry",
             warn: Boolean(counts.unknown),
           },
         ]}
@@ -181,7 +163,6 @@ export function PayoutList({
           label: "Find a payout by the merchant's transaction ID",
           placeholder: "Merchant transaction ID",
         }}
-        actions={choice.menu}
         filters={
           <>
             <FilterSelect
@@ -193,6 +174,20 @@ export function PayoutList({
               {PAYOUT_STATUSES.map((value) => (
                 <option key={value} value={value}>
                   {statusLook(PAYOUT_STATUS_LOOKS, value).label}
+                </option>
+              ))}
+            </FilterSelect>
+            <FilterSelect
+              label="Merchant"
+              value={query.merchantId}
+              onChange={(value) => go({ merchantId: value })}
+            >
+              <option value="">
+                {merchants === null ? "Merchants unavailable" : "Any merchant"}
+              </option>
+              {(merchants ?? []).map((merchant) => (
+                <option key={merchant.id} value={String(merchant.id)}>
+                  {merchant.label}
                 </option>
               ))}
             </FilterSelect>
@@ -221,19 +216,6 @@ export function PayoutList({
               ))}
             </FilterSelect>
             <ToolbarInput
-              label="Merchant ID"
-              value={merchant}
-              onChange={(value) => {
-                setMerchant(value);
-                const id = value.trim();
-                if (id === "" || /^\d{1,18}$/.test(id)) typed({ merchantId: id });
-              }}
-              inputMode="numeric"
-              maxLength={18}
-              mono
-              className="w-36"
-            />
-            <ToolbarInput
               label="Source account"
               value={account}
               onChange={(value) => {
@@ -243,12 +225,26 @@ export function PayoutList({
               inputMode="numeric"
               maxLength={60}
               mono
-              className="w-48"
+              className="w-40"
+            />
+            <DateRangePicker
+              compact
+              clearable
+              value={{ from: query.fromDay, to: query.toDay }}
+              onChange={(range) => go({ fromDay: range.from, toDay: range.to })}
+              hint="EAT days, when the payout was submitted"
+              busy={pending}
             />
           </>
         }
+        actions={
+          <Button variant="outline" onClick={refresh} disabled={pending}>
+            <RefreshCw aria-hidden="true" className={cn(pending && "animate-spin")} />
+            Refresh
+          </Button>
+        }
       />
-      {error && <ServiceErrorNotice error={error} onRetry={() => router.refresh()} />}
+      {error && <ServiceErrorNotice error={error} onRetry={refresh} />}
       <section
         aria-label="Payouts"
         aria-busy={pending}
@@ -258,13 +254,13 @@ export function PayoutList({
         )}
       >
         <DataTable
-          columns={choice.visible}
+          columns={payoutColumns}
           rows={sorted.rows}
           {...sorted.sorting}
           getRowId={(row) => row.payoutId}
           label="Payouts"
           error={!page && error ? "The payouts could not be loaded." : undefined}
-          onRetry={() => router.refresh()}
+          onRetry={refresh}
           filtered={filtered}
           empty={{
             title: "No payouts",

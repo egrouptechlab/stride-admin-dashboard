@@ -1,14 +1,18 @@
 "use client";
+import type { ReactNode } from "react";
 import { fieldLabel } from "@/lib/field-label";
 import type { DataColumn } from "@/components/data-table/data-table";
 import { dateSortValue, textSortValue } from "@/components/data-table/sorting";
+import { Identifier } from "@/components/ui/identifier";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { statusLook } from "@/lib/status";
+import { cn } from "@/lib/utils";
 import { formatAmount } from "@/features/collections/service/model";
 import {
   DESTINATION_LABELS,
   PAYOUT_STATUS_LOOKS,
   PAYOUT_TYPE_LABELS,
+  readPayoutTime,
   showPayoutTime,
   type PayoutRow,
   type ServiceFields,
@@ -19,24 +23,26 @@ export function PayoutStatus({ status }: { status: string }) {
   return <StatusBadge tone={look.tone}>{look.label}</StatusBadge>;
 }
 
-const none = <span className="text-psp-muted">—</span>;
-const plain = (value: string | null | undefined) =>
-  value ? <span className="whitespace-nowrap text-psp-ink">{value}</span> : none;
-const mono = (value: string | null | undefined) =>
-  value ? (
-    <span className="whitespace-nowrap font-mono text-note font-semibold text-psp-ink">
-      {value}
-    </span>
-  ) : (
-    none
-  );
+const none = <span className="text-psp-faint">—</span>;
 
-const when = (value: string | null) =>
-  value ? (
-    <span className="whitespace-nowrap text-note text-psp-body">{showPayoutTime(value)}</span>
-  ) : (
-    none
+/** A cell's two lines, as Collections lays them: the value people look for, then its details. */
+function Stack({
+  main,
+  details,
+  mono = false,
+}: {
+  main: ReactNode;
+  details?: (string | null | undefined)[];
+  mono?: boolean;
+}) {
+  const below = (details ?? []).filter(Boolean).join(" · ");
+  return (
+    <span className="flex min-w-0 flex-col">
+      <span className={cn("truncate text-psp-ink", mono && "font-mono text-note")}>{main}</span>
+      {below && <span className="truncate font-mono text-caption text-psp-muted">{below}</span>}
+    </span>
   );
+}
 
 const merchantName = (row: PayoutRow) =>
   row.merchantTradingName ?? (row.merchantId ? `Merchant ${row.merchantId}` : null);
@@ -44,156 +50,144 @@ const destination = (row: PayoutRow) =>
   row.destinationType ? (DESTINATION_LABELS[row.destinationType] ?? row.destinationType) : null;
 const payoutType = (row: PayoutRow) =>
   row.payoutType ? (PAYOUT_TYPE_LABELS[row.payoutType] ?? row.payoutType) : null;
-const amountColumn = (
-  id: string,
-  header: string,
-  value: (row: PayoutRow) => string | null,
-  optional = false
-): DataColumn<PayoutRow> => ({
-  id,
-  header,
-  optional,
-  className: "figures text-right tabular-nums",
-  cell: (row) => formatAmount(value(row)),
-  sortValue: (row) => {
-    const amount = value(row);
-    return amount === null ? null : Number(amount);
-  },
-});
+
+/** What the provider said, worth a line only when the payout didn't simply go through. */
+const resultNote = (row: PayoutRow) =>
+  row.status === "SUCCESS" || row.status === "PENDING" || row.status === "SUBMITTED"
+    ? null
+    : row.resultDescription;
+
+/** An amount with its currency before it, quieter, as the Collections charges show it. */
+export function MoneyCell({
+  amount,
+  currency,
+  strong = true,
+}: {
+  amount: string | null;
+  currency: string | null;
+  strong?: boolean;
+}) {
+  if (amount === null) return none;
+  return (
+    <span className={cn("figures whitespace-nowrap", strong && "font-semibold text-psp-ink")}>
+      {currency && <span className="mr-1 text-caption font-normal text-psp-muted">{currency}</span>}
+      {formatAmount(amount)}
+    </span>
+  );
+}
 
 /**
- * The payout tables' columns, one value per cell: the merchant's reference and the payout's id,
- * the merchant and service, the recipient (masked), the source account and provider, the amount
- * and currency, and how it went.
+ * The payout tables' eight columns, two lines to a cell where a second line helps: the payout and
+ * the merchant's reference, the merchant and its codes, the recipient (masked) and how they were
+ * paid, the type, the amount, how it went, the source account and provider, and when.
  */
 export const payoutColumns: DataColumn<PayoutRow>[] = [
   {
     id: "payout",
-    header: "Merchant transaction ID",
-    pinned: true,
-    cell: (row) => mono(row.merchantTransactionId),
+    header: "Payout",
+    cell: (row) => (
+      <span className="flex min-w-0 flex-col">
+        <Identifier value={row.payoutId} keep={4} />
+        {row.merchantTransactionId && (
+          <span className="truncate font-mono text-caption text-psp-muted">
+            {row.merchantTransactionId}
+          </span>
+        )}
+      </span>
+    ),
     sortValue: (row) => textSortValue(row.merchantTransactionId),
-  },
-  {
-    id: "payoutId",
-    optional: true,
-    header: "Payout ID",
-    cell: (row) => mono(row.payoutId),
-    sortValue: (row) => textSortValue(row.payoutId),
   },
   {
     id: "merchant",
     header: "Merchant",
-    cell: (row) => plain(merchantName(row)),
+    cell: (row) =>
+      merchantName(row) ? (
+        <Stack
+          main={<span className="font-semibold">{merchantName(row)}</span>}
+          details={[row.merchantCode, row.serviceCode]}
+        />
+      ) : (
+        none
+      ),
     sortValue: (row) => textSortValue(merchantName(row)),
   },
   {
-    id: "merchantCode",
-    optional: true,
-    header: "Merchant code",
-    cell: (row) => mono(row.merchantCode),
-    sortValue: (row) => textSortValue(row.merchantCode),
-  },
-  {
-    id: "service",
-    optional: true,
-    header: "Service code",
-    cell: (row) => mono(row.serviceCode),
-    sortValue: (row) => textSortValue(row.serviceCode),
+    id: "recipient",
+    header: "Recipient",
+    cell: (row) =>
+      row.recipient || row.recipientName ? (
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate font-mono text-note text-psp-ink">
+            {row.recipient ?? row.recipientName}
+          </span>
+          <span className="truncate text-caption text-psp-muted">
+            {[row.recipient ? row.recipientName : null, destination(row), row.merchantBillRef]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+        </span>
+      ) : (
+        <span className="text-psp-body">{destination(row) ?? "—"}</span>
+      ),
+    sortValue: (row) => textSortValue(row.recipient ?? row.recipientName),
   },
   {
     id: "type",
     header: "Type",
-    cell: (row) => plain(payoutType(row)),
+    cell: (row) => payoutType(row) ?? none,
     sortValue: (row) => textSortValue(payoutType(row)),
   },
   {
-    id: "recipientName",
-    optional: true,
-    header: "Recipient name",
-    cell: (row) => plain(row.recipientName),
-    sortValue: (row) => textSortValue(row.recipientName),
-  },
-  {
-    id: "recipient",
-    header: "Recipient number",
-    cell: (row) => mono(row.recipient),
-    sortValue: (row) => textSortValue(row.recipient),
-  },
-  {
-    id: "destination",
-    header: "Paid to",
-    cell: (row) => plain(destination(row)),
-    sortValue: (row) => textSortValue(destination(row)),
-  },
-  {
-    id: "billRef",
-    optional: true,
-    header: "Bill reference",
-    cell: (row) => mono(row.merchantBillRef),
-    sortValue: (row) => textSortValue(row.merchantBillRef),
-  },
-  amountColumn("amount", "Amount", (row) => row.amount),
-  amountColumn("customerCharges", "Customer charges", (row) => row.customerCharges, true),
-  amountColumn("merchantCharges", "Merchant charges", (row) => row.merchantCharges, true),
-  {
-    id: "currency",
-    header: "Currency",
-    cell: (row) => row.currency ?? "—",
-    sortValue: (row) => textSortValue(row.currency),
+    id: "amount",
+    header: "Amount",
+    className: "text-right tabular-nums",
+    cell: (row) => <MoneyCell amount={row.amount} currency={row.currency} />,
+    sortValue: (row) => (row.amount === null ? null : Number(row.amount)),
   },
   {
     id: "status",
     header: "Status",
-    cell: (row) => <PayoutStatus status={row.status} />,
+    cell: (row) => (
+      <span className="flex min-w-0 flex-col items-start gap-1">
+        <PayoutStatus status={row.status} />
+        {resultNote(row) && (
+          <span className="line-clamp-2 max-w-56 text-caption text-psp-muted">
+            {resultNote(row)}
+          </span>
+        )}
+      </span>
+    ),
     sortValue: (row) => row.status,
   },
   {
-    id: "result",
-    optional: true,
-    header: "Provider result",
+    id: "source",
+    header: "Source",
     cell: (row) =>
-      row.resultDescription ? (
-        <span className="line-clamp-2 max-w-64 text-note text-psp-body">
-          {row.resultDescription}
-        </span>
+      row.payoutAccountIdentifier || row.providerName ? (
+        <Stack
+          main={row.payoutAccountIdentifier ?? "—"}
+          mono
+          details={[row.providerName ?? row.providerCode, row.payoutAccountName]}
+        />
       ) : (
         none
       ),
-    sortValue: (row) => textSortValue(row.resultDescription),
-  },
-  {
-    id: "source",
-    header: "Source account",
-    cell: (row) => mono(row.payoutAccountIdentifier),
     sortValue: (row) => textSortValue(row.payoutAccountIdentifier),
-  },
-  {
-    id: "sourceName",
-    optional: true,
-    header: "Source account name",
-    cell: (row) => plain(row.payoutAccountName),
-    sortValue: (row) => textSortValue(row.payoutAccountName),
-  },
-  {
-    id: "provider",
-    optional: true,
-    header: "Provider",
-    cell: (row) => plain(row.providerName),
-    sortValue: (row) => textSortValue(row.providerName),
   },
   {
     id: "submitted",
     header: "Submitted",
-    cell: (row) => when(row.submittedAt),
-    sortValue: (row) => dateSortValue(row.submittedAt),
-  },
-  {
-    id: "completed",
-    optional: true,
-    header: "Completed",
-    cell: (row) => when(row.completedAt),
-    sortValue: (row) => dateSortValue(row.completedAt),
+    cell: (row) => (
+      <span className="flex flex-col whitespace-nowrap">
+        <span className="text-psp-body">{showPayoutTime(row.submittedAt)}</span>
+        {row.completedAt && (
+          <span className="text-caption text-psp-muted">
+            Done {showPayoutTime(row.completedAt)}
+          </span>
+        )}
+      </span>
+    ),
+    sortValue: (row) => dateSortValue(readPayoutTime(row.submittedAt)),
   },
 ];
 
