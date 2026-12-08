@@ -152,6 +152,26 @@ export const payoutColumns: DataColumn<PayoutRow>[] = [
     sortValue: (row) => (row.amount === null ? null : Number(row.amount)),
   },
   {
+    id: "customerCharges",
+    header: "Customer charges",
+    optional: true,
+    className: "text-right tabular-nums",
+    cell: (row) => (
+      <MoneyCell amount={row.customerCharges} currency={row.currency} strong={false} />
+    ),
+    sortValue: (row) => (row.customerCharges === null ? null : Number(row.customerCharges)),
+  },
+  {
+    id: "merchantCharges",
+    header: "Merchant charges",
+    optional: true,
+    className: "text-right tabular-nums",
+    cell: (row) => (
+      <MoneyCell amount={row.merchantCharges} currency={row.currency} strong={false} />
+    ),
+    sortValue: (row) => (row.merchantCharges === null ? null : Number(row.merchantCharges)),
+  },
+  {
     id: "status",
     header: "Status",
     cell: (row) => <PayoutStatus status={row.status} />,
@@ -179,17 +199,55 @@ export const payoutColumns: DataColumn<PayoutRow>[] = [
     sortValue: (row) => textSortValue(row.payoutAccountIdentifier),
   },
   {
+    id: "sourceName",
+    header: "Source account name",
+    optional: true,
+    cell: (row) => plain(row.payoutAccountName),
+    sortValue: (row) => textSortValue(row.payoutAccountName),
+  },
+  {
     id: "provider",
     header: "Provider",
     optional: true,
     cell: (row) => plain(row.providerName ?? row.providerCode),
     sortValue: (row) => textSortValue(row.providerName ?? row.providerCode),
   },
+  {
+    id: "providerRequest",
+    header: "Provider request ID",
+    optional: true,
+    cell: (row) => plain(row.providerRequestId, true),
+    sortValue: (row) => textSortValue(row.providerRequestId),
+  },
+  {
+    id: "providerTransaction",
+    header: "Provider transaction ID",
+    optional: true,
+    cell: (row) => plain(row.providerTransactionId, true),
+    sortValue: (row) => textSortValue(row.providerTransactionId),
+  },
   timeColumn("created", "Created", (row) => row.createdAt),
   timeColumn("submitted", "Submitted", (row) => row.submittedAt),
   timeColumn("completed", "Completed", (row) => row.completedAt),
   timeColumn("updated", "Last updated", (row) => row.updatedAt),
 ];
+
+/** Shown by default on Payouts made; the rest stay in its Columns menu. */
+const MADE_DEFAULTS = new Set([
+  "customerCharges",
+  "merchantCharges",
+  "source",
+  "provider",
+  "providerTransaction",
+]);
+
+/**
+ * Payouts made: the same columns, without Status (every row is paid), with the money and the
+ * provider's receipt on screen by default.
+ */
+export const madeColumns: DataColumn<PayoutRow>[] = payoutColumns
+  .filter((column) => column.id !== "status" && column.id !== "result")
+  .map((column) => (MADE_DEFAULTS.has(column.id) ? { ...column, optional: false } : column));
 
 const AMOUNT = /amount|fee|charge|limit|threshold/i;
 

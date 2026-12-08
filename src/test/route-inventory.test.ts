@@ -54,6 +54,7 @@ const screenRoutes: Record<string, string[]> = {
     "(portal)/payouts/list/page.tsx",
     "(portal)/payouts/list/[publicId]/page.tsx",
     "(portal)/payouts/charges/page.tsx",
+    "(portal)/payouts/made/page.tsx",
     "(portal)/payouts/accounts/page.tsx",
     "(portal)/payouts/merchants/page.tsx",
     "(portal)/payouts/merchants/[id]/page.tsx",
