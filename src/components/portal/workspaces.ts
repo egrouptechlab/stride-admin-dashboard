@@ -264,7 +264,7 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
     },
     {
       id: "PAY-01",
-      name: "Payouts",
+      name: "Payout requests",
       summary: "Every payout with its attempts, charges and callbacks",
       opensWith: [P.payoutView],
       href: "/payouts/list",

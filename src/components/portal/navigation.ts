@@ -179,7 +179,7 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
       items: [
         overview("payouts"),
         {
-          label: "All payouts",
+          label: "Payout requests",
           href: "/payouts/list",
           permissions: [PERMISSIONS.payoutView],
           icon: BanknoteArrowUp,
