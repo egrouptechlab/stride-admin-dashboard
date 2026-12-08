@@ -89,6 +89,13 @@ export async function proposeRefundAction(input: unknown): Promise<ActionResult>
   );
 }
 
+function approvedMessage(status: string): string {
+  if (status === "HELD") return "Refund sent. It completes when the provider confirms.";
+  if (status === "REFUSED")
+    return "Payout wouldn't send this refund, so nothing was taken from the merchant.";
+  return REFUND_STATUS_LABELS[status] ?? status;
+}
+
 export async function approveRefundAction(input: unknown): Promise<ActionResult> {
   return guarded(
     [PERMISSIONS.refundApprove],
@@ -98,13 +105,11 @@ export async function approveRefundAction(input: unknown): Promise<ActionResult>
     async (value, actorId) => {
       const result = await approveRefund(refundsClient(), actorId, value.refundId);
       if (result.ok) revalidatePath("/finance/refunds");
-      return reply(result, (data) =>
-        data.status === "HELD"
-          ? "Refund sent. It completes when the provider confirms."
-          : data.status === "REFUSED"
-            ? "Payout wouldn't send this refund, so nothing was taken from the merchant."
-            : (REFUND_STATUS_LABELS[data.status] ?? data.status)
-      );
+      // Payout's refusal and a failed send leave nothing for the queue to show as done: answer
+      // them as a conflict so the dialog keeps the words and the queue reloads.
+      if (result.ok && (result.data.status === "REFUSED" || result.data.status === "FAILED"))
+        return actionResult(409, approvedMessage(result.data.status));
+      return reply(result, (data) => approvedMessage(data.status));
     }
   );
 }

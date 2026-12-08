@@ -323,6 +323,13 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       href: "/finance/float",
     },
     {
+      id: "FIN-REF",
+      name: "Refunds",
+      summary: "Refunds of allocated payments, approved by a second person",
+      opensWith: [P.refundPropose, P.refundApprove],
+      href: "/finance/refunds",
+    },
+    {
       id: "FIN-08",
       name: "Revenue and costs",
       summary: "Fee revenue, provider fees, excise duty and commission for a period",

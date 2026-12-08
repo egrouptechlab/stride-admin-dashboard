@@ -57,3 +57,20 @@ export function canProposeRefund(status: string, can: boolean): boolean {
 /** What the portal says once a refund is proposed; the propose action and its dialog share it. */
 export const REFUND_PROPOSED_MESSAGE =
   "Refund proposed. Another person in Finance must approve it.";
+
+/**
+ * What the viewer may do with a refund waiting for approval: the proposer never approves their own
+ * (Finance refuses it too, as SAME_ACTOR), so they see why instead of the button.
+ */
+export function refundDecision(
+  refund: OpsRefund,
+  selfId: number,
+  can: { approve: boolean; reject: boolean }
+): { approve: boolean; reject: boolean; note: string | null } {
+  const proposer = refund.proposedBy === selfId;
+  return {
+    approve: can.approve && !proposer,
+    reject: can.reject,
+    note: can.approve && proposer ? "You proposed this; another person must approve it." : null,
+  };
+}

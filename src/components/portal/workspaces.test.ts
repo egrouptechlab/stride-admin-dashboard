@@ -169,6 +169,13 @@ describe("navigation", () => {
     expect(hrefs("/finance", grantsOf("PSP_CEO"))).toContain("/finance/adjustments");
     expect(hrefs("/finance", grantsWith(P.payoutView))).not.toContain("/finance/adjustments");
 
+    // Refunds: anyone who proposes or approves them; ledger viewers alone don't get the card.
+    for (const code of [P.refundPropose, P.refundApprove])
+      expect(
+        featuresFor("finance", grantsWith(P.ledgerView, code)).map((feature) => feature.href)
+      ).toContain("/finance/refunds");
+    expect(hrefs("/finance", grantsWith(P.ledgerView))).not.toContain("/finance/refunds");
+
     // Revenue and costs (FIN-08) reads with psp.ledger.view; report view alone doesn't open it.
     expect(hrefs("/finance", grantsOf("PSP_CEO"))).toContain("/finance/revenue");
     expect(hrefs("/finance", grantsWith(P.reportView))).not.toContain("/finance/revenue");

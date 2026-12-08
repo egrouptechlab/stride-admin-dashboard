@@ -130,12 +130,33 @@ describe("ops refund actions", () => {
     );
   });
 
-  it("says nothing was taken when Payout refuses", async () => {
+  it("approveRefusedSaysNothingWasTaken", async () => {
     can.codes = new Set(["psp.refund.approve"]);
     api.approveRefund.mockResolvedValue(done("REFUSED"));
-    expect((await approveRefundAction({ refundId })).message).toBe(
+    const reply = await approveRefundAction({ refundId });
+    expect(reply.message).toBe(
       "Payout wouldn't send this refund, so nothing was taken from the merchant."
     );
+    expect(reply.success).toBe(false);
+    expect(reply.resultCode).toBe(409);
+  });
+
+  it("approveFailedIsNotASuccess", async () => {
+    can.codes = new Set(["psp.refund.approve"]);
+    api.approveRefund.mockResolvedValue(done("FAILED"));
+    expect(await approveRefundAction({ refundId })).toMatchObject({
+      success: false,
+      resultCode: 409,
+      message: "Failed",
+    });
+  });
+
+  it("approveHeldAndSucceededAreSuccesses", async () => {
+    can.codes = new Set(["psp.refund.approve"]);
+    for (const status of ["HELD", "SUCCEEDED"]) {
+      api.approveRefund.mockResolvedValue(done(status));
+      expect((await approveRefundAction({ refundId })).success, status).toBe(true);
+    }
   });
 
   it("answers an unexpected failure without crashing", async () => {
