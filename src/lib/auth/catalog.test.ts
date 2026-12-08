@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PERMISSIONS as P, ROLES, type PermissionCode } from "./catalog";
+import { PERMISSIONS as P, PERMISSION_NAMES, ROLES, type PermissionCode } from "./catalog";
 
 // The platform's roles (decided 2026-11-13): CEO, COO, CBO, Finance, Super admin and Admin for
 // staff; the merchant's own four roles for its users. Contract → Permission codes.
@@ -73,6 +73,15 @@ describe("platform roles", () => {
   it("give Finance payout approvals, screening, adjustments and float funding", () => {
     for (const code of [P.payoutApprove, P.screeningReview, P.ledgerAdjust, P.floatFund])
       expect(holders(code)).toEqual(["PSP_FINANCE", "PSP_SUPER_ADMIN"]);
+  });
+
+  it("keep platform payments maker-checker across roles: Operations propose, Finance approves", () => {
+    expect(holders(P.platformPropose)).toEqual(holders(P.refundPropose));
+    expect(holders(P.platformApprove)).toEqual(holders(P.refundApprove));
+    expect(P.platformPropose).toBe("psp.platform.propose");
+    expect(P.platformApprove).toBe("psp.platform.approve");
+    expect(PERMISSION_NAMES["psp.platform.propose"]).toBe("Propose platform payments");
+    expect(PERMISSION_NAMES["psp.platform.approve"]).toBe("Approve platform payments");
   });
 
   it("keep payouts maker-checker across roles: the COO prepares, Finance approves", () => {

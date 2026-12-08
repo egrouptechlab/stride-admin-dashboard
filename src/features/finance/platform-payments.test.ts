@@ -1,0 +1,275 @@
+import { describe, expect, it } from "vitest";
+import {
+  PLATFORM_PAYMENT_STATUSES,
+  destinationLines,
+  destinationsFor,
+  maskDestination,
+  platformDecision,
+  platformFloatOptions,
+  platformRefusalMessage,
+  validateDestination,
+  type PlatformPayment,
+} from "./platform-payments";
+import { REFUND_STATUS_LABELS } from "./refunds";
+import { PLATFORM_STATUS_LABELS } from "./platform-payments";
+
+const base: PlatformPayment = {
+  paymentId: "6f1c0a52-3f0e-4a57-9a58-0d4f6e2d9b11",
+  reference: "r",
+  payeeName: "Acme Ltd",
+  destinationType: "MPESA",
+  phoneNumber: "254712345678",
+  bankCode: null,
+  bankAccountNumber: null,
+  bankAccountName: null,
+  shortCode: null,
+  accountReference: null,
+  payoutAccountId: 3,
+  payoutAccountIdentifier: "600111",
+  amount: "1500.00",
+  currency: "KES",
+  narration: "Invoice 7",
+  invoiceReference: null,
+  status: "PENDING_APPROVAL",
+  proposedBy: 7,
+  approvedBy: null,
+  rejectedBy: null,
+  rejectionReason: null,
+  failureCode: null,
+  createdAt: "2026-12-08T08:00:00",
+};
+const bank: PlatformPayment = {
+  ...base,
+  destinationType: "BANK",
+  phoneNumber: null,
+  bankCode: "01",
+  bankAccountNumber: "0123456789",
+  bankAccountName: "Acme Ltd",
+};
+
+const paybill: PlatformPayment = {
+  ...base,
+  destinationType: "PAYBILL",
+  phoneNumber: null,
+  shortCode: "888880",
+  accountReference: "ACC-77",
+};
+const imAccount: PlatformPayment = {
+  ...base,
+  destinationType: "IM_ACCOUNT",
+  phoneNumber: null,
+  bankAccountNumber: "0100200300",
+  bankAccountName: "Acme Ltd",
+};
+const till: PlatformPayment = {
+  ...base,
+  destinationType: "TILL",
+  phoneNumber: null,
+  shortCode: "5123456",
+};
+
+describe("platform payment wording", () => {
+  it("lists every status, sharing refund words where they match", () => {
+    expect(PLATFORM_PAYMENT_STATUSES).toEqual([
+      "PENDING_APPROVAL",
+      "REJECTED",
+      "REQUESTED",
+      "REFUSED",
+      "HELD",
+      "SUCCEEDED",
+      "FAILED",
+    ]);
+    for (const status of PLATFORM_PAYMENT_STATUSES)
+      expect(PLATFORM_STATUS_LABELS[status]).toBeTruthy();
+    expect(PLATFORM_STATUS_LABELS.PENDING_APPROVAL).toBe(REFUND_STATUS_LABELS.PENDING_APPROVAL);
+    expect(PLATFORM_STATUS_LABELS.REJECTED).toBe(REFUND_STATUS_LABELS.REJECTED);
+    expect(PLATFORM_STATUS_LABELS.SUCCEEDED).toBe("Paid");
+  });
+
+  it.each([
+    ["SAME_ACTOR", "You proposed this payment; another person must approve it."],
+    [
+      "PLATFORM_PAYMENT_NOT_PENDING",
+      "This payment was already approved or rejected. Refresh to see it.",
+    ],
+    [
+      "CONFLICTING_REPLAY",
+      "A different payment was already proposed with this reference. Close this and start again.",
+    ],
+    [
+      "INSUFFICIENT_FLOAT",
+      "The payout float doesn't have enough free to cover this payment and the provider's fee.",
+    ],
+    ["INSUFFICIENT_PLATFORM_FUNDS", "Stride's own money doesn't cover this."],
+    ["QUOTE_REFUSED", "The provider wouldn't quote this payment."],
+    ["PAYOUT_UNAVAILABLE", "Payout didn't answer. Try again shortly."],
+    ["ACTOR_REQUIRED", "Finance didn't receive who you are."],
+  ])("explains %s in words followed by its code", (code, words) => {
+    expect(platformRefusalMessage(code, "raw")).toBe(`${words} (${code})`);
+  });
+
+  it("keeps the service's message for an unknown code, and for none", () => {
+    expect(platformRefusalMessage("WEIRD", "Raw words")).toBe("Raw words (WEIRD)");
+    expect(platformRefusalMessage(undefined, "Raw words")).toBe("Raw words");
+  });
+});
+
+describe("destinations", () => {
+  it("masks a phone to its last 3 digits and a bank account to its last 4", () => {
+    expect(maskDestination(base)).toBe("M-Pesa •••••••••678");
+    expect(maskDestination(bank)).toBe("Bank 01 ••••••6789");
+  });
+
+  it("shows the full destination for the approval", () => {
+    expect(destinationLines(base)).toEqual([["M-Pesa number", "254712345678"]]);
+    expect(destinationLines(bank)).toEqual([
+      ["Bank code", "01"],
+      ["Account number", "0123456789"],
+      ["Account name", "Acme Ltd"],
+    ]);
+  });
+
+  it("masks a paybill or till number to its last 3 digits, the paybill keeping its account", () => {
+    expect(maskDestination(paybill)).toBe("Paybill •••880 · ACC-77");
+    expect(maskDestination(till)).toBe("Till ••••456");
+  });
+
+  it("shows a paybill's number and account reference, and a till's number", () => {
+    expect(destinationLines(paybill)).toEqual([
+      ["Paybill number", "888880"],
+      ["Account reference", "ACC-77"],
+    ]);
+    expect(destinationLines(till)).toEqual([["Till number", "5123456"]]);
+  });
+
+  it("masks an I&M account to its last 4 digits and shows its number and name for the approval", () => {
+    expect(maskDestination(imAccount)).toBe("I&M ••••••0300");
+    expect(destinationLines(imAccount)).toEqual([
+      ["I&M account number", "0100200300"],
+      ["Account name", "Acme Ltd"],
+    ]);
+  });
+
+  it("needs an I&M account's number and name", () => {
+    expect(
+      validateDestination({
+        type: "IM_ACCOUNT",
+        bankAccountNumber: "0100200300",
+        bankAccountName: "A",
+      })
+    ).toEqual({ ok: true });
+    expect(
+      validateDestination({ type: "IM_ACCOUNT", bankAccountNumber: "", bankAccountName: "A" })
+    ).toMatchObject({ ok: false, fieldErrors: { bankAccountNumber: "Required" } });
+  });
+
+  it("needs a numeric till number, and a paybill's too with an account reference of at most 40", () => {
+    expect(validateDestination({ type: "TILL", shortCode: "5123456" })).toEqual({ ok: true });
+    expect(validateDestination({ type: "TILL", shortCode: "51 234" }).ok).toBe(false);
+    expect(validateDestination({ type: "TILL", shortCode: "123" }).ok).toBe(false);
+    expect(
+      validateDestination({ type: "PAYBILL", shortCode: "888880", accountReference: "ACC-77" })
+    ).toEqual({ ok: true });
+    expect(
+      validateDestination({ type: "PAYBILL", shortCode: "888880", accountReference: " " })
+    ).toMatchObject({ ok: false, fieldErrors: { accountReference: "Required" } });
+    expect(
+      validateDestination({
+        type: "PAYBILL",
+        shortCode: "888880",
+        accountReference: "x".repeat(41),
+      })
+    ).toMatchObject({ ok: false, fieldErrors: { accountReference: "At most 40 characters" } });
+  });
+
+  it("checks an M-Pesa number as 2547XXXXXXXX or 2541XXXXXXXX", () => {
+    const ok = validateDestination({ type: "MPESA", phoneNumber: "254712345678" });
+    expect(ok).toEqual({ ok: true });
+    expect(validateDestination({ type: "MPESA", phoneNumber: "0712345678" }).ok).toBe(false);
+    expect(validateDestination({ type: "MPESA", phoneNumber: "254212345678" }).ok).toBe(false);
+    expect(validateDestination({ type: "MPESA", phoneNumber: "254112345678" }).ok).toBe(true);
+  });
+
+  it("needs all three bank fields", () => {
+    expect(
+      validateDestination({
+        type: "BANK",
+        bankCode: "01",
+        bankAccountNumber: "1",
+        bankAccountName: "A",
+      }).ok
+    ).toBe(true);
+    expect(
+      validateDestination({
+        type: "BANK",
+        bankCode: "01",
+        bankAccountNumber: "",
+        bankAccountName: "A",
+      }).ok
+    ).toBe(false);
+  });
+});
+
+describe("who may decide", () => {
+  const both = { approve: true, reject: true };
+  it("lets someone else approve", () => {
+    expect(platformDecision(base, 9, both)).toEqual({ approve: true, reject: true, note: null });
+  });
+  it("keeps the proposer from approving their own, saying why", () => {
+    expect(platformDecision(base, 7, both)).toEqual({
+      approve: false,
+      reject: true,
+      note: "You proposed this; another person must approve it.",
+    });
+  });
+  it("shows no note to a proposer who can't approve anyway", () => {
+    expect(platformDecision(base, 7, { approve: false, reject: true }).note).toBeNull();
+  });
+});
+
+describe("source floats", () => {
+  const account = (accountType: string, ownerRef: string | null, currency = "KES") => ({
+    account: {
+      accountType,
+      ownerRef,
+      accountName: `Float ${ownerRef}`,
+      currency,
+      balance: "9000.00",
+    },
+  });
+  it("offers each KES payout float by its payout account id, with name and balance", () => {
+    expect(
+      platformFloatOptions(
+        [
+          account("PAYOUT_FLOAT", "3"),
+          account("PAYOUT_FLOAT", "4", "USD"),
+          account("PAYOUT_FLOAT", null),
+          account("COLLECTION_CLEARING", "5"),
+        ],
+        [
+          { payoutAccountId: 3, identifier: "600111", providerCode: "SAF_KE" },
+          { payoutAccountId: 4, identifier: "0100200300", providerCode: "IM_KE" },
+        ]
+      )
+    ).toEqual([
+      {
+        payoutAccountId: 3,
+        name: "Float 3",
+        balance: "9000.00",
+        currency: "KES",
+        identifier: "600111",
+        providerCode: "SAF_KE",
+      },
+    ]);
+  });
+
+  it("leaves out a float Payout doesn't list as a source of the system merchant", () => {
+    expect(platformFloatOptions([account("PAYOUT_FLOAT", "3")], [])).toEqual([]);
+  });
+
+  it("lets a Safaricom float pay M-Pesa numbers only, and an I&M float every destination", () => {
+    expect(destinationsFor("SAF_KE")).toEqual(["MPESA"]);
+    expect(destinationsFor("IM_KE")).toEqual(["MPESA", "BANK", "IM_ACCOUNT", "PAYBILL", "TILL"]);
+    expect(destinationsFor("OTHER")).toEqual([]);
+  });
+});

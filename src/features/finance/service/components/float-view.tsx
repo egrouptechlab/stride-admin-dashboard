@@ -7,6 +7,12 @@ import { Panel } from "@/components/ui/panel";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { TABLE } from "@/components/ui/table-styles";
 import { formatUpdated } from "@/lib/format";
+import { RecordFloatButton } from "@/features/finance/components/record-float-dialog";
+import { collectionAccountIdOf, payoutAccountIdOf } from "@/features/finance/float";
+import {
+  RecordSettlementButton,
+  type SettlementFloat,
+} from "@/features/finance/components/record-settlement-dialog";
 import { cn } from "@/lib/utils";
 import {
   findingsHref,
@@ -25,7 +31,20 @@ const { head, cell } = TABLE;
  * Money held at providers: every payout float and collection clearing account beside the
  * provider's newest balance, so a gap shows at a glance. Live from the ledger and read-only.
  */
-export function FloatView({ data }: { data: FloatPosition }) {
+export function FloatView({
+  data,
+  canRecord = false,
+}: {
+  data: FloatPosition;
+  /** Whether the viewer may record deposits and withdrawals (`psp.float.fund`). */
+  canRecord?: boolean;
+}) {
+  const floats: SettlementFloat[] = data.floatAccounts.flatMap((item) => {
+    const payoutAccountId = payoutAccountIdOf(item.account);
+    return payoutAccountId === null
+      ? []
+      : [{ payoutAccountId, name: item.account.accountName, currency: item.account.currency }];
+  });
   const all = [...data.floatAccounts, ...data.clearingAccounts];
   const stale = all.filter((item) => item.stale).length;
   const findings = all.reduce((sum, item) => sum + item.openFindings.length, 0);
@@ -72,12 +91,15 @@ export function FloatView({ data }: { data: FloatPosition }) {
         note="Money at providers for paying out"
         items={data.floatAccounts}
         empty="No payout float accounts yet."
+        canRecord={canRecord}
       />
       <HeldAccounts
         title="Collection clearing"
         note="Money collected at providers, not yet settled"
         items={data.clearingAccounts}
         empty="No collection clearing accounts yet."
+        canRecord={canRecord}
+        floats={floats}
       />
       <p className="text-note text-psp-muted">Checked {showTime(data.checkedAt)}.</p>
     </div>
@@ -89,11 +111,15 @@ function HeldAccounts({
   note,
   items,
   empty,
+  canRecord = false,
+  floats = [],
 }: {
   title: string;
   note: string;
   items: ProviderHeldAccount[];
   empty: string;
+  canRecord?: boolean;
+  floats?: SettlementFloat[];
 }) {
   return (
     <Panel level={2} flush title={title} note={note}>
@@ -111,11 +137,17 @@ function HeldAccounts({
                 <th className={cell}>Provider reported</th>
                 <th className={cn(cell, "text-right")}>Difference then</th>
                 <th className={cell}>Open findings</th>
+                {canRecord && <th className={cell}>Record</th>}
               </tr>
             </thead>
             <tbody>
               {items.map((item) => (
-                <HeldAccountRow key={item.account.accountId} item={item} />
+                <HeldAccountRow
+                  key={item.account.accountId}
+                  item={item}
+                  canRecord={canRecord}
+                  floats={floats}
+                />
               ))}
             </tbody>
           </table>
@@ -127,7 +159,17 @@ function HeldAccounts({
   );
 }
 
-function HeldAccountRow({ item }: { item: ProviderHeldAccount }) {
+function HeldAccountRow({
+  item,
+  canRecord,
+  floats,
+}: {
+  item: ProviderHeldAccount;
+  canRecord: boolean;
+  floats: SettlementFloat[];
+}) {
+  const payoutAccountId = payoutAccountIdOf(item.account);
+  const collectionAccountId = collectionAccountIdOf(item.account);
   const { account, latest } = item;
   const gap = latest && !isZeroAmount(latest.differenceThen);
   return (
@@ -193,6 +235,31 @@ function HeldAccountRow({ item }: { item: ProviderHeldAccount }) {
           <StatusBadge tone="success">None</StatusBadge>
         )}
       </td>
+      {canRecord && (
+        <td className={cell}>
+          {payoutAccountId !== null && (
+            <div className="flex gap-2">
+              {(["funding", "withdrawal"] as const).map((movement) => (
+                <RecordFloatButton
+                  key={movement}
+                  movement={movement}
+                  payoutAccountId={payoutAccountId}
+                  accountName={item.account.accountName}
+                  currency={item.account.currency}
+                />
+              ))}
+            </div>
+          )}
+          {collectionAccountId !== null && (
+            <RecordSettlementButton
+              collectionAccountId={collectionAccountId}
+              accountName={item.account.accountName}
+              currency={item.account.currency}
+              floats={floats}
+            />
+          )}
+        </td>
+      )}
     </tr>
   );
 }

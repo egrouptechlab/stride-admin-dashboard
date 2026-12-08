@@ -35,6 +35,8 @@ export const PERMISSIONS = {
   floatFund: "psp.float.fund",
   refundPropose: "psp.refund.propose",
   refundApprove: "psp.refund.approve",
+  platformPropose: "psp.platform.propose",
+  platformApprove: "psp.platform.approve",
   auditView: "psp.audit.view",
   staffManage: "psp.staff.manage",
   // Decided 2026-11-12: redefining what roles can do is separate from assigning them.
@@ -94,6 +96,7 @@ const operations = [
   P.payoutWebhookResend,
   P.payoutWebhookBulkResend,
   P.refundPropose,
+  P.platformPropose,
 ] as const;
 const financeOps = [
   P.payoutApprove,
@@ -101,6 +104,7 @@ const financeOps = [
   P.ledgerAdjust,
   P.floatFund,
   P.refundApprove,
+  P.platformApprove,
 ] as const;
 const administration = [P.staffManage, P.roleManage, P.auditView] as const;
 const merchantViewer = [
@@ -231,6 +235,8 @@ export const PERMISSION_NAMES: Readonly<Record<PermissionCode, string>> = {
   "psp.float.fund": "Record float funding and sweeps",
   "psp.refund.propose": "Propose refunds",
   "psp.refund.approve": "Approve refunds",
+  "psp.platform.propose": "Propose platform payments",
+  "psp.platform.approve": "Approve platform payments",
   "psp.audit.view": "View the audit log",
   "psp.staff.manage": "Manage staff accounts",
   "psp.role.manage": "Create roles and change their permissions",

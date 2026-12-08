@@ -337,6 +337,13 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       href: "/finance/refunds",
     },
     {
+      id: "FIN-VEN",
+      name: "Platform payments",
+      summary: "Payments to platforms from a payout float, approved by a second person",
+      opensWith: [P.platformPropose, P.platformApprove],
+      href: "/finance/platform-payments",
+    },
+    {
       id: "FIN-08",
       name: "Revenue and costs",
       summary: "Fee revenue, provider fees, excise duty and commission for a period",

@@ -8,6 +8,7 @@ import {
   Coins,
   FilePenLine,
   GitCompareArrows,
+  HandCoins,
   Landmark,
   LayoutDashboard,
   Lock,
@@ -294,6 +295,12 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           href: "/finance/refunds",
           permissions: [PERMISSIONS.refundPropose, PERMISSIONS.refundApprove],
           icon: Undo2,
+        },
+        {
+          label: "Platform payments",
+          href: "/finance/platform-payments",
+          permissions: [PERMISSIONS.platformPropose, PERMISSIONS.platformApprove],
+          icon: HandCoins,
         },
         {
           label: "Revenue and costs",
