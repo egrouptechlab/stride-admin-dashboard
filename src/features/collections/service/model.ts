@@ -6,7 +6,6 @@
  * (PaymentRequestSummaryDto, ReceivedPaymentSummaryDto): the Postman collection saves no example
  * responses.
  */
-import type { StatusTone } from "@/components/ui/status-badge";
 import { MONTHS_SHORT } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 import type { StatusLooks } from "@/lib/status";
@@ -51,7 +50,7 @@ export const REQUEST_STATUSES = [
   "REVERSED",
 ] as const;
 
-export const RECEIPT_STATUSES = ["ALLOCATED", "SUSPENSE", "REFUNDED", "REVERSED"] as const;
+const RECEIPT_STATUSES = ["ALLOCATED", "SUSPENSE", "REFUNDED", "REVERSED"] as const;
 
 export const PAYMENT_MODES = ["STK_PUSH", "USSD_PUSH"] as const;
 
@@ -71,7 +70,7 @@ export const REQUEST_STATUS_LOOKS: StatusLooks = {
   REVERSED: { label: "Reversed", tone: "neutral" },
 };
 
-export const RECEIPT_STATUS_LOOKS: StatusLooks = {
+const RECEIPT_STATUS_LOOKS: StatusLooks = {
   ALLOCATED: { label: "Allocated", tone: "success" },
   SUSPENSE: { label: "In suspense", tone: "warning" },
   REFUNDED: { label: "Refunded", tone: "neutral" },
@@ -151,13 +150,6 @@ export const OUTCOME_NOTES: Record<LookupSource, Record<Outcome, string>> = {
 export function outcomeOf(source: LookupSource, status: string): Outcome {
   return OUTCOME_OF[source][status] ?? "other";
 }
-
-export const OUTCOME_TONES: Record<Outcome, StatusTone> = {
-  success: "success",
-  failed: "danger",
-  open: "warning",
-  other: "neutral",
-};
 
 // ── Rows ─────────────────────────────────────────────────────────────────────────────────
 
