@@ -41,3 +41,12 @@ it("asks for fresh data when the edit was based on an old version (spec rule 13)
   );
   expect(onStale).toHaveBeenCalledOnce();
 });
+
+it("hands onDone the action's own message when no success message is given", async () => {
+  const onDone = vi.fn();
+  const { result } = renderHook(() => useActionSubmit(onDone));
+  await act(() =>
+    result.current.run(Promise.resolve({ success: true, message: "Sent; waiting." }))
+  );
+  expect(onDone).toHaveBeenCalledWith("Sent; waiting.");
+});

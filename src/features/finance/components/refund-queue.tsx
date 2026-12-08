@@ -90,7 +90,11 @@ export function RefundQueue({
                     </td>
                     <td className={`${cell} max-w-xs break-words`}>{row.reason}</td>
                     <td className={cell}>
-                      {row.proposedBy === selfId ? "You" : `#${row.proposedBy ?? "—"}`}
+                      {row.proposedBy === selfId
+                        ? "You"
+                        : row.proposedBy === null
+                          ? "—"
+                          : `#${row.proposedBy}`}
                     </td>
                     <td className={cell}>
                       <div className="flex flex-wrap items-center justify-end gap-2">
@@ -135,7 +139,6 @@ export function RefundQueue({
           `Takes ${formatAmount(refund.amount)} plus the provider's fee from organisation #${refund.organisationId}'s balance and sends it to the payer.`
         }
         confirmLabel="Approve refund"
-        successMessage="Refund approved"
         tone="danger"
         onConfirm={() => approveRefundAction({ refundId: refund!.refundId })}
         onDone={done}
@@ -145,11 +148,14 @@ export function RefundQueue({
         open={deciding?.kind === "reject"}
         onClose={() => setDeciding(null)}
         question="Reject this refund?"
-        effect="Nothing is taken from the organisation. The person who proposed it sees your reason."
+        effect="Nothing is taken from the organisation."
         confirmLabel="Reject refund"
-        successMessage="Refund rejected"
         tone="danger"
-        reason={{ label: "Reason", placeholder: "e.g. The payer was already refunded in cash" }}
+        reason={{
+          label: "Reason",
+          placeholder: "e.g. The payer was already refunded in cash",
+          maxLength: 200,
+        }}
         onConfirm={({ reason }) =>
           rejectRefundAction({ refundId: refund!.refundId, reason: reason ?? "" })
         }

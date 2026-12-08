@@ -47,11 +47,11 @@ export function ConfirmActionDialog({
   effect: ReactNode;
   /** The action's name, e.g. "Suspend account". Never "OK". */
   confirmLabel: string;
-  /** The toast after success, e.g. "Achieng Odera is suspended". */
-  successMessage: string;
+  /** The toast after success, e.g. "Achieng Odera is suspended"; omit to show the action's own message. */
+  successMessage?: string;
   tone?: "default" | "danger";
   /** Ask for a reason (stored as the record's `status_description`). */
-  reason?: { label: string; placeholder?: string };
+  reason?: { label: string; placeholder?: string; maxLength?: number };
   onConfirm: (input: ConfirmInput) => Promise<Result>;
   onDone: (message: string) => void;
   /** The record changed since it was read (409): reload it while the message explains. */
@@ -96,9 +96,9 @@ function ConfirmBody({
   onClose,
 }: {
   confirmLabel: string;
-  successMessage: string;
+  successMessage?: string;
   tone: "default" | "danger";
-  reason?: { label: string; placeholder?: string };
+  reason?: { label: string; placeholder?: string; maxLength?: number };
   onConfirm: (input: ConfirmInput) => Promise<Result>;
   onDone: (message: string) => void;
   onStale?: () => void;
@@ -108,7 +108,8 @@ function ConfirmBody({
   const submission = useSubmissionKey();
   const submit = useActionSubmit(onDone, { onStale });
   const trimmed = text.trim();
-  const reasonOk = !reason || (trimmed.length >= REASON_MIN && trimmed.length <= REASON_MAX);
+  const reasonMax = reason?.maxLength ?? REASON_MAX;
+  const reasonOk = !reason || (trimmed.length >= REASON_MIN && trimmed.length <= reasonMax);
   return (
     <form
       className="flex flex-col gap-4"
@@ -135,7 +136,7 @@ function ConfirmBody({
           <textarea
             name="reason"
             rows={3}
-            maxLength={REASON_MAX}
+            maxLength={reasonMax}
             value={text}
             placeholder={reason.placeholder}
             onChange={(event) => setText(event.target.value)}

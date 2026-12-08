@@ -11,6 +11,8 @@ type Result = {
 /**
  * Busy/error state for a dialog whose submit calls one Server Action: shows
  * the action's message on failure and hands the success message to `onDone`.
+ * Without a `successMessage`, `onDone` gets the action's own message (for an outcome the caller
+ * can't know ahead, such as a refund still waiting on the provider).
  * `fieldErrors` holds messages for single fields, keyed by the form's field names.
  * `onStale` runs when the record changed since the form read it (409), so the page can load the
  * fresh version while the message says what happened (spec rule 13).
@@ -24,13 +26,13 @@ export function useActionSubmit(
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  async function run(action: Promise<Result>, successMessage: string) {
+  async function run(action: Promise<Result>, successMessage?: string) {
     setBusy(true);
     setError("");
     setFieldErrors({});
     try {
       const response = await action;
-      if (response.success) onDone(successMessage);
+      if (response.success) onDone(successMessage ?? response.message);
       else {
         setError(response.message);
         setFieldErrors(response.fieldErrors ?? {});
