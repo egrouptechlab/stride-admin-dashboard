@@ -50,7 +50,13 @@ export const REQUEST_STATUSES = [
   "REVERSED",
 ] as const;
 
-const RECEIPT_STATUSES = ["ALLOCATED", "SUSPENSE", "REFUNDED", "REVERSED"] as const;
+const RECEIPT_STATUSES = [
+  "ALLOCATED",
+  "SUSPENSE",
+  "REFUND_PENDING",
+  "REFUNDED",
+  "REVERSED",
+] as const;
 
 export const PAYMENT_MODES = ["STK_PUSH", "USSD_PUSH"] as const;
 
@@ -73,6 +79,7 @@ export const REQUEST_STATUS_LOOKS: StatusLooks = {
 const RECEIPT_STATUS_LOOKS: StatusLooks = {
   ALLOCATED: { label: "Allocated", tone: "success" },
   SUSPENSE: { label: "In suspense", tone: "warning" },
+  REFUND_PENDING: { label: "Refund pending", tone: "info" },
   REFUNDED: { label: "Refunded", tone: "neutral" },
   REVERSED: { label: "Reversed", tone: "danger" },
 };
@@ -118,6 +125,7 @@ const OUTCOME_OF: Record<LookupSource, Record<string, Outcome>> = {
     REVERSED: "failed",
     REFUNDED: "failed",
     SUSPENSE: "open",
+    REFUND_PENDING: "open",
   },
 };
 
@@ -142,7 +150,7 @@ export const OUTCOME_NOTES: Record<LookupSource, Record<Outcome, string>> = {
   receipts: {
     success: "Status ALLOCATED",
     failed: "REFUNDED or REVERSED",
-    open: "SUSPENSE",
+    open: "SUSPENSE or REFUND_PENDING",
     other: "Unknown statuses",
   },
 };
