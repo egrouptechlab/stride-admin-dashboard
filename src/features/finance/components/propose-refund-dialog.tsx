@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ActionDialog } from "@/components/ui/action-dialog";
@@ -10,6 +10,7 @@ import { parseWholeAmount } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { fieldClass } from "@/components/ui/form-styles";
 import { proposeRefundAction } from "../refund-actions";
+import { REFUND_PROPOSED_MESSAGE } from "../refunds";
 
 const HINT =
   "Finance checks the limit: an STK payment up to what the merchant asked for, a paybill (C2B) payment only in full. Approving takes the amount and the provider's fee from the merchant's balance.";
@@ -30,6 +31,7 @@ export function ProposeRefundButton({
   currency: string | null;
 }) {
   const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
   return (
     <>
       <Button variant="outline" onClick={() => setOpen(true)}>
@@ -37,6 +39,7 @@ export function ProposeRefundButton({
       </Button>
       <ActionDialog
         open={open}
+        busy={busy}
         onClose={() => setOpen(false)}
         title="Propose refund"
         description={HINT}
@@ -46,6 +49,7 @@ export function ProposeRefundButton({
             receiptId={receiptId}
             amount={amount}
             currency={currency}
+            onBusy={setBusy}
             onClose={() => setOpen(false)}
           />
         )}
@@ -59,11 +63,13 @@ function ProposeRefundForm({
   receiptId,
   amount,
   currency,
+  onBusy,
   onClose,
 }: {
   receiptId: string;
   amount: string | null;
   currency: string | null;
+  onBusy: (busy: boolean) => void;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -76,6 +82,10 @@ function ProposeRefundForm({
     });
     router.refresh();
   });
+  useEffect(() => {
+    onBusy(submit.busy);
+    return () => onBusy(false);
+  }, [submit.busy, onBusy]);
   const trimmed = reason.trim();
   const ready = parseWholeAmount(value) !== null && trimmed.length > 0 && trimmed.length <= 200;
   return (
@@ -87,7 +97,7 @@ function ProposeRefundForm({
         if (!ready || submit.busy) return;
         void submit.run(
           proposeRefundAction({ receiptId, amount: value, reason: trimmed }),
-          "Refund proposed"
+          REFUND_PROPOSED_MESSAGE
         );
       }}
     >

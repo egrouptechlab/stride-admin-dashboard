@@ -53,3 +53,7 @@ export function refundRefusalMessage(code: string | undefined, fallback: string)
 export function canProposeRefund(status: string, can: boolean): boolean {
   return can && status === "ALLOCATED";
 }
+
+/** What the portal says once a refund is proposed; the propose action and its dialog share it. */
+export const REFUND_PROPOSED_MESSAGE =
+  "Refund proposed. Another person in Finance must approve it.";

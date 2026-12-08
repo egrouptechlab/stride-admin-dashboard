@@ -86,6 +86,7 @@ export function ServiceRecord({
   canRefund?: boolean;
 }) {
   const message = rowMessage(item);
+  const refundable = canRefund && item.source === "receipts";
   const linked =
     item.source === "receipts" && item.row.paymentRequestPublicId
       ? item.row.paymentRequestPublicId
@@ -100,9 +101,9 @@ export function ServiceRecord({
         message={message}
         facts={factsOf(item)}
         actions={
-          (linked || (canRefund && item.source === "receipts")) && (
+          (linked || refundable) && (
             <>
-              {canRefund && item.source === "receipts" && (
+              {refundable && item.source === "receipts" && (
                 <ProposeRefundButton
                   receiptId={item.row.publicId}
                   amount={item.row.amount}

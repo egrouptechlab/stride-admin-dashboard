@@ -18,7 +18,7 @@ import {
   type RefundResult,
   type RefundWrite,
 } from "./refunds-api";
-import { REFUND_STATUS_LABELS, refundRefusalMessage } from "./refunds";
+import { REFUND_PROPOSED_MESSAGE, REFUND_STATUS_LABELS, refundRefusalMessage } from "./refunds";
 
 const proposeInput = z.strictObject({
   receiptId: z.uuid(),
@@ -84,7 +84,7 @@ export async function proposeRefundAction(input: unknown): Promise<ActionResult>
         revalidatePath("/finance/refunds");
         revalidatePath(`/collections/payments/${value.receiptId}`);
       }
-      return reply(result, () => "Refund proposed. Another person in Finance must approve it.");
+      return reply(result, () => REFUND_PROPOSED_MESSAGE);
     }
   );
 }
