@@ -66,7 +66,6 @@ describe("payouts dashboard action (PAY-11)", () => {
     expect(
       data.series.buckets.every((bucket) => bucket.paid.every((item) => /^\d+$/.test(item.amount)))
     ).toBe(true);
-    expect(data.approvals.STAFF.count).toBeGreaterThan(0);
     expect(data.topMerchants[0]).toMatchObject({ merchantName: expect.any(String) });
     expect(data.series.buckets.every((bucket) => "successRateBps" in bucket)).toBe(true);
     expect(data.previous.series.buckets).toHaveLength(30);

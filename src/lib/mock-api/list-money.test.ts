@@ -19,7 +19,6 @@ type Page = {
 };
 
 const COLLECTIONS = "faith.njeri";
-const PAYOUTS = "joseph.mwangi";
 const idOf = (username: string) => DEMO_STAFF.findIndex((staff) => staff.username === username) + 1;
 
 async function page(path: ApiRouteTemplate, query: Record<string, string>, as: string) {
@@ -125,65 +124,6 @@ describe("money cards follow the filters; count tiles don't", () => {
           "amount"
         )
       );
-    }
-  });
-
-  it("payouts: total with fees, paid, and in flight", async () => {
-    const ended = new Set(["SUCCESS", "FAILED", "CANCELLED", "RETURNED"]);
-    for (const query of [{}, { merchant_id: "1" }, { rail: "MOBILE_MONEY" }] as Record<
-      string,
-      string
-    >[]) {
-      const list = await everything("/payouts", query, PAYOUTS);
-      same(list.money.total, sumRows(list.rows, "amount", "fee_amount"));
-      same(
-        list.money.paid,
-        sumRows(
-          list.rows.filter((row) => row.status === "SUCCESS"),
-          "amount"
-        )
-      );
-      same(
-        list.money.in_flight,
-        sumRows(
-          list.rows.filter((row) => !ended.has(String(row.status))),
-          "amount"
-        )
-      );
-    }
-  });
-
-  it("bulk files: the value in the matching files", async () => {
-    for (const query of [{}, { status: "PENDING_APPROVAL" }] as Record<string, string>[]) {
-      const list = await everything("/payouts/batches", query, PAYOUTS);
-      same(list.money.total, sumRows(list.rows, "total_amount"));
-    }
-  });
-
-  it("approval queue: the total debit waiting in the chosen queue", async () => {
-    for (const queue of ["STAFF", "MERCHANT"]) {
-      const list = await everything("/payouts/approvals", { queue }, PAYOUTS);
-      same(list.money.waiting, sumRows(list.rows, "total_debit"));
-    }
-  });
-
-  it("needing attention: the amount at stake", async () => {
-    for (const query of [{}, { reason: "UNKNOWN" }] as Record<string, string>[]) {
-      const list = await everything("/payouts/attention", query, PAYOUTS);
-      same(list.money.at_stake, sumRows(list.rows, "amount"));
-    }
-  });
-
-  it("screening: the amount held by the payouts behind the results, each payout once", async () => {
-    for (const state of ["OPEN", "CLOSED"]) {
-      const list = await everything("/payouts/screening", { state }, PAYOUTS);
-      const payouts = new Map(
-        list.rows.map((row) => {
-          const payout = row.payout as Row;
-          return [String(payout.public_id), payout];
-        })
-      );
-      same(list.money.held, sumRows([...payouts.values()], "amount"));
     }
   });
 });

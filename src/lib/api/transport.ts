@@ -62,52 +62,6 @@ export const API_ROUTE_TEMPLATES = [
   "/merchants/:id/api-clients/:clientId",
   "/merchants/:id/api-clients/:clientId/rotate",
   "/merchants/:id/api-clients/:clientId/status",
-  // Payouts (contract → Payouts, PAY-01).
-  "/payouts/options",
-  "/payouts",
-  "/payouts/:publicId",
-  // Payout approval queue (contract → Payout approval queue, PAY-03).
-  "/payouts/approvals",
-  "/payouts/approvals/:subjectType/:publicId",
-  // Payouts needing attention (contract → Payouts needing attention, PAY-04).
-  "/payouts/attention",
-  "/payouts/:publicId/status-query",
-  "/payouts/:publicId/retry",
-  // Screening review (contract → Screening review, PAY-05).
-  "/payouts/screening",
-  "/payouts/screening/:id/review",
-  // Bulk payout files (contract → Bulk payout files, PAY-02).
-  "/payouts/batches",
-  "/payouts/batches/:publicId",
-  "/payouts/batches/:publicId/cancel",
-  // Beneficiaries (contract → Beneficiaries, PAY-06).
-  "/payouts/beneficiaries",
-  "/payouts/beneficiaries/:publicId",
-  "/payouts/beneficiaries/:publicId/name-enquiry",
-  "/payouts/beneficiaries/:publicId/status",
-  // Float (contract → Float, PAY-07).
-  "/payouts/funding-accounts",
-  "/payouts/funding-accounts/:id/balances",
-  "/payouts/funding-accounts/:id/balance-query",
-  "/payouts/funding-accounts/:id/threshold",
-  // Routes, funding accounts and banks (contract → Routes, funding accounts and banks, PAY-08).
-  "/payouts/routes",
-  "/payouts/routes/options",
-  "/payouts/routes/preview",
-  "/payouts/routes/:id",
-  "/payouts/funding-accounts/:id/status",
-  "/payouts/providers/:id/status",
-  // Payout fee plans (contract → Payout fee plans, PAY-09).
-  "/payouts/fee-plans",
-  "/payouts/fee-plans/:id",
-  "/payouts/fee-plans/:id/status",
-  "/payouts/fee-plans/:id/preview",
-  // Payout webhooks (contract → Payout webhooks, PAY-10).
-  "/payouts/webhooks",
-  "/payouts/webhooks/:id",
-  "/payouts/webhooks/:id/resend",
-  "/payouts/merchants/:merchantId/webhooks/dead",
-  "/payouts/merchants/:merchantId/webhooks/resend-dead",
   // Ledger (contract → Ledger, FIN-01, FIN-02, FIN-03, FIN-05).
   "/ledger/health",
   "/ledger/controls",

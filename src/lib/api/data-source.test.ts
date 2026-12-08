@@ -7,17 +7,17 @@ const env = (values: Record<string, string>) => values as unknown as NodeJS.Proc
 
 describe("servedByMock", () => {
   it("is the mock in mock mode, and by default", () => {
-    expect(servedByMock("/payouts/batches", env({}))).toBe(true);
-    expect(servedByMock("/payouts/batches", env({ PORTAL_API_MODE: "mock" }))).toBe(true);
+    expect(servedByMock("/payouts/dashboard", env({}))).toBe(true);
+    expect(servedByMock("/payouts/dashboard", env({ PORTAL_API_MODE: "mock" }))).toBe(true);
   });
 
   it("is never the mock in live mode", () => {
-    expect(servedByMock("/payouts/batches", env({ PORTAL_API_MODE: "live" }))).toBe(false);
+    expect(servedByMock("/payouts/dashboard", env({ PORTAL_API_MODE: "live" }))).toBe(false);
   });
 
   it("follows the live routes in hybrid mode", () => {
-    const hybrid = env({ PORTAL_API_MODE: "hybrid", PORTAL_API_LIVE_ROUTES: "/payouts/batches" });
-    expect(servedByMock("/payouts/batches", hybrid)).toBe(false);
-    expect(servedByMock("/payouts/approvals", hybrid)).toBe(true);
+    const hybrid = env({ PORTAL_API_MODE: "hybrid", PORTAL_API_LIVE_ROUTES: "/payouts/dashboard" });
+    expect(servedByMock("/payouts/dashboard", hybrid)).toBe(false);
+    expect(servedByMock("/collections/pushes", hybrid)).toBe(true);
   });
 });

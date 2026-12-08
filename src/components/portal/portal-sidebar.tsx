@@ -42,7 +42,7 @@ export function PortalSidebar({
   const [toggled, setToggled] = useState<Partial<Record<string, boolean>>>({});
   const isSectionOpen = (id: string) => toggled[id] ?? id === current;
   // The deepest link the current page sits under is the active one, so a workspace's home
-  // (`/payouts`) is not also lit on its sub-pages (`/payouts/approvals`).
+  // (`/payouts`) is not also lit on its sub-pages (`/payouts/charges`).
   const activeHref = groups
     .flatMap((group) => group.items.flatMap((item) => [item, ...(item.children ?? [])]))
     .map((item) => item.href)

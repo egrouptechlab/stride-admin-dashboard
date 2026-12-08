@@ -3,11 +3,7 @@ import { hasPermission } from "../../auth/grants";
 import { type MockContext } from "../context";
 import { envelope } from "../core";
 import { bucketsFor, moneyRows, nearestRank, previousCut, rateBps, topByAmount } from "./dashboard";
-import { approvalQueues } from "./payout-approvals";
-import { attentionRows } from "./payout-attention";
-import { accountView } from "./payout-float";
-import { isOpen } from "./payout-screening";
-import { lastAttempt } from "./payouts";
+import { lastAttempt } from "./payout-helpers";
 import { type ApiEnvelope } from "@/types/api";
 import type { MockStore, PayoutRow } from "@/types/db";
 
@@ -162,54 +158,9 @@ export function handlePayoutDashboard(ctx: MockContext): ApiEnvelope<unknown> | 
   const previous = periodFigures(store, cut.start, cut.end);
   const previousSeries = periodFigures(store, cut.start, from).series;
 
-  // The state now, whatever the period, counted by each queue's own rules.
-  const attention: Record<string, number> = { UNKNOWN: 0, STUCK: 0, RETRYABLE: 0 };
-  for (const row of attentionRows(store, Date.now())) attention[row.reason] += 1;
-
-  const open = store.payout_screening
-    .filter(isOpen)
-    .sort((a, b) => a.checked_at.localeCompare(b.checked_at) || a.id - b.id);
-
-  const accounts = store.payout_account.map((account) => accountView(store, account));
-
-  const failing = store.payout_webhook.filter(
-    (row) => row.status === "FAILED" || row.status === "DEAD"
-  );
-  const merchants = [...new Set(failing.map((row) => row.organisation_id))].sort((a, b) => a - b);
-  const failingCount = (status: string, merchantId?: number) =>
-    failing.filter(
-      (row) =>
-        row.status === status && (merchantId === undefined || row.organisation_id === merchantId)
-    ).length;
-
   return envelope(200, {
     payouts: { total: payouts.length, by_status: byStatus, by_rail: byRail },
     provider_success: providerSuccess,
-    approvals: approvalQueues(store),
-    attention,
-    screening: {
-      open: open.length,
-      hit: open.filter((row) => row.result === "HIT").length,
-      review: open.filter((row) => row.result === "REVIEW").length,
-      oldest_checked_at: open[0]?.checked_at ?? null,
-    },
-    float: {
-      accounts: accounts.length,
-      below_threshold: accounts.filter((account) => account.below_threshold === true).length,
-      stale: accounts.filter((account) => account.stale).length,
-    },
-    webhooks: {
-      failed: failingCount("FAILED"),
-      dead: failingCount("DEAD"),
-      by_merchant: merchants.map((merchantId) => ({
-        merchant_id: merchantId,
-        merchant_name:
-          store.organisation.find((org) => org.id === merchantId)?.trading_name ??
-          "Unknown merchant",
-        failed: failingCount("FAILED", merchantId),
-        dead: failingCount("DEAD", merchantId),
-      })),
-    },
     ...figures,
     failure_codes: failureCodes,
     top_merchants: topMerchants,
