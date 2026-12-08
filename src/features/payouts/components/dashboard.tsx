@@ -176,7 +176,7 @@ export function PayoutsDashboardView({
             <ChartCard
               title="Payouts by status"
               period={label}
-              action={{ href: liveList(), label: "View payouts" }}
+              action={{ href: liveList(), label: "View payout requests" }}
               table={
                 live?.byStatus && {
                   columns: ["Status", "Payouts"],
@@ -230,7 +230,7 @@ export function PayoutsDashboardView({
       <ChartCard
         title="Latest payouts"
         period={label}
-        action={{ href: liveList(), label: "View all payouts" }}
+        action={{ href: liveList(), label: "View all payout requests" }}
         className={cn("transition-opacity", liveLoading && "opacity-60")}
       >
         <RecentPayouts live={live} error={liveError} />

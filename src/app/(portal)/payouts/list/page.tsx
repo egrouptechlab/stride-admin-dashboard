@@ -29,7 +29,7 @@ export default async function PayoutsPage({ searchParams }: PageProps<"/payouts/
   ]);
   return (
     <>
-      <PageHeading title="Payouts" section="Payouts" />
+      <PageHeading title="Payout requests" section="Payouts" />
       <PayoutList
         page={page.ok ? page.data : null}
         error={page.ok ? null : page.error}

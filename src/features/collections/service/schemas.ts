@@ -179,13 +179,6 @@ export const chargeReportQuerySchema = z
     path: ["toDay"],
   });
 
-export const recordRequestSchema = z.object({
-  source: z.enum(["requests", "receipts"]),
-  publicId: z
-    .string()
-    .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "Not a public ID"),
-});
-
 const id = z.number().int();
 const exact = z
   .string()

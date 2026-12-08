@@ -112,12 +112,6 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           icon: BanknoteArrowDown,
         },
         {
-          label: "Lookup reports",
-          href: "/collections/lookup-reports",
-          permissions: [PERMISSIONS.collectionView],
-          icon: ChartColumn,
-        },
-        {
           label: "Charges report",
           href: "/collections/charges-report",
           permissions: [PERMISSIONS.collectionView],
@@ -179,7 +173,7 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
       items: [
         overview("payouts"),
         {
-          label: "All payouts",
+          label: "Payout requests",
           href: "/payouts/list",
           permissions: [PERMISSIONS.payoutView],
           icon: BanknoteArrowUp,

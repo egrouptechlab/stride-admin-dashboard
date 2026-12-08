@@ -148,12 +148,6 @@ export const OUTCOME_NOTES: Record<LookupSource, Record<Outcome, string>> = {
   },
 };
 
-/** The statuses the errors panel lists. */
-export const FAILURE_STATUSES: Record<LookupSource, readonly string[]> = {
-  requests: ["FAILED"],
-  receipts: ["REVERSED", "REFUNDED"],
-};
-
 export function outcomeOf(source: LookupSource, status: string): Outcome {
   return OUTCOME_OF[source][status] ?? "other";
 }
@@ -321,8 +315,6 @@ export interface LookupQuery {
 }
 
 export const MAX_SERVICE_PAGE_SIZE = 100;
-/** The longest range the page asks for, so one refresh stays a handful of calls. */
-export const MAX_RANGE_DAYS = 92;
 
 const pad = (value: number) => String(value).padStart(2, "0");
 const utcDay = (date: Date) =>
@@ -426,40 +418,6 @@ export interface EndpointHealth {
   at: string;
 }
 
-/** Several calls to one endpoint in a refresh, folded into its health line. */
-export interface EndpointHealthSummary extends EndpointHealth {
-  calls: number;
-  failures: number;
-}
-
-/**
- * Folds a refresh's calls per endpoint: the first failure's status if any failed (a healthy
- * call never hides a broken one), the slowest latency, the latest time.
- */
-export function summariseHealth(
-  entries: readonly EndpointHealth[]
-): Partial<Record<LookupEndpoint, EndpointHealthSummary>> {
-  const result: Partial<Record<LookupEndpoint, EndpointHealthSummary>> = {};
-  for (const entry of entries) {
-    const current = result[entry.endpoint];
-    if (!current) {
-      result[entry.endpoint] = { ...entry, calls: 1, failures: entry.ok ? 0 : 1 };
-      continue;
-    }
-    const failed = !entry.ok && current.ok;
-    result[entry.endpoint] = {
-      endpoint: entry.endpoint,
-      status: failed ? entry.status : current.status,
-      ok: current.ok && entry.ok,
-      durationMs: Math.max(current.durationMs, entry.durationMs),
-      at: entry.at > current.at ? entry.at : current.at,
-      calls: current.calls + 1,
-      failures: current.failures + (entry.ok ? 0 : 1),
-    };
-  }
-  return result;
-}
-
 /** A failed call, with what the service said. */
 export interface ServiceError {
   /** e.g. "GET /charge" or "GET /config/fee-plans". */
@@ -494,33 +452,11 @@ export interface TimeBucket {
   other: number;
 }
 
-export interface LookupTimeline {
-  unit: "hour" | "day";
-  buckets: TimeBucket[];
-  /** Rows the chart is drawn from, and how many the service has for the filters. */
-  sampled: number;
+/** One page of the Payment requests or Received payments list. */
+export interface LookupPage {
+  rows: LookupRow[];
   total: number;
-  latestAt: string | null;
-}
-
-export interface LookupReport {
-  query: LookupQuery;
-  generatedAt: string;
-  summary: Section<LookupSummary>;
-  timeline: Section<LookupTimeline>;
-  recent: Section<{ rows: LookupRow[]; total: number; search: SearchKind | null }>;
-  failures: Section<LookupRow[]>;
-  health: EndpointHealth[];
-}
-
-/** A record read by public ID: the response as the service sent it. */
-export interface LookupRecordResponse {
-  endpoint: LookupEndpoint;
-  status: number | null;
-  durationMs: number;
-  at: string;
-  body: string | null;
-  message: string | null;
+  search: SearchKind | null;
 }
 
 /**
@@ -622,11 +558,6 @@ export function timeBuckets(
     buckets[index][outcomeOf(source, row.status)] += 1;
   }
   return { unit, buckets };
-}
-
-/** What the page shows about where it reads from: the service address. */
-export interface LookupSourceInfo {
-  baseUrl: string;
 }
 
 /** A paybill a list can be narrowed to. */

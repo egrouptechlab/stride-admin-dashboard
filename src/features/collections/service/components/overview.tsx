@@ -442,7 +442,7 @@ export function CollectionsOverview({
               title="Why payment requests fail"
               note={partialRequests ?? undefined}
               period={period}
-              action={{ href: "/collections/lookup-reports", label: "Open lookup reports" }}
+              action={{ href: "/collections/requests", label: "View payment requests" }}
             >
               {activity ? (
                 <BreakdownList

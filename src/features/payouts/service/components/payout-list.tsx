@@ -114,7 +114,7 @@ export function PayoutList({
         onChange={(range) => go(range)}
         onRefresh={refresh}
         busy={pending}
-        all="All payouts"
+        all="All payout requests"
         caption="Every merchant · EAT days, by when the payout was submitted"
         hint="EAT days, when the payout was submitted"
       />
@@ -125,7 +125,7 @@ export function PayoutList({
             id: "all",
             icon: BanknoteArrowUp,
             hue: "blue",
-            label: "All payouts",
+            label: "All payout requests",
             value: show(counts.total),
             note: "Matching the filters, any status",
           },
