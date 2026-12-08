@@ -2,7 +2,7 @@ import { z } from "zod";
 import {
   ACCOUNT_TYPES,
   CALCULATION_BASES,
-  CHARGE_CATEGORIES,
+  PAYOUT_CHARGE_CATEGORIES,
   FEE_TYPES,
   MCC_PATTERN,
   MERCHANT_PAGE_SIZE,
@@ -299,7 +299,7 @@ export const webhookUpdateInput = z.object({
 
 const chargeTypeFields = {
   name: z.string().trim().min(1, "Required").max(120, "Use at most 120 characters"),
-  category: z.enum(CHARGE_CATEGORIES, "Choose a category"),
+  category: z.enum(PAYOUT_CHARGE_CATEGORIES, "Choose a category"),
   ledgerAccountCode: z
     .string()
     .trim()

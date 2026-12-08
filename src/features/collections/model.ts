@@ -442,6 +442,8 @@ export const WEBHOOK_EVENTS = [
   "PAYMENT_EXPIRED",
   "SUSPENSE_ALLOCATED",
   "REFERENCE_EXPIRED",
+  "REFUND_SUCCESS",
+  "REFUND_FAILED",
 ] as const;
 
 // Paybill messages (COL-03).

@@ -11,6 +11,7 @@ const api = vi.hoisted(() => ({
   updateMerchantSettings: vi.fn(),
   createService: vi.fn(),
   assignCharge: vi.fn(),
+  createChargeType: vi.fn(),
   saveTier: vi.fn(),
   linkPaybill: vi.fn(),
 }));
@@ -25,6 +26,7 @@ vi.mock("./api", () => ({
 import { revalidatePath } from "next/cache";
 import {
   assignChargeAction,
+  createChargeTypeAction,
   createServiceAction,
   linkPaybillAction,
   saveMerchantSettingsAction,
@@ -240,5 +242,34 @@ describe("payout-service configuration through the same actions", () => {
     ).toMatchObject({ resultCode: 400 });
     expect(api.linkPaybill).not.toHaveBeenCalled();
     expect(api.createService).not.toHaveBeenCalled();
+  });
+});
+
+describe("the provider fee category", () => {
+  const chargeType = {
+    code: "SAFARICOM_FEE",
+    name: "Safaricom fee",
+    category: "PROVIDER",
+    ledgerAccountCode: "PROVIDER_FEES",
+    calculationBase: "AMOUNT",
+    baseChargeTypeId: null,
+    mandatory: false,
+    sortOrder: 0,
+  };
+
+  it("providerCategoryIsPayoutOnly", async () => {
+    can.codes = new Set(["psp.fee.manage", "psp.payout.fee_manage"]);
+    expect(await createChargeTypeAction(chargeType)).toMatchObject({
+      resultCode: 422,
+      fieldErrors: { category: "Provider fees are set on Payout only" },
+    });
+    expect(api.createChargeType).not.toHaveBeenCalled();
+
+    expect(await createChargeTypeAction({ ...chargeType, service: "payout" })).toMatchObject({
+      success: true,
+    });
+    expect(api.createChargeType).toHaveBeenCalledWith(
+      expect.objectContaining({ category: "PROVIDER" })
+    );
   });
 });

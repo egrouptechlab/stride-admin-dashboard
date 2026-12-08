@@ -277,6 +277,15 @@ export async function updateWebhookAction(input: unknown): Promise<ActionResult>
 
 // ── Charge types, fee plans and bands ────────────────────────────────────────────────────
 
+const providerCategoryRefusal = actionResult(422, "Check the highlighted fields", undefined, {
+  category: "Provider fees are set on Payout only",
+});
+
+/** The provider fee category exists on payout-service only. */
+function providerOnCollection(category: string, service: ConfigService): boolean {
+  return category === "PROVIDER" && service !== "payout";
+}
+
 export async function createChargeTypeAction(input: unknown): Promise<ActionResult> {
   return guarded(
     P.feeManage,
@@ -284,6 +293,7 @@ export async function createChargeTypeAction(input: unknown): Promise<ActionResu
     chargeTypeCreateInput,
     input,
     async (body, t) => {
+      if (providerOnCollection(body.category, t.service)) return providerCategoryRefusal;
       const result = await t.api.createChargeType(body);
       if (result.ok) revalidatePath(`${t.base}/charge-types`);
       return t.reply(result, `Charge type ${body.code} added`);
@@ -298,6 +308,7 @@ export async function updateChargeTypeAction(input: unknown): Promise<ActionResu
     chargeTypeUpdateInput,
     input,
     async ({ id, ...body }, t) => {
+      if (providerOnCollection(body.category, t.service)) return providerCategoryRefusal;
       const result = await t.api.updateChargeType(id, body);
       if (result.ok) revalidatePath(`${t.base}/charge-types`);
       return t.reply(result, "Charge type saved");

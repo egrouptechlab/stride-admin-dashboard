@@ -26,10 +26,13 @@ export const IDENTITY_STATUSES = ["ACTIVE", "SUSPENDED"] as const;
 
 // The service's enums (ChargeCategory, CalculationBase, FeeType, PaidBy).
 export const CHARGE_CATEGORIES = ["REVENUE", "PASS_THROUGH", "PAYABLE"] as const;
+/** Payout adds the fee its provider (e.g. Safaricom) charges; collection-service has no such category. */
+export const PAYOUT_CHARGE_CATEGORIES = [...CHARGE_CATEGORIES, "PROVIDER"] as const;
 export const CHARGE_CATEGORY_LABELS: Record<string, string> = {
   REVENUE: "Revenue",
   PASS_THROUGH: "Pass-through",
   PAYABLE: "Payable to a partner",
+  PROVIDER: "Provider fee",
 };
 export const CALCULATION_BASES = ["AMOUNT", "CHARGE"] as const;
 export const CALCULATION_BASE_LABELS: Record<string, string> = {
