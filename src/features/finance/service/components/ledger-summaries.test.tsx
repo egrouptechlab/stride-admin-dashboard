@@ -1,0 +1,333 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { ControlsUnavailable, ControlsView } from "./controls-view";
+import { AccountsRegister } from "./accounts-register";
+import { EntriesRegister } from "./entries-register";
+import {
+  defaultAccountsQuery,
+  defaultEntriesQuery,
+  type AccountRow,
+  type EntryRow,
+  type LedgerControls,
+} from "../model";
+
+const refresh = vi.hoisted(() => vi.fn());
+const loadAccounts = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh }) }));
+vi.mock("../actions", () => ({ loadEntriesAction: vi.fn(), loadAccountsAction: loadAccounts }));
+
+afterEach(() => {
+  cleanup();
+  refresh.mockClear();
+  loadAccounts.mockReset();
+});
+
+describe("ledger account filters", () => {
+  it("shows unknown figures rather than zero when the report is unavailable", () => {
+    render(
+      <AccountsRegister
+        initial={null}
+        initialError={{
+          endpoint: "GET /reports/accounts",
+          status: null,
+          message: "Unavailable",
+          body: null,
+        }}
+        initialQuery={defaultAccountsQuery()}
+      />
+    );
+    const figures = within(screen.getByRole("region", { name: "Ledger accounts figures" }));
+    expect(figures.getAllByText("—")).toHaveLength(4);
+  });
+
+  it("distinguishes all matching accounts from page-only figures", () => {
+    const account: AccountRow = {
+      accountId: 1,
+      accountName: "Example",
+      accountType: "PAYOUT_FLOAT",
+      ownerType: "ORGANISATION",
+      ownerRef: "42",
+      currency: "KES",
+      balanceIncreasesOn: "DEBIT",
+      balance: "1.00",
+      allowNegative: false,
+      status: "ACTIVE",
+      version: 1,
+      updatedAt: null,
+    };
+    render(
+      <AccountsRegister
+        initial={{
+          records: [account, { ...account, accountId: 2, status: "FROZEN", currency: "USD" }],
+          pageNumber: 0,
+          pageSize: 10,
+          totalRecords: 31,
+          totalPages: 4,
+        }}
+        initialError={null}
+        initialQuery={defaultAccountsQuery()}
+      />
+    );
+    const figures = within(screen.getByRole("region", { name: "Ledger accounts figures" }));
+    expect(
+      figures.getByText("Ledger accounts").parentElement?.nextElementSibling?.textContent
+    ).toContain("31");
+    expect(figures.getByText("Active").parentElement?.nextElementSibling?.textContent).toContain(
+      "1"
+    );
+    expect(figures.getByText("Frozen").parentElement?.nextElementSibling?.textContent).toContain(
+      "1"
+    );
+    expect(
+      figures.getByText("Currencies").parentElement?.nextElementSibling?.textContent
+    ).toContain("2");
+    expect(figures.getAllByText("This page")).toHaveLength(3);
+  });
+
+  it("shows active advanced filters and preserves them when changing a filter", async () => {
+    const page = { records: [], pageNumber: 0, pageSize: 10, totalRecords: 0, totalPages: 0 };
+    loadAccounts.mockResolvedValue({ success: true, data: page });
+    render(
+      <AccountsRegister
+        initial={page}
+        initialError={null}
+        initialQuery={{
+          ...defaultAccountsQuery(),
+          page: 3,
+          ownerType: "ORGANISATION",
+          ownerRef: "42",
+          currency: "KES",
+          sort: "balance",
+        }}
+      />
+    );
+
+    expect(
+      screen.getByText("Active advanced filters: Owner, Owner reference, Currency, Sort")
+    ).toBeTruthy();
+    expect(screen.queryByRole("combobox", { name: "Owner" })).toBeNull();
+    const more = screen.getByRole("button", { name: "More filters (4)" });
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(more);
+    expect(screen.getByRole("combobox", { name: "Owner" })).toBeTruthy();
+    fireEvent.change(screen.getByPlaceholderText("Currency"), { target: { value: "USD" } });
+    await waitFor(() =>
+      expect(loadAccounts).toHaveBeenCalledWith(
+        expect.objectContaining({
+          page: 1,
+          ownerType: "ORGANISATION",
+          ownerRef: "42",
+          currency: "USD",
+          sort: "balance",
+        })
+      )
+    );
+    fireEvent.click(more);
+    expect(
+      screen.getByText("Active advanced filters: Owner, Owner reference, Currency, Sort")
+    ).toBeTruthy();
+  });
+});
+
+describe("ledger control figures", () => {
+  it("counts each kind of break without treating a balanced currency as a break", () => {
+    const data: LedgerControls = {
+      healthy: false,
+      checkedAt: "2026-12-08T10:00:00Z",
+      trialBalance: [
+        { currency: "KES", debitSide: "100.00", creditSide: "100.00", difference: "0.00" },
+        { currency: "USD", debitSide: "50.01", creditSide: "50.00", difference: "0.01" },
+      ],
+      unbalancedEntries: [
+        {
+          journalEntryId: 1,
+          entryType: "PAYOUT_RESERVE",
+          currency: "KES",
+          totalDebit: "50.00",
+          totalCredit: "40.00",
+          postedAt: null,
+        },
+      ],
+      balanceMismatches: [],
+    };
+
+    render(<ControlsView data={data} />);
+
+    const checks = within(screen.getByRole("region", { name: "Control checks" }));
+    expect(checks.getByRole("link", { name: /Trial balance/ }).textContent).toContain(
+      "1 exception"
+    );
+    expect(checks.getByRole("link", { name: /Journal entries/ }).textContent).toContain(
+      "1 exception"
+    );
+    expect(checks.getByRole("link", { name: /Account balances/ }).textContent).toContain(
+      "0 exceptions"
+    );
+    expect(checks.getByRole("link", { name: /Trial balance/ }).getAttribute("href")).toBe(
+      "#trial-balance"
+    );
+    expect(screen.getByText("Action required: 2 breaks")).toBeTruthy();
+    expect(
+      within(screen.getByRole("table", { name: "Trial balance" })).getByText("USD 0.01")
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "JE-1" }).getAttribute("href")).toContain(
+      "/finance/entries/"
+    );
+    expect(
+      document
+        .getElementById("entry-checks")
+        ?.compareDocumentPosition(document.getElementById("account-checks")!)
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it("shows a clear state, and refreshes the report on request", () => {
+    render(
+      <ControlsView
+        data={{
+          healthy: true,
+          checkedAt: "2026-12-08T10:00:00Z",
+          trialBalance: [
+            { currency: "KES", debitSide: "100.00", creditSide: "100.00", difference: "0.00" },
+          ],
+          unbalancedEntries: [],
+          balanceMismatches: [],
+        }}
+      />
+    );
+    expect(screen.getByText("Books balanced")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Trial balance/ }).textContent).toContain(
+      "1 currency checked"
+    );
+    expect(screen.getAllByText("0 exceptions")).toHaveLength(3);
+    fireEvent.click(screen.getByRole("button", { name: "Refresh checks" }));
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it("does not claim currencies were checked when there are no ledger accounts", () => {
+    render(
+      <ControlsView
+        data={{
+          healthy: true,
+          checkedAt: "2026-12-08T10:00:00Z",
+          trialBalance: [],
+          unbalancedEntries: [],
+          balanceMismatches: [],
+        }}
+      />
+    );
+    expect(screen.getByText("No ledger accounts")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Trial balance/ }).textContent).toContain("No data");
+    expect(screen.getAllByText("No ledger accounts to check yet.")).toHaveLength(2);
+  });
+
+  it("offers a retry when the report cannot be read", () => {
+    render(
+      <ControlsUnavailable
+        error={{
+          endpoint: "GET /reports/controls",
+          status: null,
+          message: "Unavailable",
+          body: null,
+        }}
+      />
+    );
+    expect(screen.getByText("Unavailable")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it("searches and pages each report independently without hiding other exceptions", () => {
+    const data: LedgerControls = {
+      healthy: false,
+      checkedAt: "2026-12-08T10:00:00Z",
+      trialBalance: [
+        { currency: "KES", debitSide: "100.00", creditSide: "99.99", difference: "0.01" },
+        { currency: "USD", debitSide: "10.00", creditSide: "10.00", difference: "0.00" },
+      ],
+      unbalancedEntries: Array.from({ length: 11 }, (_, index) => ({
+        journalEntryId: index + 1,
+        entryType: "PAYOUT_RESERVE",
+        currency: "KES",
+        totalDebit: "50.00",
+        totalCredit: "49.99",
+        postedAt: null,
+      })),
+      balanceMismatches: [
+        {
+          accountId: 7,
+          accountName: "Float account",
+          accountType: "PAYOUT_FLOAT",
+          currency: "KES",
+          storedBalance: "50.00",
+          newestLineBalance: "49.99",
+          difference: "0.01",
+        },
+      ],
+    };
+
+    render(<ControlsView data={data} />);
+    const entries = within(screen.getByRole("region", { name: "Entries that don't balance" }));
+    expect(entries.getByText("1–10 of 11")).toBeTruthy();
+    expect(entries.queryByRole("link", { name: "JE-11" })).toBeNull();
+    fireEvent.click(entries.getByRole("button", { name: "Next page" }));
+    expect(entries.getByRole("link", { name: "JE-11" })).toBeTruthy();
+    fireEvent.change(entries.getByRole("searchbox"), { target: { value: "JE-1" } });
+    expect(entries.getByText("1–3 of 3")).toBeTruthy();
+
+    const trial = within(screen.getByRole("region", { name: "Trial balance" }));
+    expect(trial.queryByRole("searchbox")).toBeNull();
+    expect(trial.getByText("USD")).toBeTruthy();
+    expect(trial.getByText("KES")).toBeTruthy();
+    const accounts = within(
+      screen.getByRole("region", { name: "Accounts that don't match their lines" })
+    );
+    fireEvent.change(accounts.getByRole("searchbox"), { target: { value: "missing" } });
+    expect(accounts.getByText("No matching records")).toBeTruthy();
+    expect(screen.getByText("Action required: 13 breaks")).toBeTruthy();
+  });
+});
+
+describe("journal entry figures", () => {
+  it("distinguishes all matching entries from counts on the displayed page", () => {
+    const entry: EntryRow = {
+      journalEntryId: 4,
+      postingKey: null,
+      entryType: "PAYOUT_RESERVE",
+      sourceSystem: "PAYOUT",
+      sourceReference: null,
+      currency: "KES",
+      totalAmount: "50.00",
+      postedAt: null,
+      createdBy: null,
+      reversesEntryId: null,
+    };
+
+    render(
+      <EntriesRegister
+        initial={{
+          records: [entry, { ...entry, journalEntryId: 5, sourceSystem: null, reversesEntryId: 3 }],
+          pageNumber: 0,
+          pageSize: 10,
+          totalRecords: 31,
+          totalPages: 4,
+        }}
+        initialError={null}
+        initialQuery={defaultEntriesQuery()}
+      />
+    );
+
+    const figures = within(screen.getByRole("region", { name: "Journal entries figures" }));
+    expect(
+      figures.getByText("Journal entries").parentElement?.nextElementSibling?.textContent
+    ).toContain("31");
+    expect(
+      figures.getByText("On this page").parentElement?.nextElementSibling?.textContent
+    ).toContain("2");
+    expect(figures.getByText("Sources").parentElement?.nextElementSibling?.textContent).toContain(
+      "1"
+    );
+    expect(figures.getByText("Reversals").parentElement?.nextElementSibling?.textContent).toContain(
+      "1"
+    );
+  });
+});

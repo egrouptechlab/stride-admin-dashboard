@@ -9,6 +9,7 @@ import { FormBanner } from "@/components/ui/form-banner";
 import { Money } from "@/components/ui/money";
 import { MoneyInput } from "@/components/ui/money-input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { useSubmissionKey } from "@/components/ui/use-submission-key";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -142,6 +143,12 @@ export function AdjustmentEditor({
       <FormBanner tone="error">{error}</FormBanner>
 
       <section className="grid gap-4 rounded-xl border border-psp-line surface-card px-5 py-5 md:grid-cols-[160px_1fr]">
+        <div className="flex flex-col gap-1 md:col-span-2">
+          <h2 className="text-title font-semibold text-psp-ink">Adjustment details</h2>
+          <p className="text-note text-psp-muted">
+            Explain what this entry corrects before adding its debit and credit lines.
+          </p>
+        </div>
         <div>
           <label htmlFor={fieldId("currency")} className={labelClass}>
             Currency <span className="text-psp-danger">*</span>
@@ -202,11 +209,11 @@ export function AdjustmentEditor({
       </section>
 
       <section
-        aria-label="Lines"
+        aria-label="Journal lines"
         className="flex flex-col gap-3 rounded-xl border border-psp-line surface-card px-5 py-5"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-title font-semibold text-psp-ink">Lines</h2>
+          <h2 className="text-title font-semibold text-psp-ink">Journal lines</h2>
           <p className="text-note text-psp-muted">
             Each line is a debit or a credit. Active {currency} accounts only; each once.
           </p>
@@ -306,8 +313,17 @@ export function AdjustmentEditor({
 
         <dl
           aria-live="polite"
-          className="mt-1 grid grid-cols-3 gap-3 rounded-xl bg-psp-header px-4 py-3 text-body"
+          aria-atomic="true"
+          className="mt-1 grid grid-cols-3 gap-3 rounded-xl border border-psp-line bg-psp-header px-4 py-3 text-body"
         >
+          <div className="col-span-3 flex items-center justify-between gap-3 border-b border-psp-line pb-3">
+            <dt className="text-note font-semibold text-psp-ink">Balance check</dt>
+            <dd>
+              <StatusBadge tone={totals.balanced ? "success" : "warning"}>
+                {totals.balanced ? "Balanced" : "Difference remains"}
+              </StatusBadge>
+            </dd>
+          </div>
           <div>
             <dt className="text-note text-psp-muted">Debits</dt>
             <dd className="font-semibold">
@@ -329,7 +345,7 @@ export function AdjustmentEditor({
               )}
             >
               {totals.balanced
-                ? "Balanced"
+                ? <Money amount="0" currency={currency} />
                 : gap === BigInt(0)
                   ? "—"
                   : `${gap > BigInt(0) ? "Debits" : "Credits"} over by ${formatMoney(gap > BigInt(0) ? gap : -gap, currency)}`}

@@ -119,6 +119,7 @@ export function PayoutList({
         hint="EAT days, when the payout was submitted"
       />
       <PeriodStatement
+        compact
         label="Payout figures"
         figures={[
           {
@@ -203,44 +204,55 @@ export function PayoutList({
                 </option>
               ))}
             </FilterSelect>
-            <FilterSelect
-              label="Type"
-              value={query.payoutType}
-              onChange={(value) => go({ payoutType: value })}
-            >
-              <option value="">Any type</option>
-              {PAYOUT_TYPES.map((value) => (
-                <option key={value} value={value}>
-                  {PAYOUT_TYPE_LABELS[value]}
-                </option>
-              ))}
-            </FilterSelect>
-            <FilterSelect
-              label="Paid to"
-              value={query.destinationType}
-              onChange={(value) => go({ destinationType: value })}
-            >
-              <option value="">Any destination</option>
-              {DESTINATION_TYPES.map((value) => (
-                <option key={value} value={value}>
-                  {DESTINATION_LABELS[value]}
-                </option>
-              ))}
-            </FilterSelect>
-            <ToolbarInput
-              label="Source account"
-              value={account}
-              onChange={(value) => {
-                setAccount(value);
-                typed({ payoutAccountIdentifier: value.trim() });
-              }}
-              inputMode="numeric"
-              maxLength={60}
-              mono
-              className="w-40"
-            />
           </>
         }
+        advancedFilters={{
+          active: [
+            ...(query.payoutType ? ["Type"] : []),
+            ...(query.destinationType ? ["Paid to"] : []),
+            ...(account || query.payoutAccountIdentifier ? ["Source account"] : []),
+          ],
+          content: (
+            <>
+              <FilterSelect
+                label="Type"
+                value={query.payoutType}
+                onChange={(value) => go({ payoutType: value })}
+              >
+                <option value="">Any type</option>
+                {PAYOUT_TYPES.map((value) => (
+                  <option key={value} value={value}>
+                    {PAYOUT_TYPE_LABELS[value]}
+                  </option>
+                ))}
+              </FilterSelect>
+              <FilterSelect
+                label="Paid to"
+                value={query.destinationType}
+                onChange={(value) => go({ destinationType: value })}
+              >
+                <option value="">Any destination</option>
+                {DESTINATION_TYPES.map((value) => (
+                  <option key={value} value={value}>
+                    {DESTINATION_LABELS[value]}
+                  </option>
+                ))}
+              </FilterSelect>
+              <ToolbarInput
+                label="Source account"
+                value={account}
+                onChange={(value) => {
+                  setAccount(value);
+                  typed({ payoutAccountIdentifier: value.trim() });
+                }}
+                inputMode="numeric"
+                maxLength={60}
+                mono
+                className="w-40"
+              />
+            </>
+          ),
+        }}
         actions={columns.menu}
       />
       {error && <ServiceErrorNotice error={error} onRetry={refresh} />}

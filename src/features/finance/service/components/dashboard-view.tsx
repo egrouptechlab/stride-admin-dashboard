@@ -1,8 +1,8 @@
 "use client";
 import { Landmark, Receipt, Stamp, TriangleAlert, Wallet } from "lucide-react";
 import { GroupedBarChart } from "@/components/dashboard/bar-chart";
-import { BreakdownList } from "@/components/dashboard/breakdown-list";
 import { ChartCard } from "@/components/dashboard/chart-card";
+import { AttentionList } from "@/components/dashboard/attention-list";
 import {
   DashboardError,
   Empty,
@@ -85,6 +85,7 @@ export function FinanceDashboardView({
       className="flex flex-col gap-5"
     >
       <h2 className="sr-only">Finance dashboard</h2>
+      {data && <AttentionList items={financeAttention(data).filter((item) => item.waiting)} />}
       <PeriodBar
         label={label}
         against={comparedWith}
@@ -103,7 +104,12 @@ export function FinanceDashboardView({
 
       {data && (
         <div className={cn("flex flex-col gap-5 transition-opacity", loading && "opacity-60")}>
-          <PeriodStatement figures={figures(data)} against={comparedWith} />
+          <PeriodStatement
+            title="This period"
+            subtitle={`· Compared with ${comparedWith}`}
+            figures={figures(data)}
+            against={comparedWith}
+          />
           <div className={PAIR}>
             <ChartCard
               title="Net revenue"
@@ -120,12 +126,14 @@ export function FinanceDashboardView({
               <CurrencyTable rows={data.revenue} />
             </ChartCard>
           </div>
-          <div className={PAIR}>
-            <ChartCard title="Revenue and costs" hue="teal" period={`${label} vs ${against}`}>
+          <div className="grid gap-5">
+            <ChartCard
+              title="Revenue and costs"
+              hue="teal"
+              period={`${label} vs ${against}`}
+              className="min-w-0"
+            >
               <RevenueAgainstBefore data={data} against={against} />
-            </ChartCard>
-            <ChartCard title="Waiting on finance" hue="orange" period="Now">
-              <Waiting data={data} />
             </ChartCard>
           </div>
         </div>
@@ -265,28 +273,6 @@ function RevenueAgainstBefore({ data, against }: { data: FinanceDashboard; again
           { label: "This period", value: formatMoney(amount(now, line.key), currency) },
           { label: `The ${against}`, value: formatMoney(amount(before, line.key), currency) },
         ],
-      }))}
-    />
-  );
-}
-
-/** What waits for finance now, largest first; each opens the list where it is dealt with. */
-function Waiting({ data }: { data: FinanceDashboard }) {
-  const items = financeAttention(data)
-    .filter((item) => item.waiting)
-    .map((item) => ({ ...item, count: Number(item.value) || 0 }))
-    .sort((a, b) => b.count - a.count);
-  const top = items[0]?.count ?? 0;
-  return (
-    <BreakdownList
-      empty="Nothing waiting on finance."
-      rows={items.map((item) => ({
-        key: item.id,
-        label: item.label,
-        href: item.href,
-        value: String(item.count),
-        share: top ? (item.count / top) * 100 : 0,
-        tone: item.tone === "danger" ? "danger" : undefined,
       }))}
     />
   );

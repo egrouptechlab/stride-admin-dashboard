@@ -1,6 +1,7 @@
 "use client";
 import { Handshake, Landmark, Receipt, Stamp, Wallet } from "lucide-react";
 import { PeriodStatement } from "@/components/dashboard/period-statement";
+import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import {
   DashboardError,
   PeriodBar,
@@ -11,14 +12,86 @@ import {
   type DashboardPeriod,
 } from "@/components/dashboard/dashboard-parts";
 import { Panel } from "@/components/ui/panel";
-import { TABLE } from "@/components/ui/table-styles";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { loadRevenueAction } from "../actions";
-import { ACCOUNT_TYPE_LABELS, isNegativeAmount, label, type RevenueReport } from "../model";
+import {
+  ACCOUNT_TYPE_LABELS,
+  isNegativeAmount,
+  label,
+  type ChargeTypeRevenue,
+  type RevenueReport,
+  type RevenueTotals,
+} from "../model";
 import { Amount, showTime } from "./cells";
 
-const { head, cell } = TABLE;
+const currencyColumns: DataColumn<RevenueTotals>[] = [
+  {
+    id: "currency",
+    header: "Currency",
+    cell: (row) => <span className="font-mono font-semibold">{row.currency}</span>,
+  },
+  {
+    id: "feeRevenue",
+    header: "Fee revenue",
+    className: "text-right",
+    cell: (row) => <Amount amount={row.feeRevenue} currency={row.currency} />,
+  },
+  {
+    id: "providerFees",
+    header: "Provider fees",
+    className: "text-right",
+    cell: (row) => <Amount amount={row.providerFeeExpense} currency={row.currency} />,
+  },
+  {
+    id: "netRevenue",
+    header: "Net revenue",
+    className: "text-right",
+    cell: (row) => <Amount amount={row.netRevenue} currency={row.currency} strong problem />,
+  },
+  {
+    id: "exciseDuty",
+    header: "Excise duty",
+    className: "text-right",
+    cell: (row) => <Amount amount={row.exciseDuty} currency={row.currency} />,
+  },
+  {
+    id: "partnerCommission",
+    header: "Partner commission",
+    className: "text-right",
+    cell: (row) => <Amount amount={row.partnerCommission} currency={row.currency} />,
+  },
+];
+
+const chargeTypeColumns: DataColumn<ChargeTypeRevenue>[] = [
+  {
+    id: "chargeType",
+    header: "Charge type",
+    cell: (row) => <span className="font-semibold text-psp-ink">#{row.chargeTypeId}</span>,
+  },
+  {
+    id: "service",
+    header: "Service",
+    cell: (row) => row.sourceSystem ?? "—",
+  },
+  {
+    id: "ledgerAccount",
+    header: "Ledger account",
+    cell: (row) => label(ACCOUNT_TYPE_LABELS, row.ledgerAccountCode),
+  },
+  {
+    id: "charges",
+    header: "Charges",
+    className: "text-right",
+    cell: (row) => <span className="figures">{row.count.toLocaleString("en-GB")}</span>,
+  },
+  {
+    id: "amount",
+    header: "Amount",
+    className: "text-right",
+    cell: (row) => <Amount amount={row.amount} currency={row.currency} strong />,
+  },
+];
 
 async function loadPeriod(period: DashboardPeriod) {
   const reply = await loadRevenueAction(period);
@@ -78,6 +151,7 @@ export function RevenueView({
       {data && (
         <div className={cn("flex flex-col gap-5 transition-opacity", loading && "opacity-60")}>
           <PeriodStatement
+            compact
             label="Revenue figures"
             figures={[
               {
@@ -127,42 +201,14 @@ export function RevenueView({
             note={`${showTime(data.from)} to ${showTime(data.to)}`}
           >
             {data.totals.length ? (
-              <div className="overflow-x-auto">
-                <table className="w-full text-body">
-                  <thead className={head}>
-                    <tr>
-                      <th className={cell}>Currency</th>
-                      <th className={cn(cell, "text-right")}>Fee revenue</th>
-                      <th className={cn(cell, "text-right")}>Provider fees</th>
-                      <th className={cn(cell, "text-right")}>Net revenue</th>
-                      <th className={cn(cell, "text-right")}>Excise duty</th>
-                      <th className={cn(cell, "text-right")}>Partner commission</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.totals.map((row) => (
-                      <tr key={row.currency} className="border-t border-psp-divider">
-                        <td className={cn(cell, "font-mono font-semibold")}>{row.currency}</td>
-                        <td className={cn(cell, "text-right")}>
-                          <Amount amount={row.feeRevenue} currency={row.currency} />
-                        </td>
-                        <td className={cn(cell, "text-right")}>
-                          <Amount amount={row.providerFeeExpense} currency={row.currency} />
-                        </td>
-                        <td className={cn(cell, "text-right")}>
-                          <Amount amount={row.netRevenue} currency={row.currency} strong problem />
-                        </td>
-                        <td className={cn(cell, "text-right")}>
-                          <Amount amount={row.exciseDuty} currency={row.currency} />
-                        </td>
-                        <td className={cn(cell, "text-right")}>
-                          <Amount amount={row.partnerCommission} currency={row.currency} />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <DataTable
+                columns={currencyColumns}
+                rows={data.totals}
+                getRowId={(row) => row.currency}
+                label="Revenue by currency"
+                framed={false}
+                look="modern"
+              />
             ) : (
               <p className="px-5 py-4 text-body text-psp-muted">
                 No fee, provider, excise or commission account moved in the period.
@@ -177,41 +223,16 @@ export function RevenueView({
             note="Charges collected and paid out, by the service that priced them"
           >
             {data.byChargeType.length ? (
-              <div className="overflow-x-auto">
-                <table className="w-full text-body">
-                  <thead className={head}>
-                    <tr>
-                      <th className={cell}>Charge type</th>
-                      <th className={cell}>Service</th>
-                      <th className={cell}>Ledger account</th>
-                      <th className={cn(cell, "text-right")}>Charges</th>
-                      <th className={cn(cell, "text-right")}>Amount</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.byChargeType.map((row) => (
-                      <tr
-                        key={`${row.currency}-${row.sourceSystem}-${row.chargeTypeId}-${row.ledgerAccountCode}`}
-                        className="border-t border-psp-divider"
-                      >
-                        <td className={cn(cell, "font-semibold text-psp-ink")}>
-                          #{row.chargeTypeId}
-                        </td>
-                        <td className={cell}>{row.sourceSystem ?? "—"}</td>
-                        <td className={cell}>
-                          {label(ACCOUNT_TYPE_LABELS, row.ledgerAccountCode)}
-                        </td>
-                        <td className={cn(cell, "figures text-right")}>
-                          {row.count.toLocaleString("en-GB")}
-                        </td>
-                        <td className={cn(cell, "text-right")}>
-                          <Amount amount={row.amount} currency={row.currency} strong />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <DataTable
+                columns={chargeTypeColumns}
+                rows={data.byChargeType}
+                getRowId={(row) =>
+                  `${row.currency}-${row.sourceSystem}-${row.chargeTypeId}-${row.ledgerAccountCode}`
+                }
+                label="Revenue by charge type"
+                framed={false}
+                look="modern"
+              />
             ) : (
               <p className="px-5 py-4 text-body text-psp-muted">No charges in the period.</p>
             )}

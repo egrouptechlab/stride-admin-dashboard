@@ -2,10 +2,10 @@
 import Link from "next/link";
 import { Clock, Coins, Landmark, TriangleAlert } from "lucide-react";
 import { PeriodStatement } from "@/components/dashboard/period-statement";
+import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { formatCount } from "@/features/collections/service/model";
 import { Panel } from "@/components/ui/panel";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { TABLE } from "@/components/ui/table-styles";
 import { formatUpdated } from "@/lib/format";
 import { RecordFloatButton } from "@/features/finance/components/record-float-dialog";
 import { collectionAccountIdOf, payoutAccountIdOf } from "@/features/finance/float";
@@ -24,8 +24,6 @@ import {
   type ProviderHeldAccount,
 } from "../model";
 import { AccountLink, Amount, Plain, showTime, TimeCell } from "./cells";
-
-const { head, cell } = TABLE;
 
 /**
  * Money held at providers: every payout float and collection clearing account beside the
@@ -51,6 +49,7 @@ export function FloatView({
   return (
     <div className="flex flex-col gap-5">
       <PeriodStatement
+        compact
         label="Float figures"
         figures={[
           {
@@ -124,34 +123,14 @@ function HeldAccounts({
   return (
     <Panel level={2} flush title={title} note={note}>
       {items.length ? (
-        <div className="overflow-x-auto">
-          <table className="w-full text-body">
-            <thead className={head}>
-              <tr>
-                <th className={cell}>Account</th>
-                <th className={cell}>Account ID</th>
-                <th className={cell}>Held by</th>
-                <th className={cell}>Provider reference</th>
-                <th className={cn(cell, "text-right")}>Ledger balance</th>
-                <th className={cn(cell, "text-right")}>Provider balance</th>
-                <th className={cell}>Provider reported</th>
-                <th className={cn(cell, "text-right")}>Difference then</th>
-                <th className={cell}>Open findings</th>
-                {canRecord && <th className={cell}>Record</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item) => (
-                <HeldAccountRow
-                  key={item.account.accountId}
-                  item={item}
-                  canRecord={canRecord}
-                  floats={floats}
-                />
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          columns={heldAccountColumns(canRecord, floats)}
+          rows={items}
+          getRowId={(item) => item.account.accountId}
+          label={title}
+          framed={false}
+          look="modern"
+        />
       ) : (
         <p className="px-5 py-4 text-body text-psp-muted">{empty}</p>
       )}
@@ -159,69 +138,75 @@ function HeldAccounts({
   );
 }
 
-function HeldAccountRow({
-  item,
-  canRecord,
-  floats,
-}: {
-  item: ProviderHeldAccount;
-  canRecord: boolean;
-  floats: SettlementFloat[];
-}) {
-  const payoutAccountId = payoutAccountIdOf(item.account);
-  const collectionAccountId = collectionAccountIdOf(item.account);
-  const { account, latest } = item;
-  const gap = latest && !isZeroAmount(latest.differenceThen);
-  return (
-    <tr className="border-t border-psp-divider align-top">
-      <td className={cell}>
-        <AccountLink accountId={account.accountId} accountName={account.accountName} />
-      </td>
-      <td className={cell}>
-        <Plain value={`#${account.accountId}`} mono />
-      </td>
-      <td className={cell}>
-        <Plain value={label(OWNER_TYPE_LABELS, account.ownerType)} />
-      </td>
-      <td className={cell}>
-        <Plain value={account.ownerRef} mono />
-      </td>
-      <td className={cn(cell, "text-right")}>
-        <Amount amount={account.balance} currency={account.currency} strong />
-      </td>
-      <td className={cn(cell, "text-right")}>
-        {latest ? (
-          <Amount amount={latest.providerBalance} currency={account.currency} />
-        ) : (
-          <StatusBadge tone="warning">Never reported</StatusBadge>
-        )}
-      </td>
-      <td className={cell}>
-        {latest ? (
-          item.stale ? (
-            <StatusBadge tone="warning">
-              Stale · {formatUpdated(latest.providerBalanceAt)}
-            </StatusBadge>
-          ) : (
-            <TimeCell value={latest.providerBalanceAt} />
-          )
-        ) : (
-          <Plain value={null} />
-        )}
-      </td>
-      <td className={cn(cell, "text-right")}>
-        {latest ? (
-          <span className={cn("font-semibold", gap ? "text-psp-danger" : "text-psp-success")}>
-            <Amount amount={latest.differenceThen} currency={account.currency} />
+function heldAccountColumns(canRecord: boolean, floats: SettlementFloat[]) {
+  const columns: DataColumn<ProviderHeldAccount>[] = [
+    {
+      id: "account",
+      header: "Account",
+      pinned: true,
+      cell: ({ account }) => (
+        <span className="flex flex-col">
+          <AccountLink accountId={account.accountId} accountName={account.accountName} />
+          <span className="text-note text-psp-muted">
+            #{account.accountId} · {label(OWNER_TYPE_LABELS, account.ownerType)}
+          </span>
+        </span>
+      ),
+    },
+    {
+      id: "providerReference",
+      header: "Provider reference",
+      cell: ({ account }) => <Plain value={account.ownerRef} mono />,
+    },
+    {
+      id: "ledgerBalance",
+      header: "Ledger balance",
+      className: "text-right",
+      cell: ({ account }) => <Amount amount={account.balance} currency={account.currency} strong />,
+    },
+    {
+      id: "providerBalance",
+      header: "Provider balance",
+      className: "text-right",
+      cell: (item) =>
+        item.latest ? (
+          <span className="flex flex-col items-end gap-1">
+            <Amount amount={item.latest.providerBalance} currency={item.account.currency} />
+            {item.stale ? (
+              <StatusBadge tone="warning">
+                Stale · {formatUpdated(item.latest.providerBalanceAt)}
+              </StatusBadge>
+            ) : (
+              <span className="text-note text-psp-muted">
+                Reported <TimeCell value={item.latest.providerBalanceAt} />
+              </span>
+            )}
           </span>
         ) : (
-          <span className="text-psp-muted">—</span>
-        )}
-      </td>
-      <td className={cell}>
-        {item.openFindings.length ? (
+          <StatusBadge tone="warning">Never reported</StatusBadge>
+        ),
+    },
+    {
+      id: "difference",
+      header: "Difference",
+      className: "text-right",
+      cell: (item) => {
+        if (!item.latest) return <span className="text-psp-muted">—</span>;
+        const gap = !isZeroAmount(item.latest.differenceThen);
+        return (
+          <span className={cn("font-semibold", gap ? "text-psp-danger" : "text-psp-success")}>
+            <Amount amount={item.latest.differenceThen} currency={item.account.currency} />
+          </span>
+        );
+      },
+    },
+    {
+      id: "findings",
+      header: "Open findings",
+      cell: (item) =>
+        item.openFindings.length ? (
           <Link
-            href={findingsHref({ account: String(account.accountId) })}
+            href={findingsHref({ account: String(item.account.accountId) })}
             className="hover:underline"
             title={[
               ...new Set(
@@ -233,13 +218,21 @@ function HeldAccountRow({
           </Link>
         ) : (
           <StatusBadge tone="success">None</StatusBadge>
-        )}
-      </td>
-      {canRecord && (
-        <td className={cell}>
-          {payoutAccountId !== null && (
-            <div className="flex gap-2">
-              {(["funding", "withdrawal"] as const).map((movement) => (
+        ),
+    },
+  ];
+
+  if (canRecord) {
+    columns.push({
+      id: "record",
+      header: "Record",
+      cell: (item) => {
+        const payoutAccountId = payoutAccountIdOf(item.account);
+        const collectionAccountId = collectionAccountIdOf(item.account);
+        return (
+          <div className="flex flex-wrap gap-2">
+            {payoutAccountId !== null &&
+              (["funding", "withdrawal"] as const).map((movement) => (
                 <RecordFloatButton
                   key={movement}
                   movement={movement}
@@ -248,18 +241,19 @@ function HeldAccountRow({
                   currency={item.account.currency}
                 />
               ))}
-            </div>
-          )}
-          {collectionAccountId !== null && (
-            <RecordSettlementButton
-              collectionAccountId={collectionAccountId}
-              accountName={item.account.accountName}
-              currency={item.account.currency}
-              floats={floats}
-            />
-          )}
-        </td>
-      )}
-    </tr>
-  );
+            {collectionAccountId !== null && (
+              <RecordSettlementButton
+                collectionAccountId={collectionAccountId}
+                accountName={item.account.accountName}
+                currency={item.account.currency}
+                floats={floats}
+              />
+            )}
+          </div>
+        );
+      },
+    });
+  }
+
+  return columns;
 }

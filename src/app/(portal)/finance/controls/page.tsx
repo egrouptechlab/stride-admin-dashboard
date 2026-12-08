@@ -4,8 +4,10 @@ import { PERMISSIONS } from "@/lib/auth/catalog";
 import { hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
 import { financeReportsApi } from "@/features/finance/service/api";
-import { ReportProblem } from "@/features/finance/service/components/cells";
-import { ControlsView } from "@/features/finance/service/components/controls-view";
+import {
+  ControlsUnavailable,
+  ControlsView,
+} from "@/features/finance/service/components/controls-view";
 
 /** The ledger's integrity checks, always fresh from finance-service; `psp.ledger.view`. */
 export default async function LedgerControlsPage() {
@@ -15,7 +17,11 @@ export default async function LedgerControlsPage() {
   return (
     <>
       <PageHeading title="Ledger controls" section="Finance" />
-      {result.ok ? <ControlsView data={result.data} /> : <ReportProblem error={result.error} />}
+      {result.ok ? (
+        <ControlsView data={result.data} />
+      ) : (
+        <ControlsUnavailable error={result.error} />
+      )}
     </>
   );
 }

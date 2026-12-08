@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { BookText, Copy, FileText, Undo2 } from "lucide-react";
+import { BookText, Copy, FileText, Layers3, ListChecks, Undo2 } from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { FilterSelect, ToolbarInput } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
@@ -34,13 +34,15 @@ const columns: DataColumn<EntryRow>[] = [
     header: "Entry",
     pinned: true,
     cell: (row) => (
-      <span className="font-mono font-semibold text-psp-ink">JE-{row.journalEntryId}</span>
+      <span className="whitespace-nowrap font-mono font-semibold text-psp-ink">
+        JE-{row.journalEntryId}
+      </span>
     ),
   },
   {
     id: "type",
     header: "Type",
-    cell: (row) => <Plain value={label(ENTRY_TYPE_LABELS, row.entryType)} />,
+    cell: (row) => <StatusBadge>{label(ENTRY_TYPE_LABELS, row.entryType)}</StatusBadge>,
   },
   {
     id: "system",
@@ -62,6 +64,7 @@ const columns: DataColumn<EntryRow>[] = [
   {
     id: "reverses",
     header: "Reverses",
+    optional: true,
     cell: (row) =>
       row.reversesEntryId !== null ? (
         <StatusBadge tone="info">JE-{row.reversesEntryId}</StatusBadge>
@@ -114,6 +117,11 @@ export function EntriesRegister({
   const filtered = Boolean(
     query.sourceReference || query.entryType || query.currency || query.fromDay
   );
+  const rows = data?.records;
+  const sources = rows
+    ? new Set(rows.flatMap((row) => (row.sourceSystem ? [row.sourceSystem] : [])))
+    : null;
+  const reversals = rows?.filter((row) => row.reversesEntryId !== null).length;
 
   return (
     <FinanceList
@@ -139,6 +147,31 @@ export function EntriesRegister({
           hue: "blue",
           label: filtered ? "Matching entries" : "Journal entries",
           value: data ? formatCount(data.totalRecords) : "—",
+          note: "All matching pages",
+        },
+        {
+          id: "shown",
+          icon: ListChecks,
+          hue: "teal",
+          label: "On this page",
+          value: rows ? formatCount(rows.length) : "—",
+          note: "Entries shown",
+        },
+        {
+          id: "sources",
+          icon: Layers3,
+          hue: "violet",
+          label: "Sources",
+          value: sources ? formatCount(sources.size) : "—",
+          note: "Known on this page",
+        },
+        {
+          id: "reversals",
+          icon: Undo2,
+          hue: "amber",
+          label: "Reversals",
+          value: reversals === undefined ? "—" : formatCount(reversals),
+          note: "This page",
         },
       ]}
       banner={

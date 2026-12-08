@@ -85,6 +85,7 @@ function ListMetrics({
     value === undefined ? (error ? "Unavailable" : "—") : formatCount(value);
   return (
     <PeriodStatement
+      compact
       label={`${SOURCE_LABELS[source]} figures`}
       figures={[
         {

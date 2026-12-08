@@ -4,8 +4,8 @@ import { PERMISSIONS } from "@/lib/auth/catalog";
 import { hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
 import { ServiceErrorNotice } from "@/features/collections/service/components/parts";
-import { ProposePlatformPaymentButton } from "@/features/finance/components/propose-platform-payment-dialog";
 import { PlatformPaymentQueue } from "@/features/finance/components/platform-payment-queue";
+import { ProposalAvailabilityAlert } from "@/features/finance/components/proposal-availability-alert";
 import { payoutLookupApi } from "@/features/payouts/service/api";
 import { financeReportsApi } from "@/features/finance/service/api";
 import {
@@ -48,24 +48,26 @@ export default async function PlatformPaymentsPage({
           )
         )
       : [];
+  const proposalUnavailableReason =
+    floats.length === 0 ? "Payment initiation unavailable." : undefined;
   return (
     <>
-      <PageHeading
-        title="Platform payments"
-        section="Finance"
-        actions={
-          canPropose && float.ok && sources.ok ? (
-            <ProposePlatformPaymentButton floats={floats} />
-          ) : undefined
-        }
-      />
+      <PageHeading title="Platform payments" section="Finance" />
+      {canPropose && proposalUnavailableReason && (
+        <ProposalAvailabilityAlert
+          message={proposalUnavailableReason}
+          messageId="platform-payment-proposal-availability"
+          tone={float.ok && sources.ok ? "warning" : "danger"}
+        />
+      )}
       {payments.ok ? (
         <PlatformPaymentQueue
           initial={payments.data}
           status={status}
           floats={floats}
+          proposalUnavailableReason={canPropose ? proposalUnavailableReason : undefined}
           selfId={session.user.id}
-          can={{ approve: canApprove, reject: canApprove || canPropose }}
+          can={{ approve: canApprove, reject: canApprove || canPropose, propose: canPropose }}
         />
       ) : (
         <ServiceErrorNotice error={payments.error} />

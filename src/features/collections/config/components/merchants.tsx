@@ -142,6 +142,7 @@ export function MerchantList({
   return (
     <div className="flex flex-col gap-4">
       <PeriodStatement
+        compact
         label="Merchant figures"
         figures={[
           {

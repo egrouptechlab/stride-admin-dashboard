@@ -56,6 +56,14 @@ describe("payout list query", () => {
 describe("payout charge report query", () => {
   const uuid = "7d0c2b1e-0d6f-4c2f-9d55-2f0a1d6c1b11";
 
+  it("defaults to 10 rows while preserving an explicitly selected size", () => {
+    expect(readChargeQuery({}).size).toBe(10);
+    expect(readChargeQuery({ size: "25" }).size).toBe(25);
+    expect(chargeReportHref({ ...defaultChargeQuery(), size: 25 })).toBe(
+      "/payouts/charges?size=25"
+    );
+  });
+
   it("keeps a payout ID only when it is a whole UUID, as the service requires", () => {
     expect(readChargeQuery({ payoutPublicId: uuid }).payoutPublicId).toBe(uuid);
     expect(readChargeQuery({ payoutPublicId: "7d0c2b1e" }).payoutPublicId).toBe("");

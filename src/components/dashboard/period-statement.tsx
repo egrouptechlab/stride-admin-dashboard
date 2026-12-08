@@ -156,6 +156,7 @@ export function PeriodStatement({
   label = "This period",
   title,
   subtitle,
+  compact = false,
 }: {
   figures: readonly StatementFigure[];
   /** The period compared with, e.g. "previous 7 days"; without it no figure shows a change. */
@@ -166,6 +167,8 @@ export function PeriodStatement({
   title?: string;
   /** A short line beside the visible heading. */
   subtitle?: string;
+  /** Tighter cards for table pages. */
+  compact?: boolean;
 }) {
   const id = useId();
   return (
@@ -179,7 +182,8 @@ export function PeriodStatement({
       )}
       <dl
         className={cn(
-          "grid grid-cols-1 gap-4 sm:grid-cols-2",
+          "grid gap-4 sm:grid-cols-2",
+          compact ? "grid-cols-2" : "grid-cols-1",
           figures.length >= 5
             ? "xl:grid-cols-5"
             : figures.length === 4
@@ -193,13 +197,17 @@ export function PeriodStatement({
           return (
             <div
               key={figure.id}
-              className="flex min-w-0 flex-col gap-3.5 rounded-xl surface-paper px-5 py-5"
+              className={cn(
+                "flex min-w-0 flex-col rounded-xl surface-paper",
+                compact ? "gap-1.5 px-4 py-3" : "gap-3.5 px-5 py-5"
+              )}
             >
               <dt className="flex min-w-0 items-center gap-2.5 text-note font-medium text-psp-muted">
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "flex size-9 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset",
+                    "flex shrink-0 items-center justify-center rounded-lg ring-1 ring-inset",
+                    compact ? "size-7" : "size-9",
                     ICON[figure.hue]
                   )}
                 >
@@ -215,7 +223,7 @@ export function PeriodStatement({
                   )}
                 </span>
               </dt>
-              <dd className="flex min-w-0 flex-col gap-1.5">
+              <dd className={cn("flex min-w-0 flex-col", compact ? "gap-1" : "gap-1.5")}>
                 <span className="flex min-w-0 items-end justify-between gap-3">
                   <span
                     className={cn(

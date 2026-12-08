@@ -401,6 +401,7 @@ export function ServiceCharges({
         </AlertBanner>
       )}
       <PeriodStatement
+        compact
         label="Service charge figures"
         figures={[
           {

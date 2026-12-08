@@ -206,7 +206,7 @@ function ChargeFigures({ report, failed }: { report: ChargeReport | null; failed
         ]),
     ...PAID_BY.map((payer) => payerFigure(payer, report, unavailable)),
   ];
-  return <PeriodStatement label="Payout charge figures" figures={figures} />;
+  return <PeriodStatement compact label="Payout charge figures" figures={figures} />;
 }
 
 /**
@@ -317,32 +317,42 @@ export function ChargeReportView({
                 </option>
               ))}
             </FilterSelect>
-            <FilterSelect
-              label="Paid by"
-              value={query.paidBy}
-              onChange={(value) => go({ paidBy: value })}
-            >
-              <option value="">Anyone</option>
-              {PAID_BY.map((value) => (
-                <option key={value} value={value}>
-                  {PAID_BY_LABELS[value]}
-                </option>
-              ))}
-            </FilterSelect>
-            <FilterSelect
-              label="Payout status"
-              value={query.payoutStatus}
-              onChange={(value) => go({ payoutStatus: value })}
-            >
-              <option value="">Any payout status</option>
-              {PAYOUT_STATUSES.map((value) => (
-                <option key={value} value={value}>
-                  {statusLook(PAYOUT_STATUS_LOOKS, value).label}
-                </option>
-              ))}
-            </FilterSelect>
           </>
         }
+        advancedFilters={{
+          active: [
+            ...(query.paidBy ? ["Paid by"] : []),
+            ...(query.payoutStatus ? ["Payout status"] : []),
+          ],
+          content: (
+            <>
+              <FilterSelect
+                label="Paid by"
+                value={query.paidBy}
+                onChange={(value) => go({ paidBy: value })}
+              >
+                <option value="">Anyone</option>
+                {PAID_BY.map((value) => (
+                  <option key={value} value={value}>
+                    {PAID_BY_LABELS[value]}
+                  </option>
+                ))}
+              </FilterSelect>
+              <FilterSelect
+                label="Payout status"
+                value={query.payoutStatus}
+                onChange={(value) => go({ payoutStatus: value })}
+              >
+                <option value="">Any payout status</option>
+                {PAYOUT_STATUSES.map((value) => (
+                  <option key={value} value={value}>
+                    {statusLook(PAYOUT_STATUS_LOOKS, value).label}
+                  </option>
+                ))}
+              </FilterSelect>
+            </>
+          ),
+        }}
         actions={choice.menu}
       />
       {error && <ServiceErrorNotice error={error} onRetry={refresh} />}

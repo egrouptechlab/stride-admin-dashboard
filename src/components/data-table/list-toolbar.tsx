@@ -1,6 +1,6 @@
 "use client";
-import type { ReactNode } from "react";
-import { Search } from "lucide-react";
+import { useId, useState, type ReactNode } from "react";
+import { Search, SlidersHorizontal } from "lucide-react";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { cn } from "@/lib/utils";
 import { filterOptions } from "./filter-options";
@@ -39,7 +39,7 @@ export function FilterSelect({
       options={options}
       value={value === undefined || value === null ? "" : value}
       onChange={(chosen) => onChange(chosen ?? "")}
-      className={cn("w-64", className)}
+      className={cn("w-48 max-w-full", className)}
       inputClassName={toolbarSelectClass}
     />
   );
@@ -103,6 +103,7 @@ export function ListToolbar({
   search,
   actions,
   filters,
+  advancedFilters,
 }: {
   search?: {
     value: string;
@@ -113,26 +114,56 @@ export function ListToolbar({
   actions?: ReactNode;
   /** Filters: `FilterSelect`s, chips and date ranges. */
   filters?: ReactNode;
+  advancedFilters?: { content: ReactNode; active: string[] };
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const advancedId = useId();
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
-        {search && (
-          <label className="flex h-11 w-full min-w-0 max-w-[300px] flex-1 basis-full sm:min-w-52 sm:basis-auto items-center gap-2 rounded-[10px] border border-psp-field-line bg-white px-3.5 focus-within:border-primary focus-within:outline-2 focus-within:outline-psp-brand-line">
-            <span className="sr-only">{search.label}</span>
-            <input
-              type="search"
-              value={search.value}
-              onChange={(event) => search.onChange(event.target.value)}
-              placeholder={search.placeholder ?? "Search"}
-              className="min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-psp-faint"
-            />
-            <Search size={18} aria-hidden="true" className="shrink-0 text-psp-faint" />
-          </label>
-        )}
-        {filters}
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex min-w-0 flex-1 basis-full flex-wrap items-center gap-3 sm:basis-auto">
+          {search && (
+            <label className="flex h-11 w-full min-w-0 max-w-[260px] flex-1 basis-full sm:min-w-52 sm:basis-auto items-center gap-2 rounded-[10px] border border-psp-field-line bg-white px-3.5 focus-within:border-primary focus-within:outline-2 focus-within:outline-psp-brand-line">
+              <span className="sr-only">{search.label}</span>
+              <input
+                type="search"
+                value={search.value}
+                onChange={(event) => search.onChange(event.target.value)}
+                placeholder={search.placeholder ?? "Search"}
+                className="min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-psp-faint"
+              />
+              <Search size={18} aria-hidden="true" className="shrink-0 text-psp-faint" />
+            </label>
+          )}
+          {filters}
+          {advancedFilters && (
+            <button
+              type="button"
+              aria-expanded={expanded}
+              aria-controls={advancedId}
+              onClick={() => setExpanded(!expanded)}
+              className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-[10px] border border-psp-field-line bg-white px-3.5 text-body font-medium text-psp-ink-soft hover:bg-psp-surface focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              <SlidersHorizontal size={16} aria-hidden="true" />
+              More filters
+              {advancedFilters.active.length > 0 && ` (${advancedFilters.active.length})`}
+            </button>
+          )}
+        </div>
+        {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
+      {advancedFilters && (
+        <>
+          {advancedFilters.active.length > 0 && (
+            <p className="text-note text-psp-muted">
+              Active advanced filters: {advancedFilters.active.join(", ")}
+            </p>
+          )}
+          <div id={advancedId} hidden={!expanded}>
+            <div className="flex flex-wrap items-center gap-3">{advancedFilters.content}</div>
+          </div>
+        </>
+      )}
     </div>
   );
 }

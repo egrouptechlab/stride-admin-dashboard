@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   amountChange,
+  defaultAccountsQuery,
+  defaultBalancesQuery,
   defaultEntriesQuery,
   defaultFindingsQuery,
   defaultHoldsQuery,
@@ -58,6 +60,18 @@ describe("report periods (EAT days → the service's UTC instants)", () => {
 });
 
 describe("paging", () => {
+  it("starts each paged report at 10 rows", () => {
+    for (const query of [
+      defaultAccountsQuery(),
+      defaultBalancesQuery(),
+      defaultEntriesQuery(),
+      defaultFindingsQuery(),
+      defaultHoldsQuery(),
+    ]) {
+      expect(pageParams(query)).toMatchObject({ page: "0", size: "10" });
+    }
+  });
+
   it("turns screen page 1 into the service's page 0", () => {
     expect(pageParams({ page: 1, pageSize: 25 })).toEqual({ page: "0", size: "25" });
     expect(pageParams({ page: 4, pageSize: 10 })).toEqual({ page: "3", size: "10" });
@@ -71,12 +85,12 @@ describe("paging", () => {
   it("sends only the filters that were chosen", () => {
     expect(findingsParams(defaultFindingsQuery())).toEqual({
       page: "0",
-      size: "25",
+      size: "10",
       status: "OPEN",
     });
     expect(holdsParams({ ...defaultHoldsQuery(), organisationId: " 42 ", currency: "" })).toEqual({
       page: "0",
-      size: "25",
+      size: "10",
       status: "ACTIVE",
       organisationId: "42",
     });

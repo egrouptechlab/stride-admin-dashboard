@@ -157,6 +157,7 @@ export function ChargeTypes({
     <div className="flex flex-col gap-4">
       <FormBanner tone="success">{notice}</FormBanner>
       <PeriodStatement
+        compact
         label="Charge type figures"
         figures={[
           {

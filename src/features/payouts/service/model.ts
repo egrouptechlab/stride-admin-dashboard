@@ -268,7 +268,7 @@ export interface ChargeQuery {
   size: number;
 }
 
-export const CHARGE_PAGE_SIZE = 25;
+export const CHARGE_PAGE_SIZE = 10;
 export const PAYOUT_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const defaultChargeQuery = (): ChargeQuery => ({

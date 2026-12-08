@@ -183,7 +183,7 @@ function ChargeFigures({ page, failed }: { page: ChargeReportPage | null; failed
         ]),
     ...CHARGE_PAYERS.map((payer) => payerFigure(payer, page, unavailable)),
   ];
-  return <PeriodStatement label="Collection charges figures" figures={figures} />;
+  return <PeriodStatement compact label="Collection charges figures" figures={figures} />;
 }
 
 /**
@@ -266,30 +266,6 @@ export function ChargeReport({
                 </option>
               ))}
             </FilterSelect>
-            <FilterSelect
-              label="Paid by"
-              value={query.paidBy}
-              onChange={(value) => update({ paidBy: value as ChargeReportQuery["paidBy"] })}
-            >
-              <option value="">Anyone</option>
-              {Object.entries(PAID_BY_LABELS).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </FilterSelect>
-            <FilterSelect
-              label="Request status"
-              value={query.requestStatus}
-              onChange={(value) => update({ requestStatus: value })}
-            >
-              <option value="">Any request status</option>
-              {REQUEST_STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {statusLook(REQUEST_STATUS_LOOKS, status).label}
-                </option>
-              ))}
-            </FilterSelect>
             <DateRangePicker
               compact
               clearable
@@ -300,6 +276,40 @@ export function ChargeReport({
             />
           </>
         }
+        advancedFilters={{
+          active: [
+            ...(query.paidBy ? ["Paid by"] : []),
+            ...(query.requestStatus ? ["Request status"] : []),
+          ],
+          content: (
+            <>
+              <FilterSelect
+                label="Paid by"
+                value={query.paidBy}
+                onChange={(value) => update({ paidBy: value as ChargeReportQuery["paidBy"] })}
+              >
+                <option value="">Anyone</option>
+                {Object.entries(PAID_BY_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </FilterSelect>
+              <FilterSelect
+                label="Request status"
+                value={query.requestStatus}
+                onChange={(value) => update({ requestStatus: value })}
+              >
+                <option value="">Any request status</option>
+                {REQUEST_STATUSES.map((status) => (
+                  <option key={status} value={status}>
+                    {statusLook(REQUEST_STATUS_LOOKS, status).label}
+                  </option>
+                ))}
+              </FilterSelect>
+            </>
+          ),
+        }}
         actions={
           <Button variant="outline" onClick={() => load(query)} disabled={pending}>
             <RefreshCw aria-hidden="true" className={cn(pending && "animate-spin")} />

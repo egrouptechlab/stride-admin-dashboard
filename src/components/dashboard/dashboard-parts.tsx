@@ -146,7 +146,7 @@ export function PeriodControls({
     if (days) setPeriod({ fromDay: shiftDay(today, 1 - days), toDay: today });
   };
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex w-full min-w-0 max-w-full flex-wrap items-center gap-3 md:w-auto">
       <SegmentedFilter
         look="capsule"
         label="Period"

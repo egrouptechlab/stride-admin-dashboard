@@ -127,6 +127,7 @@ export function StatementView({
       />
 
       <PeriodStatement
+        compact
         label="Statement figures"
         figures={[
           {

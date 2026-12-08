@@ -303,7 +303,7 @@ export interface FinanceDashboard {
 export const MAX_PERIOD_DAYS = 366;
 /** The service's page size limit. */
 export const MAX_PAGE_SIZE = 100;
-export const DEFAULT_PAGE_SIZE = 25;
+export const DEFAULT_PAGE_SIZE = 10;
 
 /** EAT calendar days, both inclusive, `YYYY-MM-DD`; empty strings when unset. */
 export interface DayRange {

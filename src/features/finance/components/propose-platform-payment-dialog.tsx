@@ -34,17 +34,31 @@ const DESTINATION_OPTIONS: { value: PlatformDestinationType; label: string }[] =
 ];
 
 /** "Propose platform payment" and its dialog; `floats` are the payout floats a payment can be drawn from. */
-export function ProposePlatformPaymentButton({ floats }: { floats: PlatformFloat[] }) {
+export function ProposePlatformPaymentButton({
+  floats,
+  disabledReason,
+  availabilityMessageId,
+}: {
+  floats: PlatformFloat[];
+  disabledReason?: string;
+  availabilityMessageId?: string;
+}) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   return (
     <>
-      <Button onClick={() => setOpen(true)}>Propose platform payment</Button>
+      <Button
+        onClick={() => setOpen(true)}
+        disabled={Boolean(disabledReason)}
+        aria-describedby={availabilityMessageId}
+      >
+        Initiate payment
+      </Button>
       <ActionDialog
         open={open}
         busy={busy}
         onClose={() => setOpen(false)}
-        title="Propose platform payment"
+        title="Initiate payment"
         description={HINT}
       >
         {open && (

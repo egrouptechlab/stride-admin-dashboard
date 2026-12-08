@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { BookOpen, Landmark } from "lucide-react";
+import { BookOpen, CircleCheck, Coins, Landmark, Snowflake } from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { FilterSelect, ToolbarInput } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
@@ -111,6 +111,10 @@ export function AccountsRegister({
   const filtered = Boolean(
     query.accountType || query.ownerType || query.ownerRef || query.currency || query.status
   );
+  const rows = data?.records;
+  const active = rows?.filter((row) => row.status === "ACTIVE").length;
+  const frozen = rows?.filter((row) => row.status === "FROZEN").length;
+  const currencies = rows ? new Set(rows.map((row) => row.currency)).size : undefined;
 
   return (
     <FinanceList
@@ -123,6 +127,31 @@ export function AccountsRegister({
           hue: "blue",
           label: filtered ? "Matching accounts" : "Ledger accounts",
           value: data ? formatCount(data.totalRecords) : "—",
+          note: "All matching pages",
+        },
+        {
+          id: "active",
+          icon: CircleCheck,
+          hue: "teal",
+          label: "Active",
+          value: active === undefined ? "—" : formatCount(active),
+          note: "This page",
+        },
+        {
+          id: "frozen",
+          icon: Snowflake,
+          hue: frozen ? "amber" : "grey",
+          label: "Frozen",
+          value: frozen === undefined ? "—" : formatCount(frozen),
+          note: "This page",
+        },
+        {
+          id: "currencies",
+          icon: Coins,
+          hue: "violet",
+          label: "Currencies",
+          value: currencies === undefined ? "—" : formatCount(currencies),
+          note: "This page",
         },
       ]}
       banner={
@@ -146,36 +175,6 @@ export function AccountsRegister({
               ))}
             </FilterSelect>
             <FilterSelect
-              label="Owner"
-              value={query.ownerType}
-              onChange={(value) => list.update({ ownerType: value })}
-            >
-              <option value="">Any owner</option>
-              {Object.entries(OWNER_TYPE_LABELS).map(([value, name]) => (
-                <option key={value} value={value}>
-                  {name}
-                </option>
-              ))}
-            </FilterSelect>
-            <ToolbarInput
-              label="Owner ref"
-              value={ownerRef}
-              onChange={setOwnerRef}
-              placeholder="Owner reference"
-              maxLength={40}
-              mono
-              className="w-48"
-            />
-            <ToolbarInput
-              label="Currency"
-              value={currency}
-              onChange={(value) => setCurrency(value.replace(/[^a-z]/gi, "").toUpperCase())}
-              placeholder="Currency"
-              maxLength={3}
-              mono
-              className="w-32"
-            />
-            <FilterSelect
               label="Status"
               value={query.status}
               onChange={(value) => list.update({ status: value })}
@@ -187,18 +186,60 @@ export function AccountsRegister({
                 </option>
               ))}
             </FilterSelect>
-            <FilterSelect
-              label="Sort by"
-              value={query.sort}
-              onChange={(value) =>
-                list.update({ sort: (value || "accountName") as AccountsQuery["sort"] })
-              }
-            >
-              <option value="accountName">Name</option>
-              <option value="balance">Largest balance</option>
-            </FilterSelect>
           </>
         ),
+        advancedFilters: {
+          active: [
+            ...(query.ownerType ? ["Owner"] : []),
+            ...(ownerRef || query.ownerRef ? ["Owner reference"] : []),
+            ...(currency || query.currency ? ["Currency"] : []),
+            ...(query.sort !== "accountName" ? ["Sort"] : []),
+          ],
+          content: (
+            <>
+              <FilterSelect
+                label="Owner"
+                value={query.ownerType}
+                onChange={(value) => list.update({ ownerType: value })}
+              >
+                <option value="">Any owner</option>
+                {Object.entries(OWNER_TYPE_LABELS).map(([value, name]) => (
+                  <option key={value} value={value}>
+                    {name}
+                  </option>
+                ))}
+              </FilterSelect>
+              <ToolbarInput
+                label="Owner ref"
+                value={ownerRef}
+                onChange={setOwnerRef}
+                placeholder="Owner reference"
+                maxLength={40}
+                mono
+                className="w-48"
+              />
+              <ToolbarInput
+                label="Currency"
+                value={currency}
+                onChange={(value) => setCurrency(value.replace(/[^a-z]/gi, "").toUpperCase())}
+                placeholder="Currency"
+                maxLength={3}
+                mono
+                className="w-32"
+              />
+              <FilterSelect
+                label="Sort by"
+                value={query.sort}
+                onChange={(value) =>
+                  list.update({ sort: (value || "accountName") as AccountsQuery["sort"] })
+                }
+              >
+                <option value="accountName">Name</option>
+                <option value="balance">Largest balance</option>
+              </FilterSelect>
+            </>
+          ),
+        },
         actions: (
           <>
             {choice.menu}

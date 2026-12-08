@@ -157,6 +157,7 @@ export function FeePlanList({
     <div className="flex flex-col gap-4">
       <FormBanner tone="success">{notice}</FormBanner>
       <PeriodStatement
+        compact
         label="Fee plan figures"
         figures={[
           {

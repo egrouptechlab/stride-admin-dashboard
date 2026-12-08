@@ -604,7 +604,7 @@ export function createFinanceApi(client: ApiClient, token: string) {
         `/ledger/accounts/${query.accountId}/statement`,
         "/ledger/accounts/:id/statement",
         statement,
-        { ...range, page: query.page ?? 1, pageSize: query.pageSize ?? 50 }
+        { ...range, page: query.page ?? 1, pageSize: query.pageSize ?? DEFAULT_PAGE_SIZE }
       );
       return (
         data && {

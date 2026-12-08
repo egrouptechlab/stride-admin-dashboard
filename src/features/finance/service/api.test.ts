@@ -65,7 +65,7 @@ describe("finance reports api", () => {
       routeTemplate: "/reports/holds",
       query: {
         page: "1",
-        size: "25",
+        size: "10",
         status: "ACTIVE",
         from: "2026-11-30T21:00:00.000Z",
         to: "2026-12-07T21:00:00.000Z",

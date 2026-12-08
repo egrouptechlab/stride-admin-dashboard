@@ -372,11 +372,6 @@ export function RequestRegister({
               label="Any status"
               onChange={(status) => list.filter({ status })}
             />
-            <PaybillFilter
-              paybills={paybills}
-              value={query.paybillId}
-              onChange={(paybillId) => list.filter({ paybillId })}
-            />
             <DateRangePicker
               compact
               clearable
@@ -389,6 +384,16 @@ export function RequestRegister({
             />
           </>
         ),
+        advancedFilters: {
+          active: query.paybillId ? ["Paybill"] : [],
+          content: (
+            <PaybillFilter
+              paybills={paybills}
+              value={query.paybillId}
+              onChange={(paybillId) => list.filter({ paybillId })}
+            />
+          ),
+        },
       }}
       table={
         <DataTable
@@ -516,24 +521,6 @@ export function PaymentRegister({
               label="Any status"
               onChange={(status) => list.filter({ status })}
             />
-            <PaybillFilter
-              paybills={paybills}
-              value={query.paybillId}
-              onChange={(paybillId) => list.filter({ paybillId })}
-            />
-            <FilterSelect
-              label="Source"
-              value={query.source ?? ""}
-              onChange={(value) =>
-                list.filter({
-                  source: (value || undefined) as PaymentListQuery["source"],
-                })
-              }
-            >
-              <option value="">Any source</option>
-              <option value="PUSH">{SOURCE_LABELS.PUSH}</option>
-              <option value="C2B">{SOURCE_LABELS.C2B}</option>
-            </FilterSelect>
             {query.merchantId && (
               <button
                 type="button"
@@ -554,19 +541,6 @@ export function PaymentRegister({
                 <X size={14} aria-label="Clear currency filter" />
               </button>
             )}
-            <FilterSelect
-              label="Posted to the ledger"
-              value={query.posted ?? ""}
-              onChange={(value) =>
-                list.filter({
-                  posted: (value || undefined) as PaymentListQuery["posted"],
-                })
-              }
-            >
-              <option value="">Posted or not</option>
-              <option value="yes">Posted</option>
-              <option value="no">Not yet posted</option>
-            </FilterSelect>
             <DateRangePicker
               compact
               clearable
@@ -579,6 +553,48 @@ export function PaymentRegister({
             />
           </>
         ),
+        advancedFilters: {
+          active: [
+            ...(query.paybillId ? ["Paybill"] : []),
+            ...(query.source ? ["Source"] : []),
+            ...(query.posted ? ["Posted to the ledger"] : []),
+          ],
+          content: (
+            <>
+              <PaybillFilter
+                paybills={paybills}
+                value={query.paybillId}
+                onChange={(paybillId) => list.filter({ paybillId })}
+              />
+              <FilterSelect
+                label="Source"
+                value={query.source ?? ""}
+                onChange={(value) =>
+                  list.filter({
+                    source: (value || undefined) as PaymentListQuery["source"],
+                  })
+                }
+              >
+                <option value="">Any source</option>
+                <option value="PUSH">{SOURCE_LABELS.PUSH}</option>
+                <option value="C2B">{SOURCE_LABELS.C2B}</option>
+              </FilterSelect>
+              <FilterSelect
+                label="Posted to the ledger"
+                value={query.posted ?? ""}
+                onChange={(value) =>
+                  list.filter({
+                    posted: (value || undefined) as PaymentListQuery["posted"],
+                  })
+                }
+              >
+                <option value="">Posted or not</option>
+                <option value="yes">Posted</option>
+                <option value="no">Not yet posted</option>
+              </FilterSelect>
+            </>
+          ),
+        },
       }}
       table={
         <DataTable
@@ -820,11 +836,6 @@ export function PushRegister({
                 </option>
               ))}
             </FilterSelect>
-            <PaybillFilter
-              paybills={paybills}
-              value={query.paybillId}
-              onChange={(paybillId) => list.filter({ paybillId })}
-            />
             {query.resultCode && (
               <button
                 type="button"
@@ -847,6 +858,16 @@ export function PushRegister({
             />
           </>
         ),
+        advancedFilters: {
+          active: query.paybillId ? ["Paybill"] : [],
+          content: (
+            <PaybillFilter
+              paybills={paybills}
+              value={query.paybillId}
+              onChange={(paybillId) => list.filter({ paybillId })}
+            />
+          ),
+        },
       }}
       table={
         <DataTable

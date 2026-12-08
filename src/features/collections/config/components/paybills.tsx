@@ -135,6 +135,7 @@ export function Paybills({
     <div className="flex flex-col gap-4">
       <FormBanner tone="success">{notice}</FormBanner>
       <PeriodStatement
+        compact
         label="Paybill figures"
         figures={[
           {

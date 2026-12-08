@@ -2,18 +2,17 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, X } from "lucide-react";
+import { Building2, Check, Receipt, UserRound, X } from "lucide-react";
 import { toast } from "sonner";
+import { PeriodStatement } from "@/components/dashboard/period-statement";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
+import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { StateMessage } from "@/components/ui/state-message";
-import { TABLE } from "@/components/ui/table-styles";
-import { formatAmount } from "@/features/collections/service/model";
+import { formatAmount, formatCount } from "@/features/collections/service/model";
 import { showTime } from "@/features/collections/service/components/parts";
 import { approveRefundAction, rejectRefundAction } from "../refund-actions";
 import { refundDecision, type OpsRefund } from "../refunds";
-
-const cell = TABLE.cell;
 
 /**
  * Refunds waiting for approval. Approving takes the amount and the provider's fee from the
@@ -41,11 +40,121 @@ export function RefundQueue({
     setDeciding(null);
     router.refresh();
   };
+  const columns: DataColumn<OpsRefund>[] = [
+    {
+      id: "proposed",
+      header: "Proposed",
+      cell: (row) => (
+        <span className="flex flex-col whitespace-nowrap">
+          <span>{showTime(row.createdAt)}</span>
+          <span className="text-note text-psp-muted">
+            by{" "}
+            {row.proposedBy === selfId
+              ? "you"
+              : row.proposedBy === null
+                ? "—"
+                : `#${row.proposedBy}`}
+          </span>
+        </span>
+      ),
+    },
+    {
+      id: "payment",
+      header: "Payment",
+      cell: (row) => (
+        <Link
+          href={`/collections/payments/${row.receiptId}`}
+          className="font-mono text-note font-semibold text-primary hover:underline"
+        >
+          {row.receiptId}
+        </Link>
+      ),
+    },
+    {
+      id: "organisation",
+      header: "Organisation",
+      cell: (row) => `#${row.organisationId}`,
+    },
+    {
+      id: "amount",
+      header: "Amount",
+      className: "text-right",
+      cell: (row) => (
+        <span className="figures whitespace-nowrap font-semibold">{formatAmount(row.amount)}</span>
+      ),
+    },
+    {
+      id: "reason",
+      header: "Reason",
+      cell: (row) => <span className="max-w-xs break-words">{row.reason}</span>,
+    },
+    {
+      id: "actions",
+      header: "Actions",
+      className: "text-right",
+      cell: (row) => {
+        const decision = refundDecision(row, selfId, can);
+        return (
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {decision.note && <span className="text-note text-psp-muted">{decision.note}</span>}
+            {decision.reject && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setDeciding({ refund: row, kind: "reject" })}
+              >
+                <X aria-hidden />
+                Reject
+              </Button>
+            )}
+            {decision.approve && (
+              <Button size="sm" onClick={() => setDeciding({ refund: row, kind: "approve" })}>
+                <Check aria-hidden />
+                Approve
+              </Button>
+            )}
+          </div>
+        );
+      },
+    },
+  ];
 
   // The dialogs stay mounted when the queue empties: a refusal (409) on the last row refreshes the
   // queue while the dialog still shows what Finance or Payout said.
   return (
     <>
+      <div className="mb-5">
+        <PeriodStatement
+          compact
+          label="Refund figures"
+          figures={[
+            {
+              id: "loaded",
+              icon: Receipt,
+              hue: "blue",
+              label: "Refunds loaded",
+              value: formatCount(initial.length),
+              note: "Awaiting approval · up to 200",
+            },
+            {
+              id: "mine",
+              icon: UserRound,
+              hue: "violet",
+              label: "Proposed by you",
+              value: formatCount(initial.filter((row) => row.proposedBy === selfId).length),
+              note: "In loaded list",
+            },
+            {
+              id: "organisations",
+              icon: Building2,
+              hue: "teal",
+              label: "Organisations",
+              value: formatCount(new Set(initial.map((row) => row.organisationId)).size),
+              note: "In loaded list",
+            },
+          ]}
+        />
+      </div>
       {initial.length === 0 ? (
         <section className="rounded-xl border border-psp-line surface-card">
           <StateMessage title="No refunds are waiting for approval." />
@@ -55,82 +164,14 @@ export function RefundQueue({
           aria-label="Refunds waiting for approval"
           className="overflow-hidden rounded-xl border border-psp-line surface-card"
         >
-          <div className="overflow-x-auto">
-            <table className={TABLE.table}>
-              <thead className={TABLE.head}>
-                <tr>
-                  <th className={cell}>Proposed</th>
-                  <th className={cell}>Payment</th>
-                  <th className={cell}>Organisation</th>
-                  <th className={`${cell} text-right`}>Amount</th>
-                  <th className={cell}>Reason</th>
-                  <th className={cell}>Proposed by</th>
-                  <th className={cell}>
-                    <span className="sr-only">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {initial.map((row) => {
-                  const decision = refundDecision(row, selfId, can);
-                  return (
-                    <tr key={row.refundId} className={TABLE.row}>
-                      <td className={`${cell} whitespace-nowrap`}>
-                        {/* Finance writes createdAt as zoneless UTC; shown in EAT. */}
-                        {showTime(row.createdAt)}
-                      </td>
-                      <td className={cell}>
-                        <Link
-                          href={`/collections/payments/${row.receiptId}`}
-                          className="font-mono text-note font-semibold text-primary hover:underline"
-                        >
-                          {row.receiptId}
-                        </Link>
-                      </td>
-                      <td className={cell}>#{row.organisationId}</td>
-                      <td className={`${cell} figures text-right whitespace-nowrap`}>
-                        {formatAmount(row.amount)}
-                      </td>
-                      <td className={`${cell} max-w-xs break-words`}>{row.reason}</td>
-                      <td className={cell}>
-                        {row.proposedBy === selfId
-                          ? "You"
-                          : row.proposedBy === null
-                            ? "—"
-                            : `#${row.proposedBy}`}
-                      </td>
-                      <td className={cell}>
-                        <div className="flex flex-wrap items-center justify-end gap-2">
-                          {decision.note && (
-                            <span className="text-note text-psp-muted">{decision.note}</span>
-                          )}
-                          {decision.reject && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => setDeciding({ refund: row, kind: "reject" })}
-                            >
-                              <X aria-hidden />
-                              Reject
-                            </Button>
-                          )}
-                          {decision.approve && (
-                            <Button
-                              size="sm"
-                              onClick={() => setDeciding({ refund: row, kind: "approve" })}
-                            >
-                              <Check aria-hidden />
-                              Approve
-                            </Button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            columns={columns}
+            rows={initial}
+            getRowId={(row) => row.refundId}
+            label="Refunds waiting for approval"
+            framed={false}
+            look="modern"
+          />
         </section>
       )}
 

@@ -1,16 +1,18 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, X } from "lucide-react";
+import { Check, Landmark, Receipt, UserRound, X } from "lucide-react";
 import { toast } from "sonner";
+import { PeriodStatement } from "@/components/dashboard/period-statement";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
-import { SegmentedFilter } from "@/components/ui/segmented-filter";
+import { DataTable, type DataColumn } from "@/components/data-table/data-table";
+import { toolbarSelectClass } from "@/components/data-table/list-toolbar";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { StateMessage } from "@/components/ui/state-message";
 import { StatusBadge, type StatusTone } from "@/components/ui/status-badge";
-import { TABLE } from "@/components/ui/table-styles";
-import { formatAmount } from "@/features/collections/service/model";
 import { showTime } from "@/features/collections/service/components/parts";
+import { formatCount } from "@/features/collections/service/model";
 import { formatMoney } from "@/lib/money";
 import {
   approvePlatformPaymentAction,
@@ -25,8 +27,7 @@ import {
   type PlatformFloat,
   type PlatformPayment,
 } from "../platform-payments";
-
-const cell = TABLE.cell;
+import { ProposePlatformPaymentButton } from "./propose-platform-payment-dialog";
 
 const TONES: Record<string, StatusTone> = {
   PENDING_APPROVAL: "warning",
@@ -50,6 +51,7 @@ export function PlatformPaymentQueue({
   floats,
   selfId,
   can,
+  proposalUnavailableReason,
 }: {
   initial: PlatformPayment[];
   /** The status the list shows. */
@@ -58,7 +60,8 @@ export function PlatformPaymentQueue({
   floats: PlatformFloat[];
   /** The signed-in user's id, to compare with `proposedBy`. */
   selfId: number;
-  can: { approve: boolean; reject: boolean };
+  can: { approve: boolean; reject: boolean; propose: boolean };
+  proposalUnavailableReason?: string;
 }) {
   const router = useRouter();
   const [deciding, setDeciding] = useState<{
@@ -74,32 +77,181 @@ export function PlatformPaymentQueue({
     setDeciding(null);
     router.refresh();
   };
+  const columns: DataColumn<PlatformPayment>[] = [
+    {
+      id: "proposed",
+      header: "Proposed",
+      cell: (row) => (
+        <span className="flex flex-col items-start gap-1">
+          <span className="whitespace-nowrap">{showTime(row.createdAt)}</span>
+          <StatusBadge tone={TONES[row.status] ?? "neutral"}>
+            {PLATFORM_STATUS_LABELS[row.status] ?? row.status}
+          </StatusBadge>
+        </span>
+      ),
+    },
+    {
+      id: "payee",
+      header: "Payee",
+      cell: (row) => (
+        <span className="flex flex-col">
+          <span>{row.payeeName}</span>
+          {row.invoiceReference && (
+            <span className="text-note text-psp-muted">{row.invoiceReference}</span>
+          )}
+        </span>
+      ),
+    },
+    {
+      id: "destination",
+      header: "Destination",
+      cell: (row) => <span className="font-mono whitespace-nowrap">{maskDestination(row)}</span>,
+    },
+    {
+      id: "source",
+      header: "From",
+      cell: (row) => floatName(row.payoutAccountId),
+    },
+    {
+      id: "amount",
+      header: "Amount",
+      className: "text-right",
+      cell: (row) => (
+        <span className="figures whitespace-nowrap font-semibold">
+          {formatMoney(row.amount, row.currency)}
+        </span>
+      ),
+    },
+    {
+      id: "narration",
+      header: "Narration",
+      cell: (row) => (
+        <span className="flex max-w-xs flex-col break-words">
+          <span>{row.narration}</span>
+          {row.rejectionReason && (
+            <span className="text-note text-psp-muted">Rejected: {row.rejectionReason}</span>
+          )}
+          {row.failureCode && <span className="text-note text-psp-muted">{row.failureCode}</span>}
+        </span>
+      ),
+    },
+    {
+      id: "proposedBy",
+      header: "Proposed by",
+      cell: (row) =>
+        row.proposedBy === selfId ? "You" : row.proposedBy === null ? "—" : `#${row.proposedBy}`,
+    },
+    {
+      id: "actions",
+      header: "Actions",
+      className: "text-right",
+      cell: (row) => {
+        const decision = pending
+          ? platformDecision(row, selfId, can)
+          : { approve: false, reject: false, note: null };
+        return (
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {decision.note && <span className="text-note text-psp-muted">{decision.note}</span>}
+            {decision.reject && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setDeciding({ payment: row, kind: "reject" })}
+              >
+                <X aria-hidden />
+                Reject
+              </Button>
+            )}
+            {decision.approve && (
+              <Button size="sm" onClick={() => setDeciding({ payment: row, kind: "approve" })}>
+                <Check aria-hidden />
+                Approve
+              </Button>
+            )}
+          </div>
+        );
+      },
+    },
+  ];
 
   return (
     <>
-      <SegmentedFilter
-        label="Status"
-        value={status}
-        onChange={(next) =>
-          router.push(
-            next === "PENDING_APPROVAL"
-              ? "/finance/platform-payments"
-              : `/finance/platform-payments?status=${next}`
-          )
-        }
-        options={PLATFORM_PAYMENT_STATUSES.map((value) => ({
-          value,
-          label: PLATFORM_STATUS_LABELS[value],
-        }))}
-      />
+      <div className="mb-5">
+        <PeriodStatement
+          compact
+          label="Platform payment figures"
+          figures={[
+            {
+              id: "loaded",
+              icon: Receipt,
+              hue: "blue",
+              label: "Payments loaded",
+              value: formatCount(initial.length),
+              note: "Selected status · up to 200",
+            },
+            {
+              id: "mine",
+              icon: UserRound,
+              hue: "violet",
+              label: "Proposed by you",
+              value: formatCount(initial.filter((row) => row.proposedBy === selfId).length),
+              note: "In loaded list",
+            },
+            {
+              id: "sources",
+              icon: Landmark,
+              hue: "teal",
+              label: "Source accounts",
+              value: formatCount(new Set(initial.map((row) => row.payoutAccountId)).size),
+              note: "In loaded list",
+            },
+          ]}
+        />
+      </div>
+      <div className="mb-5 flex items-center gap-2">
+        <SearchableSelect
+          compact
+          required
+          label="Filter platform payments by status"
+          emptyLabel="Search statuses"
+          value={status}
+          options={PLATFORM_PAYMENT_STATUSES.map((value) => ({
+            value,
+            label: PLATFORM_STATUS_LABELS[value],
+          }))}
+          onChange={(value) => {
+            const next = PLATFORM_PAYMENT_STATUSES.find((candidate) => candidate === value);
+            if (!next) return;
+            router.push(
+              next === "PENDING_APPROVAL"
+                ? "/finance/platform-payments"
+                : `/finance/platform-payments?status=${next}`
+            );
+          }}
+          className="w-48 min-w-0 max-w-48 flex-1"
+          inputClassName={toolbarSelectClass}
+        />
+        {can.propose && (
+          <div className="ml-auto shrink-0">
+            <ProposePlatformPaymentButton
+              floats={floats}
+              disabledReason={proposalUnavailableReason}
+              availabilityMessageId={
+                proposalUnavailableReason ? "platform-payment-proposal-availability" : undefined
+              }
+            />
+          </div>
+        )}
+      </div>
       {initial.length === 0 ? (
         <section className="rounded-xl border border-psp-line surface-card">
           <StateMessage
             title={
               pending
-                ? "No platform payments are waiting for approval."
+                ? "No payments awaiting approval."
                 : `No platform payments are ${PLATFORM_STATUS_LABELS[status]?.toLowerCase() ?? status.toLowerCase()}.`
             }
+            body={pending ? "New proposals appear here for approval." : undefined}
           />
         </section>
       ) : (
@@ -107,102 +259,14 @@ export function PlatformPaymentQueue({
           aria-label={`Platform payments: ${PLATFORM_STATUS_LABELS[status] ?? status}`}
           className="overflow-hidden rounded-xl border border-psp-line surface-card"
         >
-          <div className="overflow-x-auto">
-            <table className={TABLE.table}>
-              <thead className={TABLE.head}>
-                <tr>
-                  <th className={cell}>Proposed</th>
-                  <th className={cell}>Payee</th>
-                  <th className={cell}>Destination</th>
-                  <th className={cell}>From</th>
-                  <th className={`${cell} text-right`}>Amount</th>
-                  <th className={cell}>Narration</th>
-                  <th className={cell}>Proposed by</th>
-                  <th className={cell}>Status</th>
-                  <th className={cell}>
-                    <span className="sr-only">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {initial.map((row) => {
-                  const decision = pending
-                    ? platformDecision(row, selfId, can)
-                    : { approve: false, reject: false, note: null };
-                  return (
-                    <tr key={row.paymentId} className={TABLE.row}>
-                      <td className={`${cell} whitespace-nowrap`}>
-                        {/* Finance writes createdAt as zoneless UTC; shown in EAT. */}
-                        {showTime(row.createdAt)}
-                      </td>
-                      <td className={cell}>
-                        {row.payeeName}
-                        {row.invoiceReference && (
-                          <div className="text-note text-psp-muted">{row.invoiceReference}</div>
-                        )}
-                      </td>
-                      <td className={`${cell} font-mono whitespace-nowrap`}>
-                        {maskDestination(row)}
-                      </td>
-                      <td className={cell}>{floatName(row.payoutAccountId)}</td>
-                      <td className={`${cell} figures text-right whitespace-nowrap`}>
-                        {row.currency} {formatAmount(row.amount)}
-                      </td>
-                      <td className={`${cell} max-w-xs break-words`}>
-                        {row.narration}
-                        {row.rejectionReason && (
-                          <div className="text-note text-psp-muted">
-                            Rejected: {row.rejectionReason}
-                          </div>
-                        )}
-                        {row.failureCode && (
-                          <div className="text-note text-psp-muted">{row.failureCode}</div>
-                        )}
-                      </td>
-                      <td className={cell}>
-                        {row.proposedBy === selfId
-                          ? "You"
-                          : row.proposedBy === null
-                            ? "—"
-                            : `#${row.proposedBy}`}
-                      </td>
-                      <td className={cell}>
-                        <StatusBadge tone={TONES[row.status] ?? "neutral"}>
-                          {PLATFORM_STATUS_LABELS[row.status] ?? row.status}
-                        </StatusBadge>
-                      </td>
-                      <td className={cell}>
-                        <div className="flex flex-wrap items-center justify-end gap-2">
-                          {decision.note && (
-                            <span className="text-note text-psp-muted">{decision.note}</span>
-                          )}
-                          {decision.reject && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => setDeciding({ payment: row, kind: "reject" })}
-                            >
-                              <X aria-hidden />
-                              Reject
-                            </Button>
-                          )}
-                          {decision.approve && (
-                            <Button
-                              size="sm"
-                              onClick={() => setDeciding({ payment: row, kind: "approve" })}
-                            >
-                              <Check aria-hidden />
-                              Approve
-                            </Button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            columns={columns}
+            rows={initial}
+            getRowId={(row) => row.paymentId}
+            label={`Platform payments: ${PLATFORM_STATUS_LABELS[status] ?? status}`}
+            framed={false}
+            look="modern"
+          />
         </section>
       )}
 

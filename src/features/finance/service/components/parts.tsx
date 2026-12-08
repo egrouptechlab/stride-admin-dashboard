@@ -56,7 +56,7 @@ export function FinanceList({
   return (
     <div className="flex flex-col gap-4">
       {period}
-      {figures && <PeriodStatement label={`${label} figures`} figures={figures} />}
+      {figures && <PeriodStatement compact label={`${label} figures`} figures={figures} />}
       {banner}
       {tabs}
       <ListToolbar {...toolbar} />

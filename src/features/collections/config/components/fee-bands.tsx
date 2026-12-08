@@ -78,6 +78,7 @@ export function FeeBandsReport({
         </AlertBanner>
       )}
       <PeriodStatement
+        compact
         label="Fee band figures"
         figures={[
           {

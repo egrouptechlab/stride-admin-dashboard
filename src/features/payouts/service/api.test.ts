@@ -261,7 +261,7 @@ describe("payout lookups", () => {
         createdFrom: "2026-12-01",
         createdTo: "2026-12-07",
         page: 0,
-        size: 25,
+        size: 10,
       },
     });
     expect(read.ok && read.data.totals).toEqual([

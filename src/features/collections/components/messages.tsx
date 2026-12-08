@@ -194,37 +194,11 @@ export function MessageRegister({
         filters: (
           <>
             {select(
-              "Paybill",
-              query.paybillId,
-              (value) => list.filter({ paybillId: value ? Number(value) : undefined }),
-              "All paybills",
-              paybills.map(
-                (paybill) => [String(paybill.id), `${paybill.shortcode} · ${paybill.name}`] as const
-              )
-            )}
-            {select(
-              "Stage",
-              query.stage,
-              (value) => list.filter({ stage: (value || undefined) as MessageListQuery["stage"] }),
-              "Both stages",
-              [
-                ["VALIDATION", "Validation"],
-                ["CONFIRMATION", "Confirmation"],
-              ]
-            )}
-            {select(
               "Decision",
               query.decision,
               (value) => list.filter({ decision: value || undefined }),
               "Any decision",
               Object.entries(DECISION_LOOKS).map(([code, look]) => [code, look.label] as const)
-            )}
-            {select(
-              "Reason",
-              query.reasonCode,
-              (value) => list.filter({ reasonCode: value || undefined }),
-              "Any reason",
-              Object.entries(SUSPENSE_REASONS)
             )}
             <DateRangePicker
               compact
@@ -238,6 +212,45 @@ export function MessageRegister({
             />
           </>
         ),
+        advancedFilters: {
+          active: [
+            ...(query.paybillId ? ["Paybill"] : []),
+            ...(query.stage ? ["Stage"] : []),
+            ...(query.reasonCode ? ["Reason"] : []),
+          ],
+          content: (
+            <>
+              {select(
+                "Paybill",
+                query.paybillId,
+                (value) => list.filter({ paybillId: value ? Number(value) : undefined }),
+                "All paybills",
+                paybills.map(
+                  (paybill) =>
+                    [String(paybill.id), `${paybill.shortcode} · ${paybill.name}`] as const
+                )
+              )}
+              {select(
+                "Stage",
+                query.stage,
+                (value) =>
+                  list.filter({ stage: (value || undefined) as MessageListQuery["stage"] }),
+                "Both stages",
+                [
+                  ["VALIDATION", "Validation"],
+                  ["CONFIRMATION", "Confirmation"],
+                ]
+              )}
+              {select(
+                "Reason",
+                query.reasonCode,
+                (value) => list.filter({ reasonCode: value || undefined }),
+                "Any reason",
+                Object.entries(SUSPENSE_REASONS)
+              )}
+            </>
+          ),
+        },
       }}
       table={
         <DataTable
