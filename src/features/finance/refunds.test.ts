@@ -22,13 +22,26 @@ describe("refund wording", () => {
     for (const status of STATUSES) expect(REFUND_STATUS_LABELS[status]).toBeTruthy();
   });
 
-  it("puts each known refusal in plain words followed by its code", () => {
-    expect(refundRefusalMessage("SAME_ACTOR", "x")).toBe(
-      "You proposed this refund; another person must approve it. (SAME_ACTOR)"
-    );
-    expect(refundRefusalMessage("CONFLICTING_REPLAY", "x")).toBe(
-      "An identical refund is already waiting for approval. (CONFLICTING_REPLAY)"
-    );
+  it.each([
+    ["SAME_ACTOR", "You proposed this refund; another person must approve it."],
+    ["REFUND_NOT_PENDING", "This refund was already approved or rejected. Refresh to see it."],
+    ["REFUND_EXCEEDS_REFUNDABLE", "This is more than the payment has left to refund."],
+    ["REFUND_MUST_BE_FULL", "A paybill (C2B) payment can only be refunded in full."],
+    [
+      "RECEIPT_NOT_REFUNDABLE",
+      "This payment can't be refunded. It was received before refunds started, or has no payer number to refund to.",
+    ],
+    ["CONFLICTING_REPLAY", "An identical refund is already waiting for approval."],
+    [
+      "INSUFFICIENT_BALANCE",
+      "The merchant's balance is too low for this refund and the provider's fee. The refund is back in the approval queue.",
+    ],
+    [
+      "PAYOUT_UNAVAILABLE",
+      "Payout didn't answer. The refund is back in the approval queue; try again shortly.",
+    ],
+  ])("puts %s in plain words followed by its code", (code, words) => {
+    expect(refundRefusalMessage(code, "the service's words")).toBe(`${words} (${code})`);
   });
 
   it("falls back to the service's message with its code for an unknown code", () => {
@@ -60,7 +73,7 @@ describe("deciding a waiting refund", () => {
     approvedBy: null,
     rejectedBy: null,
     rejectionReason: null,
-    createdAt: "2026-12-08T08:00:00Z",
+    createdAt: "2026-12-08T08:00:00",
   };
   const both = { approve: true, reject: true };
 

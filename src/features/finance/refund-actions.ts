@@ -15,7 +15,7 @@ import {
   proposeRefund,
   refundsClient,
   rejectRefund,
-  type RefundResult,
+  COULD_NOT_SAVE,
   type RefundWrite,
 } from "./refunds-api";
 import { REFUND_PROPOSED_MESSAGE, REFUND_STATUS_LABELS, refundRefusalMessage } from "./refunds";
@@ -31,12 +31,7 @@ const rejectInput = z.strictObject({
   reason: z.string().trim().min(3).max(200),
 });
 
-const UNEXPECTED = "Could not save this change. Try again.";
-
-function reply(
-  result: RefundWrite<RefundResult>,
-  success: (data: RefundResult) => string
-): ActionResult {
+function reply<T>(result: RefundWrite<T>, success: (data: T) => string): ActionResult {
   if (result.ok) return actionResult(200, success(result.data));
   return actionResult(result.status, refundRefusalMessage(result.code, result.message));
 }
@@ -55,8 +50,12 @@ async function guarded<S extends z.ZodType>(
   try {
     const { user } = await requireSession();
     return await run(parsed.data, user.id);
-  } catch {
-    return actionResult(500, UNEXPECTED);
+  } catch (error) {
+    console.error("[refunds]", {
+      kind: "unexpected",
+      message: error instanceof Error ? error.message : String(error),
+    });
+    return actionResult(500, COULD_NOT_SAVE);
   }
 }
 
@@ -68,12 +67,20 @@ export async function proposeRefundAction(input: unknown): Promise<ActionResult>
     input,
     async (value, actorId) => {
       const typed = value.amount.trim();
-      const whole = typed ? parseWholeAmount(typed) : null;
-      const problem =
-        whole === null ? "Whole amounts only, e.g. 1,500" : whole.length > 15 ? "Too large" : null;
+      // A refund moves money: zero is refused here, as fractions are, before any call.
+      const whole = parseWholeAmount(typed, { min: BigInt(1) });
+      const problem = !typed
+        ? "Required"
+        : whole === null
+          ? parseWholeAmount(typed) === "0"
+            ? "Enter an amount of at least 1"
+            : "Whole amounts only, e.g. 1,500"
+          : whole.length > 15
+            ? "Too large"
+            : null;
       if (problem || whole === null)
         return actionResult(422, "Check the highlighted fields", undefined, {
-          amount: typed ? (problem ?? "Check this field") : "Required",
+          amount: problem ?? "Check this field",
         });
       const result = await proposeRefund(refundsClient(), actorId, {
         receiptId: value.receiptId,
@@ -93,6 +100,9 @@ function approvedMessage(status: string): string {
   if (status === "HELD") return "Refund sent. It completes when the provider confirms.";
   if (status === "REFUSED")
     return "Payout wouldn't send this refund, so nothing was taken from the merchant.";
+  if (status === "FAILED")
+    return "Payout couldn't send this refund. Nothing was taken from the merchant.";
+  if (status === "REQUESTED") return "Refund requested. It completes when the provider confirms.";
   return REFUND_STATUS_LABELS[status] ?? status;
 }
 
@@ -117,7 +127,7 @@ export async function approveRefundAction(input: unknown): Promise<ActionResult>
 export async function rejectRefundAction(input: unknown): Promise<ActionResult> {
   return guarded(
     [PERMISSIONS.refundApprove, PERMISSIONS.refundPropose],
-    "Only Finance approves refunds",
+    "You can't decide refunds",
     rejectInput,
     input,
     async (value, actorId) => {

@@ -15,6 +15,7 @@ export type { ServiceRead };
  * proposer (SAME_ACTOR) and a refund that is no longer waiting (REFUND_NOT_PENDING).
  */
 
+/** OpsRefundView: the queue's rows, and what propose and reject answer. */
 const opsRefundSchema = z.object({
   refundId: z.string(),
   receiptId: z.string(),
@@ -29,23 +30,36 @@ const opsRefundSchema = z.object({
   createdAt: z.string(),
 });
 
+/** What approve answers (MerchantRefundResult): the fee and total debit only while something is held. */
 const refundResultSchema = z.object({
   refundId: z.string(),
   status: z.string(),
   amount: z.string(),
-  providerFee: z.string(),
-  totalDebit: z.string(),
+  providerFee: z.string().nullable(),
+  totalDebit: z.string().nullable(),
 });
 
 export type RefundResult = z.infer<typeof refundResultSchema>;
 
-/** A write's data, or the service's refusal with the code it gave. */
-export type RefundWrite<T> =
-  { ok: true; data: T } | { ok: false; status: number; code?: string; message: string };
+/** A refusal: the service's own status, code and words, or the portal's for a call that failed. */
+export type RefundRefusal = { ok: false; status: number; code?: string; message: string };
 
-/** The refusal's own words and code, from the error envelope the transport kept. */
-function refusal(error: unknown): { ok: false; status: number; code?: string; message: string } {
-  if (error instanceof ApiTransportError) {
+/** A write's data, or why it didn't happen. */
+export type RefundWrite<T> = { ok: true; data: T } | RefundRefusal;
+
+/** The call may have reached Finance and been applied; only a fresh read says. */
+export const FINANCE_NO_ANSWER =
+  "Finance didn't answer. Refresh before trying again — it may have gone through.";
+export const COULD_NOT_SAVE = "Could not save this change. Try again.";
+
+/**
+ * Only Finance's own answer (an HTTP refusal) keeps its status, code and words. Anything else — a
+ * timeout, no connection, a missing token or actor, a reply the schema can't read — never reaches
+ * the screen as raw transport text, and is always 502 or more so it can't read as a success. The
+ * detail goes to the server log: route, kind, status and the transport's message, never a body.
+ */
+function refusal(error: unknown, routeTemplate: ApiRouteTemplate): RefundRefusal {
+  if (error instanceof ApiTransportError && error.kind === "http") {
     let body: { errorCode?: unknown; message?: unknown } = {};
     try {
       body = error.body ? (JSON.parse(error.body) as typeof body) : {};
@@ -54,33 +68,43 @@ function refusal(error: unknown): { ok: false; status: number; code?: string; me
     }
     return {
       ok: false,
-      status: error.status ?? 500,
+      status: error.status !== undefined && error.status >= 400 ? error.status : 502,
       ...(typeof body.errorCode === "string" ? { code: body.errorCode } : {}),
       message: typeof body.message === "string" && body.message ? body.message : error.message,
     };
   }
-  return {
-    ok: false,
-    status: 500,
-    message: error instanceof Error ? error.message : "The call failed",
-  };
+  const transport = error instanceof ApiTransportError ? error : undefined;
+  console.error("[refunds]", {
+    routeTemplate,
+    kind: transport?.kind ?? "unexpected",
+    status: transport?.status,
+    message: error instanceof Error ? error.message : String(error),
+  });
+  // A timeout, or a send that failed on the way (a network error with a cause), may have landed.
+  const unanswered =
+    transport?.kind === "timeout" ||
+    (transport?.kind === "network" && transport.cause !== undefined);
+  return unanswered
+    ? { ok: false, status: 504, message: FINANCE_NO_ANSWER }
+    : { ok: false, status: 502, message: COULD_NOT_SAVE };
 }
 
-async function write(
+async function write<T>(
   client: ApiClient,
   path: string,
   routeTemplate: ApiRouteTemplate,
   actorId: number,
-  body: Record<string, unknown>
-): Promise<RefundWrite<RefundResult>> {
+  body: Record<string, unknown>,
+  schema: z.ZodType<T>
+): Promise<RefundWrite<T>> {
   try {
     const reply = await client.request(
       { method: "POST", path, routeTemplate, body, actorId },
-      envelope(refundResultSchema)
+      envelope(schema)
     );
     return { ok: true, data: reply.payload };
   } catch (error) {
-    return refusal(error);
+    return refusal(error, routeTemplate);
   }
 }
 
@@ -108,10 +132,17 @@ export const proposeRefund = (
   client: ApiClient,
   actorId: number,
   body: { receiptId: string; amount: string; reason: string }
-) => write(client, "/ops/refunds", "/ops/refunds", actorId, body);
+) => write(client, "/ops/refunds", "/ops/refunds", actorId, body, opsRefundSchema);
 
 export const approveRefund = (client: ApiClient, actorId: number, refundId: string) =>
-  write(client, `/ops/refunds/${refundId}/approve`, "/ops/refunds/:refundId/approve", actorId, {});
+  write(
+    client,
+    `/ops/refunds/${refundId}/approve`,
+    "/ops/refunds/:refundId/approve",
+    actorId,
+    {},
+    refundResultSchema
+  );
 
 export const rejectRefund = (
   client: ApiClient,
@@ -119,9 +150,14 @@ export const rejectRefund = (
   refundId: string,
   reason: string
 ) =>
-  write(client, `/ops/refunds/${refundId}/reject`, "/ops/refunds/:refundId/reject", actorId, {
-    reason,
-  });
+  write(
+    client,
+    `/ops/refunds/${refundId}/reject`,
+    "/ops/refunds/:refundId/reject",
+    actorId,
+    { reason },
+    opsRefundSchema
+  );
 
 /** A client for finance-service's ops routes (the ops token and actor are added per request). */
 export const refundsClient = (): ApiClient => createFinanceServiceClient();
