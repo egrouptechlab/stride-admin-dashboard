@@ -241,7 +241,7 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
     },
     {
       id: "COL-CR",
-      name: "Charges report",
+      name: "Collection charges",
       summary:
         "Fees priced on payment requests, totalled per currency, live from collection-service",
       opensWith: [P.collectionView],

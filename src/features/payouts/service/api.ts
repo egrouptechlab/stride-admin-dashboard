@@ -13,6 +13,7 @@ import {
   type PayoutChargeRow,
   type PayoutPage,
   type PayoutQuery,
+  type MadeReport,
   type PayoutRow,
   type ServiceFields,
 } from "./model";
@@ -49,6 +50,8 @@ const payoutSchema = z
     payoutAccountName: text,
     providerCode: text,
     providerName: text,
+    providerRequestId: text,
+    providerTransactionId: text,
     destinationType: text,
     destinationAccount: text,
     payoutType: text,
@@ -101,6 +104,8 @@ function toRow(payout: z.output<typeof payoutSchema>): PayoutRow {
     payoutAccountName: payout.payoutAccountName,
     providerCode: payout.providerCode,
     providerName: payout.providerName,
+    providerRequestId: payout.providerRequestId,
+    providerTransactionId: payout.providerTransactionId,
     destinationType: payout.destinationType ?? payout.method,
     payoutType: payout.payoutType,
     recipient: phone ?? (account ? maskIdentifier(account) : null),
@@ -159,6 +164,20 @@ const chargeReportSchema = springPage(chargeSchema).extend({
     .transform((totals) => totals ?? []),
 });
 
+/** `/ops/payouts` with the per-currency totals the made report reads, when the service sends them. */
+const madeSchema = springPage(payoutSchema).extend({
+  totals: z
+    .array(
+      z.object({
+        currency: z.string(),
+        totalAmount: z.string(),
+        customerCharges: z.string().nullish(),
+        merchantCharges: z.string().nullish(),
+      })
+    )
+    .nullish(),
+});
+
 /** The list's query as `/ops/payouts` parameters (page numbers from 0, EAT days as they are). */
 export function payoutParams(query: PayoutQuery, overrides: Partial<PayoutQuery> = {}) {
   const q = { ...query, ...overrides };
@@ -173,6 +192,18 @@ export function payoutParams(query: PayoutQuery, overrides: Partial<PayoutQuery>
     submittedTo: q.toDay || undefined,
     page: q.page - 1,
     size: q.size,
+  };
+}
+
+/** Payouts made's parameters: paid ones only, bounded by the EAT days they were completed. */
+export function madeParams(query: PayoutQuery) {
+  const { submittedFrom, submittedTo, ...rest } = payoutParams(query, { status: "SUCCESS" });
+  void submittedFrom;
+  void submittedTo;
+  return {
+    ...rest,
+    completedFrom: query.fromDay || undefined,
+    completedTo: query.toDay || undefined,
   };
 }
 
@@ -209,6 +240,37 @@ export function createPayoutLookupApi(client: ApiClient, token: string) {
 
   return {
     /** `GET /ops/payouts`: every merchant's payouts, filtered and paged by the service. */
+    /**
+     * Payouts made (`GET /ops/payouts?status=SUCCESS`): only the paid ones, whatever status the
+     * query names, by the EAT days they were completed.
+     */
+    made(query: PayoutQuery): Promise<ServiceRead<MadeReport>> {
+      return read("GET /ops/payouts", async () => {
+        const body = await client.request(
+          {
+            method: "GET",
+            path: "/ops/payouts",
+            routeTemplate: "/ops/payouts",
+            query: madeParams(query),
+            token,
+          },
+          envelope(madeSchema)
+        );
+        const shaped = toPage(body.payload, query.size);
+        return {
+          page: { ...shaped, records: shaped.records.map(toRow) },
+          totals: body.payload.totals
+            ? body.payload.totals.map((total) => ({
+                currency: total.currency,
+                amount: total.totalAmount,
+                customerCharges: total.customerCharges ?? null,
+                merchantCharges: total.merchantCharges ?? null,
+              }))
+            : null,
+        };
+      });
+    },
+
     list(query: PayoutQuery): Promise<ServiceRead<PayoutPage<PayoutRow>>> {
       return read("GET /ops/payouts", async () => {
         const body = await client.request(

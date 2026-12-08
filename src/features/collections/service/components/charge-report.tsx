@@ -183,7 +183,7 @@ function ChargeFigures({ page, failed }: { page: ChargeReportPage | null; failed
         ]),
     ...CHARGE_PAYERS.map((payer) => payerFigure(payer, page, unavailable)),
   ];
-  return <PeriodStatement label="Charges report figures" figures={figures} />;
+  return <PeriodStatement label="Collection charges figures" figures={figures} />;
 }
 
 /**

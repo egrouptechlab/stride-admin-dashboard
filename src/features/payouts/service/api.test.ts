@@ -135,6 +135,63 @@ describe("payout lookups", () => {
     });
   });
 
+  it("reads payouts made: only those paid, whatever status the query names", async () => {
+    const { client, request } = clientAnswering(opsPage([{ ...opsRow, status: "SUCCESS" }]));
+    await createPayoutLookupApi(client, "t").made({
+      ...defaultPayoutQuery(),
+      status: "FAILED",
+      fromDay: "2026-12-01",
+      toDay: "2026-12-07",
+    });
+    expect(request.mock.calls[0][0]).toMatchObject({
+      routeTemplate: "/ops/payouts",
+      // By the day the money left: a payout submitted at 23:58 and paid at 00:01 is the next day's.
+      query: { status: "SUCCESS", completedFrom: "2026-12-01", completedTo: "2026-12-07" },
+    });
+    expect((request.mock.calls[0][0] as { query: object }).query).not.toHaveProperty(
+      "submittedFrom"
+    );
+  });
+
+  it("keeps the provider's references on each row", async () => {
+    const { client } = clientAnswering(opsPage([opsRow]));
+    const read = await createPayoutLookupApi(client, "t").list(defaultPayoutQuery());
+    expect(read.ok && read.data.records[0]).toMatchObject({
+      providerRequestId: "AG_1",
+      providerTransactionId: "SKD1",
+    });
+  });
+
+  it("reads the made report's totals per currency when the service sends them", async () => {
+    const { client } = clientAnswering(
+      opsPage([opsRow], {
+        totals: [
+          {
+            currency: "KES",
+            totalAmount: "90071992547409931.25",
+            customerCharges: "0.00",
+            merchantCharges: "12.50",
+          },
+        ],
+      })
+    );
+    const read = await createPayoutLookupApi(client, "t").made(defaultPayoutQuery());
+    expect(read.ok && read.data.totals).toEqual([
+      {
+        currency: "KES",
+        amount: "90071992547409931.25",
+        customerCharges: "0.00",
+        merchantCharges: "12.50",
+      },
+    ]);
+  });
+
+  it("says the totals are unknown, not zero, while the service sends none", async () => {
+    const { client } = clientAnswering(opsPage([opsRow]));
+    const read = await createPayoutLookupApi(client, "t").made(defaultPayoutQuery());
+    expect(read.ok && read.data.totals).toBeNull();
+  });
+
   it("reads payout-service's page shape (`page` from 0) into 1-based pages", async () => {
     const { client } = clientAnswering(
       opsPage([opsRow], { page: 2, totalElements: 31, totalPages: 4 })

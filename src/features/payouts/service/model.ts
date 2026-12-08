@@ -26,6 +26,9 @@ export interface PayoutRow {
   payoutAccountName: string | null;
   providerCode: string | null;
   providerName: string | null;
+  /** The provider's own references: the request it accepted and, once paid, its receipt. */
+  providerRequestId: string | null;
+  providerTransactionId: string | null;
   destinationType: string | null;
   /** PAYOUT, REFUND or REVERSAL. */
   payoutType: string | null;
@@ -51,6 +54,21 @@ export interface PayoutPage<T> {
   page: number;
   size: number;
   total: number;
+}
+
+/** One currency's sums over every payout matching the filters, as the service totals them. */
+export interface MadeTotal {
+  currency: string;
+  amount: string;
+  customerCharges: string | null;
+  merchantCharges: string | null;
+}
+
+/** Payouts made: a page of paid payouts and, once the service sends them, its totals. */
+export interface MadeReport {
+  page: PayoutPage<PayoutRow>;
+  /** Null until payout-service totals `/ops/payouts`: unknown, never zero. */
+  totals: MadeTotal[] | null;
 }
 
 /** A sub-record (attempt, charge, callback, account): its fields as sent, masked. */
@@ -178,6 +196,10 @@ export function readPayoutQuery(params: SearchParams): PayoutQuery {
 /** The list's URL for a query; defaults are left out. */
 export const payoutListHref = (query: PayoutQuery) =>
   hrefFor("/payouts/list", query, defaultPayoutQuery());
+
+/** Payouts made's URL: the same filters, status aside (every row there is paid). */
+export const payoutsMadeHref = (query: PayoutQuery) =>
+  hrefFor("/payouts/made", { ...query, status: "" }, defaultPayoutQuery());
 
 // ── Charge report ───────────────────────────────────────────────────────────────────────────
 
