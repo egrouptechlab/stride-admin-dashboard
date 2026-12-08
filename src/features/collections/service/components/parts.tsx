@@ -12,7 +12,6 @@ import { formatDateTime } from "@/lib/time";
 import {
   accountLabel,
   formatAmount,
-  LOOKUP_ENDPOINTS,
   payerNumberFromRequest,
   payerNumberHidden,
   PAYMENT_MODE_LABELS,
@@ -20,8 +19,6 @@ import {
   readServiceTime,
   rowTime,
   STATUS_LOOKS,
-  type EndpointHealthSummary,
-  type LookupEndpoint,
   type LookupRow,
   type LookupSource,
   type ServiceError,
@@ -65,53 +62,6 @@ export function ServiceErrorNotice({
         </details>
       )}
     </AlertBanner>
-  );
-}
-
-export function HealthStrip({
-  health,
-}: {
-  health: Partial<Record<LookupEndpoint, EndpointHealthSummary>>;
-}) {
-  return (
-    <section aria-label="API health" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      {LOOKUP_ENDPOINTS.map((endpoint) => {
-        const line = health[endpoint];
-        const tone = !line ? "neutral" : line.ok ? "success" : "danger";
-        return (
-          <div
-            key={endpoint}
-            className="flex flex-col gap-1.5 rounded-xl border border-psp-line surface-card px-4 py-3"
-          >
-            <span className="flex items-center justify-between gap-2">
-              <code className="truncate font-mono text-note font-semibold text-psp-ink">
-                {endpoint}
-              </code>
-              <StatusBadge tone={tone} dot>
-                {!line ? "Not called" : line.status === null ? "No answer" : `HTTP ${line.status}`}
-              </StatusBadge>
-            </span>
-            <span className="text-note text-psp-body">
-              {line ? (
-                <>
-                  <span className="figures font-semibold text-psp-ink">{line.durationMs} ms</span>
-                  {line.calls > 1 && ` slowest of ${line.calls} calls`}
-                  {line.failures > 0 && (
-                    <span className="font-semibold text-psp-danger"> · {line.failures} failed</span>
-                  )}
-                  {" · "}
-                  {formatDateTime(line.at)}
-                </>
-              ) : endpoint.endsWith("{publicId}") ? (
-                "Called when a row is opened or a public ID is searched"
-              ) : (
-                "Waiting for the first refresh"
-              )}
-            </span>
-          </div>
-        );
-      })}
-    </section>
   );
 }
 

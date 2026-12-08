@@ -47,7 +47,6 @@ describe("dashboards", () => {
     "features/collections/components/dashboard.tsx",
     "features/payouts/components/dashboard.tsx",
     "features/finance/service/components/dashboard-view.tsx",
-    "features/collections/service/components/lookup-reports.tsx",
   ];
   const read = (file: string) => readFileSync(join(src, file), "utf8");
 

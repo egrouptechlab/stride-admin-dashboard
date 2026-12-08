@@ -240,13 +240,6 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       href: "/collections/fee-plans",
     },
     {
-      id: "COL-LR",
-      name: "Lookup reports",
-      summary: "What collection-service's lookup endpoints return, and what is failing",
-      opensWith: [P.collectionView],
-      href: "/collections/lookup-reports",
-    },
-    {
       id: "COL-CR",
       name: "Charges report",
       summary:

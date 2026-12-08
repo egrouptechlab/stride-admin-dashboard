@@ -113,7 +113,6 @@ The Collections workspace reads collection-service directly, not through the BFF
 | Payment requests and its records  | `GET /charge`, `GET /charge/{publicId}`                               |
 | Received payments and its records | `GET /payments/c2b`, `GET /payments/c2b/{publicId}`                   |
 | Fee plans (read-only)             | `GET /config/fee-plans`, `/{id}`, `/{id}/tiers`, `/config/currencies` |
-| Lookup reports                    | the four lookup routes above                                          |
 
 Screens the service has no route for yet (the dashboard, STK pushes, reference lookup, provider callbacks, suspense, providers and paybills, merchant webhooks) are hidden: their URLs return Page not found. The routing is in `src/lib/api/collection-service-transport.ts`; the feature is in `src/features/collections/service/`.
 

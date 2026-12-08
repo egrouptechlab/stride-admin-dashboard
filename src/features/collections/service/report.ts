@@ -3,25 +3,19 @@ import { configApi } from "../config/api";
 import type { LookupApi, ServiceRead, ServiceResult } from "./api";
 import {
   detectSearch,
-  FAILURE_STATUSES,
   MAX_SERVICE_PAGE_SIZE,
   PAYMENT_MODES,
-  readServiceTime,
-  rowTime,
   STATUSES,
   summarise,
-  timeBuckets,
   toServiceParams,
   CHARGE_PAYERS,
   toChargeReportParams,
   type ChargeReportPage,
   type ChargeReportQuery,
-  type EndpointHealth,
   type LookupQuery,
-  type LookupReport,
+  type LookupPage,
   type LookupRow,
   type LookupSummary,
-  type LookupTimeline,
   type MerchantOption,
   type PaybillOption,
   type Section,
@@ -42,82 +36,6 @@ export async function loadPaybillOptions(): Promise<PaybillOption[] | null> {
 
 /** The chart reads at most this many rows (newest first) for its buckets. */
 const SAMPLE_PAGES = 10;
-
-/**
- * One refresh of the page. Every panel is its own section: a failing call breaks only the panel
- * that needed it, and every call made lands in `health`.
- *
- * - Tiles and breakdowns: exact counts from the service (`totalRecords` of a one-row page per
- *   status and per payment mode), for the range and the paybill, mode and phone filters.
- * - Chart: the newest rows for the same filters plus the status filter, up to 1,000, bucketed.
- * - Table: the requested page, with the status filter and the search.
- * - Errors: the newest failed records.
- */
-export async function loadLookupReport(
-  api: LookupApi,
-  query: LookupQuery,
-  now: Date = new Date()
-): Promise<LookupReport> {
-  const health: EndpointHealth[] = [];
-  const track = <T>(result: ServiceResult<T>) => {
-    health.push(result.health);
-    return result;
-  };
-  const base = { ...query, status: "" };
-
-  const [summary, timeline, recent, failures] = await Promise.all([
-    loadSummary(),
-    loadTimeline(),
-    loadRecent(),
-    loadFailures(),
-  ]);
-  return { query, generatedAt: now.toISOString(), summary, timeline, recent, failures, health };
-
-  function loadSummary() {
-    return loadCounts(api, query, track);
-  }
-
-  async function loadTimeline(): Promise<Section<LookupTimeline>> {
-    const sample = await loadRows(api, query, track);
-    if (!sample.ok) return sample;
-    const points = sample.data.rows.map((item) => ({
-      at: readServiceTime(rowTime(item)),
-      status: item.row.status,
-    }));
-    const latestAt = points.reduce<string | null>(
-      (latest, point) => (point.at && (!latest || point.at > latest) ? point.at : latest),
-      null
-    );
-    return {
-      ok: true,
-      data: {
-        ...timeBuckets(query.source, query, points),
-        sampled: sample.data.rows.length,
-        total: sample.data.total,
-        latestAt,
-      },
-    };
-  }
-
-  function loadRecent(): Promise<LookupReport["recent"]> {
-    return loadLookupPage(api, query, track);
-  }
-
-  async function loadFailures(): Promise<Section<LookupRow[]>> {
-    const results = await Promise.all(
-      FAILURE_STATUSES[query.source].map((status) =>
-        api
-          .list(query.source, toServiceParams({ ...base, status }, { page: 0, size: 10 }))
-          .then(track)
-      )
-    );
-    const failed = results.find((result) => !result.ok);
-    if (failed && !failed.ok) return { ok: false, error: failed.error };
-    const rows = results.flatMap((result) => (result.ok ? result.data.records : []));
-    const time = (item: LookupRow) => readServiceTime(rowTime(item)) ?? "";
-    return { ok: true, data: rows.sort((a, b) => time(b).localeCompare(time(a))).slice(0, 10) };
-  }
-}
 
 type Track = <T>(result: ServiceResult<T>) => ServiceResult<T>;
 const untracked: Track = (result) => result;
@@ -189,7 +107,7 @@ export async function loadLookupPage(
   api: LookupApi,
   query: LookupQuery,
   track: <T>(result: ServiceResult<T>) => ServiceResult<T> = (result) => result
-): Promise<LookupReport["recent"]> {
+): Promise<Section<LookupPage>> {
   const search = detectSearch(query.source, query.search);
   if (search?.kind === "publicId") {
     const result = track(await api.record(query.source, search.value));

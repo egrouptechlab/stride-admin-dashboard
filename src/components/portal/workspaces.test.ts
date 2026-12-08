@@ -75,12 +75,7 @@ describe("featuresFor", () => {
   it("lists only the features the user's permissions allow, in the spec's terms", () => {
     // Collections reads collection-service live: its pages open with psp.collection.view, and
     // the screens the service has no route for (COL-02 to COL-06, COL-08) are hidden.
-    expect(featureIds("collections", grantsOf("PSP_COO"))).toEqual([
-      "COL-01",
-      "COL-07",
-      "COL-LR",
-      "COL-CR",
-    ]);
+    expect(featureIds("collections", grantsOf("PSP_COO"))).toEqual(["COL-01", "COL-07", "COL-CR"]);
     expect(featureIds("collections", grantsOf("PSP_CBO"))).toContain("COL-07");
     expect(featureIds("collections", grantsOf("PSP_ADMIN"))).toEqual([]);
   });
@@ -153,13 +148,11 @@ describe("navigation", () => {
     expect(hrefs("/payouts", grantsOf("PSP_CBO"))).toContain("/payouts/fee-plans");
     expect(hrefs("/payouts", grantsOf("PSP_COO"))).not.toContain("/payouts/fee-plans");
     expect(hrefs("/payouts", grantsOf("PSP_ADMIN"))).not.toContain("/payouts/accounts");
-    // Lookup reports read with psp.collection.view, like requests; STK pushes are hidden while
+    // Payment requests read with psp.collection.view; STK pushes are hidden while
     // collection-service has no route for them.
-    expect(hrefs("/collections", grantsOf("PSP_COO"))).toContain("/collections/lookup-reports");
+    expect(hrefs("/collections", grantsOf("PSP_COO"))).toContain("/collections/requests");
     expect(hrefs("/collections", grantsOf("PSP_COO"))).not.toContain("/collections/pushes");
-    expect(hrefs("/collections", grantsOf("PSP_ADMIN"))).not.toContain(
-      "/collections/lookup-reports"
-    );
+    expect(hrefs("/collections", grantsOf("PSP_ADMIN"))).not.toContain("/collections/requests");
     // Reconciliation (FIN-04) reads with psp.ledger.view only, not with payout view.
     expect(hrefs("/finance", grantsOf("PSP_FINANCE"))).toContain("/finance/reconciliation");
     expect(hrefs("/finance", grantsWith(P.payoutView))).not.toContain("/finance/reconciliation");
