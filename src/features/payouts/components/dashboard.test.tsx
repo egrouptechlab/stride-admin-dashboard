@@ -55,10 +55,17 @@ const data: PayoutsDashboard = {
 const live: LivePayouts = {
   byStatus: [
     { status: "SUCCESS", count: 4 },
+    { status: "FAILED", count: 1 },
     { status: "UNKNOWN", count: 2 },
   ],
   total: 6,
   unknown: 2,
+  paid: {
+    count: 5,
+    totals: [
+      { currency: "KES", amount: "6400.00", customerCharges: "0.00", merchantCharges: "25.00" },
+    ],
+  },
   recent: [
     {
       payoutId: "p-1",
@@ -73,6 +80,8 @@ const live: LivePayouts = {
       payoutAccountName: null,
       providerCode: null,
       providerName: null,
+      providerRequestId: null,
+      providerTransactionId: null,
       destinationType: "MOBILE_MONEY",
       payoutType: "PAYOUT",
       recipient: "2547****678",
@@ -92,11 +101,12 @@ const live: LivePayouts = {
   error: null,
 };
 
-const view = (liveData: LivePayouts | null = live) =>
+const view = (liveData: LivePayouts | null = live, sample = false) =>
   render(
     <PayoutsDashboardView
       initial={data}
       initialLive={liveData}
+      sample={sample}
       initialPeriod={{ fromDay: DAY, toDay: DAY }}
       today={DAY}
     />
@@ -156,5 +166,34 @@ describe("payouts overview", () => {
     expect(screen.getAllByText(/payout-service could not be reached/).length).toBeGreaterThan(0);
     // The count is payout-service's alone: a dash when it can't be read, never the portal's guess.
     expect(within(figureCard("Outcome unknown")).getByText("—")).toBeInTheDocument();
+  });
+
+  it("takes the cards from payout-service while the portal's figures are only a sample", () => {
+    view(live, true);
+    expect(within(figureCard("Paid out")).getByText("KES 6,400")).toBeInTheDocument();
+    expect(within(figureCard("Paid out")).getByText("5 payouts")).toBeInTheDocument();
+    expect(within(figureCard("Fees charged")).getByText("KES 25")).toBeInTheDocument();
+    expect(within(figureCard("Payouts made")).getByText("5")).toBeInTheDocument();
+    // 4 paid of the 5 that ended (paid or failed), as payout-service counts them.
+    expect(within(figureCard("Success rate")).getByText("80.00%")).toBeInTheDocument();
+    expect(screen.queryByText("Time to pay")).not.toBeInTheDocument();
+  });
+
+  it("shows a dash, never zero, while payout-service sends no totals", () => {
+    view({ ...live, paid: { count: 5, totals: null } }, true);
+    expect(within(figureCard("Paid out")).getByText("—")).toBeInTheDocument();
+    expect(within(figureCard("Paid out")).getByText("5 payouts")).toBeInTheDocument();
+  });
+
+  it("never counts a negative number of other currencies", () => {
+    render(
+      <PayoutsDashboardView
+        initial={{ ...data, paidOut: [] }}
+        initialLive={live}
+        initialPeriod={{ fromDay: DAY, toDay: DAY }}
+        today={DAY}
+      />
+    );
+    expect(screen.queryByText(/\+-\d/)).not.toBeInTheDocument();
   });
 });

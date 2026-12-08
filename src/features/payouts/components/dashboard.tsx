@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { CircleCheck, CircleHelp, Receipt, Send, Timer } from "lucide-react";
+import { BadgeCheck, CircleCheck, CircleHelp, Receipt, Send, Timer } from "lucide-react";
 import {
   DashboardError,
   Empty,
@@ -49,6 +49,8 @@ import {
   defaultPayoutQuery,
   payoutHref,
   payoutListHref,
+  payoutsMadeHref,
+  type MadeTotal,
   showPayoutTime,
 } from "../service/model";
 
@@ -162,7 +164,10 @@ export function PayoutsDashboardView({
 
       {data && (
         <div className={cn("flex flex-col gap-5 transition-opacity", loading && "opacity-60")}>
-          <PeriodStatement figures={statement(data, list, live)} against={comparedWith} />
+          <PeriodStatement
+            figures={sample ? liveStatement(live) : statement(data, list, live)}
+            against={comparedWith}
+          />
 
           <div className={pair}>
             <ChartCard
@@ -348,6 +353,95 @@ type Part = { data: PayoutsDashboard; list: (filters?: string) => string };
  * The period's figures in the main currency, each against the previous period, then the payouts
  * whose outcome is unknown, live from payout-service, whatever the period.
  */
+/** A money card's value from payout-service's per-currency totals; a dash until it sends them. */
+function liveMoney(
+  totals: MadeTotal[] | null | undefined,
+  pick: (total: MadeTotal) => string | null
+) {
+  if (!totals) return { value: "—" };
+  const [main, ...rest] = totals.filter((total) => pick(total) !== null);
+  if (!main) return { value: totals.length ? "—" : "None" };
+  return {
+    value: formatMoney(pick(main)!, main.currency),
+    others: rest.length,
+  };
+}
+
+/**
+ * The cards from payout-service itself, while the portal API's figures are only a sample: what
+ * was paid out and charged (its totals, by completion day), the success rate from its own status
+ * counts, payouts made, and unknown outcomes. It has no time-to-pay figure, so that card waits.
+ */
+function liveStatement(live: LivePayouts | null): StatementFigure[] {
+  const paid = live?.paid ?? null;
+  const madeList = payoutsMadeHref(defaultPayoutQuery());
+  const amount = liveMoney(paid?.totals, (total) => total.amount);
+  const fees = liveMoney(paid?.totals, (total) => total.merchantCharges);
+  const count = (status: string) => live?.byStatus?.find((row) => row.status === status)?.count;
+  const success = count("SUCCESS");
+  const failed = count("FAILED");
+  const ended = success === undefined || failed === undefined ? null : success + failed;
+  const others = (n?: number) => (n ? `+${n} ${n === 1 ? "currency" : "currencies"}` : undefined);
+  return [
+    {
+      id: "paid",
+      label: "Paid out",
+      icon: Send,
+      hue: "blue",
+      href: madeList,
+      value: amount.value,
+      note: paid
+        ? [
+            `${whole.format(paid.count)} ${paid.count === 1 ? "payout" : "payouts"}`,
+            others(amount.others),
+          ]
+            .filter(Boolean)
+            .join(" · ")
+        : undefined,
+    },
+    {
+      id: "fees",
+      label: "Fees charged",
+      icon: Receipt,
+      hue: "teal",
+      href: madeList,
+      value: fees.value,
+      note: others(fees.others),
+    },
+    {
+      id: "success",
+      label: "Success rate",
+      icon: CircleCheck,
+      hue: "violet",
+      value: ended ? formatBps(Math.round(((success ?? 0) * 10000) / ended)) : "—",
+      note: ended ? `${whole.format(success ?? 0)} of ${whole.format(ended)} paid` : undefined,
+    },
+    {
+      id: "made",
+      label: "Payouts made",
+      icon: BadgeCheck,
+      hue: "teal",
+      href: madeList,
+      value: paid ? whole.format(paid.count) : "—",
+    },
+    unknownFigure(live),
+  ];
+}
+
+/** Every unknown outcome, whatever the period, from payout-service's worklist. */
+function unknownFigure(live: LivePayouts | null): StatementFigure {
+  return {
+    id: "unknown",
+    label: "Outcome unknown",
+    icon: CircleHelp,
+    hue: "red",
+    href: payoutListHref({ ...defaultPayoutQuery(), status: "UNKNOWN" }),
+    value: live?.unknown === null || live?.unknown === undefined ? "—" : whole.format(live.unknown),
+    note: "Check before any retry",
+    warn: Boolean(live?.unknown),
+  };
+}
+
 function statement(
   data: PayoutsDashboard,
   list: Part["list"],
@@ -355,7 +449,7 @@ function statement(
 ): StatementFigure[] {
   const main = data.paidOut[0];
   const before = main && data.previous.paidOut.find((row) => row.currency === main.currency);
-  const others = data.paidOut.length - 1;
+  const others = Math.max(0, data.paidOut.length - 1);
   const { completionSeconds: time, successRate: rate } = data;
   const money =
     main &&
@@ -423,18 +517,7 @@ function statement(
           : null,
       good: "down",
     },
-    {
-      id: "unknown",
-      label: "Outcome unknown",
-      icon: CircleHelp,
-      hue: "red",
-      // Every unknown outcome, whatever the period, as the count is.
-      href: payoutListHref({ ...defaultPayoutQuery(), status: "UNKNOWN" }),
-      value:
-        live?.unknown === null || live?.unknown === undefined ? "—" : whole.format(live.unknown),
-      note: "Check before any retry",
-      warn: Boolean(live?.unknown),
-    },
+    unknownFigure(live),
   ];
 }
 
