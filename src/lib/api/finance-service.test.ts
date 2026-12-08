@@ -14,6 +14,21 @@ const transport = new DirectServiceTransport(
   })
 );
 
+const opsTransport = new DirectServiceTransport(
+  settings({
+    FINANCE_SERVICE_BASE_URL: "https://finance.test/api/v1/",
+    FINANCE_SERVICE_DASHBOARD_API_KEY: "finance-key",
+    FINANCE_SERVICE_OPS_TOKEN: "t0k",
+  })
+);
+const opsRequest = {
+  method: "POST" as const,
+  path: "/ops/refunds",
+  routeTemplate: "/ops/refunds" as const,
+  body: {},
+  correlationId: "c",
+};
+
 const headersOf = (fetchMock: ReturnType<typeof vi.fn>) =>
   (fetchMock.mock.calls[0] as unknown as [URL, RequestInit])[1].headers as Record<string, string>;
 const urlOf = (fetchMock: ReturnType<typeof vi.fn>) =>
@@ -41,7 +56,7 @@ describe("finance-service transport", () => {
     expect(headers["X-User-Grants"]).toBeUndefined();
   });
 
-  it("never writes to the ledger: any non-GET is refused before a request is made", async () => {
+  it("reportsStayReadOnly: a write to a report route is refused before a request is made", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     await expect(
@@ -56,6 +71,62 @@ describe("finance-service transport", () => {
         z.unknown()
       )
     ).rejects.toThrow("Lookups against finance-service are read-only");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("reportsStillUseTheDashboardKey: no ops token is sent even when an actor is set", async () => {
+    const fetchMock = vi.fn(async () => new Response('{"payload":{}}', { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await opsTransport.request(
+      {
+        method: "GET",
+        path: "/reports/health",
+        routeTemplate: "/reports/health",
+        correlationId: "c",
+        actorId: 42,
+      },
+      z.unknown()
+    );
+    const headers = headersOf(fetchMock);
+    expect(headers["X-Dashboard-Api-Key"]).toBe("finance-key");
+    expect(headers["X-Finance-Ops-Token"]).toBeUndefined();
+    expect(headers["X-User-Id"]).toBeUndefined();
+  });
+
+  it("anOpsRouteSendsTheOpsTokenAndTheActor", async () => {
+    const fetchMock = vi.fn(async () => new Response('{"payload":{}}', { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await opsTransport.request({ ...opsRequest, actorId: 42 }, z.unknown());
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const headers = headersOf(fetchMock);
+    expect(headers["X-Finance-Ops-Token"]).toBe("t0k");
+    expect(headers["X-User-Id"]).toBe("42");
+    expect(headers["X-Dashboard-Api-Key"]).toBeUndefined();
+    expect(headers["X-User-Grants"]).toBeUndefined();
+    expect(headers["X-User-Roles"]).toBeUndefined();
+  });
+
+  it("anOpsRouteWithoutAnActorIsRefusedBeforeFetch", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(opsTransport.request(opsRequest, z.unknown())).rejects.toThrow(
+      "acting user is required"
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("anOpsRouteWithoutTheTokenIsRefused", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const tokenless = new DirectServiceTransport(
+      settings({
+        FINANCE_SERVICE_BASE_URL: "https://finance.test/api/v1",
+        FINANCE_SERVICE_DASHBOARD_API_KEY: "finance-key",
+      })
+    );
+    await expect(tokenless.request({ ...opsRequest, actorId: 42 }, z.unknown())).rejects.toThrow(
+      "FINANCE_SERVICE_OPS_TOKEN is not set"
+    );
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

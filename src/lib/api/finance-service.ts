@@ -9,9 +9,10 @@ import { readSessionToken } from "./session-api";
 
 /*
  * stride-finance-service (the ledger), called directly rather than through the portal BFF, and
- * always live. The portal only reads its back-office reports (`/reports/**`), authenticated with
- * the dashboard key; it sends no identity and never writes, so nothing here can post to the
- * ledger.
+ * always live. Reports (`/reports/**`) are read-only and authenticated with the dashboard key,
+ * with no identity. Ops refunds (`/ops/refunds/**`) are the only writes: they carry the ops token
+ * and the signed-in user as the actor (`X-User-Id`), and finance-service holds each refund for a
+ * second person to decide.
  */
 
 /** Money fields in finance-service reports: kept as exact decimal strings. */
@@ -34,6 +35,7 @@ export const FINANCE_EXACT_KEYS: ReadonlySet<string> = new Set([
   "available",
   "reserved",
   "total",
+  "providerFee",
   "activeHoldAmount",
   "feeRevenue",
   "providerFeeExpense",
@@ -54,8 +56,14 @@ export function financeServiceSettings(
     label: "finance-service",
     envPrefix: "FINANCE_SERVICE",
     keyedPrefixes: ["/reports/"],
-    // Read-only: no finance-service route takes a write from the portal.
+    // Reports are read-only; the ops routes take their own writes (see `ops`).
     writablePrefixes: [],
+    ops: {
+      prefixes: ["/ops/refunds"],
+      tokenHeader: "X-Finance-Ops-Token",
+      token: env.FINANCE_SERVICE_OPS_TOKEN ?? "",
+      tokenEnv: "FINANCE_SERVICE_OPS_TOKEN",
+    },
     exactKeys: FINANCE_EXACT_KEYS,
     baseUrl: serviceBaseUrl(env.FINANCE_SERVICE_BASE_URL),
     timeoutMs: Number.isInteger(timeout) && timeout > 0 ? timeout : 10_000,
