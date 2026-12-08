@@ -334,6 +334,98 @@ describe("payout lookups", () => {
     expect(request.mock.calls[0][0]).toMatchObject({ query: { page: 0, size: 25 } });
   });
 
+  describe("the overview's dashboard", () => {
+    const kes = (amount: string, count = 1) => ({ currency: "KES", count, amount });
+    const figures = {
+      paidOut: [{ ...kes("6400.00", 5), feeAmount: "25.00" }],
+      successRate: { success: 5, ended: 6, rateBps: 8333 },
+      completionSeconds: { count: 5, p50: 40, p95: 90 },
+    };
+    const payload = {
+      ...figures,
+      payouts: { total: 6, byStatus: { SUCCESS: 5, FAILED: 1 } },
+      providerSuccess: [
+        {
+          provider: { id: 1, code: "MPESA", name: "Safaricom M-Pesa" },
+          success: 5,
+          failed: 1,
+          returned: 0,
+          unknown: 0,
+          successRateBps: 8333,
+        },
+      ],
+      failureCodes: [{ failureCode: "UNSPECIFIED", count: 1 }],
+      topMerchants: [{ merchantId: 7, merchantName: "Acme", ...kes("9007199254740993.01", 5) }],
+      series: {
+        unit: "hour",
+        buckets: [
+          { start: "2026-12-08T00:00:00+03:00", paid: [kes("10.00")], successRateBps: 10000 },
+        ],
+      },
+      previous: {
+        ...figures,
+        fromDay: "2026-12-07",
+        toDay: "2026-12-07",
+        series: { unit: "hour", buckets: [{ start: "2026-12-07T00:00:00+03:00", paid: [] }] },
+      },
+    };
+
+    it("asks for the period's EAT days and keeps every amount exact", async () => {
+      const { client, request } = clientAnswering({ payload });
+      const read = await createPayoutLookupApi(client, "t").dashboard(
+        "2026-12-01",
+        "2026-12-01",
+        new Date("2026-12-08T10:00:00Z")
+      );
+      expect((request.mock.calls[0][0] as { path: string; query: object }).path).toBe(
+        "/ops/payouts/dashboard"
+      );
+      expect((request.mock.calls[0][0] as { query: object }).query).toEqual({
+        fromDay: "2026-12-01",
+        toDay: "2026-12-01",
+      });
+      if (!read.ok) throw new Error("read failed");
+      expect(read.data.paidOut).toEqual([{ ...kes("6400.00", 5), feeAmount: "25.00" }]);
+      expect(read.data.topMerchants[0].amount).toBe("9007199254740993.01");
+      expect(read.data.failureCodes).toEqual([{ failureCode: "UNSPECIFIED", count: 1 }]);
+      // payout-service has no rails; the overview counts destination types instead.
+      expect(read.data.payouts.byRail).toBeUndefined();
+      expect(read.data.series.buckets[0].start).toBe("2026-12-07T21:00:00.000Z");
+    });
+
+    it("gives the previous period as instants: whole when this period is over", async () => {
+      const { client } = clientAnswering({ payload });
+      const read = await createPayoutLookupApi(client, "t").dashboard(
+        "2026-12-01",
+        "2026-12-01",
+        new Date("2026-12-08T10:00:00Z")
+      );
+      if (!read.ok) throw new Error("read failed");
+      expect(read.data.previous.from).toBe("2026-12-06T21:00:00.000Z");
+      expect(read.data.previous.to).toBe("2026-12-07T21:00:00.000Z");
+    });
+
+    it("cuts the previous period at the time elapsed while this one runs", async () => {
+      const { client } = clientAnswering({ payload });
+      // 13:00 EAT on 8 Dec: yesterday is compared until 13:00 too.
+      const read = await createPayoutLookupApi(client, "t").dashboard(
+        "2026-12-08",
+        "2026-12-08",
+        new Date("2026-12-08T10:00:00Z")
+      );
+      if (!read.ok) throw new Error("read failed");
+      expect(read.data.previous.to).toBe("2026-12-07T10:00:00.000Z");
+    });
+
+    it("refuses an amount that isn't an exact decimal string", async () => {
+      const { client } = clientAnswering({
+        payload: { ...payload, paidOut: [{ ...kes("6400.00"), feeAmount: 25.5 }] },
+      });
+      const read = await createPayoutLookupApi(client, "t").dashboard("2026-12-08", "2026-12-08");
+      expect(read.ok).toBe(false);
+    });
+  });
+
   it("returns what the service answered when a read fails", async () => {
     const client = {
       request: vi.fn(async () => {

@@ -91,14 +91,21 @@ export interface Change {
 const MINUS = "\u2212";
 const ZERO = BigInt(0);
 
+/** Two exact decimal strings ("6400", "6400.00") as integers in the same smallest unit. */
+function sameScale(a: string, b: string): [bigint, bigint] {
+  const [aWhole, aPart = ""] = a.split(".");
+  const [bWhole, bPart = ""] = b.split(".");
+  const places = Math.max(aPart.length, bPart.length);
+  return [BigInt(aWhole + aPart.padEnd(places, "0")), BigInt(bWhole + bPart.padEnd(places, "0"))];
+}
+
 /**
  * Money (or a count) against the previous period, in percent to one decimal, worked out on the
- * exact whole-unit strings so amounts beyond 2^53 compare correctly. Null without a comparison.
+ * exact decimal strings so amounts beyond 2^53 compare correctly. Null without a comparison.
  */
 export function moneyChange(current: string, previous: string | undefined): Change | null {
   if (previous === undefined) return null;
-  const now = BigInt(current);
-  const before = BigInt(previous);
+  const [now, before] = sameScale(current, previous);
   if (before === ZERO) return now === ZERO ? null : { direction: "up", text: "New this period" };
   const diff = now - before;
   const tenths = (diff < ZERO ? -diff : diff) * BigInt(1000);

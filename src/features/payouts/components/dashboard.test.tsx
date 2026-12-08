@@ -202,6 +202,32 @@ describe("payouts overview", () => {
     expect(within(figureCard("Paid out")).getByText("5 payouts")).toBeInTheDocument();
   });
 
+  it("shows payout-service's own figures as real, opening its lists", () => {
+    const { byRail, ...payouts } = data.payouts;
+    void byRail;
+    render(
+      <PayoutsDashboardView
+        initial={{ ...data, source: "payout-service", payouts }}
+        initialLive={live}
+        sample
+        initialPeriod={{ fromDay: DAY, toDay: DAY }}
+        today={DAY}
+      />
+    );
+    expect(screen.queryByText(/Sample figures/)).not.toBeInTheDocument();
+    expect(within(figureCard("Paid out")).getByText("KES 12,500")).toBeInTheDocument();
+    expect(within(figureCard("Paid out")).getByRole("link")).toHaveAttribute(
+      "href",
+      `/payouts/made?fromDay=${DAY}&toDay=${DAY}`
+    );
+    expect(screen.getByRole("heading", { name: "Paid to" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "By rail" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Acme" })).toHaveAttribute(
+      "href",
+      `/payouts/made?merchantId=7&fromDay=${DAY}&toDay=${DAY}`
+    );
+  });
+
   it("never counts a negative number of other currencies", () => {
     render(
       <PayoutsDashboardView

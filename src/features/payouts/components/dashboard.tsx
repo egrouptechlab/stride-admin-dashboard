@@ -102,7 +102,7 @@ export function PayoutsDashboardView({
   initialLive,
   initialPeriod,
   today,
-  sample = false,
+  sample: portalSample = false,
 }: {
   initial: PayoutsDashboard | null;
   initialLive: LivePayouts | null;
@@ -117,8 +117,25 @@ export function PayoutsDashboardView({
     loadPayoutDashboardAction
   );
   const { live, message: liveError, loading: liveLoading } = useLivePayouts(initialLive, period);
+  // payout-service's own figures are never a sample; the portal API's are while it is the mock.
+  const fromService = data?.source === "payout-service";
+  const sample = portalSample && !fromService;
   const days = `from=${period.fromDay}&to=${period.toDay}`;
-  const list = (filters = "") => `/payouts/list?${filters ? `${filters}&` : ""}${days}`;
+  const portalList = (filters = "") => `/payouts/list?${filters ? `${filters}&` : ""}${days}`;
+  // payout-service's figures open its own lists: paid ones in Payouts made, the rest by status.
+  const serviceList = (filters = "") => {
+    const asked = new URLSearchParams(filters);
+    const query = {
+      ...defaultPayoutQuery(),
+      merchantId: asked.get("merchant") ?? "",
+      fromDay: period.fromDay,
+      toDay: period.toDay,
+    };
+    if (asked.get("status") === "SUCCESS") return payoutsMadeHref(query);
+    if (asked.has("failure")) return payoutListHref({ ...query, status: "FAILED" });
+    return payoutListHref({ ...query, status: asked.get("status") ?? "" });
+  };
+  const list = fromService ? serviceList : portalList;
   // The live list filters by fromDay/toDay; the period's days carry over as they are.
   const liveList = (status = "") =>
     payoutListHref({
@@ -201,8 +218,9 @@ export function PayoutsDashboardView({
             <ChartCard title="Providers" period={label} table={providerTable(data)}>
               <ProviderOutcomes data={data} />
             </ChartCard>
-            {sample ? (
-              // The rails are only a sample; payout-service counts where the payouts went.
+            {sample || !data.payouts.byRail ? (
+              // payout-service has no rails (and the portal's are a sample): it counts where the
+              // payouts went instead.
               <ChartCard
                 title="Paid to"
                 period={label}
@@ -233,7 +251,7 @@ export function PayoutsDashboardView({
                 period={label}
                 table={{
                   columns: ["Rail", "Payouts"],
-                  rows: data.payouts.byRail.map((row) => [
+                  rows: (data.payouts.byRail ?? []).map((row) => [
                     labelOf(RAIL_LABELS, row.rail),
                     whole.format(row.count),
                   ]),
@@ -633,13 +651,14 @@ function TopMerchants({ data, list }: Part) {
 }
 
 function ByRail({ data, list }: Part) {
-  const total = data.payouts.byRail.reduce((sum, row) => sum + row.count, 0);
+  const rails = data.payouts.byRail ?? [];
+  const total = rails.reduce((sum, row) => sum + row.count, 0);
   return (
     <DonutChart
       empty="No payouts sent to a provider in the period."
       centre={{ value: whole.format(total), label: "sent" }}
       other={(rest) => whole.format(rest.reduce((sum, slice) => sum + slice.size, 0))}
-      slices={data.payouts.byRail.map((row) => ({
+      slices={rails.map((row) => ({
         key: row.rail,
         name: labelOf(RAIL_LABELS, row.rail),
         label: labelOf(RAIL_LABELS, row.rail),
