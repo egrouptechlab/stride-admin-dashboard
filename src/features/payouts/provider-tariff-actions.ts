@@ -12,6 +12,7 @@ import { localDateTime } from "@/features/collections/config/schemas";
 import { actionResult, invalidInput, type ActionResult } from "@/lib/api/action-result";
 import { PERMISSIONS } from "@/lib/auth/catalog";
 import { sessionCan } from "@/lib/auth/session-server";
+import { eatToNairobiServiceTime as payoutTime } from "@/lib/time";
 import { PAYOUT_TYPES } from "./service/model";
 import { TARIFF_OVERLAP_MESSAGE } from "./provider-tariffs";
 
@@ -52,9 +53,6 @@ const updateInput = z
   .refine(endsAfterStart, END_RULE);
 
 const deactivateInput = z.strictObject({ id });
-
-/** `2026-12-09T01:30` typed in EAT → `2026-12-09T01:30:00`, Payout's own (Nairobi) time. */
-const payoutTime = (local: string) => `${local}:00`;
 
 /** The reply for what payout-service answered: an overlap in plain words, with its code. */
 function reply(result: WriteResult, success: string): ActionResult {

@@ -13,7 +13,7 @@ import { actionResult, invalidInput, type ActionResult } from "@/lib/api/action-
 import { PERMISSIONS, type PermissionCode } from "@/lib/auth/catalog";
 import { sessionCan } from "@/lib/auth/session-server";
 import { parseWholeAmount } from "@/lib/money";
-import { eatToServiceTime } from "@/lib/time";
+import { eatToNairobiServiceTime, eatToServiceTime } from "@/lib/time";
 import { configApi, type ConfigApi, type WriteResult } from "./api";
 import { CONFIG_BASE, merchantHref, SERVICE_LABEL, type ConfigService } from "./model";
 import {
@@ -203,10 +203,13 @@ export async function assignChargeAction(input: unknown): Promise<ActionResult> 
     chargeAssignInput,
     input,
     async ({ merchantId, serviceId, effectiveFrom, effectiveTo, ...rest }, t) => {
+      // collection-service keeps these in UTC (JVM zone and Clock are UTC); payout-service reads
+      // its API LocalDateTime fields in Africa/Nairobi (TimeConfig), so EAT goes unconverted.
+      const toService = t.service === "payout" ? eatToNairobiServiceTime : eatToServiceTime;
       const result = await t.api.assignCharge(serviceId, {
         ...rest,
-        effectiveFrom: eatToServiceTime(effectiveFrom),
-        effectiveTo: effectiveTo ? eatToServiceTime(effectiveTo) : null,
+        effectiveFrom: toService(effectiveFrom),
+        effectiveTo: effectiveTo ? toService(effectiveTo) : null,
       });
       if (result.ok) {
         revalidatePath(t.merchantHref(merchantId));

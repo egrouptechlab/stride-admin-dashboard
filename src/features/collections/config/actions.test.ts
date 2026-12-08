@@ -125,7 +125,7 @@ describe("collection configuration actions", () => {
     });
   });
 
-  it("send a charge's East Africa Time dates to the service in UTC", async () => {
+  it("send a charge's East Africa Time dates to collection-service in UTC", async () => {
     can.codes = new Set(["psp.fee.manage"]);
     await assignChargeAction({
       merchantId: 1,
@@ -158,6 +158,30 @@ describe("collection configuration actions", () => {
     expect(backwards).toMatchObject({
       resultCode: 422,
       fieldErrors: { effectiveTo: "Ends after it starts" },
+    });
+  });
+
+  it("chargeDatesGoToPayoutInNairobiTime", async () => {
+    can.codes = new Set(["psp.payout.fee_manage"]);
+    await assignChargeAction({
+      service: "payout",
+      merchantId: 1,
+      serviceId: 4,
+      chargeTypeId: 1,
+      feePlanId: 2,
+      paidBy: "CUSTOMER",
+      payeeRef: "",
+      effectiveFrom: "2026-12-01T00:00",
+      effectiveTo: "2026-12-31T23:30",
+    });
+    expect(served.services).toEqual(["payout"]);
+    expect(api.assignCharge).toHaveBeenCalledWith(4, {
+      chargeTypeId: 1,
+      feePlanId: 2,
+      paidBy: "CUSTOMER",
+      payeeRef: null,
+      effectiveFrom: "2026-12-01T00:00:00",
+      effectiveTo: "2026-12-31T23:30:00",
     });
   });
 

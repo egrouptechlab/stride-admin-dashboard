@@ -3,6 +3,7 @@ import {
   eatDayToUtcRange,
   eatGreeting,
   eatToday,
+  eatToNairobiServiceTime,
   eatToServiceTime,
   formatDateTime,
   formatEatDate,
@@ -105,6 +106,12 @@ describe("eatGreeting and formatEatLongDate", () => {
 
   it("writes today's EAT date in full", () => {
     expect(formatEatLongDate(new Date("2026-11-11T21:30:00Z"))).toBe("Thursday, 12 Nov 2026");
+  });
+});
+
+describe("eatToNairobiServiceTime", () => {
+  it("sends EAT wall-clock time unconverted, with seconds, across midnight", () => {
+    expect(eatToNairobiServiceTime("2026-12-09T01:30")).toBe("2026-12-09T01:30:00");
   });
 });
 

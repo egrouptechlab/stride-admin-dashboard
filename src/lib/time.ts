@@ -126,6 +126,14 @@ export function formatEatLongDate(now: Date = new Date()): string {
   return `${WEEKDAYS[weekday]}, ${pad(day)} ${MONTHS_SHORT[month]} ${year}`;
 }
 
+/**
+ * `2026-12-09T01:30` typed in East Africa Time as `2026-12-09T01:30:00`, unconverted, for a service
+ * that reads its API `LocalDateTime` fields in Africa/Nairobi (payout-service's TimeConfig).
+ */
+export function eatToNairobiServiceTime(local: string): string {
+  return `${local}:00`;
+}
+
 /** `2026-12-01T09:30` in East Africa Time (UTC+3, no daylight saving) as the service's UTC time. */
 export function eatToServiceTime(local: string): string {
   const instant = new Date(Date.parse(`${local}:00+03:00`));

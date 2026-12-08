@@ -10,6 +10,9 @@ import {
   type ConfigService,
   type MerchantQuery,
 } from "../model";
+import { readPayoutTime, showPayoutTime } from "@/features/payouts/service/model";
+import { readServiceTime } from "../../service/model";
+import { showTime } from "../../service/components/parts";
 
 const ConfigServiceContext = createContext<ConfigService>("collection");
 
@@ -41,5 +44,14 @@ export function useConfigService() {
     merchantHref: (id: number) => merchantHref(id, service),
     merchantListHref: (query: Partial<MerchantQuery>) => merchantListHref(query, service),
     feeBandsHref: (code?: string) => feeBandsHref(code, service),
+    /**
+     * A zoneless service time on screen in EAT: collection-service writes UTC, payout-service
+     * Nairobi time (its TimeConfig).
+     */
+    showTime: (value: string | null | undefined) =>
+      service === "payout" ? showPayoutTime(value) : showTime(value ?? null),
+    /** The same time as a UTC instant, for sorting. */
+    readTime: (value: string | null | undefined) =>
+      service === "payout" ? readPayoutTime(value) : readServiceTime(value),
   };
 }
