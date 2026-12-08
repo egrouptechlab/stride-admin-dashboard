@@ -8,6 +8,7 @@
  * currencies `psp.provider.manage`. Amounts are whole units, refused rather than rounded.
  */
 import { revalidatePath } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
 import type { z } from "zod";
 import { actionResult, invalidInput, type ActionResult } from "@/lib/api/action-result";
 import { PERMISSIONS, type PermissionCode } from "@/lib/auth/catalog";
@@ -100,7 +101,9 @@ async function guarded<S extends z.ZodType>(
       merchantHref: (id) => merchantHref(id, service),
       reply: (result, success) => reply(service, result, success),
     });
-  } catch {
+  } catch (error) {
+    // redirect(), notFound() and request-time bailouts are Next's to handle, not a failed save.
+    unstable_rethrow(error);
     return actionResult(500, "Could not save this change. Try again.");
   }
 }

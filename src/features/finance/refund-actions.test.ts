@@ -10,6 +10,8 @@ vi.mock("@/lib/auth/session-server", () => ({
 }));
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireSession } from "@/lib/auth/session-server";
 import { approveRefundAction, proposeRefundAction, rejectRefundAction } from "./refund-actions";
 
 /*
@@ -241,6 +243,14 @@ describe("approving a refund", () => {
       resultCode: 409,
       message: "Payout couldn't send this refund. Nothing was taken from the merchant.",
     });
+  });
+
+  it("aSignInRedirectIsNotSwallowed", async () => {
+    vi.mocked(requireSession).mockImplementationOnce(async () => redirect("/login"));
+    await expect(approveRefundAction({ refundId })).rejects.toMatchObject({
+      digest: expect.stringMatching(/^NEXT_REDIRECT;.*;\/login;/),
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("aTimeoutSaysFinanceDidNotAnswer", async () => {

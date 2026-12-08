@@ -6,6 +6,7 @@
  * strict: a field the form doesn't have (an actor, a status) is refused.
  */
 import { revalidatePath } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import { configApi, type WriteResult } from "@/features/collections/config/api";
 import { localDateTime } from "@/features/collections/config/schemas";
@@ -83,7 +84,9 @@ async function guarded<S extends z.ZodType>(
   if (!parsed.success) return invalidInput(parsed.error, "Check the highlighted fields");
   try {
     return await run(parsed.data, await configApi("payout"));
-  } catch {
+  } catch (error) {
+    // redirect(), notFound() and request-time bailouts are Next's to handle, not a failed save.
+    unstable_rethrow(error);
     return actionResult(500, "Could not save this change. Try again.");
   }
 }

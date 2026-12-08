@@ -15,6 +15,7 @@ const api = vi.hoisted(() => ({
 vi.mock("@/features/collections/config/api", () => ({ configApi: async () => api }));
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import {
   createProviderTariffAction,
   deactivateProviderTariffAction,
@@ -135,6 +136,13 @@ describe("provider tariff actions", () => {
     expect(reply).toMatchObject({ success: true, message: "Provider tariff deactivated" });
     expect(api.deactivateProviderTariff).toHaveBeenCalledWith(8);
     expect(revalidatePath).toHaveBeenCalledWith("/payouts/provider-tariffs");
+  });
+
+  it("aSignInRedirectIsNotSwallowed", async () => {
+    api.deactivateProviderTariff.mockImplementation(async () => redirect("/login"));
+    await expect(deactivateProviderTariffAction({ id: 8 })).rejects.toMatchObject({
+      digest: expect.stringMatching(/^NEXT_REDIRECT;.*;\/login;/),
+    });
   });
 
   it("answers a thrown call plainly", async () => {

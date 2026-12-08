@@ -5,6 +5,7 @@
  * refuses the proposer's own approval, which shows here in plain words with its code.
  */
 import { revalidatePath } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import { actionResult, invalidInput, type ActionResult } from "@/lib/api/action-result";
 import { PERMISSIONS } from "@/lib/auth/catalog";
@@ -51,6 +52,8 @@ async function guarded<S extends z.ZodType>(
     const { user } = await requireSession();
     return await run(parsed.data, user.id);
   } catch (error) {
+    // redirect(), notFound() and request-time bailouts are Next's to handle, not a failed save.
+    unstable_rethrow(error);
     console.error("[refunds]", {
       kind: "unexpected",
       message: error instanceof Error ? error.message : String(error),

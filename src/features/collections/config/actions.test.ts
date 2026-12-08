@@ -25,6 +25,7 @@ vi.mock("./api", () => ({
 }));
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import {
   assignChargeAction,
   createChargeTypeAction,
@@ -297,6 +298,14 @@ describe("the provider fee category", () => {
     expect(api.createChargeType).toHaveBeenCalledWith(
       expect.objectContaining({ category: "PROVIDER" })
     );
+  });
+
+  it("aSignInRedirectIsNotSwallowed", async () => {
+    can.codes = new Set(["psp.payout.fee_manage"]);
+    api.createChargeType.mockImplementation(async () => redirect("/login"));
+    await expect(
+      createChargeTypeAction({ ...chargeType, service: "payout" })
+    ).rejects.toMatchObject({ digest: expect.stringMatching(/^NEXT_REDIRECT;.*;\/login;/) });
   });
 
   it("providerCategoryIsRefusedForCollectionOnUpdate", async () => {
