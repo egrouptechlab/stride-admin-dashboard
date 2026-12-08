@@ -9,7 +9,7 @@ import { defaultChargeReportQuery } from "@/features/collections/service/model";
 import { loadChargeReport, loadMerchantOptions } from "@/features/collections/service/report";
 
 /**
- * Charges report: every fee priced on a payment request, across every merchant, live from
+ * Collection charges: every fee priced on a payment request, across every merchant, live from
  * collection-service's back-office route (`GET /reports/payment-request-charges`), with the
  * amount totalled per currency.
  */
@@ -25,7 +25,7 @@ export default async function ChargesReportPage() {
   ]);
   return (
     <>
-      <PageHeading title="Charges report" section="Collections" />
+      <PageHeading title="Collection charges" section="Collections" />
       <ChargeReport
         initial={page.ok ? page.data : null}
         initialError={page.ok ? null : page.error}

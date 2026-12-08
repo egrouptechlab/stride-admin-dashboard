@@ -112,7 +112,7 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           icon: BanknoteArrowDown,
         },
         {
-          label: "Charges report",
+          label: "Collection charges",
           href: "/collections/charges-report",
           permissions: [PERMISSIONS.collectionView],
           icon: Coins,
