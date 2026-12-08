@@ -75,8 +75,8 @@ describe("platform roles", () => {
       expect(holders(code)).toEqual(["PSP_FINANCE", "PSP_SUPER_ADMIN"]);
   });
 
-  it("keep platform payments maker-checker across roles: Operations propose, Finance approves", () => {
-    expect(holders(P.platformPropose)).toEqual(holders(P.refundPropose));
+  it("let Operations and Finance propose platform payments, and only Finance approve them", () => {
+    expect(holders(P.platformPropose)).toEqual([...holders(P.refundPropose), "PSP_FINANCE"].sort());
     expect(holders(P.platformApprove)).toEqual(holders(P.refundApprove));
     expect(P.platformPropose).toBe("psp.platform.propose");
     expect(P.platformApprove).toBe("psp.platform.approve");

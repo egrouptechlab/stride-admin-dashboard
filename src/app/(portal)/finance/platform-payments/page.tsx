@@ -18,8 +18,8 @@ import {
 } from "@/features/finance/platform-payments-api";
 
 /**
- * Payments to platforms waiting for a second person, and the history by status. Operations propose
- * (`psp.platform.propose`); Finance approves (`psp.platform.approve`). Whoever proposed a payment sees
+ * Payments to platforms waiting for a second person, and the history by status. Operations and
+ * Finance propose (`psp.platform.propose`); Finance approves (`psp.platform.approve`). Whoever proposed a payment sees
  * why they can't approve it.
  */
 export default async function PlatformPaymentsPage({

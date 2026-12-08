@@ -104,6 +104,8 @@ const financeOps = [
   P.ledgerAdjust,
   P.floatFund,
   P.refundApprove,
+  // Finance also raises system payouts itself; Finance-service still refuses the proposer's own approval.
+  P.platformPropose,
   P.platformApprove,
 ] as const;
 const administration = [P.staffManage, P.roleManage, P.auditView] as const;
@@ -152,7 +154,9 @@ export const ROLES: readonly RoleDefinition[] = [
     audience: "STAFF",
     description:
       "Can do anything on the platform; still never approves their own work or changes their own access",
-    permissions: [...views, ...businessOps, ...operations, ...financeOps, ...administration],
+    permissions: [
+      ...new Set([...views, ...businessOps, ...operations, ...financeOps, ...administration]),
+    ],
   },
   {
     code: "PSP_ADMIN",
