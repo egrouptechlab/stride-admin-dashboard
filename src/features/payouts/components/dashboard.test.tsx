@@ -60,6 +60,11 @@ const live: LivePayouts = {
   ],
   total: 6,
   unknown: 2,
+  byDestination: [
+    { destinationType: "MOBILE_MONEY", count: 5 },
+    { destinationType: "PESALINK_PHONE", count: 0 },
+    { destinationType: "BANK_ACCOUNT", count: 1 },
+  ],
   paid: {
     count: 5,
     totals: [
@@ -177,6 +182,18 @@ describe("payouts overview", () => {
     // 4 paid of the 5 that ended (paid or failed), as payout-service counts them.
     expect(within(figureCard("Success rate")).getByText("80.00%")).toBeInTheDocument();
     expect(screen.queryByText("Time to pay")).not.toBeInTheDocument();
+  });
+
+  it("counts where payouts were paid from payout-service while the rails are only a sample", () => {
+    view(live, true);
+    expect(screen.queryByRole("heading", { name: "By rail" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Table view of Paid to/ }));
+    const card = screen.getByRole("region", { name: "Paid to" });
+    const table = within(card).getByRole("table");
+    expect(within(table).getByText("Mobile money")).toBeInTheDocument();
+    expect(within(table).getByText("Bank account")).toBeInTheDocument();
+    // A type with no payouts in the period is left out, never shown as a sample's guess.
+    expect(within(table).queryByText("PesaLink (phone)")).not.toBeInTheDocument();
   });
 
   it("shows a dash, never zero, while payout-service sends no totals", () => {
