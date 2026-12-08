@@ -106,6 +106,26 @@ describe("finance-service transport", () => {
     expect(headers["X-User-Roles"]).toBeUndefined();
   });
 
+  it("platformPaymentRoutesAreOpsRoutes", async () => {
+    const fetchMock = vi.fn(async () => new Response('{"payload":{}}', { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await opsTransport.request(
+      {
+        method: "POST",
+        path: "/ops/platform-payments/6f1c0a52-3f0e-4a57-9a58-0d4f6e2d9b11/approve",
+        routeTemplate: "/ops/platform-payments/:paymentId/approve",
+        body: {},
+        correlationId: "c",
+        actorId: 42,
+      },
+      z.unknown()
+    );
+    const headers = headersOf(fetchMock);
+    expect(headers["X-Finance-Ops-Token"]).toBe("t0k");
+    expect(headers["X-User-Id"]).toBe("42");
+    expect(headers["X-Dashboard-Api-Key"]).toBeUndefined();
+  });
+
   it("anOpsRouteWithoutAnActorIsRefusedBeforeFetch", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);

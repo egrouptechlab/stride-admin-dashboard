@@ -1,0 +1,351 @@
+"use client";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { ActionDialog } from "@/components/ui/action-dialog";
+import { Button } from "@/components/ui/button";
+import { fieldClass } from "@/components/ui/form-styles";
+import { MoneyInput } from "@/components/ui/money-input";
+import { useActionSubmit } from "@/components/ui/use-action-submit";
+import { formatMoney, parseWholeAmount } from "@/lib/money";
+import { cn } from "@/lib/utils";
+import { proposePlatformPaymentAction } from "../platform-payment-actions";
+import {
+  MAX_INVOICE_REFERENCE,
+  MAX_NARRATION,
+  MAX_PAYEE_NAME,
+  PLATFORM_PROPOSED_MESSAGE,
+  validateDestination,
+  destinationsFor,
+  MAX_ACCOUNT_REFERENCE,
+  type PlatformDestinationType,
+  type PlatformFloat,
+} from "../platform-payments";
+
+const HINT =
+  "Finance keeps no payee list: type who is being paid and where. Another person must approve before any money moves. Payments are never edited; to change one, reject it and propose again.";
+
+const DESTINATION_OPTIONS: { value: PlatformDestinationType; label: string }[] = [
+  { value: "MPESA", label: "M-Pesa number" },
+  { value: "BANK", label: "Bank" },
+  { value: "IM_ACCOUNT", label: "I&M account" },
+  { value: "PAYBILL", label: "Paybill" },
+  { value: "TILL", label: "Till" },
+];
+
+/** "Propose platform payment" and its dialog; `floats` are the payout floats a payment can be drawn from. */
+export function ProposePlatformPaymentButton({ floats }: { floats: PlatformFloat[] }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Propose platform payment</Button>
+      <ActionDialog
+        open={open}
+        busy={busy}
+        onClose={() => setOpen(false)}
+        title="Propose platform payment"
+        description={HINT}
+      >
+        {open && (
+          <ProposePlatformPaymentForm
+            floats={floats}
+            onBusy={setBusy}
+            onClose={() => setOpen(false)}
+          />
+        )}
+      </ActionDialog>
+    </>
+  );
+}
+
+function Field({
+  label,
+  name,
+  errors,
+  required = true,
+  hint,
+  children,
+}: {
+  label: string;
+  name: string;
+  errors: Record<string, string>;
+  required?: boolean;
+  hint?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="flex flex-col text-body font-semibold text-psp-ink-soft">
+      <span>
+        {label} {required && <span className="text-psp-danger">*</span>}
+      </span>
+      {children}
+      {hint && <span className="mt-1 text-note font-normal text-psp-muted">{hint}</span>}
+      {errors[name] && (
+        <span className="mt-1 text-note font-normal text-psp-danger">{errors[name]}</span>
+      )}
+    </label>
+  );
+}
+
+/**
+ * Mounted per open, so the fields start empty and a fresh `reference` is made. A retry of the same
+ * dialog sends the same reference, so Finance can't propose the payment twice.
+ */
+function ProposePlatformPaymentForm({
+  floats,
+  onBusy,
+  onClose,
+}: {
+  floats: PlatformFloat[];
+  onBusy: (busy: boolean) => void;
+  onClose: () => void;
+}) {
+  const router = useRouter();
+  const [reference] = useState(() => crypto.randomUUID());
+  const [payeeName, setPayeeName] = useState("");
+  const [type, setType] = useState<PlatformDestinationType>("MPESA");
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [bankCode, setBankCode] = useState("");
+  const [bankAccountNumber, setBankAccountNumber] = useState("");
+  const [bankAccountName, setBankAccountName] = useState("");
+  const [shortCode, setShortCode] = useState("");
+  const [accountReference, setAccountReference] = useState("");
+  const [floatId, setFloatId] = useState(
+    floats.length === 1 ? String(floats[0].payoutAccountId) : ""
+  );
+  const [value, setValue] = useState("");
+  const [narration, setNarration] = useState("");
+  const [invoiceReference, setInvoiceReference] = useState("");
+  const selected = floats.find((candidate) => String(candidate.payoutAccountId) === floatId);
+  const allowed = selected ? destinationsFor(selected.providerCode) : [];
+  const submit = useActionSubmit((message) => {
+    onClose();
+    toast.success(message, {
+      action: {
+        label: "Open platform payments",
+        onClick: () => router.push("/finance/platform-payments"),
+      },
+    });
+    router.refresh();
+  });
+  useEffect(() => {
+    onBusy(submit.busy);
+    return () => onBusy(false);
+  }, [submit.busy, onBusy]);
+
+  const payee = payeeName.trim();
+  const note = narration.trim();
+  const whole = parseWholeAmount(value, { min: BigInt(1) });
+  const destination = validateDestination(
+    type === "MPESA"
+      ? { type, phoneNumber: phoneNumber.trim() }
+      : type === "TILL"
+        ? { type, shortCode: shortCode.trim() }
+        : type === "PAYBILL"
+          ? { type, shortCode: shortCode.trim(), accountReference }
+          : type === "IM_ACCOUNT"
+            ? { type, bankAccountNumber, bankAccountName }
+            : { type, bankCode, bankAccountNumber, bankAccountName }
+  );
+  const ready =
+    payee.length > 0 &&
+    payee.length <= MAX_PAYEE_NAME &&
+    destination.ok &&
+    floatId !== "" &&
+    selected !== undefined &&
+    allowed.includes(type) &&
+    whole !== null &&
+    note.length > 0 &&
+    note.length <= MAX_NARRATION;
+  const errors = submit.fieldErrors;
+  const input = (
+    name: string,
+    current: string,
+    set: (next: string) => void,
+    options: { maxLength?: number; placeholder?: string } = {}
+  ) => (
+    <input
+      name={name}
+      value={current}
+      disabled={submit.busy}
+      onChange={(event) => set(event.target.value)}
+      className={cn(fieldClass, "font-normal")}
+      {...options}
+    />
+  );
+  return (
+    <form
+      className="flex flex-col gap-4"
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!ready || submit.busy) return;
+        void submit.run(
+          proposePlatformPaymentAction({
+            reference,
+            payeeName: payee,
+            destinationType: type,
+            ...(type === "MPESA"
+              ? { phoneNumber: phoneNumber.trim() }
+              : type === "TILL"
+                ? { shortCode: shortCode.trim() }
+                : type === "PAYBILL"
+                  ? { shortCode: shortCode.trim(), accountReference: accountReference.trim() }
+                  : type === "IM_ACCOUNT"
+                    ? {
+                        bankAccountNumber: bankAccountNumber.trim(),
+                        bankAccountName: bankAccountName.trim(),
+                      }
+                    : {
+                        bankCode: bankCode.trim(),
+                        bankAccountNumber: bankAccountNumber.trim(),
+                        bankAccountName: bankAccountName.trim(),
+                      }),
+            payoutAccountId: Number(floatId),
+            payoutAccountIdentifier: selected?.identifier ?? "",
+            amount: value,
+            currency: "KES",
+            narration: note,
+            ...(invoiceReference.trim() ? { invoiceReference: invoiceReference.trim() } : {}),
+          }),
+          PLATFORM_PROPOSED_MESSAGE
+        );
+      }}
+    >
+      {submit.error && (
+        <p role="alert" className="text-body text-psp-danger">
+          {submit.error}
+        </p>
+      )}
+      <Field label="Pay from" name="payoutAccountId" errors={errors}>
+        <select
+          name="payoutAccountId"
+          value={floatId}
+          disabled={submit.busy}
+          onChange={(event) => {
+            const next = floats.find(
+              (candidate) => String(candidate.payoutAccountId) === event.target.value
+            );
+            setFloatId(event.target.value);
+            if (!next || !destinationsFor(next.providerCode).includes(type)) setType("MPESA");
+          }}
+          className={cn(fieldClass, "font-normal")}
+        >
+          <option value="">
+            {floats.length === 0 ? "No payout float available" : "Choose a float"}
+          </option>
+          {floats.map((float) => (
+            <option key={float.payoutAccountId} value={float.payoutAccountId}>
+              {float.name} — {formatMoney(float.balance, float.currency)}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Payee name" name="payeeName" errors={errors}>
+        {input("payeeName", payeeName, setPayeeName, { maxLength: MAX_PAYEE_NAME })}
+      </Field>
+      <Field label="Pay to" name="destinationType" errors={errors}>
+        <select
+          name="destinationType"
+          value={type}
+          disabled={submit.busy || !selected}
+          onChange={(event) => setType(event.target.value as PlatformDestinationType)}
+          className={cn(fieldClass, "font-normal")}
+        >
+          {!selected && <option value="MPESA">Choose a float first</option>}
+          {DESTINATION_OPTIONS.filter((option) => allowed.includes(option.value)).map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </Field>
+      {type === "MPESA" ? (
+        <Field
+          label="M-Pesa number"
+          name="phoneNumber"
+          errors={errors}
+          hint="Format 2547XXXXXXXX or 2541XXXXXXXX"
+        >
+          {input("phoneNumber", phoneNumber, setPhoneNumber, { placeholder: "254712345678" })}
+        </Field>
+      ) : type === "TILL" || type === "PAYBILL" ? (
+        <>
+          <Field
+            label={type === "TILL" ? "Till number" : "Paybill number"}
+            name="shortCode"
+            errors={errors}
+          >
+            {input("shortCode", shortCode, setShortCode)}
+          </Field>
+          {type === "PAYBILL" && (
+            <Field
+              label="Account reference"
+              name="accountReference"
+              errors={errors}
+              hint="What the payee's paybill is paid into, at most 40 characters"
+            >
+              {input("accountReference", accountReference, setAccountReference, {
+                maxLength: MAX_ACCOUNT_REFERENCE,
+              })}
+            </Field>
+          )}
+        </>
+      ) : (
+        <>
+          {type === "BANK" && (
+            <Field label="Bank code" name="bankCode" errors={errors}>
+              {input("bankCode", bankCode, setBankCode)}
+            </Field>
+          )}
+          <Field label="Account number" name="bankAccountNumber" errors={errors}>
+            {input("bankAccountNumber", bankAccountNumber, setBankAccountNumber)}
+          </Field>
+          <Field label="Account name" name="bankAccountName" errors={errors}>
+            {input("bankAccountName", bankAccountName, setBankAccountName)}
+          </Field>
+        </>
+      )}
+      <MoneyInput
+        label="Amount"
+        name="amount"
+        currency="KES"
+        value={value}
+        onChange={setValue}
+        errors={errors}
+        required
+        disabled={submit.busy}
+      />
+      <Field label="Narration" name="narration" errors={errors}>
+        <textarea
+          name="narration"
+          rows={2}
+          maxLength={MAX_NARRATION}
+          value={narration}
+          disabled={submit.busy}
+          onChange={(event) => setNarration(event.target.value)}
+          placeholder="What this payment is for"
+          className={cn(fieldClass, "resize-y font-normal")}
+        />
+      </Field>
+      <Field label="Invoice reference" name="invoiceReference" errors={errors} required={false}>
+        {input("invoiceReference", invoiceReference, setInvoiceReference, {
+          maxLength: MAX_INVOICE_REFERENCE,
+        })}
+      </Field>
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="outline" onClick={onClose} disabled={submit.busy}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={!ready || submit.busy}>
+          {submit.busy
+            ? "Proposing…"
+            : whole !== null && payee
+              ? `Propose ${formatMoney(whole, "KES")} to ${payee}`
+              : "Propose platform payment"}
+        </Button>
+      </div>
+    </form>
+  );
+}

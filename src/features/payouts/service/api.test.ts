@@ -324,6 +324,41 @@ describe("payout lookups", () => {
     ]);
   });
 
+  it("reads the system merchant's accounts with their provider and unmasked identifier", async () => {
+    const { client, request } = clientAnswering({
+      success: true,
+      payload: [
+        {
+          payoutAccountId: 31,
+          accountType: "B2C_SHORTCODE",
+          identifier: "600111",
+          name: "Refund shortcode",
+          currencyCode: "KES",
+          providerCode: "SAF_KE",
+          providerName: "Safaricom",
+          accountStatus: "ACTIVE",
+          assignmentStatus: "ACTIVE",
+        },
+      ],
+    });
+    const read = await createPayoutLookupApi(client, "t").systemAccounts();
+    expect(request.mock.calls[0][0]).toMatchObject({
+      path: "/ops/payouts/accounts/system",
+      routeTemplate: "/ops/payouts/accounts/system",
+    });
+    expect(read.ok && read.data).toEqual([
+      {
+        payoutAccountId: 31,
+        identifier: "600111",
+        name: "Refund shortcode",
+        currencyCode: "KES",
+        providerCode: "SAF_KE",
+        accountStatus: "ACTIVE",
+        assignmentStatus: "ACTIVE",
+      },
+    ]);
+  });
+
   it("reads the ops worklist from its envelope", async () => {
     const { client, request } = clientAnswering({
       success: true,

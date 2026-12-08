@@ -58,7 +58,11 @@ export const COULD_NOT_SAVE = "Could not save this change. Try again.";
  * the screen as raw transport text, and is always 502 or more so it can't read as a success. The
  * detail goes to the server log: route, kind, status and the transport's message, never a body.
  */
-function refusal(error: unknown, routeTemplate: ApiRouteTemplate): RefundRefusal {
+export function refusal(
+  error: unknown,
+  routeTemplate: ApiRouteTemplate,
+  logLabel = "refunds"
+): RefundRefusal {
   if (error instanceof ApiTransportError && error.kind === "http") {
     let body: { errorCode?: unknown; message?: unknown } = {};
     try {
@@ -74,7 +78,7 @@ function refusal(error: unknown, routeTemplate: ApiRouteTemplate): RefundRefusal
     };
   }
   const transport = error instanceof ApiTransportError ? error : undefined;
-  console.error("[refunds]", {
+  console.error(`[${logLabel}]`, {
     routeTemplate,
     kind: transport?.kind ?? "unexpected",
     status: transport?.status,
@@ -89,13 +93,14 @@ function refusal(error: unknown, routeTemplate: ApiRouteTemplate): RefundRefusal
     : { ok: false, status: 502, message: COULD_NOT_SAVE };
 }
 
-async function write<T>(
+export async function write<T>(
   client: ApiClient,
   path: string,
   routeTemplate: ApiRouteTemplate,
   actorId: number,
   body: Record<string, unknown>,
-  schema: z.ZodType<T>
+  schema: z.ZodType<T>,
+  logLabel = "refunds"
 ): Promise<RefundWrite<T>> {
   try {
     const reply = await client.request(
@@ -104,7 +109,7 @@ async function write<T>(
     );
     return { ok: true, data: reply.payload };
   } catch (error) {
-    return refusal(error, routeTemplate);
+    return refusal(error, routeTemplate, logLabel);
   }
 }
 

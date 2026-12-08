@@ -36,6 +36,19 @@ const text = z
 
 const recordSchema = z.record(z.string(), z.unknown());
 
+const systemAccountSchema = z.object({
+  payoutAccountId: z.number(),
+  identifier: z.string(),
+  name: z.string(),
+  currencyCode: z.string(),
+  providerCode: z.string(),
+  accountStatus: z.string(),
+  assignmentStatus: z.string(),
+});
+
+/** One payout source of the system merchant, as a platform payment's source picker needs it. */
+export type SystemPayoutAccount = z.infer<typeof systemAccountSchema>;
+
 /** The fields the list uses; the rest stay in the raw record. */
 const payoutSchema = z
   .object({
@@ -481,6 +494,26 @@ export function createPayoutLookupApi(client: ApiClient, token: string) {
           envelope(z.array(recordSchema))
         );
         return maskSensitive(body.payload) as ServiceFields[];
+      });
+    },
+
+    /**
+     * The system merchant's payout sources (`GET /ops/payouts/accounts/system`): where a platform payment
+     * can be paid from, each with its provider. Unlike {@link accounts} the identifier is not masked,
+     * because Finance sends it to name the source; only the fields the portal needs are kept.
+     */
+    systemAccounts(): Promise<ServiceRead<SystemPayoutAccount[]>> {
+      return read("GET /ops/payouts/accounts/system", async () => {
+        const body = await client.request(
+          {
+            method: "GET",
+            path: "/ops/payouts/accounts/system",
+            routeTemplate: "/ops/payouts/accounts/system",
+            token,
+          },
+          envelope(z.array(systemAccountSchema))
+        );
+        return body.payload;
       });
     },
 
