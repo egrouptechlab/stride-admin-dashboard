@@ -11,6 +11,8 @@ const api = vi.hoisted(() => ({
   updateMerchantSettings: vi.fn(),
   createService: vi.fn(),
   assignCharge: vi.fn(),
+  createChargeType: vi.fn(),
+  updateChargeType: vi.fn(),
   saveTier: vi.fn(),
   linkPaybill: vi.fn(),
 }));
@@ -23,12 +25,15 @@ vi.mock("./api", () => ({
 }));
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import {
   assignChargeAction,
+  createChargeTypeAction,
   createServiceAction,
   linkPaybillAction,
   saveMerchantSettingsAction,
   saveTierAction,
+  updateChargeTypeAction,
 } from "./actions";
 
 const saved = { ok: true, id: 7 } as const;
@@ -121,7 +126,7 @@ describe("collection configuration actions", () => {
     });
   });
 
-  it("send a charge's East Africa Time dates to the service in UTC", async () => {
+  it("send a charge's East Africa Time dates to collection-service in UTC", async () => {
     can.codes = new Set(["psp.fee.manage"]);
     await assignChargeAction({
       merchantId: 1,
@@ -154,6 +159,30 @@ describe("collection configuration actions", () => {
     expect(backwards).toMatchObject({
       resultCode: 422,
       fieldErrors: { effectiveTo: "Ends after it starts" },
+    });
+  });
+
+  it("chargeDatesGoToPayoutInNairobiTime", async () => {
+    can.codes = new Set(["psp.payout.fee_manage"]);
+    await assignChargeAction({
+      service: "payout",
+      merchantId: 1,
+      serviceId: 4,
+      chargeTypeId: 1,
+      feePlanId: 2,
+      paidBy: "CUSTOMER",
+      payeeRef: "",
+      effectiveFrom: "2026-12-01T00:00",
+      effectiveTo: "2026-12-31T23:30",
+    });
+    expect(served.services).toEqual(["payout"]);
+    expect(api.assignCharge).toHaveBeenCalledWith(4, {
+      chargeTypeId: 1,
+      feePlanId: 2,
+      paidBy: "CUSTOMER",
+      payeeRef: null,
+      effectiveFrom: "2026-12-01T00:00:00",
+      effectiveTo: "2026-12-31T23:30:00",
     });
   });
 
@@ -240,5 +269,61 @@ describe("payout-service configuration through the same actions", () => {
     ).toMatchObject({ resultCode: 400 });
     expect(api.linkPaybill).not.toHaveBeenCalled();
     expect(api.createService).not.toHaveBeenCalled();
+  });
+});
+
+describe("the provider fee category", () => {
+  const chargeType = {
+    code: "SAFARICOM_FEE",
+    name: "Safaricom fee",
+    category: "PROVIDER",
+    ledgerAccountCode: "PROVIDER_FEES",
+    calculationBase: "AMOUNT",
+    baseChargeTypeId: null,
+    mandatory: false,
+    sortOrder: 0,
+  };
+
+  it("providerCategoryIsPayoutOnly", async () => {
+    can.codes = new Set(["psp.fee.manage", "psp.payout.fee_manage"]);
+    expect(await createChargeTypeAction(chargeType)).toMatchObject({
+      resultCode: 422,
+      fieldErrors: { category: "Provider fees are set on Payout only" },
+    });
+    expect(api.createChargeType).not.toHaveBeenCalled();
+
+    expect(await createChargeTypeAction({ ...chargeType, service: "payout" })).toMatchObject({
+      success: true,
+    });
+    expect(api.createChargeType).toHaveBeenCalledWith(
+      expect.objectContaining({ category: "PROVIDER" })
+    );
+  });
+
+  it("aSignInRedirectIsNotSwallowed", async () => {
+    can.codes = new Set(["psp.payout.fee_manage"]);
+    api.createChargeType.mockImplementation(async () => redirect("/login"));
+    await expect(
+      createChargeTypeAction({ ...chargeType, service: "payout" })
+    ).rejects.toMatchObject({ digest: expect.stringMatching(/^NEXT_REDIRECT;.*;\/login;/) });
+  });
+
+  it("providerCategoryIsRefusedForCollectionOnUpdate", async () => {
+    can.codes = new Set(["psp.fee.manage", "psp.payout.fee_manage"]);
+    const update = { id: 3, ...chargeType, status: "ACTIVE" };
+    delete (update as { code?: string }).code;
+    expect(await updateChargeTypeAction(update)).toMatchObject({
+      resultCode: 422,
+      fieldErrors: { category: "Provider fees are set on Payout only" },
+    });
+    expect(api.updateChargeType).not.toHaveBeenCalled();
+
+    expect(await updateChargeTypeAction({ ...update, service: "payout" })).toMatchObject({
+      success: true,
+    });
+    expect(api.updateChargeType).toHaveBeenCalledWith(
+      3,
+      expect.objectContaining({ category: "PROVIDER" })
+    );
   });
 });

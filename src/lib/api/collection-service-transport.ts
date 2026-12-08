@@ -91,6 +91,11 @@ export interface DirectServiceSettings {
   exactKeys: ReadonlySet<string>;
   /** Extra members of the X-User-Grants header, e.g. payout-service's `roleGrants: []`. */
   grants?: Record<string, unknown>;
+  /**
+   * Maker-checker routes: authenticated with a service token and the acting user, with neither the
+   * dashboard key nor the gateway's identity headers. They take reads and writes alike.
+   */
+  ops?: { prefixes: readonly string[]; tokenHeader: string; token: string; tokenEnv: string };
   baseUrl: string;
   timeoutMs: number;
   userId: string;
@@ -171,13 +176,19 @@ export class DirectServiceTransport implements ApiTransport {
       prefixes.some((prefix) => request.routeTemplate.startsWith(prefix));
     // Dashboard routes authenticate with the dashboard key; everything else with identity headers.
     const config = under(keyedPrefixes);
+    const ops =
+      this.settings.ops && under(this.settings.ops.prefixes) ? this.settings.ops : undefined;
     if (!baseUrl) fail(new ApiTransportError("network", `${envPrefix}_BASE_URL is not set`));
     // Only the dashboard's configuration routes take writes: a POST to `/charge` would start a
     // real payment request (and to `/payout`, a real payout), so lookups stay read-only.
-    if (request.method !== "GET" && !under(writablePrefixes))
+    if (request.method !== "GET" && !ops && !under(writablePrefixes))
       fail(new ApiTransportError("network", `Lookups against ${label} are read-only`));
     if (config && !dashboardApiKey)
       fail(new ApiTransportError("network", `${envPrefix}_DASHBOARD_API_KEY is not set`));
+
+    if (ops && !ops.token) fail(new ApiTransportError("network", `${ops.tokenEnv} is not set`));
+    if (ops && request.actorId === undefined)
+      fail(new ApiTransportError("network", `An acting user is required for ${label} operations`));
 
     const url = new URL(`${baseUrl}/${request.path.replace(/^\//, "")}`);
     for (const [key, value] of Object.entries(request.query ?? {}))
@@ -194,16 +205,18 @@ export class DirectServiceTransport implements ApiTransport {
           Accept: "application/json",
           ...(hasBody ? { "Content-Type": "application/json" } : {}),
           "x-correlation-id": request.correlationId,
-          ...(config
-            ? { "X-Dashboard-Api-Key": dashboardApiKey }
-            : {
-                "X-User-Id": userId,
-                "X-User-Roles": roles,
-                "X-User-Grants": JSON.stringify({
-                  organisationId: Number(organisationId),
-                  ...this.settings.grants,
+          ...(ops
+            ? { [ops.tokenHeader]: ops.token, "X-User-Id": String(request.actorId) }
+            : config
+              ? { "X-Dashboard-Api-Key": dashboardApiKey }
+              : {
+                  "X-User-Id": userId,
+                  "X-User-Roles": roles,
+                  "X-User-Grants": JSON.stringify({
+                    organisationId: Number(organisationId),
+                    ...this.settings.grants,
+                  }),
                 }),
-              }),
         },
         cache: "no-store",
         signal: AbortSignal.timeout(timeoutMs),

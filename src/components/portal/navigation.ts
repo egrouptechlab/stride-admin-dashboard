@@ -23,6 +23,7 @@ import {
   ShieldUser,
   SmartphoneNfc,
   Store,
+  Undo2,
   UserCog,
   Wallet,
   type LucideIcon,
@@ -233,6 +234,12 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           icon: Receipt,
         },
         {
+          label: "Provider tariffs",
+          href: "/payouts/provider-tariffs",
+          permissions: [PERMISSIONS.payoutView],
+          icon: Landmark,
+        },
+        {
           label: "Configuration",
           href: "/payouts/configuration",
           permissions: [PERMISSIONS.payoutView],
@@ -281,6 +288,12 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           href: "/finance/adjustments",
           permissions: [PERMISSIONS.ledgerView],
           icon: FilePenLine,
+        },
+        {
+          label: "Refunds",
+          href: "/finance/refunds",
+          permissions: [PERMISSIONS.refundPropose, PERMISSIONS.refundApprove],
+          icon: Undo2,
         },
         {
           label: "Revenue and costs",

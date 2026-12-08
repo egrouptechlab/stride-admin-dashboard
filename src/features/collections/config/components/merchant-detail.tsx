@@ -209,8 +209,8 @@ export function MerchantDetail({
                 </span>
                 , paid by {PAID_BY_LABELS[charge.paidBy] ?? charge.paidBy}
                 <span className="block text-caption text-psp-muted">
-                  From {showTime(charge.effectiveFrom)}
-                  {charge.effectiveTo ? ` to ${showTime(charge.effectiveTo)}` : ", no end"}
+                  From {config.showTime(charge.effectiveFrom)}
+                  {charge.effectiveTo ? ` to ${config.showTime(charge.effectiveTo)}` : ", no end"}
                 </span>
               </li>
             ))}

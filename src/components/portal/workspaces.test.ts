@@ -81,9 +81,12 @@ describe("featuresFor", () => {
   });
 
   it("keeps approval and posting screens from users who can't act on them", () => {
-    expect(featureIds("payouts", grantsOf("PSP_COO"))).toEqual(["PAY-11", "PAY-01"]);
+    expect(featureIds("payouts", grantsOf("PSP_COO"))).toEqual(["PAY-11", "PAY-01", "PAY-TAR"]);
     expect(featureIds("payouts", grantsOf("PSP_CBO"))).toContain("PAY-09");
     expect(featureIds("payouts", grantsOf("PSP_COO"))).not.toContain("PAY-09");
+    expect(
+      featuresFor("payouts", grantsOf("PSP_COO")).find((feature) => feature.id === "PAY-TAR")?.href
+    ).toBe("/payouts/provider-tariffs");
     expect(
       featuresFor("payouts", grantsOf("PSP_CBO")).find((feature) => feature.id === "PAY-09")?.href
     ).toBe("/payouts/fee-plans");
@@ -168,6 +171,13 @@ describe("navigation", () => {
     // Adjustments (FIN-06): ledger viewers read the list; Finance prepares and decides.
     expect(hrefs("/finance", grantsOf("PSP_CEO"))).toContain("/finance/adjustments");
     expect(hrefs("/finance", grantsWith(P.payoutView))).not.toContain("/finance/adjustments");
+
+    // Refunds: anyone who proposes or approves them; ledger viewers alone don't get the card.
+    for (const code of [P.refundPropose, P.refundApprove])
+      expect(
+        featuresFor("finance", grantsWith(P.ledgerView, code)).map((feature) => feature.href)
+      ).toContain("/finance/refunds");
+    expect(hrefs("/finance", grantsWith(P.ledgerView))).not.toContain("/finance/refunds");
 
     // Revenue and costs (FIN-08) reads with psp.ledger.view; report view alone doesn't open it.
     expect(hrefs("/finance", grantsOf("PSP_CEO"))).toContain("/finance/revenue");

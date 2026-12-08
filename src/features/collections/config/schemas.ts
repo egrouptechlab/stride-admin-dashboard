@@ -2,7 +2,7 @@ import { z } from "zod";
 import {
   ACCOUNT_TYPES,
   CALCULATION_BASES,
-  CHARGE_CATEGORIES,
+  PAYOUT_CHARGE_CATEGORIES,
   FEE_TYPES,
   MCC_PATTERN,
   MERCHANT_PAGE_SIZE,
@@ -231,7 +231,9 @@ export const serviceUpdateInput = z.object({
 });
 
 /** A date-time as `<input type="datetime-local">` gives it, read as East Africa Time. */
-const localDateTime = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Choose a date and time");
+export const localDateTime = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Choose a date and time");
 
 export const chargeAssignInput = z
   .object({
@@ -297,7 +299,7 @@ export const webhookUpdateInput = z.object({
 
 const chargeTypeFields = {
   name: z.string().trim().min(1, "Required").max(120, "Use at most 120 characters"),
-  category: z.enum(CHARGE_CATEGORIES, "Choose a category"),
+  category: z.enum(PAYOUT_CHARGE_CATEGORIES, "Choose a category"),
   ledgerAccountCode: z
     .string()
     .trim()

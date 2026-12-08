@@ -269,6 +269,13 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       opensWith: [P.payoutFeeManage],
       href: "/payouts/fee-plans",
     },
+    {
+      id: "PAY-TAR",
+      name: "Provider tariffs",
+      summary: "The provider fee each payout type adds, and the dates it applies",
+      opensWith: [P.payoutView],
+      href: "/payouts/provider-tariffs",
+    },
   ],
   finance: [
     {
@@ -321,6 +328,13 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       // The card is Finance's. Ledger viewers read the page from the menu.
       opensWith: [P.floatFund],
       href: "/finance/float",
+    },
+    {
+      id: "FIN-REF",
+      name: "Refunds",
+      summary: "Refunds of allocated payments, approved by a second person",
+      opensWith: [P.refundPropose, P.refundApprove],
+      href: "/finance/refunds",
     },
     {
       id: "FIN-08",

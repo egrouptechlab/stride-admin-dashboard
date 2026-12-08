@@ -144,6 +144,9 @@ export const API_ROUTE_TEMPLATES = [
   "/config/countries/:id",
   "/config/charge-types",
   "/config/charge-types/:id",
+  "/config/provider-tariffs",
+  "/config/provider-tariffs/:id",
+  "/config/provider-tariffs/:id/deactivate",
   "/config/merchants",
   "/config/merchants/:id",
   "/config/merchants/:id/services",
@@ -183,6 +186,9 @@ export const API_ROUTE_TEMPLATES = [
   "/reports/reconcile-findings",
   "/reports/controls",
   "/reports/health",
+  "/ops/refunds",
+  "/ops/refunds/:refundId/approve",
+  "/ops/refunds/:refundId/reject",
   "/dashboard",
   "/field-submissions",
   "/field-submissions/:id",
@@ -263,6 +269,8 @@ export interface ApiRequest<TBody = undefined> {
   body?: TBody;
   token?: string;
   correlationId: string;
+  /** The signed-in staff user acting, sent as `X-User-Id` on routes that need an actor; set on the server only. */
+  actorId?: number;
   /**
    * The submission's `Idempotency-Key` (contract → Idempotency). Writes always carry one: the
    * form's key when it passes one, so a retried submission has one effect, else one per request.

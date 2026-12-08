@@ -15,6 +15,7 @@ import {
   CALCULATION_BASE_LABELS,
   CALCULATION_BASES,
   CHARGE_CATEGORIES,
+  PAYOUT_CHARGE_CATEGORIES,
   CHARGE_CATEGORY_LABELS,
   PAID_BY,
   PAID_BY_LABELS,
@@ -321,11 +322,17 @@ export function ChargeTypes({
               errors={errors}
               required
               defaultValue={current?.category}
-              options={CHARGE_CATEGORIES.map((value) => ({
-                value,
-                label: CHARGE_CATEGORY_LABELS[value],
-              }))}
-              hint="Revenue is the PSP's; pass-through and payable belong to others"
+              options={(config.payout ? PAYOUT_CHARGE_CATEGORIES : CHARGE_CATEGORIES).map(
+                (value) => ({
+                  value,
+                  label: CHARGE_CATEGORY_LABELS[value],
+                })
+              )}
+              hint={
+                config.payout
+                  ? "Revenue is the PSP's; pass-through and payable belong to others. Provider fee: charged by the provider (e.g. Safaricom) on a payout; priced by provider tariffs."
+                  : "Revenue is the PSP's; pass-through and payable belong to others"
+              }
             />
             <TextField
               label="Ledger account code"

@@ -603,6 +603,7 @@ export const ENTRY_TYPE_LABELS: Record<string, string> = {
 export const HOLD_KIND_LABELS: Record<string, string> = {
   MERCHANT_PAYOUT: "Merchant payout",
   SUSPENSE_REFUND: "Suspense refund",
+  MERCHANT_REFUND: "Merchant refund",
 };
 
 export const RULE_LABELS: Record<string, { label: string; note: string }> = {

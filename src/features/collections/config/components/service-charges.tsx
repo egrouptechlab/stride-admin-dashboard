@@ -21,7 +21,6 @@ import { FormBanner } from "@/components/ui/form-banner";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { statusLook } from "@/lib/status";
 import type { ServiceRead } from "../../service/api";
-import { showTime } from "../../service/components/parts";
 import {
   FEE_PLAN_STATUS_LOOKS,
   formatAmount,
@@ -325,8 +324,8 @@ export function ServiceCharges({
       id: "from",
       header: "In force from",
       className: "whitespace-nowrap",
-      cell: (line) => (line.charge ? showTime(line.charge.effectiveFrom) : none),
-      sortValue: (line) => dateSortValue(line.charge?.effectiveFrom),
+      cell: (line) => (line.charge ? config.showTime(line.charge.effectiveFrom) : none),
+      sortValue: (line) => dateSortValue(config.readTime(line.charge?.effectiveFrom)),
     },
     {
       id: "to",
@@ -336,10 +335,10 @@ export function ServiceCharges({
       cell: (line) =>
         line.charge
           ? line.charge.effectiveTo
-            ? showTime(line.charge.effectiveTo)
+            ? config.showTime(line.charge.effectiveTo)
             : "No end"
           : none,
-      sortValue: (line) => dateSortValue(line.charge?.effectiveTo),
+      sortValue: (line) => dateSortValue(config.readTime(line.charge?.effectiveTo)),
     },
     {
       id: "status",

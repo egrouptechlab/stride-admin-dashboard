@@ -14,6 +14,7 @@ import {
   periodProblem,
   statementParams,
   toCents,
+  HOLD_KIND_LABELS,
 } from "./model";
 
 describe("report periods (EAT days → the service's UTC instants)", () => {
@@ -113,5 +114,11 @@ describe("exact money", () => {
       direction: "up",
       text: "+100.0%",
     });
+  });
+});
+
+describe("hold kinds", () => {
+  it("merchantRefundHoldsHaveALabel", () => {
+    expect(HOLD_KIND_LABELS.MERCHANT_REFUND).toBe("Merchant refund");
   });
 });

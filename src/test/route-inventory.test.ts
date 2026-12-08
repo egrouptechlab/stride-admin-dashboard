@@ -61,6 +61,7 @@ const screenRoutes: Record<string, string[]> = {
     "(portal)/payouts/fee-bands/page.tsx",
     "(portal)/payouts/service-charges/page.tsx",
     "(portal)/payouts/charge-types/page.tsx",
+    "(portal)/payouts/provider-tariffs/page.tsx",
     "(portal)/payouts/configuration/page.tsx",
     "(portal)/payouts/fee-plans/page.tsx",
     "(portal)/payouts/fee-plans/[id]/page.tsx",
@@ -79,6 +80,7 @@ const screenRoutes: Record<string, string[]> = {
     "(portal)/finance/float/page.tsx",
     "(portal)/finance/holds/page.tsx",
     "(portal)/finance/reconciliation/page.tsx",
+    "(portal)/finance/refunds/page.tsx",
     "(portal)/finance/revenue/page.tsx",
   ],
   admin: [

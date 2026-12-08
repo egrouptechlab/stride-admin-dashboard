@@ -129,7 +129,7 @@ The service trusts these headers from its gateway; until the BFF fronts it, the 
 
 ### Finance: live from finance-service
 
-The Finance workspace reads stride-finance-service (the ledger) directly, not through the BFF, and always live, whatever `PORTAL_API_MODE` says. Every route is a read-only `GET /reports/**` with the dashboard key; the portal never writes to the ledger.
+The Finance workspace reads stride-finance-service (the ledger) directly, not through the BFF, and always live, whatever `PORTAL_API_MODE` says. Every page reads `GET /reports/**` with the dashboard key; the only writes are ops refund proposals and decisions (`/ops/refunds/**`), sent with the ops token and the signed-in user as `X-User-Id`.
 
 | Page                       | finance-service route                                       |
 | -------------------------- | ----------------------------------------------------------- |
@@ -146,11 +146,12 @@ The Finance workspace reads stride-finance-service (the ledger) directly, not th
 
 Periods are East Africa days sent as UTC instants (`from` included, `to` excluded, at most 366 days); pages count from 0 on the wire and hold 1–100 rows. Adjustments still read the in-process mock until the service has routes for them. The client is `src/lib/api/finance-service.ts`; the feature is in `src/features/finance/service/`.
 
-| Variable                            | Default | Purpose                                                                      |
-| ----------------------------------- | ------- | ---------------------------------------------------------------------------- |
-| `FINANCE_SERVICE_BASE_URL`          | none    | The service with its context path, e.g. `http://localhost:8082/api/v1`       |
-| `FINANCE_SERVICE_TIMEOUT_MS`        | `10000` | Per-request timeout (the header light uses 3 s)                              |
-| `FINANCE_SERVICE_DASHBOARD_API_KEY` | none    | Sent as `X-Dashboard-Api-Key` on `/reports/**`; without it nothing is called |
+| Variable                            | Default | Purpose                                                                          |
+| ----------------------------------- | ------- | -------------------------------------------------------------------------------- |
+| `FINANCE_SERVICE_BASE_URL`          | none    | The service with its context path, e.g. `http://localhost:8082/api/v1`           |
+| `FINANCE_SERVICE_TIMEOUT_MS`        | `10000` | Per-request timeout (the header light uses 3 s)                                  |
+| `FINANCE_SERVICE_DASHBOARD_API_KEY` | none    | Sent as `X-Dashboard-Api-Key` on `/reports/**`; without it nothing is called     |
+| `FINANCE_SERVICE_OPS_TOKEN`         | none    | Sent as `X-Finance-Ops-Token` on `/ops/refunds/**`; without it no refund is sent |
 
 ## Scripts
 

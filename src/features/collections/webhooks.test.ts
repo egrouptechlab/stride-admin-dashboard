@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { WEBHOOK_EVENTS } from "./model";
 import { webhookActions } from "./webhooks";
 
 const agent = { canResend: true, canBulkResend: false };
@@ -22,5 +23,12 @@ describe("what each role may do with a webhook (spec COL-05)", () => {
       resend: false,
       bulkResendDead: false,
     });
+  });
+});
+
+describe("webhook events", () => {
+  it("refundWebhookEventsAreOffered", () => {
+    expect(WEBHOOK_EVENTS).toContain("REFUND_SUCCESS");
+    expect(WEBHOOK_EVENTS).toContain("REFUND_FAILED");
   });
 });

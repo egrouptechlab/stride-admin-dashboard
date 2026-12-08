@@ -8,11 +8,13 @@
  * currencies `psp.provider.manage`. Amounts are whole units, refused rather than rounded.
  */
 import { revalidatePath } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
 import type { z } from "zod";
 import { actionResult, invalidInput, type ActionResult } from "@/lib/api/action-result";
 import { PERMISSIONS, type PermissionCode } from "@/lib/auth/catalog";
 import { sessionCan } from "@/lib/auth/session-server";
 import { parseWholeAmount } from "@/lib/money";
+import { eatToNairobiServiceTime, eatToServiceTime } from "@/lib/time";
 import { configApi, type ConfigApi, type WriteResult } from "./api";
 import { CONFIG_BASE, merchantHref, SERVICE_LABEL, type ConfigService } from "./model";
 import {
@@ -99,7 +101,9 @@ async function guarded<S extends z.ZodType>(
       merchantHref: (id) => merchantHref(id, service),
       reply: (result, success) => reply(service, result, success),
     });
-  } catch {
+  } catch (error) {
+    // redirect(), notFound() and request-time bailouts are Next's to handle, not a failed save.
+    unstable_rethrow(error);
     return actionResult(500, "Could not save this change. Try again.");
   }
 }
@@ -128,12 +132,6 @@ function amounts<K extends string>(
   return Object.keys(errors).length
     ? { ok: false, result: actionResult(422, "Check the highlighted fields", undefined, errors) }
     : { ok: true, values: out };
-}
-
-/** `2026-12-01T09:30` in East Africa Time (UTC+3, no daylight saving) as the service's UTC time. */
-function eatToServiceTime(local: string): string {
-  const instant = new Date(Date.parse(`${local}:00+03:00`));
-  return instant.toISOString().slice(0, 19);
 }
 
 // ── Merchants ────────────────────────────────────────────────────────────────────────────
@@ -208,10 +206,13 @@ export async function assignChargeAction(input: unknown): Promise<ActionResult> 
     chargeAssignInput,
     input,
     async ({ merchantId, serviceId, effectiveFrom, effectiveTo, ...rest }, t) => {
+      // collection-service keeps these in UTC (JVM zone and Clock are UTC); payout-service reads
+      // its API LocalDateTime fields in Africa/Nairobi (TimeConfig), so EAT goes unconverted.
+      const toService = t.service === "payout" ? eatToNairobiServiceTime : eatToServiceTime;
       const result = await t.api.assignCharge(serviceId, {
         ...rest,
-        effectiveFrom: eatToServiceTime(effectiveFrom),
-        effectiveTo: effectiveTo ? eatToServiceTime(effectiveTo) : null,
+        effectiveFrom: toService(effectiveFrom),
+        effectiveTo: effectiveTo ? toService(effectiveTo) : null,
       });
       if (result.ok) {
         revalidatePath(t.merchantHref(merchantId));
@@ -282,6 +283,15 @@ export async function updateWebhookAction(input: unknown): Promise<ActionResult>
 
 // ── Charge types, fee plans and bands ────────────────────────────────────────────────────
 
+const providerCategoryRefusal = actionResult(422, "Check the highlighted fields", undefined, {
+  category: "Provider fees are set on Payout only",
+});
+
+/** The provider fee category exists on payout-service only. */
+function providerOnCollection(category: string, service: ConfigService): boolean {
+  return category === "PROVIDER" && service !== "payout";
+}
+
 export async function createChargeTypeAction(input: unknown): Promise<ActionResult> {
   return guarded(
     P.feeManage,
@@ -289,6 +299,7 @@ export async function createChargeTypeAction(input: unknown): Promise<ActionResu
     chargeTypeCreateInput,
     input,
     async (body, t) => {
+      if (providerOnCollection(body.category, t.service)) return providerCategoryRefusal;
       const result = await t.api.createChargeType(body);
       if (result.ok) revalidatePath(`${t.base}/charge-types`);
       return t.reply(result, `Charge type ${body.code} added`);
@@ -303,6 +314,7 @@ export async function updateChargeTypeAction(input: unknown): Promise<ActionResu
     chargeTypeUpdateInput,
     input,
     async ({ id, ...body }, t) => {
+      if (providerOnCollection(body.category, t.service)) return providerCategoryRefusal;
       const result = await t.api.updateChargeType(id, body);
       if (result.ok) revalidatePath(`${t.base}/charge-types`);
       return t.reply(result, "Charge type saved");
