@@ -234,6 +234,12 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           icon: Receipt,
         },
         {
+          label: "Provider tariffs",
+          href: "/payouts/provider-tariffs",
+          permissions: [PERMISSIONS.payoutView],
+          icon: Landmark,
+        },
+        {
           label: "Configuration",
           href: "/payouts/configuration",
           permissions: [PERMISSIONS.payoutView],

@@ -3,9 +3,11 @@ import {
   eatDayToUtcRange,
   eatGreeting,
   eatToday,
+  eatToServiceTime,
   formatDateTime,
   formatEatDate,
   formatEatLongDate,
+  serviceTimeToEat,
   slaState,
 } from "./time";
 
@@ -104,5 +106,13 @@ describe("eatGreeting and formatEatLongDate", () => {
 
   it("writes today's EAT date in full", () => {
     expect(formatEatLongDate(new Date("2026-11-11T21:30:00Z"))).toBe("Thursday, 12 Nov 2026");
+  });
+});
+
+describe("eatToServiceTime and serviceTimeToEat", () => {
+  it("send EAT wall-clock time as UTC and read it back, across midnight", () => {
+    expect(eatToServiceTime("2026-12-09T01:30")).toBe("2026-12-08T22:30:00");
+    expect(serviceTimeToEat("2026-12-08T22:30:00")).toBe("2026-12-09T01:30");
+    expect(serviceTimeToEat("nonsense")).toBe("");
   });
 });

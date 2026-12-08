@@ -38,6 +38,7 @@ describe("createConfigApi writes", () => {
       status: 400,
       message: "Invalid input format. (VALIDATION_FAILED)",
       fieldErrors: { url: "must match", status: "must not be blank" },
+      code: "VALIDATION_FAILED",
     });
   });
 

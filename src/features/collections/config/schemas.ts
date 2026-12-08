@@ -231,7 +231,9 @@ export const serviceUpdateInput = z.object({
 });
 
 /** A date-time as `<input type="datetime-local">` gives it, read as East Africa Time. */
-const localDateTime = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Choose a date and time");
+export const localDateTime = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Choose a date and time");
 
 export const chargeAssignInput = z
   .object({

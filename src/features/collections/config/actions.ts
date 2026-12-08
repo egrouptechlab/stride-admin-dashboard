@@ -13,6 +13,7 @@ import { actionResult, invalidInput, type ActionResult } from "@/lib/api/action-
 import { PERMISSIONS, type PermissionCode } from "@/lib/auth/catalog";
 import { sessionCan } from "@/lib/auth/session-server";
 import { parseWholeAmount } from "@/lib/money";
+import { eatToServiceTime } from "@/lib/time";
 import { configApi, type ConfigApi, type WriteResult } from "./api";
 import { CONFIG_BASE, merchantHref, SERVICE_LABEL, type ConfigService } from "./model";
 import {
@@ -128,12 +129,6 @@ function amounts<K extends string>(
   return Object.keys(errors).length
     ? { ok: false, result: actionResult(422, "Check the highlighted fields", undefined, errors) }
     : { ok: true, values: out };
-}
-
-/** `2026-12-01T09:30` in East Africa Time (UTC+3, no daylight saving) as the service's UTC time. */
-function eatToServiceTime(local: string): string {
-  const instant = new Date(Date.parse(`${local}:00+03:00`));
-  return instant.toISOString().slice(0, 19);
 }
 
 // ── Merchants ────────────────────────────────────────────────────────────────────────────

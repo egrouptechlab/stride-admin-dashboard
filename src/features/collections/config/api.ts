@@ -6,6 +6,7 @@ import { withPayoutServiceApi } from "@/lib/api/payout-service";
 import { withSessionApi } from "@/lib/api/session-api";
 import { mapLimit, SERVICE_FAN_OUT } from "@/lib/limit";
 import type { ApiRouteTemplate } from "@/lib/api/transport";
+import { providerTariffSchema, type ProviderTariff } from "../../payouts/provider-tariffs";
 import { envelope, read, type ServiceRead } from "../service/api";
 import type { FeePlanTier } from "../service/model";
 import { feePlanTierSchema } from "../service/schemas";
@@ -49,6 +50,8 @@ export type WriteResult =
       message: string;
       /** The service's own field names → its messages (Bean Validation errors). */
       fieldErrors: Record<string, string>;
+      /** The service's own error code (the envelope's `errorCode`), when it sent one. */
+      code?: string | null;
     };
 
 /** The error envelope's `errors`: a map of field → message on a validation failure. */
@@ -64,6 +67,17 @@ function fieldErrorsOf(body: string | undefined): Record<string, string> {
     );
   } catch {
     return {};
+  }
+}
+
+/** The error envelope's `errorCode`. */
+function errorCodeOf(body: string | undefined): string | null {
+  if (!body) return null;
+  try {
+    const code = (JSON.parse(body) as { errorCode?: unknown }).errorCode;
+    return typeof code === "string" ? code : null;
+  } catch {
+    return null;
   }
 }
 
@@ -94,6 +108,7 @@ export function createConfigApi(client: ApiClient, token: string) {
         status: known ? (error.status ?? null) : null,
         message: error instanceof Error ? error.message : "The call failed",
         fieldErrors: known ? fieldErrorsOf(error.body) : {},
+        code: known ? errorCodeOf(error.body) : null,
       };
     }
   }
@@ -206,6 +221,13 @@ export function createConfigApi(client: ApiClient, token: string) {
           "/config/payment-providers",
           z.array(paymentProviderSchema)
         )
+      );
+    },
+
+    /** payout-service's provider tariffs: the provider fee each payout type adds, by dates. */
+    providerTariffs(): Promise<ServiceRead<ProviderTariff[]>> {
+      return read("GET /config/provider-tariffs", () =>
+        get("/config/provider-tariffs", "/config/provider-tariffs", z.array(providerTariffSchema))
       );
     },
 
@@ -335,6 +357,36 @@ export function createConfigApi(client: ApiClient, token: string) {
         "DELETE",
         `/config/fee-plans/${feePlanId}/tiers/${tierId}`,
         "/config/fee-plans/:id/tiers/:tierId"
+      );
+    },
+
+    // ── Provider tariffs (payout-service) ──────────────────────────────────────────────
+    createProviderTariff(body: {
+      paymentProviderId: number;
+      payoutType: string;
+      chargeTypeId: number;
+      feePlanId: number;
+      effectiveFrom: string;
+      effectiveTo?: string;
+    }) {
+      return write("POST", "/config/provider-tariffs", "/config/provider-tariffs", body);
+    },
+    updateProviderTariff(
+      id: number,
+      body: {
+        chargeTypeId: number;
+        feePlanId: number;
+        effectiveFrom: string;
+        effectiveTo: string | null;
+      }
+    ) {
+      return write("PATCH", `/config/provider-tariffs/${id}`, "/config/provider-tariffs/:id", body);
+    },
+    deactivateProviderTariff(id: number) {
+      return write(
+        "POST",
+        `/config/provider-tariffs/${id}/deactivate`,
+        "/config/provider-tariffs/:id/deactivate"
       );
     },
 

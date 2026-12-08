@@ -269,6 +269,13 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       opensWith: [P.payoutFeeManage],
       href: "/payouts/fee-plans",
     },
+    {
+      id: "PAY-TAR",
+      name: "Provider tariffs",
+      summary: "The provider fee each payout type adds, and the dates it applies",
+      opensWith: [P.payoutView],
+      href: "/payouts/provider-tariffs",
+    },
   ],
   finance: [
     {

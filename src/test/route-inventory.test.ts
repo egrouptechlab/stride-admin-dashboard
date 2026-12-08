@@ -61,6 +61,7 @@ const screenRoutes: Record<string, string[]> = {
     "(portal)/payouts/fee-bands/page.tsx",
     "(portal)/payouts/service-charges/page.tsx",
     "(portal)/payouts/charge-types/page.tsx",
+    "(portal)/payouts/provider-tariffs/page.tsx",
     "(portal)/payouts/configuration/page.tsx",
     "(portal)/payouts/fee-plans/page.tsx",
     "(portal)/payouts/fee-plans/[id]/page.tsx",

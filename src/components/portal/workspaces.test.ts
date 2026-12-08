@@ -81,9 +81,12 @@ describe("featuresFor", () => {
   });
 
   it("keeps approval and posting screens from users who can't act on them", () => {
-    expect(featureIds("payouts", grantsOf("PSP_COO"))).toEqual(["PAY-11", "PAY-01"]);
+    expect(featureIds("payouts", grantsOf("PSP_COO"))).toEqual(["PAY-11", "PAY-01", "PAY-TAR"]);
     expect(featureIds("payouts", grantsOf("PSP_CBO"))).toContain("PAY-09");
     expect(featureIds("payouts", grantsOf("PSP_COO"))).not.toContain("PAY-09");
+    expect(
+      featuresFor("payouts", grantsOf("PSP_COO")).find((feature) => feature.id === "PAY-TAR")?.href
+    ).toBe("/payouts/provider-tariffs");
     expect(
       featuresFor("payouts", grantsOf("PSP_CBO")).find((feature) => feature.id === "PAY-09")?.href
     ).toBe("/payouts/fee-plans");
