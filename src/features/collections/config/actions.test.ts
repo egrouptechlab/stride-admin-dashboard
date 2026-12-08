@@ -12,6 +12,7 @@ const api = vi.hoisted(() => ({
   createService: vi.fn(),
   assignCharge: vi.fn(),
   createChargeType: vi.fn(),
+  updateChargeType: vi.fn(),
   saveTier: vi.fn(),
   linkPaybill: vi.fn(),
 }));
@@ -31,6 +32,7 @@ import {
   linkPaybillAction,
   saveMerchantSettingsAction,
   saveTierAction,
+  updateChargeTypeAction,
 } from "./actions";
 
 const saved = { ok: true, id: 7 } as const;
@@ -269,6 +271,25 @@ describe("the provider fee category", () => {
       success: true,
     });
     expect(api.createChargeType).toHaveBeenCalledWith(
+      expect.objectContaining({ category: "PROVIDER" })
+    );
+  });
+
+  it("providerCategoryIsRefusedForCollectionOnUpdate", async () => {
+    can.codes = new Set(["psp.fee.manage", "psp.payout.fee_manage"]);
+    const update = { id: 3, ...chargeType, status: "ACTIVE" };
+    delete (update as { code?: string }).code;
+    expect(await updateChargeTypeAction(update)).toMatchObject({
+      resultCode: 422,
+      fieldErrors: { category: "Provider fees are set on Payout only" },
+    });
+    expect(api.updateChargeType).not.toHaveBeenCalled();
+
+    expect(await updateChargeTypeAction({ ...update, service: "payout" })).toMatchObject({
+      success: true,
+    });
+    expect(api.updateChargeType).toHaveBeenCalledWith(
+      3,
       expect.objectContaining({ category: "PROVIDER" })
     );
   });
