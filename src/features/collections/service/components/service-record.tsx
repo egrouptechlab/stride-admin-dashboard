@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { ProposeRefundButton } from "@/features/finance/components/propose-refund-dialog";
 import { Panel } from "@/components/ui/panel";
 import { RecordHeadline, type HeadlineFact } from "@/components/ui/record-headline";
 import {
@@ -74,7 +75,16 @@ function factsOf(item: LookupRow): HeadlineFact[] {
  * One payment request or C2B receipt as collection-service returns it: the headline figures, every
  * field the service sent, and the response itself. Nothing the service doesn't send is shown.
  */
-export function ServiceRecord({ item, body }: { item: LookupRow; body: string }) {
+export function ServiceRecord({
+  item,
+  body,
+  canRefund = false,
+}: {
+  item: LookupRow;
+  body: string;
+  /** The caller may propose a refund and this payment can be refunded. */
+  canRefund?: boolean;
+}) {
   const message = rowMessage(item);
   const linked =
     item.source === "receipts" && item.row.paymentRequestPublicId
@@ -90,13 +100,24 @@ export function ServiceRecord({ item, body }: { item: LookupRow; body: string })
         message={message}
         facts={factsOf(item)}
         actions={
-          linked && (
-            <Link
-              href={RECORD_HREF.requests(linked)}
-              className="inline-flex h-10 items-center rounded-lg border border-psp-field-line bg-white px-3.5 text-note font-semibold text-primary hover:bg-psp-pastel-sky pointer-coarse:h-11"
-            >
-              Open its payment request
-            </Link>
+          (linked || (canRefund && item.source === "receipts")) && (
+            <>
+              {canRefund && item.source === "receipts" && (
+                <ProposeRefundButton
+                  receiptId={item.row.publicId}
+                  amount={item.row.amount}
+                  currency={item.row.currencyCode}
+                />
+              )}
+              {linked && (
+                <Link
+                  href={RECORD_HREF.requests(linked)}
+                  className="inline-flex h-10 items-center rounded-lg border border-psp-field-line bg-white px-3.5 text-note font-semibold text-primary hover:bg-psp-pastel-sky pointer-coarse:h-11"
+                >
+                  Open its payment request
+                </Link>
+              )}
+            </>
           )
         }
       />

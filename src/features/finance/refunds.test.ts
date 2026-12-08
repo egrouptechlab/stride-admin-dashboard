@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { REFUND_STATUS_LABELS, refundRefusalMessage } from "./refunds";
+import { canProposeRefund, REFUND_STATUS_LABELS, refundRefusalMessage } from "./refunds";
 
 const STATUSES = [
   "PENDING_APPROVAL",
@@ -30,5 +30,14 @@ describe("refund wording", () => {
       "The service said no (SOMETHING_NEW)"
     );
     expect(refundRefusalMessage(undefined, "The service said no")).toBe("The service said no");
+  });
+});
+
+describe("proposing a refund", () => {
+  it("onlyAnAllocatedPaymentCanBeProposed", () => {
+    expect(canProposeRefund("ALLOCATED", true)).toBe(true);
+    for (const status of ["SUSPENSE", "REFUNDED", "REVERSED"])
+      expect(canProposeRefund(status, true)).toBe(false);
+    expect(canProposeRefund("ALLOCATED", false)).toBe(false);
   });
 });

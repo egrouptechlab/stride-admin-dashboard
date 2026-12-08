@@ -48,3 +48,8 @@ export function refundRefusalMessage(code: string | undefined, fallback: string)
   if (words) return `${words} (${code})`;
   return code ? `${fallback} (${code})` : fallback;
 }
+
+/** Only an allocated payment can be refunded, and only by someone who may propose refunds. */
+export function canProposeRefund(status: string, can: boolean): boolean {
+  return can && status === "ALLOCATED";
+}
