@@ -7,7 +7,6 @@ import {
   formatDateTime,
   formatEatDate,
   formatEatLongDate,
-  serviceTimeToEat,
   slaState,
 } from "./time";
 
@@ -109,10 +108,8 @@ describe("eatGreeting and formatEatLongDate", () => {
   });
 });
 
-describe("eatToServiceTime and serviceTimeToEat", () => {
-  it("send EAT wall-clock time as UTC and read it back, across midnight", () => {
+describe("eatToServiceTime", () => {
+  it("sends EAT wall-clock time as UTC, across midnight", () => {
     expect(eatToServiceTime("2026-12-09T01:30")).toBe("2026-12-08T22:30:00");
-    expect(serviceTimeToEat("2026-12-08T22:30:00")).toBe("2026-12-09T01:30");
-    expect(serviceTimeToEat("nonsense")).toBe("");
   });
 });

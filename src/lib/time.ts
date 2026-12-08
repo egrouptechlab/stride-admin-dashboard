@@ -131,11 +131,3 @@ export function eatToServiceTime(local: string): string {
   const instant = new Date(Date.parse(`${local}:00+03:00`));
   return instant.toISOString().slice(0, 19);
 }
-
-/** The service's UTC time (`2026-12-08T22:30:00`) as a datetime-local value in EAT (`2026-12-09T01:30`). */
-export function serviceTimeToEat(utc: string): string {
-  const time = Date.parse(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(utc) ? utc : `${utc}Z`);
-  if (Number.isNaN(time)) return "";
-  const { year, month, day, hours, minutes } = eatParts(time);
-  return `${year}-${pad(month + 1)}-${pad(day)}T${pad(hours)}:${pad(minutes)}`;
-}

@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import { FormBanner } from "@/components/ui/form-banner";
 import { statusLook } from "@/lib/status";
-import { serviceTimeToEat } from "@/lib/time";
 import { ON_OFF_LOOKS } from "@/features/collections/config/model";
 import {
   FormDialog,
@@ -21,14 +20,13 @@ import {
   textOf,
 } from "@/features/collections/config/components/form-kit";
 import { LocalList, optionsOf } from "@/features/collections/config/components/list-kit";
-import { showTime } from "@/features/collections/service/components/parts";
 import {
   createProviderTariffAction,
   deactivateProviderTariffAction,
   updateProviderTariffAction,
 } from "../provider-tariff-actions";
-import type { ProviderTariff } from "../provider-tariffs";
-import { PAYOUT_TYPE_LABELS, PAYOUT_TYPES } from "../service/model";
+import { tariffTimeInput, type ProviderTariff } from "../provider-tariffs";
+import { PAYOUT_TYPE_LABELS, PAYOUT_TYPES, readPayoutTime, showPayoutTime } from "../service/model";
 
 interface Named {
   id: number;
@@ -107,15 +105,15 @@ export function ProviderTariffs({
       id: "from",
       header: "From",
       className: "whitespace-nowrap",
-      cell: (item) => showTime(item.effectiveFrom),
-      sortValue: (item) => dateSortValue(item.effectiveFrom),
+      cell: (item) => showPayoutTime(item.effectiveFrom),
+      sortValue: (item) => dateSortValue(readPayoutTime(item.effectiveFrom)),
     },
     {
       id: "to",
       header: "To",
       className: "whitespace-nowrap",
-      cell: (item) => (item.effectiveTo ? showTime(item.effectiveTo) : "Open"),
-      sortValue: (item) => dateSortValue(item.effectiveTo),
+      cell: (item) => (item.effectiveTo ? showPayoutTime(item.effectiveTo) : "Open"),
+      sortValue: (item) => dateSortValue(readPayoutTime(item.effectiveTo)),
     },
     {
       id: "status",
@@ -125,12 +123,14 @@ export function ProviderTariffs({
     },
   ];
 
-  const actionsFor = (item: ProviderTariff): RowAction[] => [
-    { label: "Edit", icon: Pencil, onSelect: () => setEditing(item) },
-    ...(item.status === "ACTIVE"
-      ? [{ label: "Deactivate", icon: PowerOff, onSelect: () => setDeactivating(item) }]
-      : []),
-  ];
+  // An inactive tariff is history: it can't be edited or deactivated again.
+  const actionsFor = (item: ProviderTariff): RowAction[] =>
+    item.status === "ACTIVE"
+      ? [
+          { label: "Edit", icon: Pencil, onSelect: () => setEditing(item) },
+          { label: "Deactivate", icon: PowerOff, onSelect: () => setDeactivating(item) },
+        ]
+      : [];
 
   return (
     <div className="flex flex-col gap-4">
@@ -272,7 +272,7 @@ export function ProviderTariffs({
               type="datetime-local"
               errors={errors}
               required
-              defaultValue={current ? serviceTimeToEat(current.effectiveFrom) : undefined}
+              defaultValue={current ? tariffTimeInput(current.effectiveFrom) : undefined}
               hint="East Africa Time"
             />
             <TextField
@@ -280,9 +280,7 @@ export function ProviderTariffs({
               name="effectiveTo"
               type="datetime-local"
               errors={errors}
-              defaultValue={
-                current?.effectiveTo ? serviceTimeToEat(current.effectiveTo) : undefined
-              }
+              defaultValue={current?.effectiveTo ? tariffTimeInput(current.effectiveTo) : undefined}
               hint="East Africa Time; leave empty for no end"
             />
           </>

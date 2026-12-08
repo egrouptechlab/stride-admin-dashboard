@@ -50,7 +50,7 @@ describe("provider tariff actions", () => {
     for (const fn of Object.values(api)) expect(fn).not.toHaveBeenCalled();
   });
 
-  it("eatDatesAreSentAsUtc", async () => {
+  it("datesAreSentInNairobiTime", async () => {
     const reply = await createProviderTariffAction({
       ...create,
       effectiveTo: "2026-12-20T00:00",
@@ -61,8 +61,8 @@ describe("provider tariff actions", () => {
       payoutType: "PAYOUT",
       chargeTypeId: 5,
       feePlanId: 9,
-      effectiveFrom: "2026-12-08T22:30:00",
-      effectiveTo: "2026-12-19T21:00:00",
+      effectiveFrom: "2026-12-09T01:30:00",
+      effectiveTo: "2026-12-20T00:00:00",
     });
     expect(revalidatePath).toHaveBeenCalledWith("/payouts/provider-tariffs");
   });
@@ -123,6 +123,7 @@ describe("provider tariff actions", () => {
       "feePlanId",
     ]);
     expect(body.effectiveTo).toBeNull();
+    expect(body.effectiveFrom).toBe("2026-12-09T01:30:00");
     // The provider and type can't be changed, so naming them is refused.
     expect(await updateProviderTariffAction({ id: 3, ...create, effectiveTo: "" })).toMatchObject({
       resultCode: 422,

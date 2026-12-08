@@ -1,7 +1,8 @@
 "use server";
 /**
  * Writes to payout-service's provider tariffs (`/config/provider-tariffs`). Every action needs
- * `psp.payout.fee_manage`; times typed in East Africa Time go to the service as UTC. Input is
+ * `psp.payout.fee_manage`. Payout reads a tariff's zoneless dates in Nairobi time (its TimeConfig
+ * zone), so the East Africa Time typed in the form goes as it is, with seconds added. Input is
  * strict: a field the form doesn't have (an actor, a status) is refused.
  */
 import { revalidatePath } from "next/cache";
@@ -11,7 +12,6 @@ import { localDateTime } from "@/features/collections/config/schemas";
 import { actionResult, invalidInput, type ActionResult } from "@/lib/api/action-result";
 import { PERMISSIONS } from "@/lib/auth/catalog";
 import { sessionCan } from "@/lib/auth/session-server";
-import { eatToServiceTime } from "@/lib/time";
 import { PAYOUT_TYPES } from "./service/model";
 import { TARIFF_OVERLAP_MESSAGE } from "./provider-tariffs";
 
@@ -53,6 +53,9 @@ const updateInput = z
 
 const deactivateInput = z.strictObject({ id });
 
+/** `2026-12-09T01:30` typed in EAT → `2026-12-09T01:30:00`, Payout's own (Nairobi) time. */
+const payoutTime = (local: string) => `${local}:00`;
+
 /** The reply for what payout-service answered: an overlap in plain words, with its code. */
 function reply(result: WriteResult, success: string): ActionResult {
   if (result.ok) {
@@ -92,8 +95,8 @@ export async function createProviderTariffAction(input: unknown): Promise<Action
     api
       .createProviderTariff({
         ...rest,
-        effectiveFrom: eatToServiceTime(effectiveFrom),
-        ...(effectiveTo ? { effectiveTo: eatToServiceTime(effectiveTo) } : {}),
+        effectiveFrom: payoutTime(effectiveFrom),
+        ...(effectiveTo ? { effectiveTo: payoutTime(effectiveTo) } : {}),
       })
       .then((result) => reply(result, "Provider tariff saved"))
   );
@@ -105,8 +108,8 @@ export async function updateProviderTariffAction(input: unknown): Promise<Action
       .updateProviderTariff(id, {
         chargeTypeId,
         feePlanId,
-        effectiveFrom: eatToServiceTime(dates.effectiveFrom),
-        effectiveTo: dates.effectiveTo ? eatToServiceTime(dates.effectiveTo) : null,
+        effectiveFrom: payoutTime(dates.effectiveFrom),
+        effectiveTo: dates.effectiveTo ? payoutTime(dates.effectiveTo) : null,
       })
       .then((result) => reply(result, "Provider tariff saved"))
   );
