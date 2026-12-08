@@ -60,6 +60,11 @@ const live: LivePayouts = {
   ],
   total: 6,
   unknown: 2,
+  byDestination: [
+    { destinationType: "MOBILE_MONEY", count: 5 },
+    { destinationType: "PESALINK_PHONE", count: 0 },
+    { destinationType: "BANK_ACCOUNT", count: 1 },
+  ],
   paid: {
     count: 5,
     totals: [
@@ -179,10 +184,48 @@ describe("payouts overview", () => {
     expect(screen.queryByText("Time to pay")).not.toBeInTheDocument();
   });
 
+  it("counts where payouts were paid from payout-service while the rails are only a sample", () => {
+    view(live, true);
+    expect(screen.queryByRole("heading", { name: "By rail" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Table view of Paid to/ }));
+    const card = screen.getByRole("region", { name: "Paid to" });
+    const table = within(card).getByRole("table");
+    expect(within(table).getByText("Mobile money")).toBeInTheDocument();
+    expect(within(table).getByText("Bank account")).toBeInTheDocument();
+    // A type with no payouts in the period is left out, never shown as a sample's guess.
+    expect(within(table).queryByText("PesaLink (phone)")).not.toBeInTheDocument();
+  });
+
   it("shows a dash, never zero, while payout-service sends no totals", () => {
     view({ ...live, paid: { count: 5, totals: null } }, true);
     expect(within(figureCard("Paid out")).getByText("—")).toBeInTheDocument();
     expect(within(figureCard("Paid out")).getByText("5 payouts")).toBeInTheDocument();
+  });
+
+  it("shows payout-service's own figures as real, opening its lists", () => {
+    const { byRail, ...payouts } = data.payouts;
+    void byRail;
+    render(
+      <PayoutsDashboardView
+        initial={{ ...data, source: "payout-service", payouts }}
+        initialLive={live}
+        sample
+        initialPeriod={{ fromDay: DAY, toDay: DAY }}
+        today={DAY}
+      />
+    );
+    expect(screen.queryByText(/Sample figures/)).not.toBeInTheDocument();
+    expect(within(figureCard("Paid out")).getByText("KES 12,500")).toBeInTheDocument();
+    expect(within(figureCard("Paid out")).getByRole("link")).toHaveAttribute(
+      "href",
+      `/payouts/made?fromDay=${DAY}&toDay=${DAY}`
+    );
+    expect(screen.getByRole("heading", { name: "Paid to" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "By rail" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Acme" })).toHaveAttribute(
+      "href",
+      `/payouts/made?merchantId=7&fromDay=${DAY}&toDay=${DAY}`
+    );
   });
 
   it("never counts a negative number of other currencies", () => {

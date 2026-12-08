@@ -3,6 +3,8 @@ import { z } from "zod";
 import type { ApiClient } from "@/lib/api/client";
 import { withPayoutServiceApi } from "@/lib/api/payout-service";
 import { prettyExactJson } from "@/lib/exact-json";
+import { eatDayToUtcRange } from "@/lib/time";
+import type { PayoutsDashboard } from "../model";
 import { envelope, read, type ServiceRead } from "@/features/collections/service/api";
 import {
   isMobileDestination,
@@ -222,6 +224,120 @@ export function chargeParams(query: ChargeQuery) {
   };
 }
 
+/*
+ * The Payouts overview (`GET /ops/payouts/dashboard`): payout-service counts and sums every
+ * figure, per currency, as exact decimal strings; nothing is added up here.
+ */
+const exactAmount = z.string().regex(/^-?\d+(\.\d+)?$/);
+const dashboardMoney = z.object({
+  currency: z.string(),
+  count: z.number().int(),
+  amount: exactAmount,
+});
+const dashboardRate = z.number().int().min(0).max(10000).nullable();
+const dashboardFigures = z.object({
+  paidOut: z.array(dashboardMoney.extend({ feeAmount: exactAmount })),
+  successRate: z.object({
+    success: z.number().int(),
+    ended: z.number().int(),
+    rateBps: dashboardRate,
+  }),
+  completionSeconds: z.object({
+    count: z.number().int(),
+    p50: z.number().int().nonnegative().nullable(),
+    p95: z.number().int().nonnegative().nullable(),
+  }),
+});
+const dashboardBucket = z.object({ start: z.string(), paid: z.array(dashboardMoney) });
+const opsDashboardSchema = dashboardFigures.extend({
+  payouts: z.object({
+    total: z.number().int(),
+    byStatus: z.record(z.string(), z.number().int()),
+  }),
+  providerSuccess: z.array(
+    z.object({
+      provider: z.object({ id: z.number(), code: z.string(), name: z.string() }),
+      success: z.number().int(),
+      failed: z.number().int(),
+      returned: z.number().int(),
+      unknown: z.number().int(),
+      successRateBps: dashboardRate,
+    })
+  ),
+  failureCodes: z.array(z.object({ failureCode: z.string(), count: z.number().int() })),
+  topMerchants: z.array(
+    dashboardMoney.extend({ merchantId: z.number(), merchantName: z.string() })
+  ),
+  series: z.object({
+    unit: z.enum(["hour", "day", "week"]),
+    buckets: z.array(dashboardBucket.extend({ successRateBps: dashboardRate })),
+  }),
+  previous: dashboardFigures.extend({
+    fromDay: z.string(),
+    toDay: z.string(),
+    series: z.object({ buckets: z.array(dashboardBucket) }),
+  }),
+});
+
+const instant = (value: string) => new Date(value).toISOString();
+
+/**
+ * The service's dashboard as the overview's model. The previous period comes as EAT days; while
+ * this period runs, payout-service compares it to the same elapsed time, so its end is cut there.
+ */
+export function toOpsDashboard(
+  data: z.infer<typeof opsDashboardSchema>,
+  fromDay: string,
+  toDay: string,
+  now: Date
+): PayoutsDashboard {
+  const period = eatDayToUtcRange(fromDay, toDay);
+  const before = eatDayToUtcRange(data.previous.fromDay, data.previous.toDay);
+  const elapsed = Math.min(now.getTime(), Date.parse(period.to)) - Date.parse(period.from);
+  const cut = Math.min(Date.parse(before.from) + Math.max(0, elapsed), Date.parse(before.to));
+  const money = ({ currency, count, amount }: z.infer<typeof dashboardMoney>) => ({
+    currency,
+    count,
+    amount,
+  });
+  const figures = (row: z.infer<typeof dashboardFigures>) => ({
+    paidOut: row.paidOut.map((item) => ({ ...money(item), feeAmount: item.feeAmount })),
+    successRate: row.successRate,
+    completionSeconds: row.completionSeconds,
+  });
+  return {
+    source: "payout-service",
+    ...figures(data),
+    payouts: { total: data.payouts.total, byStatus: data.payouts.byStatus },
+    providerSuccess: data.providerSuccess,
+    failureCodes: data.failureCodes,
+    topMerchants: data.topMerchants.map((row) => ({
+      ...money(row),
+      merchantId: row.merchantId,
+      merchantName: row.merchantName,
+    })),
+    series: {
+      unit: data.series.unit,
+      buckets: data.series.buckets.map((bucket) => ({
+        start: instant(bucket.start),
+        paid: bucket.paid.map(money),
+        successRateBps: bucket.successRateBps,
+      })),
+    },
+    previous: {
+      ...figures(data.previous),
+      from: before.from,
+      to: new Date(cut).toISOString(),
+      series: {
+        buckets: data.previous.series.buckets.map((bucket) => ({
+          start: instant(bucket.start),
+          paid: bucket.paid.map(money),
+        })),
+      },
+    },
+  };
+}
+
 export function createPayoutLookupApi(client: ApiClient, token: string) {
   /** A payout's sub-list (attempts, charges, callbacks), cross-merchant, masked. */
   const subList = (payoutId: string, leaf: "attempts" | "charges" | "callbacks") =>
@@ -365,6 +481,27 @@ export function createPayoutLookupApi(client: ApiClient, token: string) {
           envelope(z.array(recordSchema))
         );
         return maskSensitive(body.payload) as ServiceFields[];
+      });
+    },
+
+    /** `GET /ops/payouts/dashboard`: the overview's figures for a period of EAT days. */
+    dashboard(
+      fromDay: string,
+      toDay: string,
+      now: Date = new Date()
+    ): Promise<ServiceRead<PayoutsDashboard>> {
+      return read("GET /ops/payouts/dashboard", async () => {
+        const body = await client.request(
+          {
+            method: "GET",
+            path: "/ops/payouts/dashboard",
+            routeTemplate: "/ops/payouts/dashboard",
+            query: { fromDay, toDay },
+            token,
+          },
+          envelope(opsDashboardSchema)
+        );
+        return toOpsDashboard(body.payload, fromDay, toDay, now);
       });
     },
 

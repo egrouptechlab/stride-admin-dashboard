@@ -5,9 +5,8 @@ import { PERMISSIONS } from "@/lib/auth/catalog";
 import { hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
 import { eatToday } from "@/lib/time";
-import { payoutsApi } from "@/features/payouts/api";
 import { PayoutsDashboardView } from "@/features/payouts/components/dashboard";
-import { readLivePayouts } from "@/features/payouts/service/live";
+import { readLivePayouts, readPayoutsDashboard } from "@/features/payouts/service/live";
 import { servedByMock } from "@/lib/api/data-source";
 
 /**
@@ -23,9 +22,9 @@ export default async function PayoutsPage() {
     notFound();
   }
   const today = eatToday();
-  // The portal API's dashboard, and what payout-service itself says, read side by side.
+  // payout-service's dashboard (the portal API's until it has one) and its live counts.
   const [dashboard, live] = await Promise.all([
-    payoutsApi.dashboard(today, today).catch(() => null),
+    readPayoutsDashboard(today, today),
     readLivePayouts(today, today).catch(() => null),
   ]);
   return (

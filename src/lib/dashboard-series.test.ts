@@ -84,6 +84,16 @@ describe("dashboard series", () => {
     expect(moneyChange("5000", undefined)).toBeNull();
   });
 
+  it("compares payout-service's decimal strings exactly, whatever their decimals", () => {
+    expect(moneyChange("6400.00", "5000.00")).toEqual({ direction: "up", text: "+28.0%" });
+    expect(moneyChange("10.5", "10.50")).toEqual({ direction: "flat", text: "0.0%" });
+    expect(moneyChange("9007199254740993.01", "9007199254740993.00")).toEqual({
+      direction: "up",
+      text: "+0.0%",
+    });
+    expect(moneyChange("25.00", "0.00")).toEqual({ direction: "up", text: "New this period" });
+  });
+
   it("compares counts the same way", () => {
     expect(countChange(12, 10)).toEqual({ direction: "up", text: "+20.0%" });
   });

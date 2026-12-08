@@ -45,6 +45,7 @@ import { PayoutStatus } from "../service/components/parts";
 import type { LivePayouts } from "../service/live";
 import { loadLivePayoutsAction } from "../service/live-actions";
 import {
+  DESTINATION_LABELS,
   PAYOUT_STATUS_LOOKS,
   defaultPayoutQuery,
   payoutHref,
@@ -101,7 +102,7 @@ export function PayoutsDashboardView({
   initialLive,
   initialPeriod,
   today,
-  sample = false,
+  sample: portalSample = false,
 }: {
   initial: PayoutsDashboard | null;
   initialLive: LivePayouts | null;
@@ -116,8 +117,25 @@ export function PayoutsDashboardView({
     loadPayoutDashboardAction
   );
   const { live, message: liveError, loading: liveLoading } = useLivePayouts(initialLive, period);
+  // payout-service's own figures are never a sample; the portal API's are while it is the mock.
+  const fromService = data?.source === "payout-service";
+  const sample = portalSample && !fromService;
   const days = `from=${period.fromDay}&to=${period.toDay}`;
-  const list = (filters = "") => `/payouts/list?${filters ? `${filters}&` : ""}${days}`;
+  const portalList = (filters = "") => `/payouts/list?${filters ? `${filters}&` : ""}${days}`;
+  // payout-service's figures open its own lists: paid ones in Payouts made, the rest by status.
+  const serviceList = (filters = "") => {
+    const asked = new URLSearchParams(filters);
+    const query = {
+      ...defaultPayoutQuery(),
+      merchantId: asked.get("merchant") ?? "",
+      fromDay: period.fromDay,
+      toDay: period.toDay,
+    };
+    if (asked.get("status") === "SUCCESS") return payoutsMadeHref(query);
+    if (asked.has("failure")) return payoutListHref({ ...query, status: "FAILED" });
+    return payoutListHref({ ...query, status: asked.get("status") ?? "" });
+  };
+  const list = fromService ? serviceList : portalList;
   // The live list filters by fromDay/toDay; the period's days carry over as they are.
   const liveList = (status = "") =>
     payoutListHref({
@@ -200,19 +218,48 @@ export function PayoutsDashboardView({
             <ChartCard title="Providers" period={label} table={providerTable(data)}>
               <ProviderOutcomes data={data} />
             </ChartCard>
-            <ChartCard
-              title="By rail"
-              period={label}
-              table={{
-                columns: ["Rail", "Payouts"],
-                rows: data.payouts.byRail.map((row) => [
-                  labelOf(RAIL_LABELS, row.rail),
-                  whole.format(row.count),
-                ]),
-              }}
-            >
-              <ByRail data={data} list={list} />
-            </ChartCard>
+            {sample || !data.payouts.byRail ? (
+              // payout-service has no rails (and the portal's are a sample): it counts where the
+              // payouts went instead.
+              <ChartCard
+                title="Paid to"
+                period={label}
+                table={{
+                  columns: ["Paid to", "Payouts"],
+                  rows: liveDestinations(live).map((row) => [
+                    labelOf(DESTINATION_LABELS, row.destinationType),
+                    whole.format(row.count),
+                  ]),
+                }}
+              >
+                <LiveByDestination
+                  live={live}
+                  error={liveError}
+                  list={(destinationType) =>
+                    payoutListHref({
+                      ...defaultPayoutQuery(),
+                      destinationType,
+                      fromDay: period.fromDay,
+                      toDay: period.toDay,
+                    })
+                  }
+                />
+              </ChartCard>
+            ) : (
+              <ChartCard
+                title="By rail"
+                period={label}
+                table={{
+                  columns: ["Rail", "Payouts"],
+                  rows: (data.payouts.byRail ?? []).map((row) => [
+                    labelOf(RAIL_LABELS, row.rail),
+                    whole.format(row.count),
+                  ]),
+                }}
+              >
+                <ByRail data={data} list={list} />
+              </ChartCard>
+            )}
           </div>
 
           <div className={pair}>
@@ -275,6 +322,44 @@ function LiveByStatus({
         size: row.count,
         display: whole.format(row.count),
         hue: hues[index],
+      }))}
+    />
+  );
+}
+
+/** The destination types payout-service counted payouts for in the period, largest first. */
+function liveDestinations(live: LivePayouts | null) {
+  return (live?.byDestination ?? [])
+    .filter((row) => row.count > 0)
+    .sort((a, b) => b.count - a.count);
+}
+
+/** Where the period's payouts went, live from payout-service: one slice per destination type. */
+function LiveByDestination({
+  live,
+  error,
+  list,
+}: {
+  live: LivePayouts | null;
+  error: string;
+  list: (destinationType: string) => string;
+}) {
+  if (!live?.byDestination)
+    return <Empty tone="error">{error || "Couldn't load the counts."}</Empty>;
+  const rows = liveDestinations(live);
+  const total = rows.reduce((sum, row) => sum + row.count, 0);
+  return (
+    <DonutChart
+      empty="No payouts in this period."
+      centre={{ value: whole.format(total), label: "payouts" }}
+      other={(rest) => whole.format(rest.reduce((sum, slice) => sum + slice.size, 0))}
+      slices={rows.map((row) => ({
+        key: row.destinationType,
+        name: labelOf(DESTINATION_LABELS, row.destinationType),
+        label: labelOf(DESTINATION_LABELS, row.destinationType),
+        href: list(row.destinationType),
+        size: row.count,
+        display: whole.format(row.count),
       }))}
     />
   );
@@ -566,13 +651,14 @@ function TopMerchants({ data, list }: Part) {
 }
 
 function ByRail({ data, list }: Part) {
-  const total = data.payouts.byRail.reduce((sum, row) => sum + row.count, 0);
+  const rails = data.payouts.byRail ?? [];
+  const total = rails.reduce((sum, row) => sum + row.count, 0);
   return (
     <DonutChart
       empty="No payouts sent to a provider in the period."
       centre={{ value: whole.format(total), label: "sent" }}
       other={(rest) => whole.format(rest.reduce((sum, slice) => sum + slice.size, 0))}
-      slices={data.payouts.byRail.map((row) => ({
+      slices={rails.map((row) => ({
         key: row.rail,
         name: labelOf(RAIL_LABELS, row.rail),
         label: labelOf(RAIL_LABELS, row.rail),

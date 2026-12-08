@@ -164,6 +164,7 @@ export const API_ROUTE_TEMPLATES = [
   "/ops/payouts",
   "/ops/payouts/accounts",
   "/ops/payouts/charges",
+  "/ops/payouts/dashboard",
   "/ops/payouts/unknown",
   "/ops/payouts/:payoutId",
   "/ops/payouts/:payoutId/attempts",
