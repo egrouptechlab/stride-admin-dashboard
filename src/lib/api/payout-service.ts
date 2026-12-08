@@ -8,10 +8,11 @@ import {
 import { readSessionToken } from "./session-api";
 
 /*
- * payout-service, called directly rather than through the portal BFF, and always live. Its
- * `/config/**` and `/ops/**` routes take the dashboard key; the merchant routes (`/payout/**`)
- * take the gateway's identity headers, sent from settings until the BFF fronts the service, and
- * stay read-only: a POST to `/payout` would send real money.
+ * payout-service, called directly rather than through the portal BFF, and always live. Every read
+ * goes to its `/config/**` and `/ops/**` routes, which take the dashboard key. The merchant routes
+ * (`/payout/**`) answer only Finance's token, so nothing here calls them; the transport would send
+ * them the gateway's identity headers from settings, and stays read-only: a POST to `/payout`
+ * would send real money.
  */
 
 /** Money and rate fields in payout-service responses: kept as exact decimal strings. */
@@ -66,6 +67,3 @@ export async function withPayoutServiceApi<T>(
   if (!token) throw new Error("Sign in required");
   return factory(createPayoutServiceClient(), token);
 }
-
-/** The organisation whose payouts the merchant routes return (shown on screen). */
-export const payoutOrganisationId = () => payoutServiceSettings().organisationId;

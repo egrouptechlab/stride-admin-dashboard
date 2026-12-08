@@ -158,15 +158,17 @@ export const API_ROUTE_TEMPLATES = [
   "/config/payment-providers",
   // payout-service, called directly (lib/api/payout-service.ts). Its `/config/**` routes share the
   // templates above; the payout client sends them to payout-service instead.
+  // Never called: `/payout/**` answers only Finance. Listed so the read-only guard is tested
+  // against the route that would send money.
   "/payout",
-  "/payout/accounts",
-  "/payout/:payoutId",
-  "/payout/:payoutId/attempts",
-  "/payout/:payoutId/charges",
-  "/payout/:payoutId/callbacks",
   "/ops/payouts",
+  "/ops/payouts/accounts",
   "/ops/payouts/charges",
   "/ops/payouts/unknown",
+  "/ops/payouts/:payoutId",
+  "/ops/payouts/:payoutId/attempts",
+  "/ops/payouts/:payoutId/charges",
+  "/ops/payouts/:payoutId/callbacks",
   // finance-service, called directly and read-only (lib/api/finance-service.ts).
   "/reports/dashboard",
   "/reports/revenue",

@@ -20,8 +20,8 @@ import {
 /*
  * payout-service's payout reads, called directly (lib/api/payout-service.ts). The list, its counts
  * and the charge report are the cross-merchant ops reports (`/ops/**`, dashboard key, `{ payload }`
- * envelope); one payout is still read from the merchant routes (`/payout/**`), which answer with
- * the record itself and see one organisation. Both page the Spring way (`content`,
+ * envelope), and so is one payout with its attempts, charges and callbacks, and a merchant's payout
+ * accounts. The merchant routes (`/payout/**`) answer only Finance, so nothing here calls them. Both page the Spring way (`content`,
  * `totalElements`, page numbers from 0). Every read masks account numbers (not mobile ones) before
  * returning (rule 2).
  */
@@ -192,19 +192,19 @@ export function chargeParams(query: ChargeQuery) {
 }
 
 export function createPayoutLookupApi(client: ApiClient, token: string) {
-  /** A payout's sub-list (attempts, charges, callbacks), masked. */
+  /** A payout's sub-list (attempts, charges, callbacks), cross-merchant, masked. */
   const subList = (payoutId: string, leaf: "attempts" | "charges" | "callbacks") =>
-    read(`GET /payout/{id}/${leaf}`, async () => {
-      const rows = await client.request(
+    read(`GET /ops/payouts/{id}/${leaf}`, async () => {
+      const body = await client.request(
         {
           method: "GET",
-          path: `/payout/${encodeURIComponent(payoutId)}/${leaf}`,
-          routeTemplate: `/payout/:payoutId/${leaf}`,
+          path: `/ops/payouts/${encodeURIComponent(payoutId)}/${leaf}`,
+          routeTemplate: `/ops/payouts/:payoutId/${leaf}`,
           token,
         },
-        z.array(recordSchema)
+        envelope(z.array(recordSchema))
       );
-      return maskSensitive(rows) as ServiceFields[];
+      return maskSensitive(body.payload) as ServiceFields[];
     });
 
   return {
@@ -266,21 +266,21 @@ export function createPayoutLookupApi(client: ApiClient, token: string) {
       });
     },
 
-    /** `GET /payout/{id}`: the row, and the response as received with numbers masked. */
+    /** `GET /ops/payouts/{id}`: the row, and the payload as received with numbers masked. */
     payout(payoutId: string): Promise<ServiceRead<{ row: PayoutRow; body: string }>> {
-      return read("GET /payout/{id}", async () => {
-        const raw = await client.request(
+      return read("GET /ops/payouts/{id}", async () => {
+        const body = await client.request(
           {
             method: "GET",
-            path: `/payout/${encodeURIComponent(payoutId)}`,
-            routeTemplate: "/payout/:payoutId",
+            path: `/ops/payouts/${encodeURIComponent(payoutId)}`,
+            routeTemplate: "/ops/payouts/:payoutId",
             token,
           },
-          recordSchema
+          envelope(recordSchema)
         );
         return {
-          row: toRow(payoutSchema.parse(raw)),
-          body: prettyExactJson(JSON.stringify(maskSensitive(raw))),
+          row: toRow(payoutSchema.parse(body.payload)),
+          body: prettyExactJson(JSON.stringify(maskSensitive(body.payload))),
         };
       });
     },
@@ -289,16 +289,21 @@ export function createPayoutLookupApi(client: ApiClient, token: string) {
     payoutCharges: (payoutId: string) => subList(payoutId, "charges"),
     callbacks: (payoutId: string) => subList(payoutId, "callbacks"),
 
-    /** The organisation's payout sources (`GET /payout/accounts`), masked. */
-    accounts(): Promise<ServiceRead<ServiceFields[]>> {
-      return read("GET /payout/accounts", async () =>
-        maskSensitive(
-          await client.request(
-            { method: "GET", path: "/payout/accounts", routeTemplate: "/payout/accounts", token },
-            z.array(recordSchema)
-          )
-        )
-      );
+    /** A merchant's payout sources (`GET /ops/payouts/accounts`), masked. */
+    accounts(merchantId: number): Promise<ServiceRead<ServiceFields[]>> {
+      return read("GET /ops/payouts/accounts", async () => {
+        const body = await client.request(
+          {
+            method: "GET",
+            path: "/ops/payouts/accounts",
+            routeTemplate: "/ops/payouts/accounts",
+            query: { merchantId },
+            token,
+          },
+          envelope(z.array(recordSchema))
+        );
+        return maskSensitive(body.payload) as ServiceFields[];
+      });
     },
 
     /** Payouts stuck with an UNKNOWN provider outcome, across merchants, oldest first. */

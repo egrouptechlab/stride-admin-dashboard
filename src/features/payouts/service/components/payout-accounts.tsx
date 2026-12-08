@@ -1,12 +1,14 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { Landmark, Radio } from "lucide-react";
+import { FilterSelect, ListToolbar } from "@/components/data-table/list-toolbar";
 import { PeriodStatement } from "@/components/dashboard/period-statement";
 import type { DataColumn } from "@/components/data-table/data-table";
 import { textSortValue } from "@/components/data-table/sorting";
 import { formatCount } from "@/features/collections/service/model";
 import { Status } from "@/features/collections/config/components/form-kit";
 import { LocalList, optionsOf } from "@/features/collections/config/components/list-kit";
-import type { ServiceFields } from "../model";
+import type { FilterOption, ServiceFields } from "../model";
 
 /** The first of `keys` that holds text, as text; the service's names have varied. */
 const pick = (fields: ServiceFields, keys: string[]) => {
@@ -14,7 +16,7 @@ const pick = (fields: ServiceFields, keys: string[]) => {
   return key ? String(fields[key]) : "";
 };
 
-/** One account as the table reads it (`GET /payout/accounts`), every field one value. */
+/** One account as the table reads it (`GET /ops/payouts/accounts`), every field one value. */
 interface AccountRow {
   key: string;
   identifier: string;
@@ -121,16 +123,54 @@ const columns: DataColumn<AccountRow>[] = [
 const usable = (row: AccountRow) =>
   row.accountStatus === "ACTIVE" && (!row.assignmentStatus || row.assignmentStatus === "ACTIVE");
 
+/** Which merchant's accounts to show: the choice goes in the address, so the page reads it. */
+export function MerchantPicker({
+  merchants,
+  merchantId,
+}: {
+  /** payout-service's merchants; null when they couldn't be loaded. */
+  merchants: FilterOption[] | null;
+  merchantId: string;
+}) {
+  const router = useRouter();
+  return (
+    <ListToolbar
+      filters={
+        <FilterSelect
+          label="Merchant"
+          value={merchantId}
+          onChange={(value) =>
+            router.push(
+              value
+                ? `/payouts/accounts?merchant=${encodeURIComponent(value)}`
+                : "/payouts/accounts"
+            )
+          }
+        >
+          <option value="">
+            {merchants === null ? "Merchants unavailable" : "Choose a merchant"}
+          </option>
+          {(merchants ?? []).map((merchant) => (
+            <option key={merchant.id} value={String(merchant.id)}>
+              {merchant.label}
+            </option>
+          ))}
+        </FilterSelect>
+      }
+    />
+  );
+}
+
 /**
- * The payout sources assigned to the portal's organisation (`GET /payout/accounts`), as a table:
- * account, type, currency, provider, and the account's and assignment's status.
+ * The payout sources assigned to one merchant (`GET /ops/payouts/accounts`), as a table: account,
+ * type, currency, provider, and the account's and assignment's status.
  */
 export function PayoutAccounts({
   accounts,
-  organisationId,
+  merchantName,
 }: {
   accounts: ServiceFields[];
-  organisationId: string;
+  merchantName: string;
 }) {
   const rows = accounts.map(toRow);
   const active = rows.filter(usable).length;
@@ -148,7 +188,7 @@ export function PayoutAccounts({
             hue: "blue",
             label: "Payout accounts",
             value: formatCount(rows.length),
-            note: `Assigned to organisation ${organisationId}`,
+            note: `Assigned to ${merchantName}`,
           },
           {
             id: "active",
@@ -205,7 +245,7 @@ export function PayoutAccounts({
         ]}
         empty={{
           title: "No payout accounts",
-          body: `No payout account is assigned to organisation ${organisationId}.`,
+          body: `No payout account is assigned to ${merchantName}.`,
         }}
       />
     </div>
