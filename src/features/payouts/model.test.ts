@@ -2,14 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ROLES } from "@/lib/auth/catalog";
-import {
-  DESTINATION_TYPE_LABELS,
-  ORIGIN_LABELS,
-  PAYOUT_LOOKS,
-  PURPOSE_LABELS,
-  RAIL_LABELS,
-  originHref,
-} from "./model";
+import { DESTINATION_TYPE_LABELS, RAIL_LABELS } from "./model";
 
 const schema = readFileSync(join(process.cwd(), "docs/sql/payout_schema.sql"), "utf8");
 /** The values of `column ENUM(...)` in the payout table, as the service sends them. */
@@ -20,21 +13,11 @@ function enumOf(column: string) {
 }
 
 describe("payout model (PAY-01)", () => {
-  it("labels every status, purpose, origin and destination type the schema allows", () => {
-    expect(Object.keys(PAYOUT_LOOKS).sort()).toEqual(enumOf("status"));
-    expect(Object.keys(PURPOSE_LABELS).sort()).toEqual(enumOf("purpose"));
-    expect(Object.keys(ORIGIN_LABELS).sort()).toEqual(enumOf("origin_system"));
+  it("labels every destination type the schema allows, and every rail", () => {
     expect(Object.keys(DESTINATION_TYPE_LABELS).sort()).toEqual(enumOf("destination_type"));
     expect(Object.keys(RAIL_LABELS).sort()).toEqual(
       ["MOBILE_MONEY", "PESALINK", "BANK_EFT", "RTGS", "B2B"].sort()
     );
-  });
-
-  it("links a suspense refund to its case and leaves other origins as text", () => {
-    expect(originHref("suspense_case:42")).toBe("/collections/suspense/42");
-    expect(originHref("remittance:9")).toBeNull();
-    expect(originHref("suspense_case:abc")).toBeNull();
-    expect(originHref(null)).toBeNull();
   });
 
   it("lets the CEO and CBO read payouts without operating them (decided 2026-11-13)", () => {

@@ -2,7 +2,7 @@ import { PERMISSIONS as P } from "../../auth/catalog";
 import { hasPermission } from "../../auth/grants";
 import { type MockContext } from "../context";
 import { envelope, pageOf, pageParams } from "../core";
-import { accountView as fundingAccountView } from "./payout-float";
+import { accountView as fundingAccountView } from "./payout-helpers";
 import { type ApiEnvelope } from "@/types/api";
 import type { MockStore, ReceivedPaymentRow } from "@/types/db";
 

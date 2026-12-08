@@ -6,17 +6,7 @@ import { envelope } from "./core";
 import { handleCurrentUser, handleSessionRoutes, SESSION_EXPIRED } from "./routes/auth";
 import { handleAuditLogs } from "./routes/audit-logs";
 import { handleCollections } from "./routes/collections";
-import { handlePayoutApprovals } from "./routes/payout-approvals";
-import { handlePayoutAttention } from "./routes/payout-attention";
 import { handlePayoutDashboard } from "./routes/payout-dashboard";
-import { handlePayoutScreening } from "./routes/payout-screening";
-import { handlePayoutBatches } from "./routes/payout-batches";
-import { handlePayoutBeneficiaries } from "./routes/payout-beneficiaries";
-import { handlePayoutFloat } from "./routes/payout-float";
-import { handlePayoutRouting } from "./routes/payout-routing";
-import { handlePayoutFeePlans } from "./routes/payout-fee-plans";
-import { handlePayoutWebhooks } from "./routes/payout-webhooks";
-import { handlePayouts } from "./routes/payouts";
 import { handleDashboard } from "./routes/dashboard";
 import { handleFeePlans } from "./routes/fee-plans";
 import { handleMessages } from "./routes/messages";
@@ -65,17 +55,6 @@ const routes: MockRoute[] = [
   handleRevenue,
   handleLedger,
   handlePayoutDashboard,
-  handlePayoutApprovals,
-  handlePayoutScreening,
-  handlePayoutBatches,
-  handlePayoutBeneficiaries,
-  // Before the read-only payout routes: status queries and retries are writes.
-  handlePayoutAttention,
-  handlePayoutRouting,
-  handlePayoutFloat,
-  handlePayoutFeePlans,
-  handlePayoutWebhooks,
-  handlePayouts,
 ];
 
 /**

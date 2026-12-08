@@ -28,14 +28,6 @@ const data: PayoutsDashboard = {
       successRateBps: 7500,
     },
   ],
-  approvals: {
-    STAFF: { count: 0, oldestWaitingSince: null },
-    MERCHANT: { count: 0, oldestWaitingSince: null },
-  },
-  attention: { UNKNOWN: 9, STUCK: 0, RETRYABLE: 0 },
-  screening: { open: 0, hit: 0, review: 0, oldestCheckedAt: null },
-  float: { accounts: 2, belowThreshold: 0, stale: 0 },
-  webhooks: { failed: 0, dead: 0, byMerchant: [] },
   failureCodes: [{ failureCode: "INSUFFICIENT_FUNDS", count: 1 }],
   topMerchants: [{ ...money("12500"), merchantId: 7, merchantName: "Acme" }],
   series: {

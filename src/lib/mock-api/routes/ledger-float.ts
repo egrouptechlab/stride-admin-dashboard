@@ -11,7 +11,7 @@ import {
   type FieldProblem,
 } from "../core";
 import { entryDetail, postEntry, staffName } from "./ledger-adjustments";
-import { accountView as fundingAccountView } from "./payout-float";
+import { accountView as fundingAccountView } from "./payout-helpers";
 import { type ApiEnvelope } from "@/types/api";
 import type { FloatSweepRow, LedgerAccountRow, MockStore } from "@/types/db";
 

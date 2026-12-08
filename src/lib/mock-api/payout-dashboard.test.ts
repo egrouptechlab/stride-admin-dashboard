@@ -3,11 +3,12 @@ vi.mock("server-only", () => ({}));
 import { eatDayToUtcRange, eatToday } from "../time";
 import { handleMockRequest } from "./handlers";
 import { DEMO_STAFF } from "./seed";
+import { lastAttempt } from "./routes/payout-helpers";
 import { getMockStore, issueMockToken, resetMockStore } from "./store";
 import type { ApiRouteTemplate } from "../api/transport";
 
-// `GET /payouts/dashboard` (contract → Payouts dashboard, PAY-11): every count equals what its list
-// shows with the same filters; rates, percentiles and buckets follow the contract's rules.
+// `GET /payouts/dashboard` (contract → Payouts dashboard, PAY-11): every count equals the payouts
+// with the same filters; rates, percentiles and buckets follow the contract's rules.
 
 const OPERATOR = "mercy.wambui";
 // An Admin: staff and roles only, no area.
@@ -49,15 +50,6 @@ type Dashboard = {
     unknown: number;
     success_rate_bps: number | null;
   }[];
-  approvals: Record<"STAFF" | "MERCHANT", { count: number; oldest_waiting_since: string | null }>;
-  attention: Record<string, number>;
-  screening: { open: number; hit: number; review: number; oldest_checked_at: string | null };
-  float: { accounts: number; below_threshold: number; stale: number };
-  webhooks: {
-    failed: number;
-    dead: number;
-    by_merchant: { merchant_id: number; merchant_name: string; failed: number; dead: number }[];
-  };
   paid_out: (Money & { fee_amount: string })[];
   success_rate: { success: number; ended: number; rate_bps: number | null };
   completion_seconds: { count: number; p50: number | null; p95: number | null };
@@ -74,12 +66,30 @@ type Dashboard = {
   };
 };
 type Row = Record<string, unknown>;
-type Page = { items: Row[]; totalItems: number; totals: Record<string, number> };
 
 const dashboard = async (query: Record<string, string> = PERIOD) =>
   (await get("/payouts/dashboard", "/payouts/dashboard", query)).data as Dashboard;
-const payouts = async (query: Record<string, string>) =>
-  (await get("/payouts", "/payouts", { ...PERIOD, pageSize: "100", ...query })).data as Page;
+/** The period's payouts as the payouts list filters them, read straight from the store. */
+const payouts = async (query: Record<string, string>) => {
+  const store = getMockStore();
+  const from = Date.parse(PERIOD.from);
+  const to = Date.parse(PERIOD.to);
+  const items = store.payout.filter((row) => {
+    const at = Date.parse(row.created_at);
+    const attempt = lastAttempt(store, row.id);
+    return (
+      at >= from &&
+      at < to &&
+      (!query.status || row.status === query.status) &&
+      (!query.currency || row.currency === query.currency) &&
+      (!query.merchant_id || String(row.organisation_id) === query.merchant_id) &&
+      (!query.failure_code || row.failure_code === query.failure_code) &&
+      (!query.rail || attempt?.rail === query.rail) &&
+      (!query.provider_id || String(attempt?.payment_provider_id) === query.provider_id)
+    );
+  });
+  return { items: items as unknown as Row[], totalItems: items.length };
+};
 const countOf = async (query: Record<string, string>) => (await payouts(query)).totalItems;
 const sum = (values: string[]) =>
   String(values.reduce((total, value) => total + BigInt(value), BigInt(0)));
@@ -111,7 +121,7 @@ describe("GET /payouts/dashboard: access and period", () => {
   });
 });
 
-describe("GET /payouts/dashboard: period figures match the payouts list (PAY-01)", () => {
+describe("GET /payouts/dashboard: period figures match the payouts they count (PAY-01)", () => {
   it("counts payouts created in the period by status and by rail", async () => {
     const data = await dashboard();
     expect(data.payouts.total).toBe(await countOf({}));
@@ -167,6 +177,12 @@ describe("GET /payouts/dashboard: period figures match the payouts list (PAY-01)
       expect(row.count, row.merchant_name).toBe(page.totalItems);
       expect(row.amount).toBe(sum(page.items.map((item) => String(item.amount))));
     }
+  });
+
+  it("sends no queue counts: their pages are gone and payout-service has no such queues", async () => {
+    const data = (await dashboard()) as unknown as Record<string, unknown>;
+    for (const key of ["approvals", "attention", "screening", "float", "webhooks"])
+      expect(data, key).not.toHaveProperty(key);
   });
 
   it("no longer sends the destination-type split (revised 2026-11-13)", async () => {
@@ -294,70 +310,5 @@ describe("GET /payouts/dashboard: series (analytics)", () => {
     const data = await dashboard(eatDayToUtcRange(eatToday()));
     expect(data.series.unit).toBe("hour");
     expect(data.series.buckets).toHaveLength(24);
-  });
-});
-
-describe("GET /payouts/dashboard: the state now matches each queue", () => {
-  it("counts the approval queues as PAY-03 lists them, with the oldest wait", async () => {
-    const data = await dashboard();
-    for (const queue of ["STAFF", "MERCHANT"] as const) {
-      const page = (await get("/payouts/approvals", "/payouts/approvals", { queue })).data as Page;
-      expect(data.approvals[queue].count, queue).toBe(page.totalItems);
-      expect(data.approvals[queue].oldest_waiting_since, queue).toBe(
-        page.items[0]?.waiting_since ?? null
-      );
-    }
-    expect(data.approvals.STAFF.count).toBeGreaterThan(0);
-  });
-
-  it("counts payouts needing attention per reason as PAY-04 does", async () => {
-    const data = await dashboard();
-    const page = (await get("/payouts/attention", "/payouts/attention")).data as Page;
-    expect(data.attention).toEqual(page.totals);
-  });
-
-  it("counts open screening results as PAY-05 does, split into hits and reviews", async () => {
-    const data = await dashboard();
-    const page = (await get("/payouts/screening", "/payouts/screening", { state: "OPEN" }))
-      .data as Page;
-    expect(data.screening.open).toBe(page.totals.OPEN);
-    expect(data.screening.hit + data.screening.review).toBe(data.screening.open);
-    expect(data.screening.hit).toBe(page.items.filter((item) => item.result === "HIT").length);
-    expect(data.screening.oldest_checked_at).toBe(page.items[0]?.checked_at ?? null);
-  });
-
-  it("counts funding accounts below threshold and stale as PAY-07 flags them", async () => {
-    const data = await dashboard();
-    const { items } = (await get("/payouts/funding-accounts", "/payouts/funding-accounts"))
-      .data as { items: { below_threshold: boolean | null; stale: boolean }[] };
-    expect(data.float).toEqual({
-      accounts: items.length,
-      below_threshold: items.filter((item) => item.below_threshold === true).length,
-      stale: items.filter((item) => item.stale).length,
-    });
-  });
-
-  it("counts FAILED and DEAD payout webhooks as PAY-10 lists them, per merchant too", async () => {
-    const data = await dashboard();
-    const count = async (query: Record<string, string>) =>
-      ((await get("/payouts/webhooks", "/payouts/webhooks", query)).data as Page).totalItems;
-    expect(data.webhooks.failed).toBe(await count({ status: "FAILED" }));
-    expect(data.webhooks.dead).toBe(await count({ status: "DEAD" }));
-    expect(data.webhooks.by_merchant.length).toBeGreaterThan(0);
-    for (const row of data.webhooks.by_merchant) {
-      const merchant_id = String(row.merchant_id);
-      expect(row.failed).toBe(await count({ status: "FAILED", merchant_id }));
-      expect(row.dead).toBe(await count({ status: "DEAD", merchant_id }));
-    }
-  });
-
-  it("doesn't change with the period", async () => {
-    const now = await dashboard();
-    const past = await dashboard({
-      from: "2020-01-01T00:00:00.000Z",
-      to: "2020-01-02T00:00:00.000Z",
-    });
-    for (const key of ["approvals", "attention", "screening", "float", "webhooks"] as const)
-      expect(past[key], key).toEqual(now[key]);
   });
 });
