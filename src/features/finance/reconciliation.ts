@@ -199,7 +199,8 @@ export function breakLinks(row: BreakSides): { source: Link; ledger: Link } {
       },
     };
   return {
-    source: { label: "Float", href: "/payouts/float" },
+    // Float has no page of its own: the statement is the only place to look.
+    source: null,
     ledger: row.floatAccountId
       ? { label: "Float statement", href: statementHref(row.floatAccountId) }
       : null,

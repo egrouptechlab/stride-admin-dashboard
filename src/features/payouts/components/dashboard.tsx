@@ -92,8 +92,7 @@ function useLivePayouts(initial: LivePayouts | null, period: DashboardPeriod) {
  * PAY-11: the payouts dashboard, laid out like the Collections overview: the period, the period's
  * figures (with payout-service's live count of unknown outcomes), pairs of chart cards, then the
  * latest payouts live from payout-service. Words are kept to titles and a short note; each card's
- * figures are one click from the list behind them. What waits on the team has its own page,
- * Needing attention.
+ * figures are one click from the list behind them.
  */
 export function PayoutsDashboardView({
   initial,
@@ -429,7 +428,8 @@ function statement(
       label: "Outcome unknown",
       icon: CircleHelp,
       hue: "red",
-      href: "/payouts/unknown",
+      // Every unknown outcome, whatever the period, as the count is.
+      href: payoutListHref({ ...defaultPayoutQuery(), status: "UNKNOWN" }),
       value:
         live?.unknown === null || live?.unknown === undefined ? "—" : whole.format(live.unknown),
       note: "Check before any retry",

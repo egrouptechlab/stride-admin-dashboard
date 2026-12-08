@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { BadgeCheck, Pencil, Search } from "lucide-react";
 import { ActionDialog } from "@/components/ui/action-dialog";
 import { AlertBanner } from "@/components/ui/alert-banner";
@@ -64,7 +63,6 @@ export function PayoutTab({
   canEdit,
   canManageFees,
   canEnable,
-  canViewBeneficiaries,
   syncSlow,
   onDone,
 }: {
@@ -73,7 +71,6 @@ export function PayoutTab({
   canEdit: boolean;
   canManageFees: boolean;
   canEnable: boolean;
-  canViewBeneficiaries: boolean;
   syncSlow: boolean;
   onDone: Done;
 }) {
@@ -93,7 +90,6 @@ export function PayoutTab({
           canEdit={canEdit}
           canManageFees={canManageFees}
           canEnable={canEnable}
-          canViewBeneficiaries={canViewBeneficiaries}
           onDone={onDone}
         />
       ) : (
@@ -109,7 +105,6 @@ function PayoutSetupView({
   canEdit,
   canManageFees,
   canEnable,
-  canViewBeneficiaries,
   onDone,
 }: {
   profile: MerchantProfile;
@@ -117,7 +112,6 @@ function PayoutSetupView({
   canEdit: boolean;
   canManageFees: boolean;
   canEnable: boolean;
-  canViewBeneficiaries: boolean;
   onDone: Done;
 }) {
   const router = useRouter();
@@ -251,14 +245,6 @@ function PayoutSetupView({
         description="Where the merchant's own settlements go. Only a verified account can be used; one per country."
         actions={
           <div className="flex flex-wrap gap-2">
-            {canViewBeneficiaries && (
-              <Link
-                href={`/payouts/beneficiaries?merchant=${profile.id}`}
-                className="inline-flex h-9 items-center justify-center rounded-[9px] border border-psp-line-strong bg-white px-3.5 text-body font-semibold text-psp-ink-soft hover:bg-accent"
-              >
-                All beneficiaries
-              </Link>
-            )}
             {canEdit && <AddButton onClick={() => setAdding(true)}>Add account</AddButton>}
           </div>
         }

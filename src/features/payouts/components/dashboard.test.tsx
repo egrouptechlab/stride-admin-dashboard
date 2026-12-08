@@ -141,12 +141,12 @@ describe("payouts overview", () => {
     expect(within(card).getByText("75.00%")).toBeInTheDocument();
   });
 
-  it("counts unknown outcomes from payout-service in a figure card opening its worklist", () => {
+  it("counts unknown outcomes from payout-service in a figure card opening the list of them", () => {
     view();
     const card = figureCard("Outcome unknown");
     expect(within(card).getByRole("link", { name: "Outcome unknown" })).toHaveAttribute(
       "href",
-      "/payouts/unknown"
+      "/payouts/list?status=UNKNOWN"
     );
     expect(within(card).getByText("2")).toBeInTheDocument();
   });

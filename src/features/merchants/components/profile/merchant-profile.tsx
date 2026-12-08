@@ -175,7 +175,6 @@ export function MerchantProfileView({
           setup={setup.payout}
           canEdit={can.edit}
           canManageFees={can.payoutFees}
-          canViewBeneficiaries={can.payoutView}
           canEnable={can.enablePayouts}
           syncSlow={syncSlow}
           onDone={done}

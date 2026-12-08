@@ -259,68 +259,15 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
     {
       id: "PAY-11",
       name: "Payouts dashboard",
-      summary: "Status, success rates, approvals waiting and float health",
+      summary: "Money paid out, success rates, providers and the latest payouts",
       opensWith: [P.payoutView],
     },
     {
       id: "PAY-01",
       name: "Payouts",
-      summary: "Every payout with its attempts, approvals, screening and hold",
+      summary: "Every payout with its attempts, charges and callbacks",
       opensWith: [P.payoutView],
       href: "/payouts/list",
-    },
-    {
-      id: "PAY-02",
-      name: "Bulk payout files",
-      summary: "Upload a file, see each row's validation, follow the batch",
-      // Readable by every payout viewer; the payout team uploads and cancels.
-      opensWith: [P.payoutView],
-      href: "/payouts/batches",
-    },
-    {
-      id: "PAY-03",
-      name: "Approval queue",
-      summary: "Approve or reject payouts and batches made by someone else",
-      // Read-only for every payout viewer; approvers decide (decided 2026-11-12).
-      opensWith: [P.payoutView],
-      href: "/payouts/approvals",
-    },
-    {
-      id: "PAY-04",
-      name: "Needing attention",
-      summary: "Unknown and stuck payouts: status queries and safe retries",
-      // Readable by every payout viewer; the payout team acts (as the approval queue).
-      opensWith: [P.payoutView],
-      href: "/payouts/attention",
-    },
-    {
-      id: "PAY-05",
-      name: "Screening review",
-      summary: "Close sanctions, PEP and fraud hits",
-      // Readable by every payout viewer; approvers close results (as the approval queue).
-      opensWith: [P.payoutView],
-      href: "/payouts/screening",
-    },
-    {
-      id: "PAY-06",
-      name: "Beneficiaries",
-      summary: "Destinations, name enquiries and verification",
-      opensWith: [P.payoutView],
-      href: "/payouts/beneficiaries",
-    },
-    {
-      id: "PAY-07",
-      name: "Float",
-      summary: "Funding account balances against their thresholds",
-      opensWith: [P.payoutView],
-      href: "/payouts/float",
-    },
-    {
-      id: "PAY-08",
-      name: "Routes and funding",
-      summary: "Routes, funding accounts and banks, with a route preview",
-      opensWith: [P.routeManage],
-      href: "/payouts/routes",
     },
     {
       id: "PAY-09",
@@ -328,13 +275,6 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       summary: "Fee bands per merchant and destination type",
       opensWith: [P.payoutFeeManage],
       href: "/payouts/fee-plans",
-    },
-    {
-      id: "PAY-10",
-      name: "Payout webhooks",
-      summary: "Payout event deliveries; resend failed or dead ones",
-      opensWith: [P.payoutView],
-      href: "/payouts/webhooks",
     },
   ],
   finance: [

@@ -86,15 +86,7 @@ describe("featuresFor", () => {
   });
 
   it("keeps approval and posting screens from users who can't act on them", () => {
-    // The approval queue is readable by every payout viewer; only Finance decides (PAY-03).
-    expect(featureIds("payouts", grantsOf("PSP_COO"))).toContain("PAY-03");
-    expect(featureIds("payouts", grantsOf("PSP_FINANCE"))).toContain("PAY-03");
-    expect(featureIds("payouts", grantsOf("PSP_FINANCE"))).toContain("PAY-06");
-    expect(featureIds("payouts", grantsOf("PSP_FINANCE"))).toContain("PAY-07");
-    expect(featureIds("payouts", grantsOf("PSP_COO"))).toContain("PAY-08");
-    expect(featureIds("payouts", grantsOf("PSP_FINANCE"))).not.toContain("PAY-08");
-    expect(featureIds("payouts", grantsOf("PSP_COO"))).toContain("PAY-10");
-    expect(featureIds("payouts", grantsOf("PSP_FINANCE"))).toContain("PAY-10");
+    expect(featureIds("payouts", grantsOf("PSP_COO"))).toEqual(["PAY-11", "PAY-01"]);
     expect(featureIds("payouts", grantsOf("PSP_CBO"))).toContain("PAY-09");
     expect(featureIds("payouts", grantsOf("PSP_COO"))).not.toContain("PAY-09");
     expect(
@@ -136,7 +128,7 @@ describe("navigation", () => {
       kind: "workspace",
       workspace: { id: "payouts" },
     });
-    expect(navigationContext("/payouts/approvals")).toMatchObject({ workspace: { id: "payouts" } });
+    expect(navigationContext("/payouts/charges")).toMatchObject({ workspace: { id: "payouts" } });
     expect(navigationContext("/audit")).toMatchObject({ workspace: { id: "admin" } });
     expect(navigationContext("/workspaces")).toEqual({ kind: "shared" });
     expect(navigationContext("/search")).toEqual({ kind: "shared" });
@@ -156,15 +148,11 @@ describe("navigation", () => {
     expect(hrefs("/admin", grantsOf("PSP_ADMIN"))).toContain("/admin/staff");
     expect(hrefs("/admin", grantsOf("PSP_CEO"))).toContain("/audit");
     expect(hrefs("/admin", grantsOf("PSP_COO"))).toEqual([]);
-    expect(hrefs("/payouts", grantsOf("PSP_FINANCE"))).toContain("/payouts/beneficiaries");
-    expect(hrefs("/payouts", grantsOf("PSP_FINANCE"))).toContain("/payouts/float");
-    expect(hrefs("/payouts", grantsOf("PSP_FINANCE"))).toContain("/payouts/webhooks");
-    expect(hrefs("/payouts", grantsOf("PSP_COO"))).toContain("/payouts/webhooks");
-    expect(hrefs("/payouts", grantsOf("PSP_COO"))).toContain("/payouts/routes");
-    expect(hrefs("/payouts", grantsOf("PSP_FINANCE"))).not.toContain("/payouts/routes");
+    expect(hrefs("/payouts", grantsOf("PSP_FINANCE"))).toContain("/payouts/accounts");
+    expect(hrefs("/payouts", grantsOf("PSP_COO"))).toContain("/payouts/charges");
     expect(hrefs("/payouts", grantsOf("PSP_CBO"))).toContain("/payouts/fee-plans");
     expect(hrefs("/payouts", grantsOf("PSP_COO"))).not.toContain("/payouts/fee-plans");
-    expect(hrefs("/payouts", grantsOf("PSP_ADMIN"))).not.toContain("/payouts/float");
+    expect(hrefs("/payouts", grantsOf("PSP_ADMIN"))).not.toContain("/payouts/accounts");
     // Lookup reports read with psp.collection.view, like requests; STK pushes are hidden while
     // collection-service has no route for them.
     expect(hrefs("/collections", grantsOf("PSP_COO"))).toContain("/collections/lookup-reports");

@@ -98,7 +98,7 @@ describe("both sides of a break", () => {
       ledger: { label: "Merchant's holds", href: "/finance/holds?merchant=2&merchant_name=Baraka" },
     });
     expect(breakLinks({ check: "float", floatAccountId: 12 })).toEqual({
-      source: { label: "Float", href: "/payouts/float" },
+      source: null,
       ledger: { label: "Float statement", href: "/finance/accounts/12" },
     });
   });
