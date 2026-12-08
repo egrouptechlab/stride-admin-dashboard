@@ -220,11 +220,51 @@ describe("payout lookups", () => {
   });
 
   it("keeps the phone whole in the raw response, and masks bank accounts there", async () => {
-    const { client } = clientAnswering({ ...payout, accountNumber: "0123456789012" });
+    const { client, request } = clientAnswering({
+      success: true,
+      payload: { ...payout, accountNumber: "0123456789012" },
+    });
     const read = await createPayoutLookupApi(client, "t").payout("7d0c");
     expect(read.ok && read.data.body).toContain("254700000001");
     expect(read.ok && read.data.body).toContain("0123••••••012");
     expect(read.ok && read.data.body).not.toContain("0123456789012");
+    // The cross-merchant ops read: `/payout/**` answers only Finance.
+    expect(request.mock.calls[0][0]).toMatchObject({
+      path: "/ops/payouts/7d0c",
+      routeTemplate: "/ops/payouts/:payoutId",
+    });
+  });
+
+  it("reads a payout's attempts, charges and callbacks from the ops routes' envelope", async () => {
+    const { client, request } = clientAnswering({ success: true, payload: [{ attemptNumber: 1 }] });
+    const api = createPayoutLookupApi(client, "t");
+    const reads = [
+      await api.attempts("7d0c"),
+      await api.payoutCharges("7d0c"),
+      await api.callbacks("7d0c"),
+    ];
+    expect(reads.every((read) => read.ok && read.data[0].attemptNumber === 1)).toBe(true);
+    expect(request.mock.calls.map(([call]) => (call as { path: string }).path)).toEqual([
+      "/ops/payouts/7d0c/attempts",
+      "/ops/payouts/7d0c/charges",
+      "/ops/payouts/7d0c/callbacks",
+    ]);
+  });
+
+  it("reads a merchant's payout accounts by merchant id, from the envelope", async () => {
+    const { client, request } = clientAnswering({
+      success: true,
+      payload: [{ identifier: "600111", accountType: "B2C_SHORTCODE", providerCode: "SAF_KE" }],
+    });
+    const read = await createPayoutLookupApi(client, "t").accounts(5);
+    expect(request.mock.calls[0][0]).toMatchObject({
+      path: "/ops/payouts/accounts",
+      routeTemplate: "/ops/payouts/accounts",
+      query: { merchantId: 5 },
+    });
+    expect(read.ok && read.data).toEqual([
+      { identifier: "600111", accountType: "B2C_SHORTCODE", providerCode: "SAF_KE" },
+    ]);
   });
 
   it("reads the ops worklist from its envelope", async () => {

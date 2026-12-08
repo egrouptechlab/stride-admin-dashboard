@@ -3,8 +3,9 @@ import { formatDateTime } from "@/lib/time";
 
 /*
  * payout-service's payout reads: the cross-merchant list and charge report (`GET /ops/payouts`,
- * `/ops/payouts/charges`), one payout (`/payout/{id}` and its attempts, charges and callbacks),
- * `/payout/accounts`, and the ops worklist (`GET /ops/payouts/unknown`). Fields are read
+ * `/ops/payouts/charges`), one payout (`/ops/payouts/{id}` and its attempts, charges and
+ * callbacks), a merchant's accounts (`/ops/payouts/accounts`), and the ops worklist
+ * (`GET /ops/payouts/unknown`). Fields are read
  * leniently: the service may add some, and the page shows what it sends. Mobile numbers are shown
  * whole (the user's decision, 2026-12-07, as Collections shows the payer's number); bank and other
  * account numbers are masked on the server before anything reaches the browser (rule 2). Times come
