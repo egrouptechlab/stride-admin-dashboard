@@ -73,6 +73,35 @@ describe("collection configuration actions", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/collections/merchants/3");
   });
 
+  it("send the system merchant flag to payout-service, and never to collection-service", async () => {
+    can.codes = new Set(["psp.merchant.edit"]);
+    await saveMerchantSettingsAction({
+      service: "payout",
+      merchantId: 4,
+      merchantCode: "STRIDE",
+      industryMcc: "6012",
+      system: true,
+    });
+    expect(served.services).toEqual(["payout"]);
+    expect(api.updateMerchantSettings).toHaveBeenCalledWith(4, {
+      merchantCode: "STRIDE",
+      industryMcc: "6012",
+      system: true,
+    });
+
+    api.updateMerchantSettings.mockClear();
+    await saveMerchantSettingsAction({
+      merchantId: 4,
+      merchantCode: "STRIDE",
+      industryMcc: "6012",
+      system: true,
+    });
+    expect(api.updateMerchantSettings).toHaveBeenCalledWith(4, {
+      merchantCode: "STRIDE",
+      industryMcc: "6012",
+    });
+  });
+
   it("refuse fractions and send whole amounts as exact strings", async () => {
     can.codes = new Set(["psp.merchant.edit"]);
     const refused = await createServiceAction({

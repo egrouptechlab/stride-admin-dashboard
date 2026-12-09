@@ -70,6 +70,8 @@ export interface ConfigMerchant {
   identityStatus: string;
   merchantCode: string | null;
   industryMcc: string | null;
+  /** payout-service only: the merchant Finance's system payouts are sent as (at most one). */
+  system: boolean;
   deleted: boolean;
   createdAt: string | null;
   updatedAt: string | null;

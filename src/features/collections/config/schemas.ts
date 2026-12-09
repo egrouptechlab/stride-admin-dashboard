@@ -36,6 +36,8 @@ export const merchantSchema = z.object({
   identityStatus: z.string(),
   merchantCode: text,
   industryMcc: text,
+  /** payout-service only: the merchant Finance's system payouts are sent as. */
+  system: z.boolean().optional().default(false),
   deleted: z.boolean().optional().default(false),
   createdAt: text,
   updatedAt: text,
@@ -206,6 +208,8 @@ export const merchantSettingsInput = z.object({
     .toUpperCase()
     .regex(MERCHANT_CODE_PATTERN, "3 to 8 capitals and digits, starting with a letter"),
   industryMcc: z.string().trim().regex(MCC_PATTERN, "Four digits, e.g. 5411"),
+  /** payout-service only; left out, the flag stays as it is. */
+  system: z.boolean().optional(),
 });
 
 export const serviceCreateInput = z.object({

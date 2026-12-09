@@ -333,6 +333,11 @@ export function MerchantDetail({
         className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-psp-line surface-card px-5 py-4"
       >
         <Status value={merchant.identityStatus} looks={IDENTITY_STATUS_LOOKS} />
+        {payout && merchant.system && (
+          <span className="rounded-full bg-psp-info-soft px-2.5 py-0.5 text-note font-medium text-psp-ink">
+            System merchant
+          </span>
+        )}
         <span className="text-body text-psp-body">{merchant.countryName ?? "No country"}</span>
         {merchant.email && <span className="text-body text-psp-body">{merchant.email}</span>}
         <span className="text-note text-psp-muted">
@@ -583,6 +588,7 @@ export function MerchantDetail({
             merchantId,
             merchantCode: textOf(form, "merchantCode"),
             industryMcc: textOf(form, "industryMcc"),
+            ...(payout && { system: checked(form, "system") }),
           })
         }
       >
@@ -608,6 +614,14 @@ export function MerchantDetail({
               maxLength={4}
               hint="Four digits, e.g. 5411"
             />
+            {payout && (
+              <CheckboxField
+                label="System merchant"
+                name="system"
+                defaultChecked={merchant.system}
+                hint="Finance's reversals, refunds and platform payments are sent as this merchant. Only one merchant can be the system merchant: untick the current one first."
+              />
+            )}
           </>
         )}
       </FormDialog>
