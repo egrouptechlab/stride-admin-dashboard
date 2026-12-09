@@ -163,6 +163,8 @@ export interface MerchantBalanceRow {
   activeHoldCount: number;
   activeHoldAmount: string;
   updatedAt: string | null;
+  /** The merchant's trading name, once finance-service knows it. */
+  merchantName?: string | null;
 }
 
 export interface MerchantBalancesReport {

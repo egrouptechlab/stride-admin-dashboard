@@ -323,11 +323,11 @@ describe("journal entry figures", () => {
     expect(
       figures.getByText("On this page").parentElement?.nextElementSibling?.textContent
     ).toContain("2");
-    expect(figures.getByText("Sources").parentElement?.nextElementSibling?.textContent).toContain(
-      "1"
-    );
-    expect(figures.getByText("Reversals").parentElement?.nextElementSibling?.textContent).toContain(
-      "1"
-    );
+    expect(
+      figures.getByText("Collection journal total").parentElement?.nextElementSibling?.textContent
+    ).toContain("No entries");
+    expect(
+      figures.getByText("Payout journal total").parentElement?.nextElementSibling?.textContent
+    ).toContain("KES 50");
   });
 });

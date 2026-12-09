@@ -1,11 +1,18 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { BookText, Copy, FileText, Layers3, ListChecks, Undo2 } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  BookText,
+  Copy,
+  FileText,
+  ListChecks,
+  Undo2,
+} from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
-import { FilterSelect, ToolbarInput } from "@/components/data-table/list-toolbar";
+import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
-import { useColumnChoice } from "@/components/data-table/column-choice";
 import { ListPeriodBar } from "@/components/dashboard/list-period-bar";
 import { eatToday } from "@/lib/time";
 import { formatCount } from "@/features/collections/service/model";
@@ -14,8 +21,8 @@ import { Identifier } from "@/components/ui/identifier";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { loadEntriesAction } from "../actions";
 import {
-  createdByText,
   ENTRY_TYPE_LABELS,
+  createdByText,
   entryHref,
   label,
   MAX_PERIOD_DAYS,
@@ -24,24 +31,20 @@ import {
   type ReportPage,
   type ServiceError,
 } from "../model";
-import { Amount, Plain, ReportProblem, TimeCell } from "./cells";
+import { Amount, EntryLink, Plain, ReportProblem, TimeCell } from "./cells";
+import { journalPageTile } from "./figures";
 import { FinanceList, useReportList, useTypedFilter } from "./parts";
 
-/** One value to a cell; the posting key and reversal wait in the Columns menu. */
 const columns: DataColumn<EntryRow>[] = [
   {
     id: "entry",
-    header: "Entry",
+    header: "Journal entry",
     pinned: true,
-    cell: (row) => (
-      <span className="whitespace-nowrap font-mono font-semibold text-psp-ink">
-        JE-{row.journalEntryId}
-      </span>
-    ),
+    cell: (row) => <EntryLink id={row.journalEntryId} />,
   },
   {
     id: "type",
-    header: "Type",
+    header: "Entry type",
     cell: (row) => <StatusBadge>{label(ENTRY_TYPE_LABELS, row.entryType)}</StatusBadge>,
   },
   {
@@ -56,32 +59,26 @@ const columns: DataColumn<EntryRow>[] = [
       row.sourceReference ? <Identifier value={row.sourceReference} /> : <Plain value={null} />,
   },
   {
+    id: "currency",
+    header: "Currency",
+    cell: (row) => <Plain value={row.currency} mono />,
+  },
+  {
     id: "amount",
     header: "Amount",
     className: "text-right",
     cell: (row) => <Amount amount={row.totalAmount} currency={row.currency} strong />,
   },
   {
-    id: "reverses",
-    header: "Reverses",
-    optional: true,
-    cell: (row) =>
-      row.reversesEntryId !== null ? (
-        <StatusBadge tone="info">JE-{row.reversesEntryId}</StatusBadge>
-      ) : (
-        <Plain value={null} />
-      ),
+    id: "createdBy",
+    header: "Posted by",
+    cell: (row) => <Plain value={createdByText(row.createdBy)} />,
   },
   {
     id: "postingKey",
     header: "Posting key",
-    optional: true,
-    cell: (row) => <Plain value={row.postingKey} mono />,
-  },
-  {
-    id: "by",
-    header: "Posted by",
-    cell: (row) => <Plain value={createdByText(row.createdBy)} />,
+    cell: (row) =>
+      row.postingKey ? <Identifier value={row.postingKey} /> : <Plain value={null} />,
   },
   {
     id: "posted",
@@ -109,19 +106,13 @@ export function EntriesRegister({
   const [reference, setReference] = useTypedFilter(query.sourceReference, (value) =>
     list.update({ sourceReference: value })
   );
-  const [currency, setCurrency] = useTypedFilter(query.currency, (value) =>
-    list.update({ currency: value.toUpperCase() })
-  );
   const [today] = useState(() => eatToday());
-  const choice = useColumnChoice("finance-entries", columns);
   const filtered = Boolean(
     query.sourceReference || query.entryType || query.currency || query.fromDay
   );
   const rows = data?.records;
-  const sources = rows
-    ? new Set(rows.flatMap((row) => (row.sourceSystem ? [row.sourceSystem] : [])))
-    : null;
-  const reversals = rows?.filter((row) => row.reversesEntryId !== null).length;
+  const collections = journalPageTile(rows, "COLLECTION");
+  const payouts = journalPageTile(rows, "PAYOUT");
 
   return (
     <FinanceList
@@ -150,6 +141,22 @@ export function EntriesRegister({
           note: "All matching pages",
         },
         {
+          id: "collections",
+          icon: ArrowDownLeft,
+          hue: "blue",
+          label: "Collection journal total",
+          ...collections,
+          value: <span className="whitespace-pre-line text-heading">{collections.value}</span>,
+        },
+        {
+          id: "payouts",
+          icon: ArrowUpRight,
+          hue: "violet",
+          label: "Payout journal total",
+          ...payouts,
+          value: <span className="whitespace-pre-line text-heading">{payouts.value}</span>,
+        },
+        {
           id: "shown",
           icon: ListChecks,
           hue: "teal",
@@ -157,27 +164,20 @@ export function EntriesRegister({
           value: rows ? formatCount(rows.length) : "—",
           note: "Entries shown",
         },
-        {
-          id: "sources",
-          icon: Layers3,
-          hue: "violet",
-          label: "Sources",
-          value: sources ? formatCount(sources.size) : "—",
-          note: "Known on this page",
-        },
-        {
-          id: "reversals",
-          icon: Undo2,
-          hue: "amber",
-          label: "Reversals",
-          value: reversals === undefined ? "—" : formatCount(reversals),
-          note: "This page",
-        },
       ]}
       banner={
-        list.error ? (
-          <ReportProblem error={list.error} onRetry={() => list.load(query)} />
-        ) : undefined
+        <>
+          {list.error && <ReportProblem error={list.error} onRetry={() => list.load(query)} />}
+          <p className="text-note text-psp-muted">
+            Collection and payout totals sum the Amount column on this page by source system and
+            currency, including reserves, releases and reversals. They are not completed-payment
+            totals.
+          </p>
+          <p className="text-note text-psp-muted">
+            Each journal entry groups debit and credit postings. Open its JE reference to see the
+            debit and credit amounts for each account.
+          </p>
+        </>
       }
       toolbar={{
         search: {
@@ -187,38 +187,26 @@ export function EntriesRegister({
           placeholder: "Exact source reference",
         },
         filters: (
-          <>
-            <FilterSelect
-              label="Entry type"
-              value={query.entryType}
-              onChange={(value) => list.update({ entryType: value })}
-            >
-              <option value="">Any type</option>
-              {Object.entries(ENTRY_TYPE_LABELS).map(([value, name]) => (
-                <option key={value} value={value}>
-                  {name}
-                </option>
-              ))}
-            </FilterSelect>
-            <ToolbarInput
-              label="Currency"
-              value={currency}
-              onChange={(value) => setCurrency(value.replace(/[^a-z]/gi, "").toUpperCase())}
-              placeholder="Currency"
-              maxLength={3}
-              mono
-              className="w-32"
-            />
-          </>
+          <FilterSelect
+            label="Entry type"
+            value={query.entryType}
+            onChange={(value) => list.update({ entryType: value })}
+          >
+            <option value="">Any type</option>
+            {Object.entries(ENTRY_TYPE_LABELS).map(([value, name]) => (
+              <option key={value} value={value}>
+                {name}
+              </option>
+            ))}
+          </FilterSelect>
         ),
-        actions: choice.menu,
       }}
       table={
         <DataTable
           framed={false}
           look="modern"
           label="Journal entries"
-          columns={choice.visible}
+          columns={columns}
           rows={data?.records ?? []}
           getRowId={(row) => row.journalEntryId}
           loading={list.pending && !data}

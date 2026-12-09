@@ -37,11 +37,13 @@ export function GroupedBarChart({
   series,
   empty,
   caption,
+  height = CHART_HEIGHT,
 }: {
   groups: readonly BarGroup[];
   series: readonly [{ label: string; hue: Hue }, { label: string; hue: Hue }];
   empty: string;
   caption?: string;
+  height?: number;
 }) {
   const id = useId().replace(/:/g, "");
   if (!groups.length || groups.every((group) => group.a + group.b === 0))
@@ -50,8 +52,12 @@ export function GroupedBarChart({
   return (
     <figure className="flex flex-col gap-2">
       <ChartLegend items={series.map((item) => ({ label: item.label, ink: HUE_INK[item.hue] }))} />
-      <div style={{ height: CHART_HEIGHT }}>
-        <ResponsiveContainer width="100%" height="100%" initialDimension={CHART_INITIAL}>
+      <div style={{ height }}>
+        <ResponsiveContainer
+          width="100%"
+          height="100%"
+          initialDimension={{ ...CHART_INITIAL, height }}
+        >
           <BarChart
             data={groups as BarGroup[]}
             margin={{ top: 20, right: 8, bottom: 0, left: 0 }}

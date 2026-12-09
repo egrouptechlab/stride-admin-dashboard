@@ -1,10 +1,10 @@
 "use client";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { BookOpen, CircleCheck, Lock, Snowflake, Wallet } from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
-import { FilterSelect, ToolbarInput } from "@/components/data-table/list-toolbar";
+import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
-import { useColumnChoice } from "@/components/data-table/column-choice";
 import { formatCount } from "@/features/collections/service/model";
 import { RowActions, type RowAction } from "@/components/data-table/row-actions";
 import { loadMerchantBalancesAction } from "../actions";
@@ -19,17 +19,16 @@ import {
 } from "../model";
 import { amountsTile } from "./figures";
 import { Amount, Plain, ReportProblem, Status, TimeCell } from "./cells";
-import { FinanceList, RefreshAction, useReportList, useTypedFilter } from "./parts";
+import { FinanceList, RefreshAction, useReportList } from "./parts";
 
-/** One value to a cell: each amount in its own column. */
+const merchantOf = (row: MerchantBalanceRow) => row.merchantName?.trim() || "Name unavailable";
+
 const columns: DataColumn<MerchantBalanceRow>[] = [
   {
     id: "organisation",
-    header: "Organisation",
+    header: "Merchant",
     pinned: true,
-    cell: (row) => (
-      <span className="font-mono font-semibold text-psp-ink">#{row.organisationId}</span>
-    ),
+    cell: (row) => <span className="font-semibold text-psp-ink">{merchantOf(row)}</span>,
   },
   {
     id: "currency",
@@ -62,7 +61,7 @@ const columns: DataColumn<MerchantBalanceRow>[] = [
   },
   {
     id: "heldAmount",
-    header: "Held by active holds",
+    header: "Held amount",
     className: "text-right",
     cell: (row) =>
       row.activeHoldCount ? (
@@ -99,13 +98,12 @@ export function BalancesRegister({
   const router = useRouter();
   const list = useReportList(initialQuery, initial, initialError, loadMerchantBalancesAction);
   const { query, data } = list;
-  const [organisation, setOrganisation] = useTypedFilter(query.organisationId, (value) =>
-    list.update({ organisationId: value })
-  );
-  const [currency, setCurrency] = useTypedFilter(query.currency, (value) =>
-    list.update({ currency: value.toUpperCase() })
-  );
-  const choice = useColumnChoice("finance-balances", columns);
+  const [search, setSearch] = useState("");
+  const term = search.trim().toLowerCase();
+  const pageRows = data?.page.records ?? [];
+  const rows = term
+    ? pageRows.filter((row) => row.merchantName?.toLowerCase().includes(term))
+    : pageRows;
   const totals = data?.totalsByStatus ?? {};
   const filtered = Boolean(query.organisationId || query.currency || query.status);
   const available = amountsTile(data?.availableByCurrency, filtered);
@@ -152,32 +150,26 @@ export function BalancesRegister({
         },
       ]}
       banner={
-        list.error ? (
-          <ReportProblem error={list.error} onRetry={() => list.load(query)} />
-        ) : undefined
+        <>
+          {list.error && <ReportProblem error={list.error} onRetry={() => list.load(query)} />}
+          {term && (
+            <p role="status" className="text-note text-psp-muted">
+              Showing {formatCount(rows.length)} of {formatCount(pageRows.length)} balances on this
+              page matching the merchant name. Summary figures cover all results for the current
+              filters.
+            </p>
+          )}
+        </>
       }
       toolbar={{
+        search: {
+          value: search,
+          onChange: setSearch,
+          label: "Search merchant names on this page",
+          placeholder: "Merchant name (this page)",
+        },
         filters: (
           <>
-            <ToolbarInput
-              label="Organisation"
-              value={organisation}
-              onChange={(value) => setOrganisation(value.replace(/\D/g, ""))}
-              placeholder="Organisation ID"
-              inputMode="numeric"
-              maxLength={18}
-              mono
-              className="w-44"
-            />
-            <ToolbarInput
-              label="Currency"
-              value={currency}
-              onChange={(value) => setCurrency(value.replace(/[^a-z]/gi, "").toUpperCase())}
-              placeholder="Currency"
-              maxLength={3}
-              mono
-              className="w-32"
-            />
             <FilterSelect
               label="Status"
               value={query.status}
@@ -190,36 +182,21 @@ export function BalancesRegister({
                 </option>
               ))}
             </FilterSelect>
-            <FilterSelect
-              label="Sort by"
-              value={query.sort}
-              onChange={(value) =>
-                list.update({ sort: (value || "available") as BalancesQuery["sort"] })
-              }
-            >
-              <option value="available">Largest available</option>
-              <option value="total">Largest total</option>
-            </FilterSelect>
           </>
         ),
-        actions: (
-          <>
-            {choice.menu}
-            <RefreshAction onClick={() => list.load(query)} busy={list.pending} />
-          </>
-        ),
+        actions: <RefreshAction onClick={() => list.load(query)} busy={list.pending} />,
       }}
       table={
         <DataTable
           framed={false}
           look="modern"
           label="Merchant balances"
-          columns={choice.visible}
-          rows={data?.page.records ?? []}
+          columns={columns}
+          rows={rows}
           getRowId={(row) => `${row.organisationId}-${row.currency}`}
           loading={list.pending && !data}
           error={!data && list.error ? "Merchant balances could not be loaded." : undefined}
-          filtered={filtered}
+          filtered={filtered || Boolean(term)}
           onRetry={() => list.load(query)}
           empty={{
             title: "No merchant balances yet",
@@ -228,10 +205,10 @@ export function BalancesRegister({
           onRowOpen={(row) =>
             row.availableAccountId !== null && router.push(statementHref(row.availableAccountId))
           }
-          rowOpenLabel={(row) => `Open the statement for organisation ${row.organisationId}`}
+          rowOpenLabel={(row) => `Open the statement for ${merchantOf(row)}`}
           rowActions={(row) => (
             <RowActions
-              label={`Organisation ${row.organisationId} ${row.currency}`}
+              label={`${merchantOf(row)} ${row.currency}`}
               actions={balanceActions(row, router.push)}
             />
           )}
@@ -245,7 +222,9 @@ export function BalancesRegister({
             totalItems={data.page.totalRecords}
             onPageChange={(page) => list.load({ ...query, page })}
             onPageSizeChange={(pageSize) => list.update({ pageSize })}
-            hint={query.sort === "total" ? "Largest total first" : "Largest available first"}
+            hint={
+              term ? "Pagination covers all results; name search applies to each page." : undefined
+            }
           />
         )
       }
