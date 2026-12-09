@@ -224,3 +224,44 @@ export function floatCurrencies(data: Pick<FinanceDashboard, "floatPosition">) {
 export function clearingCurrencies(data: Pick<FinanceDashboard, "floatPosition">) {
   return leadingCurrency(data.floatPosition.clearingByCurrency);
 }
+
+/** One charge type's fee revenue for the period, combined across source systems. */
+export interface ChargeTypeFigure {
+  chargeTypeId: number;
+  chargeTypeName: string | null;
+  count: number;
+  cents: bigint;
+}
+
+/**
+ * The charge types earning the most fee revenue this period, in the leading currency, highest
+ * first: revenue summed on exact cents across every source system. Empty when nothing was earned.
+ */
+export function topChargeTypes(
+  data: Pick<FinanceDashboard, "revenue" | "previousRevenue" | "byChargeType">,
+  limit: number
+): ChargeTypeFigure[] {
+  const { main } = revenueCurrencies(data);
+  if (!main) return [];
+  const byChargeTypeId = new Map<number, ChargeTypeFigure>();
+  for (const row of data.byChargeType) {
+    if (row.ledgerAccountCode !== "FEE_REVENUE" || row.currency !== main.currency) continue;
+    const cents = toCents(row.amount) ?? BigInt(0);
+    const figure = byChargeTypeId.get(row.chargeTypeId);
+    if (figure) {
+      figure.count += row.count;
+      figure.cents += cents;
+      figure.chargeTypeName ??= row.chargeTypeName ?? null;
+    } else {
+      byChargeTypeId.set(row.chargeTypeId, {
+        chargeTypeId: row.chargeTypeId,
+        chargeTypeName: row.chargeTypeName ?? null,
+        count: row.count,
+        cents,
+      });
+    }
+  }
+  return [...byChargeTypeId.values()]
+    .sort((a, b) => (b.cents > a.cents ? 1 : b.cents < a.cents ? -1 : 0))
+    .slice(0, limit);
+}

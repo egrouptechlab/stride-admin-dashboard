@@ -6,8 +6,9 @@ import {
   ledgerBreaksColumns,
   merchantBalanceCurrencies,
   revenueCurrencies,
+  topChargeTypes,
 } from "./dashboard";
-import type { FinanceDashboard, RevenueTotals } from "./model";
+import type { ChargeTypeRevenue, FinanceDashboard, RevenueTotals } from "./model";
 
 const totals = (currency: string, feeRevenue: string): RevenueTotals => ({
   currency,
@@ -188,6 +189,57 @@ describe("finance dashboard: which currency leads", () => {
     const pick = revenueCurrencies({ revenue: [], previousRevenue: [totals("KES", "5.00")] });
     expect(pick.main?.currency).toBe("KES");
     expect(pick.now).toBeUndefined();
+  });
+});
+
+const chargeTypeRevenue = (
+  currency: string,
+  sourceSystem: string,
+  chargeTypeId: number,
+  chargeTypeName: string,
+  ledgerAccountCode: string,
+  count: number,
+  amount: string
+): ChargeTypeRevenue => ({ currency, sourceSystem, chargeTypeId, chargeTypeName, ledgerAccountCode, count, amount });
+
+describe("finance dashboard: which charge types lead revenue", () => {
+  it("ranks fee revenue by charge type in the leading currency, combining source systems", () => {
+    const data = {
+      revenue: [totals("KES", "900.00")],
+      previousRevenue: [],
+      byChargeType: [
+        chargeTypeRevenue("KES", "POS", 1, "Till fee", "FEE_REVENUE", 2, "100.00"),
+        chargeTypeRevenue("KES", "APP", 1, "Till fee", "FEE_REVENUE", 1, "50.00"),
+        chargeTypeRevenue("KES", "POS", 2, "Card fee", "FEE_REVENUE", 5, "200.00"),
+        chargeTypeRevenue("KES", "POS", 2, "Card fee", "PROVIDER_FEE_EXPENSE", 5, "20.00"),
+        chargeTypeRevenue("USD", "POS", 3, "Other currency", "FEE_REVENUE", 9, "999.00"),
+      ],
+    };
+
+    const rows = topChargeTypes(data, 5);
+
+    expect(rows).toEqual([
+      { chargeTypeId: 2, chargeTypeName: "Card fee", count: 5, cents: BigInt(20000) },
+      { chargeTypeId: 1, chargeTypeName: "Till fee", count: 3, cents: BigInt(15000) },
+    ]);
+  });
+
+  it("limits to the given count", () => {
+    const data = {
+      revenue: [totals("KES", "900.00")],
+      previousRevenue: [],
+      byChargeType: [
+        chargeTypeRevenue("KES", "POS", 1, "A", "FEE_REVENUE", 1, "10.00"),
+        chargeTypeRevenue("KES", "POS", 2, "B", "FEE_REVENUE", 1, "20.00"),
+        chargeTypeRevenue("KES", "POS", 3, "C", "FEE_REVENUE", 1, "30.00"),
+      ],
+    };
+
+    expect(topChargeTypes(data, 2)).toHaveLength(2);
+  });
+
+  it("is empty when nothing earned", () => {
+    expect(topChargeTypes({ revenue: [], previousRevenue: [], byChargeType: [] }, 5)).toEqual([]);
   });
 });
 

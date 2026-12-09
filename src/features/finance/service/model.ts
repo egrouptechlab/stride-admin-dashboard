@@ -278,6 +278,7 @@ export interface FinanceDashboard {
   unit: "hour" | "day" | "week";
   revenue: RevenueTotals[];
   series: NetRevenueBucket[];
+  byChargeType: ChargeTypeRevenue[];
   previousPeriod: { from: string; to: string };
   previousRevenue: RevenueTotals[];
   previousSeries: NetRevenueBucket[];

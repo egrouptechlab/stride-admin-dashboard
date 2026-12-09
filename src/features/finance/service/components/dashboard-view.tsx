@@ -30,6 +30,7 @@ import {
   ledgerBreaksColumns,
   merchantBalanceCurrencies,
   revenueCurrencies,
+  topChargeTypes,
 } from "../dashboard";
 import {
   amountChange,
@@ -149,6 +150,14 @@ export function FinanceDashboardView({
               <LedgerBreaksChart data={data} />
             </ChartCard>
           </div>
+          <ChartCard
+            title="Top charge types"
+            hue="orange"
+            period={label}
+            action={{ href: "/finance/revenue", label: "View revenue" }}
+          >
+            <ChargeTypeTable data={data} />
+          </ChartCard>
         </div>
       )}
     </section>
@@ -285,6 +294,30 @@ function CurrencyTable({ rows }: { rows: readonly RevenueTotals[] }) {
         cells: [
           <Money key="fee" amount={row.feeRevenue} currency={row.currency} />,
           <Money key="net" amount={row.netRevenue} currency={row.currency} />,
+        ],
+      }))}
+    />
+  );
+}
+
+/** The charge types earning the most fee revenue this period, in the leading currency. */
+function ChargeTypeTable({ data }: { data: FinanceDashboard }) {
+  const { main } = revenueCurrencies(data);
+  const rows = main ? topChargeTypes(data, 5) : [];
+  return (
+    <RankedTable
+      caption="Top charge types by fee revenue"
+      columns={["Charge type", "Charges", "Revenue"]}
+      empty="Nothing earned in the period."
+      rows={rows.map((row) => ({
+        key: String(row.chargeTypeId),
+        name: row.chargeTypeName ?? `#${row.chargeTypeId}`,
+        href: "/finance/revenue",
+        cells: [
+          <span key="count" className="figures">
+            {row.count.toLocaleString("en-GB")}
+          </span>,
+          <Money key="amount" amount={row.cents} currency={main?.currency ?? ""} />,
         ],
       }))}
     />

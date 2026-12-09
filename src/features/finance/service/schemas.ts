@@ -289,21 +289,21 @@ const revenueTotalsSchema = z.object({
   partnerCommission: amount,
 });
 
+const chargeTypeRevenueSchema = z.object({
+  currency: z.string(),
+  sourceSystem: text,
+  chargeTypeId: id,
+  chargeTypeName: text,
+  ledgerAccountCode: text,
+  count: z.number().int(),
+  amount,
+});
+
 export const revenueSchema: z.ZodType<RevenueReport> = z.object({
   from: z.string(),
   to: z.string(),
   totals: z.array(revenueTotalsSchema),
-  byChargeType: z.array(
-    z.object({
-      currency: z.string(),
-      sourceSystem: text,
-      chargeTypeId: id,
-      chargeTypeName: text,
-      ledgerAccountCode: text,
-      count: z.number().int(),
-      amount,
-    })
-  ),
+  byChargeType: z.array(chargeTypeRevenueSchema),
 });
 
 const bucketsSchema = z.array(z.object({ start: z.string(), netRevenue: z.array(currencyAmount) }));
@@ -313,6 +313,7 @@ export const dashboardSchema: z.ZodType<FinanceDashboard> = z.object({
   unit: z.enum(["hour", "day", "week"]),
   revenue: z.array(revenueTotalsSchema),
   series: bucketsSchema,
+  byChargeType: z.array(chargeTypeRevenueSchema),
   previousPeriod: z.object({ from: z.string(), to: z.string() }),
   previousRevenue: z.array(revenueTotalsSchema),
   previousSeries: bucketsSchema,
