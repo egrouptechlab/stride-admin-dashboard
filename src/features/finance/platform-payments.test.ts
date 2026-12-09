@@ -7,6 +7,7 @@ import {
   platformDecision,
   platformFloatOptions,
   platformRefusalMessage,
+  proposalAvailability,
   validateDestination,
   type PlatformPayment,
 } from "./platform-payments";
@@ -271,5 +272,123 @@ describe("source floats", () => {
     expect(destinationsFor("SAF_KE")).toEqual(["MPESA"]);
     expect(destinationsFor("IM_KE")).toEqual(["MPESA", "BANK", "IM_ACCOUNT", "PAYBILL", "TILL"]);
     expect(destinationsFor("OTHER")).toEqual([]);
+  });
+});
+
+describe("proposal availability", () => {
+  const floatAccount = (ownerRef: string | null, currency = "KES") => ({
+    account: {
+      accountType: "PAYOUT_FLOAT",
+      ownerRef,
+      accountName: `Float ${ownerRef}`,
+      currency,
+      balance: "9000.00",
+    },
+  });
+  const source = (
+    payoutAccountId: number,
+    accountStatus = "ACTIVE",
+    assignmentStatus = "ACTIVE"
+  ) => ({
+    payoutAccountId,
+    identifier: "600111",
+    providerCode: "SAF_KE",
+    accountStatus,
+    assignmentStatus,
+  });
+  const failed = (
+    endpoint: string,
+    status: number | null,
+    body: string | null,
+    message = "API request failed"
+  ) => ({
+    ok: false as const,
+    error: { endpoint, status, message, body },
+  });
+
+  it("offers the matching floats and says nothing when one is ready", () => {
+    const result = proposalAvailability(
+      { ok: true, floatAccounts: [floatAccount("1")] },
+      { ok: true, data: [source(1)] }
+    );
+    expect(result.floats.map((f) => f.payoutAccountId)).toEqual([1]);
+    expect(result.unavailable).toBeUndefined();
+  });
+
+  it("names a failed Payout lookup with the service's own message", () => {
+    const result = proposalAvailability(
+      { ok: true, floatAccounts: [floatAccount("1")] },
+      failed(
+        "GET /ops/payouts/accounts/system",
+        404,
+        '{"resultCode":404,"success":false,"message":"system merchant not found"}'
+      )
+    );
+    expect(result.floats).toEqual([]);
+    expect(result.unavailable).toEqual({
+      tone: "danger",
+      message: "Payment initiation unavailable.",
+      details: [
+        "Payout system accounts failed: GET /ops/payouts/accounts/system — HTTP 404: system merchant not found",
+      ],
+    });
+  });
+
+  it("names both lookups when both fail, keeping the transport's words when the body isn't JSON", () => {
+    const result = proposalAvailability(
+      failed("GET /reports/float", null, null, "API request timed out"),
+      failed(
+        "GET /ops/payouts/accounts/system",
+        502,
+        "<html>Bad gateway</html>",
+        "API request failed with status 502"
+      )
+    );
+    expect(result.unavailable?.details).toEqual([
+      "Finance float report failed: GET /reports/float — no answer: API request timed out",
+      "Payout system accounts failed: GET /ops/payouts/accounts/system — HTTP 502: API request failed with status 502",
+    ]);
+  });
+
+  it("warns when Payout's system merchant has no accounts", () => {
+    const result = proposalAvailability(
+      { ok: true, floatAccounts: [floatAccount("1")] },
+      { ok: true, data: [] }
+    );
+    expect(result.unavailable).toEqual({
+      tone: "warning",
+      message: "Payment initiation unavailable.",
+      details: ["Payout's system merchant has no payout accounts assigned."],
+    });
+  });
+
+  it("warns when no system account is active on both its account and assignment", () => {
+    const result = proposalAvailability(
+      { ok: true, floatAccounts: [floatAccount("1")] },
+      { ok: true, data: [source(1, "ACTIVE", "INACTIVE"), source(2, "SUSPENDED")] }
+    );
+    expect(result.unavailable?.details).toEqual([
+      "None of Payout's system accounts (1, 2) has both the account and its assignment ACTIVE.",
+    ]);
+  });
+
+  it("warns when Finance has no KES float linked to Payout", () => {
+    const result = proposalAvailability(
+      { ok: true, floatAccounts: [floatAccount("1", "USD"), floatAccount(null)] },
+      { ok: true, data: [source(1)] }
+    );
+    expect(result.unavailable?.details).toEqual([
+      "Finance has no KES payout float linked to a Payout account.",
+    ]);
+  });
+
+  it("names both sides' ids when the floats and the active accounts don't match", () => {
+    const result = proposalAvailability(
+      { ok: true, floatAccounts: [floatAccount("1")] },
+      { ok: true, data: [source(5)] }
+    );
+    expect(result.unavailable?.details).toEqual([
+      "Finance's KES payout floats (payout account 1) don't match Payout's active system accounts (5).",
+    ]);
   });
 });

@@ -195,6 +195,95 @@ export function destinationsFor(providerCode: string): PlatformDestinationType[]
   return [];
 }
 
+/** What a failed lookup tells the page: the service's status and why, never just "unavailable". */
+type LookupError = {
+  endpoint: string;
+  status: number | null;
+  message: string;
+  body: string | null;
+};
+
+type FloatAccountInput = Parameters<typeof platformFloatOptions>[0][number];
+type SourceInput = Parameters<typeof platformFloatOptions>[1][number] & {
+  accountStatus: string;
+  assignmentStatus: string;
+};
+
+/** Why initiation is off, in words and with each failed lookup or missing match named. */
+export type ProposalUnavailable = {
+  tone: "danger" | "warning";
+  message: string;
+  details: string[];
+};
+
+export const PROPOSAL_UNAVAILABLE_MESSAGE = "Payment initiation unavailable.";
+
+/** The service's own words from its body (`message`, then `errors`), else the transport's. */
+function lookupReason(error: LookupError): string {
+  const status = error.status === null ? "no answer" : `HTTP ${error.status}`;
+  let words = error.message;
+  if (error.body) {
+    try {
+      const parsed: unknown = JSON.parse(error.body);
+      if (parsed && typeof parsed === "object") {
+        const { message, errors } = parsed as { message?: unknown; errors?: unknown };
+        if (typeof message === "string" && message.trim()) words = message;
+        else if (typeof errors === "string" && errors.trim()) words = errors;
+      }
+    } catch {
+      // Not JSON: keep the transport's words.
+    }
+  }
+  return `${error.endpoint} — ${status}: ${words}`;
+}
+
+/**
+ * The floats a payment can be drawn from and, when there are none, why: which lookup failed
+ * (Finance's float report or Payout's system accounts) with the service's answer, or, when both
+ * answered, what didn't match.
+ */
+export function proposalAvailability(
+  float: { ok: true; floatAccounts: FloatAccountInput[] } | { ok: false; error: LookupError },
+  sources: { ok: true; data: SourceInput[] } | { ok: false; error: LookupError }
+): { floats: PlatformFloat[]; unavailable?: ProposalUnavailable } {
+  if (!float.ok || !sources.ok) {
+    const details: string[] = [];
+    if (!float.ok) details.push(`Finance float report failed: ${lookupReason(float.error)}`);
+    if (!sources.ok) details.push(`Payout system accounts failed: ${lookupReason(sources.error)}`);
+    return {
+      floats: [],
+      unavailable: { tone: "danger", message: PROPOSAL_UNAVAILABLE_MESSAGE, details },
+    };
+  }
+  const active = sources.data.filter(
+    (source) => source.accountStatus === "ACTIVE" && source.assignmentStatus === "ACTIVE"
+  );
+  const floats = platformFloatOptions(float.floatAccounts, active);
+  if (floats.length > 0) return { floats };
+
+  const kesFloatIds = float.floatAccounts
+    .filter(({ account }) => account.currency === "KES")
+    .map(({ account }) => payoutAccountIdOf(account))
+    .filter((id): id is number => id !== null);
+  const details: string[] = [];
+  if (kesFloatIds.length === 0)
+    details.push("Finance has no KES payout float linked to a Payout account.");
+  if (sources.data.length === 0)
+    details.push("Payout's system merchant has no payout accounts assigned.");
+  else if (active.length === 0)
+    details.push(
+      `None of Payout's system accounts (${sources.data.map((s) => s.payoutAccountId).join(", ")}) has both the account and its assignment ACTIVE.`
+    );
+  if (details.length === 0)
+    details.push(
+      `Finance's KES payout floats (payout account ${kesFloatIds.join(", ")}) don't match Payout's active system accounts (${active.map((s) => s.payoutAccountId).join(", ")}).`
+    );
+  return {
+    floats: [],
+    unavailable: { tone: "warning", message: PROPOSAL_UNAVAILABLE_MESSAGE, details },
+  };
+}
+
 /**
  * The KES payout floats from the float position that are also sources of the system merchant at
  * Payout (`sources`), each by its payout account id (payments are KES only).
