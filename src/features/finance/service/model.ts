@@ -313,6 +313,16 @@ export interface FinanceDashboard {
     /** Available plus reserved, the service's own sum, per currency. */
     totalByCurrency: CurrencyAmount[];
   };
+  /** Money in provider-held accounts right now, independent of the period on screen. */
+  floatPosition: {
+    /** Payout float, available to send payouts, by currency. */
+    floatByCurrency: CurrencyAmount[];
+    /** Collection clearing, awaiting settlement, by currency. */
+    clearingByCurrency: CurrencyAmount[];
+    /** Float or clearing accounts, respectively, with no recent provider balance. */
+    staleFloatAccounts: number;
+    staleClearingAccounts: number;
+  };
 }
 
 // ---------------------------------------------------------------------------------------------

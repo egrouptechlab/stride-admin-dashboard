@@ -1,5 +1,5 @@
 "use client";
-import { Landmark, PiggyBank, Receipt, Stamp, TriangleAlert, Wallet } from "lucide-react";
+import { Banknote, Landmark, Layers, PiggyBank, Receipt, Stamp, TriangleAlert, Wallet } from "lucide-react";
 import { GroupedBarChart } from "@/components/dashboard/bar-chart";
 import { ChartCard } from "@/components/dashboard/chart-card";
 import { ColumnChart } from "@/components/dashboard/column-chart";
@@ -24,7 +24,9 @@ import { eatDayToUtcRange } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { loadFinanceDashboardAction } from "../actions";
 import {
+  clearingCurrencies,
   financeAttention,
+  floatCurrencies,
   ledgerBreaksColumns,
   merchantBalanceCurrencies,
   revenueCurrencies,
@@ -171,6 +173,9 @@ function figures(data: FinanceDashboard): StatementFigure[] {
   const findings = openFindings(data);
   const { main: merchantMain, others: merchantOthers } = merchantBalanceCurrencies(data);
   const frozenMerchants = data.merchantBalances.totalsByStatus.FROZEN ?? 0;
+  const { main: floatMain, others: floatOthers } = floatCurrencies(data);
+  const { main: clearingMain, others: clearingOthers } = clearingCurrencies(data);
+  const { staleFloatAccounts, staleClearingAccounts } = data.floatPosition;
   return [
     {
       id: "net",
@@ -242,6 +247,26 @@ function figures(data: FinanceDashboard): StatementFigure[] {
           .filter(Boolean)
           .join(" · ") || undefined,
       warn: frozenMerchants > 0,
+    },
+    {
+      id: "payoutFloat",
+      label: "Payout float",
+      icon: Banknote,
+      hue: "blue",
+      href: "/finance/float",
+      value: floatMain ? formatMoney(floatMain.amount, floatMain.currency) : "None yet",
+      note: floatOthers.length ? `+${floatOthers.length} currency` : undefined,
+      warn: staleFloatAccounts > 0,
+    },
+    {
+      id: "collectionClearing",
+      label: "Collection clearing",
+      icon: Layers,
+      hue: "amber",
+      href: "/finance/float",
+      value: clearingMain ? formatMoney(clearingMain.amount, clearingMain.currency) : "None yet",
+      note: clearingOthers.length ? `+${clearingOthers.length} currency` : undefined,
+      warn: staleClearingAccounts > 0,
     },
   ];
 }

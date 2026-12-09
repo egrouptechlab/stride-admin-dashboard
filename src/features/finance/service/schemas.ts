@@ -345,4 +345,10 @@ export const dashboardSchema: z.ZodType<FinanceDashboard> = z.object({
     reservedByCurrency: z.array(currencyAmount),
     totalByCurrency: z.array(currencyAmount),
   }),
+  floatPosition: z.object({
+    floatByCurrency: z.array(currencyAmount),
+    clearingByCurrency: z.array(currencyAmount),
+    staleFloatAccounts: z.number().int(),
+    staleClearingAccounts: z.number().int(),
+  }),
 });

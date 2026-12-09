@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   financeAttention,
+  floatCurrencies,
+  clearingCurrencies,
   ledgerBreaksColumns,
   merchantBalanceCurrencies,
   revenueCurrencies,
@@ -34,13 +36,21 @@ const quietBalances: FinanceDashboard["merchantBalances"] = {
   reservedByCurrency: [],
   totalByCurrency: [],
 };
+const quietFloat: FinanceDashboard["floatPosition"] = {
+  floatByCurrency: [],
+  clearingByCurrency: [],
+  staleFloatAccounts: 0,
+  staleClearingAccounts: 0,
+};
 const dashboard = (
   waiting: Partial<FinanceDashboard["waiting"]>,
-  merchantBalances: Partial<FinanceDashboard["merchantBalances"]> = {}
+  merchantBalances: Partial<FinanceDashboard["merchantBalances"]> = {},
+  floatPosition: Partial<FinanceDashboard["floatPosition"]> = {}
 ) =>
   ({
     waiting: { ...quiet, ...waiting },
     merchantBalances: { ...quietBalances, ...merchantBalances },
+    floatPosition: { ...quietFloat, ...floatPosition },
   }) as FinanceDashboard;
 
 describe("finance dashboard: what waits", () => {
@@ -131,6 +141,23 @@ describe("finance dashboard: what waits", () => {
     expect(item.value).toBe(0);
     expect(item.waiting).toBe(false);
   });
+
+  it("shows stale provider balances, summed across float and clearing, linked to the float screen", () => {
+    const item = financeAttention(
+      dashboard({}, {}, { staleFloatAccounts: 1, staleClearingAccounts: 2 })
+    ).find((row) => row.id === "staleProviderBalances")!;
+    expect(item.value).toBe(3);
+    expect(item.waiting).toBe(true);
+    expect(item.href).toBe("/finance/float");
+  });
+
+  it("does not wait on stale provider balances when every account reported recently", () => {
+    const item = financeAttention(dashboard({}, {}, {})).find(
+      (row) => row.id === "staleProviderBalances"
+    )!;
+    expect(item.value).toBe(0);
+    expect(item.waiting).toBe(false);
+  });
 });
 
 describe("finance dashboard: breaks by check", () => {
@@ -183,5 +210,29 @@ describe("finance dashboard: which merchant-balance currency leads", () => {
     const pick = merchantBalanceCurrencies({ merchantBalances: quietBalances });
     expect(pick.main).toBeNull();
     expect(pick.others).toEqual([]);
+  });
+});
+
+describe("finance dashboard: which float and clearing currencies lead", () => {
+  it("leads float with the currency holding the most money, kept apart from clearing", () => {
+    const data = {
+      floatPosition: {
+        ...quietFloat,
+        floatByCurrency: [
+          { currency: "USD", amount: "10.00" },
+          { currency: "KES", amount: "90000.00" },
+        ],
+        clearingByCurrency: [{ currency: "UGX", amount: "500.00" }],
+      },
+    };
+    expect(floatCurrencies(data).main?.currency).toBe("KES");
+    expect(floatCurrencies(data).others).toEqual(["USD"]);
+    expect(clearingCurrencies(data).main?.currency).toBe("UGX");
+  });
+
+  it("has no leading currency for either when nothing is held", () => {
+    const data = { floatPosition: quietFloat };
+    expect(floatCurrencies(data).main).toBeNull();
+    expect(clearingCurrencies(data).main).toBeNull();
   });
 });
