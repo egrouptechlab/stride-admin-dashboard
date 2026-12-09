@@ -4,6 +4,7 @@
  */
 import {
   ArrowDownRight,
+  Ban,
   FilePenLine,
   HandCoins,
   Hourglass,
@@ -18,6 +19,7 @@ import type { Column } from "@/components/dashboard/column-chart";
 import { formatUpdated } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 import {
+  balancesHref,
   findingsHref,
   holdsHref,
   RULE_LABELS,
@@ -39,6 +41,7 @@ export function financeAttention(data: FinanceDashboard): AttentionItem[] {
     .filter((at): at is string => Boolean(at))
     .sort()[0];
   const holds = waiting.oldActiveHolds;
+  const frozenMerchants = data.merchantBalances.totalsByStatus.FROZEN ?? 0;
   return [
     {
       id: "ledger",
@@ -142,6 +145,16 @@ export function financeAttention(data: FinanceDashboard): AttentionItem[] {
       detail: "Manual journals and reversals proposed, waiting for a different user to approve",
       waiting: waiting.pendingAdjustments > 0,
     },
+    {
+      id: "frozenMerchants",
+      label: "Merchants frozen",
+      href: balancesHref({ status: "FROZEN" }),
+      icon: Ban,
+      tone: "danger",
+      value: frozenMerchants,
+      detail: "Merchant accounts frozen, balances held until reviewed",
+      waiting: frozenMerchants > 0,
+    },
   ];
 }
 
@@ -171,4 +184,17 @@ export function revenueCurrencies(data: Pick<FinanceDashboard, "revenue" | "prev
     now: main ? data.revenue.find((row) => row.currency === main.currency) : undefined,
     others: sorted.filter((row) => row !== main).map((row) => row.currency),
   };
+}
+
+/**
+ * The currency holding the most merchant money right now (available plus reserved, compared on
+ * exact cents), or none held at all. The others are named.
+ */
+export function merchantBalanceCurrencies(data: Pick<FinanceDashboard, "merchantBalances">) {
+  const cents = (row: { amount: string }) => toCents(row.amount) ?? BigInt(0);
+  const sorted = [...data.merchantBalances.totalByCurrency].sort((a, b) =>
+    cents(b) > cents(a) ? 1 : cents(b) < cents(a) ? -1 : 0
+  );
+  const main = sorted[0] ?? null;
+  return { main, others: sorted.filter((row) => row !== main).map((row) => row.currency) };
 }

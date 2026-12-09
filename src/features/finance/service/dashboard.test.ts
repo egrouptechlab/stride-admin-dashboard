@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { financeAttention, ledgerBreaksColumns, revenueCurrencies } from "./dashboard";
+import {
+  financeAttention,
+  ledgerBreaksColumns,
+  merchantBalanceCurrencies,
+  revenueCurrencies,
+} from "./dashboard";
 import type { FinanceDashboard, RevenueTotals } from "./model";
 
 const totals = (currency: string, feeRevenue: string): RevenueTotals => ({
@@ -23,8 +28,20 @@ const quiet: FinanceDashboard["waiting"] = {
   pendingPlatformPayments: 0,
   pendingAdjustments: 0,
 };
-const dashboard = (waiting: Partial<FinanceDashboard["waiting"]>) =>
-  ({ waiting: { ...quiet, ...waiting } }) as FinanceDashboard;
+const quietBalances: FinanceDashboard["merchantBalances"] = {
+  totalsByStatus: {},
+  availableByCurrency: [],
+  reservedByCurrency: [],
+  totalByCurrency: [],
+};
+const dashboard = (
+  waiting: Partial<FinanceDashboard["waiting"]>,
+  merchantBalances: Partial<FinanceDashboard["merchantBalances"]> = {}
+) =>
+  ({
+    waiting: { ...quiet, ...waiting },
+    merchantBalances: { ...quietBalances, ...merchantBalances },
+  }) as FinanceDashboard;
 
 describe("finance dashboard: what waits", () => {
   it("waits on nothing when every count is zero", () => {
@@ -97,6 +114,23 @@ describe("finance dashboard: what waits", () => {
     expect(item.waiting).toBe(true);
     expect(item.href).toBe("/finance/adjustments");
   });
+
+  it("shows merchants frozen, linked to the filtered balances list", () => {
+    const item = financeAttention(
+      dashboard({}, { totalsByStatus: { ACTIVE: 40, FROZEN: 2 } })
+    ).find((row) => row.id === "frozenMerchants")!;
+    expect(item.value).toBe(2);
+    expect(item.waiting).toBe(true);
+    expect(item.href).toBe("/finance/balances?status=FROZEN");
+  });
+
+  it("does not wait on frozen merchants when there are none", () => {
+    const item = financeAttention(dashboard({}, { totalsByStatus: { ACTIVE: 40 } })).find(
+      (row) => row.id === "frozenMerchants"
+    )!;
+    expect(item.value).toBe(0);
+    expect(item.waiting).toBe(false);
+  });
 });
 
 describe("finance dashboard: breaks by check", () => {
@@ -127,5 +161,27 @@ describe("finance dashboard: which currency leads", () => {
     const pick = revenueCurrencies({ revenue: [], previousRevenue: [totals("KES", "5.00")] });
     expect(pick.main?.currency).toBe("KES");
     expect(pick.now).toBeUndefined();
+  });
+});
+
+describe("finance dashboard: which merchant-balance currency leads", () => {
+  it("leads with the currency holding the most money, compared exactly", () => {
+    const pick = merchantBalanceCurrencies({
+      merchantBalances: {
+        ...quietBalances,
+        totalByCurrency: [
+          { currency: "USD", amount: "999.99" },
+          { currency: "KES", amount: "90071992547409931.00" },
+        ],
+      },
+    });
+    expect(pick.main?.currency).toBe("KES");
+    expect(pick.others).toEqual(["USD"]);
+  });
+
+  it("has no leading currency when nothing is held", () => {
+    const pick = merchantBalanceCurrencies({ merchantBalances: quietBalances });
+    expect(pick.main).toBeNull();
+    expect(pick.others).toEqual([]);
   });
 });

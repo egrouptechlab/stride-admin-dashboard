@@ -339,4 +339,10 @@ export const dashboardSchema: z.ZodType<FinanceDashboard> = z.object({
     pendingPlatformPayments: z.number().int(),
     pendingAdjustments: z.number().int(),
   }),
+  merchantBalances: z.object({
+    totalsByStatus: counts,
+    availableByCurrency: z.array(currencyAmount),
+    reservedByCurrency: z.array(currencyAmount),
+    totalByCurrency: z.array(currencyAmount),
+  }),
 });

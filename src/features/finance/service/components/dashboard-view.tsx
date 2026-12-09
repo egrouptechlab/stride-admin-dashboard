@@ -1,5 +1,5 @@
 "use client";
-import { Landmark, Receipt, Stamp, TriangleAlert, Wallet } from "lucide-react";
+import { Landmark, PiggyBank, Receipt, Stamp, TriangleAlert, Wallet } from "lucide-react";
 import { GroupedBarChart } from "@/components/dashboard/bar-chart";
 import { ChartCard } from "@/components/dashboard/chart-card";
 import { ColumnChart } from "@/components/dashboard/column-chart";
@@ -23,9 +23,15 @@ import { formatMoney } from "@/lib/money";
 import { eatDayToUtcRange } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { loadFinanceDashboardAction } from "../actions";
-import { financeAttention, ledgerBreaksColumns, revenueCurrencies } from "../dashboard";
+import {
+  financeAttention,
+  ledgerBreaksColumns,
+  merchantBalanceCurrencies,
+  revenueCurrencies,
+} from "../dashboard";
 import {
   amountChange,
+  balancesHref,
   findingsHref,
   type FinanceDashboard,
   type NetRevenueBucket,
@@ -163,6 +169,8 @@ function figures(data: FinanceDashboard): StatementFigure[] {
     ? moneyLineColumns(data.series, data.previousSeries, data.unit, currency, netOf)
     : null;
   const findings = openFindings(data);
+  const { main: merchantMain, others: merchantOthers } = merchantBalanceCurrencies(data);
+  const frozenMerchants = data.merchantBalances.totalsByStatus.FROZEN ?? 0;
   return [
     {
       id: "net",
@@ -218,6 +226,22 @@ function figures(data: FinanceDashboard): StatementFigure[] {
       href: findingsHref(),
       value: String(findings),
       warn: findings > 0,
+    },
+    {
+      id: "merchantBalances",
+      label: "Merchant balances",
+      icon: PiggyBank,
+      hue: "teal",
+      href: balancesHref(),
+      value: merchantMain ? formatMoney(merchantMain.amount, merchantMain.currency) : "None yet",
+      note:
+        [
+          frozenMerchants > 0 ? `${frozenMerchants} merchant${frozenMerchants === 1 ? "" : "s"} frozen` : "",
+          merchantOthers.length ? `+${merchantOthers.length} currency` : "",
+        ]
+          .filter(Boolean)
+          .join(" · ") || undefined,
+      warn: frozenMerchants > 0,
     },
   ];
 }

@@ -304,6 +304,15 @@ export interface FinanceDashboard {
     pendingPlatformPayments: number;
     pendingAdjustments: number;
   };
+  /** Every merchant's balance across the platform, independent of the period on screen. */
+  merchantBalances: {
+    /** Every merchant and currency by status. */
+    totalsByStatus: Record<string, number>;
+    availableByCurrency: CurrencyAmount[];
+    reservedByCurrency: CurrencyAmount[];
+    /** Available plus reserved, the service's own sum, per currency. */
+    totalByCurrency: CurrencyAmount[];
+  };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -680,6 +689,10 @@ export const holdsHref = (params: Record<string, string> = {}) => {
 export const findingsHref = (params: Record<string, string> = {}) => {
   const search = new URLSearchParams(params).toString();
   return `/finance/reconciliation${search ? `?${search}` : ""}`;
+};
+export const balancesHref = (params: Record<string, string> = {}) => {
+  const search = new URLSearchParams(params).toString();
+  return `/finance/balances${search ? `?${search}` : ""}`;
 };
 /** A payout hold's payout, on the payouts page that reads payout-service. */
 export const payoutHref = (publicId: string) => `/payouts/list/${encodeURIComponent(publicId)}`;
