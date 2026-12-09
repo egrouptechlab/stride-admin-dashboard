@@ -2,7 +2,17 @@
  * The Finance dashboard's choices: which waiting items need someone now, and which currency's
  * revenue the figures show. finance-service counts and sums everything; this only arranges it.
  */
-import { ArrowDownRight, Hourglass, Lock, Scale, Send, TriangleAlert } from "lucide-react";
+import {
+  ArrowDownRight,
+  FilePenLine,
+  HandCoins,
+  Hourglass,
+  Lock,
+  Scale,
+  Send,
+  TriangleAlert,
+  Undo2,
+} from "lucide-react";
 import type { AttentionItem } from "@/components/dashboard/attention";
 import { formatUpdated } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
@@ -100,6 +110,36 @@ export function financeAttention(data: FinanceDashboard): AttentionItem[] {
       value: waiting.unsentRefundResults,
       detail: "Suspense refunds whose result payout-service never confirmed",
       waiting: waiting.unsentRefundResults > 0,
+    },
+    {
+      id: "pendingRefunds",
+      label: "Refunds to approve",
+      href: "/finance/refunds",
+      icon: Undo2,
+      tone: "warning",
+      value: waiting.pendingRefunds,
+      detail: "Ops refunds proposed, waiting for a different user to approve",
+      waiting: waiting.pendingRefunds > 0,
+    },
+    {
+      id: "pendingPlatformPayments",
+      label: "Platform payments to approve",
+      href: "/finance/platform-payments",
+      icon: HandCoins,
+      tone: "warning",
+      value: waiting.pendingPlatformPayments,
+      detail: "Payments to platforms proposed, waiting for a different user to approve",
+      waiting: waiting.pendingPlatformPayments > 0,
+    },
+    {
+      id: "pendingAdjustments",
+      label: "Adjustments to approve",
+      href: "/finance/adjustments",
+      icon: FilePenLine,
+      tone: "warning",
+      value: waiting.pendingAdjustments,
+      detail: "Manual journals and reversals proposed, waiting for a different user to approve",
+      waiting: waiting.pendingAdjustments > 0,
     },
   ];
 }

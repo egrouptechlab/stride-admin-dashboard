@@ -293,6 +293,10 @@ export interface FinanceDashboard {
     };
     unsentRefundResults: number;
     ledgerBreaks: number;
+    /** Ops proposals awaiting a second user's approval, each a different queue. */
+    pendingRefunds: number;
+    pendingPlatformPayments: number;
+    pendingAdjustments: number;
   };
 }
 

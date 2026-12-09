@@ -18,6 +18,9 @@ const quiet: FinanceDashboard["waiting"] = {
   oldActiveHolds: { count: 0, amountByCurrency: [], oldestCreatedAt: null },
   unsentRefundResults: 0,
   ledgerBreaks: 0,
+  pendingRefunds: 0,
+  pendingPlatformPayments: 0,
+  pendingAdjustments: 0,
 };
 const dashboard = (waiting: Partial<FinanceDashboard["waiting"]>) =>
   ({ waiting: { ...quiet, ...waiting } }) as FinanceDashboard;
@@ -65,6 +68,33 @@ describe("finance dashboard: what waits", () => {
       })
     ).find((item) => item.id === "holds")!;
     expect(holds.detail).toMatch(/^the oldest held \d{2} Oct 2026$/);
+  });
+
+  it("shows refunds waiting for a second approval, linked to the refunds queue", () => {
+    const item = financeAttention(dashboard({ pendingRefunds: 3 })).find(
+      (row) => row.id === "pendingRefunds"
+    )!;
+    expect(item.value).toBe(3);
+    expect(item.waiting).toBe(true);
+    expect(item.href).toBe("/finance/refunds");
+  });
+
+  it("shows platform payments waiting for a second approval, linked to their queue", () => {
+    const item = financeAttention(dashboard({ pendingPlatformPayments: 2 })).find(
+      (row) => row.id === "pendingPlatformPayments"
+    )!;
+    expect(item.value).toBe(2);
+    expect(item.waiting).toBe(true);
+    expect(item.href).toBe("/finance/platform-payments");
+  });
+
+  it("shows adjustments waiting for a second approval, linked to their queue", () => {
+    const item = financeAttention(dashboard({ pendingAdjustments: 5 })).find(
+      (row) => row.id === "pendingAdjustments"
+    )!;
+    expect(item.value).toBe(5);
+    expect(item.waiting).toBe(true);
+    expect(item.href).toBe("/finance/adjustments");
   });
 });
 
