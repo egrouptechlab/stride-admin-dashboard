@@ -10,7 +10,7 @@ import { payoutLookupApi } from "@/features/payouts/service/api";
 import { financeReportsApi } from "@/features/finance/service/api";
 import {
   PLATFORM_PAYMENT_STATUSES,
-  platformFloatOptions,
+  proposalAvailability,
 } from "@/features/finance/platform-payments";
 import {
   listPlatformPayments,
@@ -38,26 +38,22 @@ export default async function PlatformPaymentsPage({
     // A float is offered only while Payout would use it as a source; the list reads without Payout.
     payoutLookupApi().then((api) => api.systemAccounts()),
   ]);
-  // Without the float position and Payout's sources the list still reads; proposing needs a float to choose.
-  const floats =
-    float.ok && sources.ok
-      ? platformFloatOptions(
-          float.data.floatAccounts,
-          sources.data.filter(
-            (source) => source.accountStatus === "ACTIVE" && source.assignmentStatus === "ACTIVE"
-          )
-        )
-      : [];
-  const proposalUnavailableReason =
-    floats.length === 0 ? "Payment initiation unavailable." : undefined;
+  // Without the float position and Payout's sources the list still reads; proposing needs a float to
+  // choose, and the alert names which lookup failed or what didn't match.
+  const { floats, unavailable } = proposalAvailability(
+    float.ok ? { ok: true, floatAccounts: float.data.floatAccounts } : float,
+    sources
+  );
+  const proposalUnavailableReason = unavailable?.message;
   return (
     <>
       <PageHeading title="Platform payments" section="Finance" />
-      {canPropose && proposalUnavailableReason && (
+      {canPropose && unavailable && (
         <ProposalAvailabilityAlert
-          message={proposalUnavailableReason}
+          message={unavailable.message}
+          details={unavailable.details}
           messageId="platform-payment-proposal-availability"
-          tone={float.ok && sources.ok ? "warning" : "danger"}
+          tone={unavailable.tone}
         />
       )}
       {payments.ok ? (

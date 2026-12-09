@@ -7,10 +7,13 @@ import { Button } from "@/components/ui/button";
 
 export function ProposalAvailabilityAlert({
   message,
+  details = [],
   messageId,
   tone,
 }: {
   message: string;
+  /** Which lookup failed and the service's answer, or what didn't match; one line each. */
+  details?: string[];
   messageId: string;
   tone: "danger" | "warning";
 }) {
@@ -40,6 +43,15 @@ export function ProposalAvailabilityAlert({
         }
       >
         <p id={messageId}>{message}</p>
+        {details.length > 0 && (
+          <ul className="mt-1 list-disc pl-5 text-note">
+            {details.map((detail) => (
+              <li key={detail} className="break-words">
+                {detail}
+              </li>
+            ))}
+          </ul>
+        )}
       </AlertBanner>
     </div>
   );

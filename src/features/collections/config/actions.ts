@@ -149,8 +149,12 @@ export async function saveMerchantSettingsAction(input: unknown): Promise<Action
     "You can't change merchant settings",
     merchantSettingsInput,
     input,
-    async ({ merchantId, ...body }, t) => {
-      const result = await t.api.updateMerchantSettings(merchantId, body);
+    async ({ merchantId, system, ...body }, t) => {
+      // Only payout-service has a system merchant.
+      const result = await t.api.updateMerchantSettings(
+        merchantId,
+        t.service === "payout" && system !== undefined ? { ...body, system } : body
+      );
       if (result.ok) revalidatePath(t.merchantHref(merchantId));
       return t.reply(result, "Merchant settings saved");
     }

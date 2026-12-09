@@ -232,7 +232,10 @@ export function createConfigApi(client: ApiClient, token: string) {
     },
 
     // ── Merchants ──────────────────────────────────────────────────────────────────────
-    updateMerchantSettings(id: number, body: { merchantCode: string; industryMcc: string }) {
+    updateMerchantSettings(
+      id: number,
+      body: { merchantCode: string; industryMcc: string; system?: boolean }
+    ) {
       return write("PATCH", `/config/merchants/${id}`, "/config/merchants/:id", body);
     },
     createService(
