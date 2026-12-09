@@ -258,6 +258,8 @@ export interface ChargeTypeRevenue {
   currency: string;
   sourceSystem: string | null;
   chargeTypeId: number;
+  /** The charge type's latest name in the period; null if none of its allocations carried one. */
+  chargeTypeName?: string | null;
   ledgerAccountCode: string | null;
   count: number;
   amount: string;
