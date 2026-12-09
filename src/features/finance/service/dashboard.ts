@@ -14,6 +14,7 @@ import {
   Undo2,
 } from "lucide-react";
 import type { AttentionItem } from "@/components/dashboard/attention";
+import type { Column } from "@/components/dashboard/column-chart";
 import { formatUpdated } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 import {
@@ -141,6 +142,16 @@ export function financeAttention(data: FinanceDashboard): AttentionItem[] {
       detail: "Manual journals and reversals proposed, waiting for a different user to approve",
       waiting: waiting.pendingAdjustments > 0,
     },
+  ];
+}
+
+/** How many of the ledger's own checks are failing right now, one column per check. */
+export function ledgerBreaksColumns(data: Pick<FinanceDashboard, "waiting">): Column[] {
+  const { ledgerBreaksByCheck } = data.waiting;
+  return [
+    { key: "trialBalance", label: "Trial balance", value: ledgerBreaksByCheck.trialBalanceBreaks },
+    { key: "unbalancedEntries", label: "Unbalanced entries", value: ledgerBreaksByCheck.unbalancedEntries },
+    { key: "balanceMismatches", label: "Balance mismatches", value: ledgerBreaksByCheck.balanceMismatches },
   ];
 }
 

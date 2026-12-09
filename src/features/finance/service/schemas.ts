@@ -330,6 +330,11 @@ export const dashboardSchema: z.ZodType<FinanceDashboard> = z.object({
     }),
     unsentRefundResults: z.number().int(),
     ledgerBreaks: z.number().int(),
+    ledgerBreaksByCheck: z.object({
+      trialBalanceBreaks: z.number().int(),
+      unbalancedEntries: z.number().int(),
+      balanceMismatches: z.number().int(),
+    }),
     pendingRefunds: z.number().int(),
     pendingPlatformPayments: z.number().int(),
     pendingAdjustments: z.number().int(),

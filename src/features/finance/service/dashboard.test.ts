@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { financeAttention, revenueCurrencies } from "./dashboard";
+import { financeAttention, ledgerBreaksColumns, revenueCurrencies } from "./dashboard";
 import type { FinanceDashboard, RevenueTotals } from "./model";
 
 const totals = (currency: string, feeRevenue: string): RevenueTotals => ({
@@ -18,6 +18,7 @@ const quiet: FinanceDashboard["waiting"] = {
   oldActiveHolds: { count: 0, amountByCurrency: [], oldestCreatedAt: null },
   unsentRefundResults: 0,
   ledgerBreaks: 0,
+  ledgerBreaksByCheck: { trialBalanceBreaks: 0, unbalancedEntries: 0, balanceMismatches: 0 },
   pendingRefunds: 0,
   pendingPlatformPayments: 0,
   pendingAdjustments: 0,
@@ -95,6 +96,19 @@ describe("finance dashboard: what waits", () => {
     expect(item.value).toBe(5);
     expect(item.waiting).toBe(true);
     expect(item.href).toBe("/finance/adjustments");
+  });
+});
+
+describe("finance dashboard: breaks by check", () => {
+  it("names each of the ledger's own checks with its count", () => {
+    const columns = ledgerBreaksColumns(
+      dashboard({ ledgerBreaksByCheck: { trialBalanceBreaks: 1, unbalancedEntries: 2, balanceMismatches: 3 } })
+    );
+    expect(columns).toEqual([
+      { key: "trialBalance", label: "Trial balance", value: 1 },
+      { key: "unbalancedEntries", label: "Unbalanced entries", value: 2 },
+      { key: "balanceMismatches", label: "Balance mismatches", value: 3 },
+    ]);
   });
 });
 

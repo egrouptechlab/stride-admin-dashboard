@@ -293,6 +293,12 @@ export interface FinanceDashboard {
     };
     unsentRefundResults: number;
     ledgerBreaks: number;
+    /** The same total, by which of the ledger's own checks is failing. */
+    ledgerBreaksByCheck: {
+      trialBalanceBreaks: number;
+      unbalancedEntries: number;
+      balanceMismatches: number;
+    };
     /** Ops proposals awaiting a second user's approval, each a different queue. */
     pendingRefunds: number;
     pendingPlatformPayments: number;

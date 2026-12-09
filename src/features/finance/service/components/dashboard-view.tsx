@@ -2,6 +2,7 @@
 import { Landmark, Receipt, Stamp, TriangleAlert, Wallet } from "lucide-react";
 import { GroupedBarChart } from "@/components/dashboard/bar-chart";
 import { ChartCard } from "@/components/dashboard/chart-card";
+import { ColumnChart } from "@/components/dashboard/column-chart";
 import { AttentionList } from "@/components/dashboard/attention-list";
 import {
   DashboardError,
@@ -22,7 +23,7 @@ import { formatMoney } from "@/lib/money";
 import { eatDayToUtcRange } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { loadFinanceDashboardAction } from "../actions";
-import { financeAttention, revenueCurrencies } from "../dashboard";
+import { financeAttention, ledgerBreaksColumns, revenueCurrencies } from "../dashboard";
 import {
   amountChange,
   findingsHref,
@@ -115,6 +116,7 @@ export function FinanceDashboardView({
               title="Net revenue"
               hue="blue"
               period={label}
+              className="min-h-112"
               action={{
                 href: `/finance/revenue?from=${period.fromDay}&to=${period.toDay}`,
                 label: "View revenue",
@@ -126,14 +128,17 @@ export function FinanceDashboardView({
               <CurrencyTable rows={data.revenue} />
             </ChartCard>
           </div>
-          <div className="grid gap-5">
+          <div className={PAIR}>
             <ChartCard
               title="Revenue and costs"
               hue="teal"
               period={`${label} vs ${against}`}
-              className="min-w-0"
+              className="min-h-112"
             >
               <RevenueAgainstBefore data={data} against={against} />
+            </ChartCard>
+            <ChartCard title="Reconciliation breaks by check" hue="red" period="Right now">
+              <LedgerBreaksChart data={data} />
             </ChartCard>
           </div>
         </div>
@@ -257,6 +262,7 @@ function RevenueAgainstBefore({ data, against }: { data: FinanceDashboard; again
     row ? row[key] : "0.00";
   return (
     <GroupedBarChart
+      height={360}
       empty="Nothing earned or charged in the period."
       caption={`${currency}, this period against the ${against}`}
       series={[
@@ -278,12 +284,25 @@ function RevenueAgainstBefore({ data, against }: { data: FinanceDashboard; again
   );
 }
 
+/** How many of the ledger's own checks are failing right now, independent of the period on screen. */
+function LedgerBreaksChart({ data }: { data: FinanceDashboard }) {
+  return (
+    <ColumnChart
+      columns={ledgerBreaksColumns(data)}
+      label="Breaks"
+      empty="The ledger balances everywhere."
+      caption="Trial balance, unbalanced entries and balance mismatches, right now"
+    />
+  );
+}
+
 function NetRevenueChart({ data, against }: { data: FinanceDashboard; against: string }) {
   const { main, now, others } = revenueCurrencies(data);
   if (!main || (!now && !data.previousRevenue.length))
     return <Empty>Nothing earned or charged in the period.</Empty>;
   return (
     <MoneyAreaChart
+      height={360}
       columns={moneyLineColumns(data.series, data.previousSeries, data.unit, main.currency, netOf)}
       label="Net revenue"
       previousLabel={`The ${against}`}
