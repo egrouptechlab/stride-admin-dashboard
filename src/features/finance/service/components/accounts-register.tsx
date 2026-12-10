@@ -4,10 +4,11 @@ import { BookOpen, CircleCheck, Coins, Landmark, Snowflake } from "lucide-react"
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { FilterSelect, ToolbarInput } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
-import { useColumnChoice } from "@/components/data-table/column-choice";
 import { formatCount } from "@/features/collections/service/model";
 import { RowActions } from "@/components/data-table/row-actions";
+import { ExportButton } from "@/components/ui/export-button";
 import { loadAccountsAction } from "../actions";
+import { exportAccountsAction } from "../export-actions";
 import {
   ACCOUNT_LOOKS,
   ACCOUNT_TYPE_LABELS,
@@ -24,7 +25,6 @@ import {
 import { Amount, Plain, ReportProblem, Status, TimeCell } from "./cells";
 import { FinanceList, RefreshAction, useReportList, useTypedFilter } from "./parts";
 
-/** One value to a cell; the rarer columns wait in the Columns menu. */
 const columns: DataColumn<AccountRow>[] = [
   {
     id: "account",
@@ -100,7 +100,6 @@ const columns: DataColumn<AccountRow>[] = [
   {
     id: "negative",
     header: "May go negative",
-    optional: true,
     cell: (row) => <Plain value={row.allowNegative ? "Yes" : "No"} />,
   },
   {
@@ -120,23 +119,21 @@ export function AccountsRegister({
   initial,
   initialError,
   initialQuery,
+  canExport,
 }: {
   initial: ReportPage<AccountRow> | null;
   initialError: ServiceError | null;
   initialQuery: AccountsQuery;
+  canExport: boolean;
 }) {
   const router = useRouter();
   const list = useReportList(initialQuery, initial, initialError, loadAccountsAction);
   const { query, data } = list;
-  const [ownerRef, setOwnerRef] = useTypedFilter(query.ownerRef, (value) =>
-    list.update({ ownerRef: value })
-  );
   const [currency, setCurrency] = useTypedFilter(query.currency, (value) =>
     list.update({ currency: value.toUpperCase() })
   );
-  const choice = useColumnChoice("finance-accounts", columns);
   const filtered = Boolean(
-    query.accountType || query.ownerType || query.ownerRef || query.currency || query.status
+    query.accountType || query.ownerType || query.currency || query.status
   );
   const rows = data?.records;
   const active = rows?.filter((row) => row.status === "ACTIVE").length;
@@ -213,64 +210,47 @@ export function AccountsRegister({
                 </option>
               ))}
             </FilterSelect>
+            <FilterSelect
+              label="Owner"
+              value={query.ownerType}
+              onChange={(value) => list.update({ ownerType: value })}
+            >
+              <option value="">Any owner</option>
+              {Object.entries(OWNER_TYPE_LABELS).map(([value, name]) => (
+                <option key={value} value={value}>
+                  {name}
+                </option>
+              ))}
+            </FilterSelect>
+            <ToolbarInput
+              label="Currency"
+              value={currency}
+              onChange={(value) => setCurrency(value.replace(/[^a-z]/gi, "").toUpperCase())}
+              placeholder="Currency"
+              maxLength={3}
+              mono
+              className="w-32"
+            />
+            <FilterSelect
+              label="Sort by"
+              value={query.sort}
+              onChange={(value) =>
+                list.update({ sort: (value || "accountName") as AccountsQuery["sort"] })
+              }
+            >
+              <option value="accountName">Name</option>
+              <option value="balance">Largest balance</option>
+            </FilterSelect>
           </>
         ),
-        advancedFilters: {
-          active: [
-            ...(query.ownerType ? ["Owner"] : []),
-            ...(ownerRef || query.ownerRef ? ["Owner reference"] : []),
-            ...(currency || query.currency ? ["Currency"] : []),
-            ...(query.sort !== "accountName" ? ["Sort"] : []),
-          ],
-          content: (
-            <>
-              <FilterSelect
-                label="Owner"
-                value={query.ownerType}
-                onChange={(value) => list.update({ ownerType: value })}
-              >
-                <option value="">Any owner</option>
-                {Object.entries(OWNER_TYPE_LABELS).map(([value, name]) => (
-                  <option key={value} value={value}>
-                    {name}
-                  </option>
-                ))}
-              </FilterSelect>
-              <ToolbarInput
-                label="Owner ref"
-                value={ownerRef}
-                onChange={setOwnerRef}
-                placeholder="Owner reference"
-                maxLength={40}
-                mono
-                className="w-48"
-              />
-              <ToolbarInput
-                label="Currency"
-                value={currency}
-                onChange={(value) => setCurrency(value.replace(/[^a-z]/gi, "").toUpperCase())}
-                placeholder="Currency"
-                maxLength={3}
-                mono
-                className="w-32"
-              />
-              <FilterSelect
-                label="Sort by"
-                value={query.sort}
-                onChange={(value) =>
-                  list.update({ sort: (value || "accountName") as AccountsQuery["sort"] })
-                }
-              >
-                <option value="accountName">Name</option>
-                <option value="balance">Largest balance</option>
-              </FilterSelect>
-            </>
-          ),
-        },
         actions: (
           <>
-            {choice.menu}
             <RefreshAction onClick={() => list.load(query)} busy={list.pending} />
+            <ExportButton
+              exportAction={() => exportAccountsAction(query)}
+              disabled={!canExport}
+              iconOnly
+            />
           </>
         ),
       }}
@@ -279,7 +259,7 @@ export function AccountsRegister({
           framed={false}
           look="modern"
           label="Ledger accounts"
-          columns={choice.visible}
+          columns={columns}
           rows={data?.records ?? []}
           getRowId={(row) => row.accountId}
           loading={list.pending && !data}

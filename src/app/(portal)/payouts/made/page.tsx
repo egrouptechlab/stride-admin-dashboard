@@ -26,6 +26,7 @@ export default async function PayoutsMadePage({ searchParams }: PageProps<"/payo
         error={report.ok ? null : report.error}
         query={query}
         merchants={merchants}
+        canExport={hasPermission(session.grants, PERMISSIONS.reportView)}
       />
     </>
   );

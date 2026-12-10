@@ -42,7 +42,12 @@ export default async function StatementPage({
         section="Finance / Ledger accounts"
       />
       {result.ok ? (
-        <StatementView initial={result.data} initialError={null} initialQuery={query} />
+        <StatementView
+          initial={result.data}
+          initialError={null}
+          initialQuery={query}
+          canExport={hasPermission(session.grants, PERMISSIONS.reportView)}
+        />
       ) : (
         <ReportProblem error={result.error} />
       )}

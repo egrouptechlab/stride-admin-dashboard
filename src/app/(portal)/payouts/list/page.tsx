@@ -42,6 +42,7 @@ export default async function PayoutsPage({ searchParams }: PageProps<"/payouts/
           unknown,
         }}
         merchants={merchants}
+        canExport={hasPermission(session.grants, PERMISSIONS.reportView)}
       />
     </>
   );

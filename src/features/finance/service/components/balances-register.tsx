@@ -7,7 +7,9 @@ import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { formatCount } from "@/features/collections/service/model";
 import { RowActions, type RowAction } from "@/components/data-table/row-actions";
+import { ExportButton } from "@/components/ui/export-button";
 import { loadMerchantBalancesAction } from "../actions";
+import { exportBalancesAction } from "../export-actions";
 import {
   ACCOUNT_LOOKS,
   holdsHref,
@@ -90,10 +92,12 @@ export function BalancesRegister({
   initial,
   initialError,
   initialQuery,
+  canExport,
 }: {
   initial: MerchantBalancesReport | null;
   initialError: ServiceError | null;
   initialQuery: BalancesQuery;
+  canExport: boolean;
 }) {
   const router = useRouter();
   const list = useReportList(initialQuery, initial, initialError, loadMerchantBalancesAction);
@@ -184,7 +188,16 @@ export function BalancesRegister({
             </FilterSelect>
           </>
         ),
-        actions: <RefreshAction onClick={() => list.load(query)} busy={list.pending} />,
+        actions: (
+          <>
+            <RefreshAction onClick={() => list.load(query)} busy={list.pending} />
+            <ExportButton
+              exportAction={() => exportBalancesAction(query)}
+              disabled={!canExport}
+              iconOnly
+            />
+          </>
+        ),
       }}
       table={
         <DataTable

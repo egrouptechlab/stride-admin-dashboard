@@ -31,6 +31,7 @@ export default async function ChargesReportPage() {
         initialError={page.ok ? null : page.error}
         initialQuery={query}
         merchants={merchants}
+        canExport={hasPermission(session.grants, PERMISSIONS.reportView)}
         chargeTypes={
           configuration.chargeTypes.ok
             ? configuration.chargeTypes.data.map((type) => ({

@@ -210,47 +210,34 @@ export function MessageRegister({
                 list.filter({ fromDay: range.from || undefined, toDay: range.to || undefined })
               }
             />
+            {select(
+              "Paybill",
+              query.paybillId,
+              (value) => list.filter({ paybillId: value ? Number(value) : undefined }),
+              "All paybills",
+              paybills.map(
+                (paybill) => [String(paybill.id), `${paybill.shortcode} · ${paybill.name}`] as const
+              )
+            )}
+            {select(
+              "Stage",
+              query.stage,
+              (value) => list.filter({ stage: (value || undefined) as MessageListQuery["stage"] }),
+              "Both stages",
+              [
+                ["VALIDATION", "Validation"],
+                ["CONFIRMATION", "Confirmation"],
+              ]
+            )}
+            {select(
+              "Reason",
+              query.reasonCode,
+              (value) => list.filter({ reasonCode: value || undefined }),
+              "Any reason",
+              Object.entries(SUSPENSE_REASONS)
+            )}
           </>
         ),
-        advancedFilters: {
-          active: [
-            ...(query.paybillId ? ["Paybill"] : []),
-            ...(query.stage ? ["Stage"] : []),
-            ...(query.reasonCode ? ["Reason"] : []),
-          ],
-          content: (
-            <>
-              {select(
-                "Paybill",
-                query.paybillId,
-                (value) => list.filter({ paybillId: value ? Number(value) : undefined }),
-                "All paybills",
-                paybills.map(
-                  (paybill) =>
-                    [String(paybill.id), `${paybill.shortcode} · ${paybill.name}`] as const
-                )
-              )}
-              {select(
-                "Stage",
-                query.stage,
-                (value) =>
-                  list.filter({ stage: (value || undefined) as MessageListQuery["stage"] }),
-                "Both stages",
-                [
-                  ["VALIDATION", "Validation"],
-                  ["CONFIRMATION", "Confirmation"],
-                ]
-              )}
-              {select(
-                "Reason",
-                query.reasonCode,
-                (value) => list.filter({ reasonCode: value || undefined }),
-                "Any reason",
-                Object.entries(SUSPENSE_REASONS)
-              )}
-            </>
-          ),
-        },
       }}
       table={
         <DataTable

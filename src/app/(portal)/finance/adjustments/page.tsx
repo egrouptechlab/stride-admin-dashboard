@@ -36,6 +36,7 @@ export default async function AdjustmentsPage({ searchParams }: PageProps<"/fina
   const actions = hasPermission(session.grants, PERMISSIONS.ledgerAdjust) ? (
     <NewAdjustmentButton />
   ) : undefined;
+  const canExport = hasPermission(session.grants, PERMISSIONS.reportView);
   const failed = (
     <AlertBanner tone="warning">
       Adjustments could not be loaded. Refresh the page to try again.
@@ -56,6 +57,7 @@ export default async function AdjustmentsPage({ searchParams }: PageProps<"/fina
             initial={page}
             initialQuery={initialQuery}
             totals={counts?.totals ?? {}}
+            canExport={canExport}
           />
         ) : (
           failed
@@ -70,7 +72,12 @@ export default async function AdjustmentsPage({ searchParams }: PageProps<"/fina
     <>
       <PageHeading title="Adjustments and reversals" section="Finance" actions={actions} />
       {page ? (
-        <AdjustmentsRegister key={view} initial={page} initialQuery={initialQuery} />
+        <AdjustmentsRegister
+          key={view}
+          initial={page}
+          initialQuery={initialQuery}
+          canExport={canExport}
+        />
       ) : (
         failed
       )}

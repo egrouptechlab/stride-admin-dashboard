@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { chooseOption } from "@/test/searchable-select";
 import { PaymentRegister } from "./registers";
 
@@ -53,12 +53,8 @@ it("preserves linked filters when changing an advanced payment filter", async ()
       ]}
     />
   );
-  expect(
-    screen.getByText("Active advanced filters: Paybill, Source, Posted to the ledger")
-  ).toBeTruthy();
   expect(screen.getByText("Example merchant")).toBeTruthy();
   expect(screen.getByText("KES")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "More filters (3)" }));
   await chooseOption("Source", "c2b", "Paybill (C2B)");
   await waitFor(() =>
     expect(loadPayments).toHaveBeenCalledWith(

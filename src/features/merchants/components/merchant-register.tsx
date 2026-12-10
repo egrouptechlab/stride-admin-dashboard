@@ -23,11 +23,13 @@ import { TableState } from "@/components/data-table/table-state";
 import { usePagedList } from "@/components/data-table/use-paged-list";
 import { DateRangePicker } from "@/components/portal/date-range-picker";
 import { buttonVariants } from "@/components/ui/button";
+import { ExportButton } from "@/components/ui/export-button";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDate } from "@/lib/format";
 import { statusLook } from "@/lib/status";
 import { cn } from "@/lib/utils";
 import { loadBoardAction, loadMerchantsPageAction } from "../actions";
+import { exportMerchantsAction } from "../export-actions";
 import {
   FEATURE_NAMES,
   KYB_LOOKS,
@@ -118,11 +120,14 @@ export function MerchantRegister({
   initialQuery,
   options,
   canCapture,
+  canExport,
 }: {
   initial: MerchantPage;
   initialQuery: MerchantListQuery;
   options: MerchantOptions;
   canCapture: boolean;
+  /** Whether the viewer may export the table (psp.report.view). */
+  canExport: boolean;
 }) {
   const router = useRouter();
   const list = usePagedList(initial, initialQuery, loadMerchantsPageAction);
@@ -267,7 +272,18 @@ export function MerchantRegister({
             )}
           </>
         ),
-        actions: capture,
+        actions: (
+          <>
+            {capture}
+            {view === "table" && (
+              <ExportButton
+                exportAction={() => exportMerchantsAction(query)}
+                disabled={!canExport}
+                iconOnly
+              />
+            )}
+          </>
+        ),
       }}
       table={
         view === "table" ? (

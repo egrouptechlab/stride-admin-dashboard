@@ -32,6 +32,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/audit">) {
           initial={page}
           initialQuery={initialQuery}
           actorName={initialQuery.userId === session.user.id ? session.user.name : null}
+          canExport={hasPermission(session.grants, PERMISSIONS.reportView)}
         />
       ) : (
         <AlertBanner tone="warning">

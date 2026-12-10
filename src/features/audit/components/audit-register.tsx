@@ -19,8 +19,10 @@ import { RowActions } from "@/components/data-table/row-actions";
 import { serverSortable } from "@/components/data-table/sorting";
 import { usePagedList } from "@/components/data-table/use-paged-list";
 import { DateRangePicker } from "@/components/portal/date-range-picker";
+import { ExportButton } from "@/components/ui/export-button";
 import { formatDateTime } from "@/lib/time";
 import { loadAuditPageAction } from "../actions";
+import { exportAuditAction } from "../export-actions";
 import {
   AUDIT_ACTIONS,
   AUDIT_SORT_FIELDS,
@@ -67,11 +69,14 @@ export function AuditRegister({
   initial,
   initialQuery,
   actorName,
+  canExport,
 }: {
   initial: AuditPage;
   initialQuery: AuditListQuery;
   /** The person `initialQuery.userId` filters by, for its chip. */
   actorName: string | null;
+  /** Whether the viewer may export the log (psp.report.view). */
+  canExport: boolean;
 }) {
   const list = usePagedList(initial, initialQuery, loadAuditPageAction);
   const [open, setOpen] = useState<number | null>(null);
@@ -127,6 +132,13 @@ export function AuditRegister({
               }
             />
           </>
+        ),
+        actions: (
+          <ExportButton
+            exportAction={() => exportAuditAction(query)}
+            disabled={!canExport}
+            iconOnly
+          />
         ),
       }}
       table={

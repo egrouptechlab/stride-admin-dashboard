@@ -27,9 +27,11 @@ import { useClientSort } from "@/components/data-table/use-client-sort";
 import { DateRangePicker } from "@/components/portal/date-range-picker";
 import { AlertBanner } from "@/components/ui/alert-banner";
 import { Button } from "@/components/ui/button";
+import { ExportButton } from "@/components/ui/export-button";
 import { statusLook } from "@/lib/status";
 import { cn } from "@/lib/utils";
 import { loadListCountsAction, loadLookupPageAction } from "../actions";
+import { exportLookupAction } from "../lookup-export-actions";
 import {
   formatCount,
   formatRate,
@@ -140,6 +142,7 @@ export function ServiceRegister({
   initialQuery,
   initialCounts,
   paybills,
+  canExport,
 }: {
   initial: PageData | null;
   /** Exact counts for the cards; null when the service couldn't give them. */
@@ -148,6 +151,7 @@ export function ServiceRegister({
   initialQuery: LookupQuery;
   /** The paybills to narrow by; null when they couldn't be loaded. */
   paybills: PaybillOption[] | null;
+  canExport: boolean;
 }) {
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
@@ -270,10 +274,17 @@ export function ServiceRegister({
           </>
         }
         actions={
-          <Button variant="outline" onClick={() => load(query)} disabled={pending}>
-            <RefreshCw aria-hidden="true" className={cn(pending && "animate-spin")} />
-            Refresh
-          </Button>
+          <>
+            <Button variant="outline" onClick={() => load(query)} disabled={pending}>
+              <RefreshCw aria-hidden="true" className={cn(pending && "animate-spin")} />
+              Refresh
+            </Button>
+            <ExportButton
+              exportAction={() => exportLookupAction(query)}
+              disabled={!canExport}
+              iconOnly
+            />
+          </>
         }
       />
 

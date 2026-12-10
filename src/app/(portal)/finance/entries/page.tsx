@@ -28,6 +28,7 @@ export default async function JournalEntriesPage({ searchParams }: PageProps<"/f
         initialQuery={query}
         initialTotals={totals.ok ? totals.data : null}
         initialTotalsError={totals.ok ? null : totals.error}
+        canExport={hasPermission(session.grants, PERMISSIONS.reportView)}
       />
     </>
   );

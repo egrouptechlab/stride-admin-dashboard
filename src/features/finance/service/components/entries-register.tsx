@@ -19,8 +19,10 @@ import { eatToday } from "@/lib/time";
 import { formatCount } from "@/features/collections/service/model";
 import { RowActions, type RowAction } from "@/components/data-table/row-actions";
 import { Identifier } from "@/components/ui/identifier";
+import { ExportButton } from "@/components/ui/export-button";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { loadEntriesAction, loadEntryTotalsAction } from "../actions";
+import { exportEntriesAction } from "../export-actions";
 import {
   ENTRY_TYPE_LABELS,
   createdByText,
@@ -146,12 +148,14 @@ export function EntriesRegister({
   initialQuery,
   initialTotals,
   initialTotalsError,
+  canExport,
 }: {
   initial: ReportPage<EntryRow> | null;
   initialError: ServiceError | null;
   initialQuery: EntriesQuery;
   initialTotals: EntryTotals | null;
   initialTotalsError: ServiceError | null;
+  canExport: boolean;
 }) {
   const router = useRouter();
   const list = useReportList(initialQuery, initial, initialError, loadEntriesAction);
@@ -255,6 +259,13 @@ export function EntriesRegister({
               </option>
             ))}
           </FilterSelect>
+        ),
+        actions: (
+          <ExportButton
+            exportAction={() => exportEntriesAction(query)}
+            disabled={!canExport}
+            iconOnly
+          />
         ),
       }}
       table={

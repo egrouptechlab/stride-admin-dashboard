@@ -39,6 +39,7 @@ export default async function ReconciliationPage({
         initial={findings.ok ? findings.data : null}
         initialError={findings.ok ? null : findings.error}
         initialQuery={query}
+        canExport={hasPermission(session.grants, PERMISSIONS.reportView)}
         accounts={
           float.ok
             ? [...float.data.floatAccounts, ...float.data.clearingAccounts].map(({ account }) => ({

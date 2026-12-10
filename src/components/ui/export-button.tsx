@@ -14,10 +14,13 @@ export function ExportButton({
   exportAction,
   label = "Export CSV",
   disabled = false,
+  iconOnly = false,
 }: {
   exportAction: () => Promise<ExportResult>;
   label?: string;
   disabled?: boolean;
+  /** Just the icon, named by `label` for screen readers and as a tooltip. */
+  iconOnly?: boolean;
 }) {
   const [confirming, setConfirming] = useState(false);
   const [pending, setPending] = useState(false),
@@ -52,14 +55,17 @@ export function ExportButton({
     <>
       <Button
         variant="outline"
+        size={iconOnly ? "icon" : "default"}
         disabled={disabled}
+        aria-label={iconOnly ? label : undefined}
+        title={iconOnly ? label : undefined}
         onClick={() => {
           setError("");
           setConfirming(true);
         }}
       >
         <Download aria-hidden="true" />
-        {label}
+        {!iconOnly && label}
       </Button>
       <ActionDialog
         open={confirming}

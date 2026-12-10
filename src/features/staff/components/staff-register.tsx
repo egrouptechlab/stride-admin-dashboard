@@ -15,7 +15,9 @@ import { FormBanner } from "@/components/ui/form-banner";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { statusLook } from "@/lib/status";
 import { formatDateTime } from "@/lib/time";
+import { ExportButton } from "@/components/ui/export-button";
 import { loadStaffPageAction } from "../actions";
+import { exportStaffAction } from "../export-actions";
 import {
   CHANNEL_LOOKS,
   STAFF_SORT_FIELDS,
@@ -106,11 +108,14 @@ export function StaffRegister({
   initialQuery,
   roles,
   selfId,
+  canExport,
 }: {
   initial: StaffPage;
   initialQuery: StaffListQuery;
   roles: RoleOption[];
   selfId: number;
+  /** Whether the viewer may export the list (psp.report.view). */
+  canExport: boolean;
 }) {
   const list = usePagedList(initial, initialQuery, loadStaffPageAction);
   const [opened, setOpened] = useState<number | null>(null);
@@ -187,10 +192,17 @@ export function StaffRegister({
             </FilterSelect>
           ),
           actions: (
-            <Button size="lg" className="h-11 px-4" onClick={() => setCreating(true)}>
-              <Plus aria-hidden="true" />
-              New staff account
-            </Button>
+            <>
+              <Button size="lg" className="h-11 px-4" onClick={() => setCreating(true)}>
+                <Plus aria-hidden="true" />
+                New staff account
+              </Button>
+              <ExportButton
+                exportAction={() => exportStaffAction(query)}
+                disabled={!canExport}
+                iconOnly
+              />
+            </>
           ),
         }}
         table={

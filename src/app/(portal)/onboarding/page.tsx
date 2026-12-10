@@ -30,6 +30,7 @@ export default async function OnboardingPage() {
           initialQuery={initialQuery}
           options={options}
           canCapture={hasPermission(session.grants, PERMISSIONS.merchantEdit)}
+          canExport={hasPermission(session.grants, PERMISSIONS.reportView)}
         />
       ) : (
         <AlertBanner tone="warning">

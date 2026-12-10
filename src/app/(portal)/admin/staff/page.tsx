@@ -30,6 +30,7 @@ export default async function StaffPage() {
           initialQuery={initialQuery}
           roles={roles}
           selfId={session.user.id}
+          canExport={hasPermission(session.grants, PERMISSIONS.reportView)}
         />
       ) : (
         <AlertBanner tone="warning">

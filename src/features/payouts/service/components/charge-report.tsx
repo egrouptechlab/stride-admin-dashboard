@@ -4,13 +4,13 @@ import { useRouter } from "next/navigation";
 import { Coins, Copy, ExternalLink, ListChecks, ReceiptText, Store, UserRound } from "lucide-react";
 import { ListPeriodBar } from "@/components/dashboard/list-period-bar";
 import { PeriodStatement, type StatementFigure } from "@/components/dashboard/period-statement";
-import { useColumnChoice } from "@/components/data-table/column-choice";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { FilterSelect, ListToolbar } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { RowActions } from "@/components/data-table/row-actions";
 import { dateSortValue, textSortValue } from "@/components/data-table/sorting";
 import { useClientSort } from "@/components/data-table/use-client-sort";
+import { ExportButton } from "@/components/ui/export-button";
 import { Identifier } from "@/components/ui/identifier";
 import { statusLook } from "@/lib/status";
 import { eatToday } from "@/lib/time";
@@ -34,6 +34,7 @@ import {
   type PayoutChargeRow,
 } from "../model";
 import { MoneyCell, PayoutStatus } from "./parts";
+import { exportPayoutChargesAction } from "../charge-export-actions";
 
 const none = <span className="text-psp-faint">—</span>;
 const plain = (value: string | null | undefined, mono = false) =>
@@ -45,7 +46,7 @@ const plain = (value: string | null | undefined, mono = false) =>
 const paidBy = (row: PayoutChargeRow) =>
   row.paidBy ? (PAID_BY_LABELS[row.paidBy] ?? row.paidBy) : null;
 
-/** One value to a cell; the codes behind each charge wait in the Columns menu. */
+/** One value to a cell, every column shown. */
 const columns: DataColumn<PayoutChargeRow>[] = [
   {
     id: "payout",
@@ -74,7 +75,6 @@ const columns: DataColumn<PayoutChargeRow>[] = [
   {
     id: "merchantCode",
     header: "Merchant code",
-    optional: true,
     cell: (row) => plain(row.merchantCode, true),
     sortValue: (row) => textSortValue(row.merchantCode),
   },
@@ -87,14 +87,12 @@ const columns: DataColumn<PayoutChargeRow>[] = [
   {
     id: "feePlan",
     header: "Fee plan",
-    optional: true,
     cell: (row) => plain(row.feePlanName ?? row.feePlanCode),
     sortValue: (row) => textSortValue(row.feePlanName ?? row.feePlanCode),
   },
   {
     id: "ledger",
     header: "Ledger account",
-    optional: true,
     cell: (row) => plain(row.ledgerAccountCode, true),
     sortValue: (row) => textSortValue(row.ledgerAccountCode),
   },
@@ -107,7 +105,6 @@ const columns: DataColumn<PayoutChargeRow>[] = [
   {
     id: "payee",
     header: "Paid to",
-    optional: true,
     cell: (row) => plain(row.payeeRef, true),
     sortValue: (row) => textSortValue(row.payeeRef),
   },
@@ -221,6 +218,7 @@ export function ChargeReportView({
   query,
   merchants,
   chargeTypes,
+  canExport,
 }: {
   report: ChargeReport | null;
   error: ServiceError | null;
@@ -228,6 +226,8 @@ export function ChargeReportView({
   /** Null when the lists couldn't be loaded; the filter then says so. */
   merchants: FilterOption[] | null;
   chargeTypes: FilterOption[] | null;
+  /** Whether the viewer may export the report (psp.report.view). */
+  canExport: boolean;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -236,8 +236,7 @@ export function ChargeReportView({
   // The service sends no charge ID, and one payout can carry several charges: key by position.
   const keys = new Map(rows.map((row, index) => [row, `${query.page}-${index}`]));
   const [today] = useState(() => eatToday());
-  const choice = useColumnChoice("payout-charges", columns);
-  const sorted = useClientSort(rows, choice.visible);
+  const sorted = useClientSort(rows, columns);
   const nextSize = useRef<number | null>(null);
   const filtered = Boolean(
     query.merchantId ||
@@ -317,43 +316,39 @@ export function ChargeReportView({
                 </option>
               ))}
             </FilterSelect>
+            <FilterSelect
+              label="Paid by"
+              value={query.paidBy}
+              onChange={(value) => go({ paidBy: value })}
+            >
+              <option value="">Anyone</option>
+              {PAID_BY.map((value) => (
+                <option key={value} value={value}>
+                  {PAID_BY_LABELS[value]}
+                </option>
+              ))}
+            </FilterSelect>
+            <FilterSelect
+              label="Payout status"
+              value={query.payoutStatus}
+              onChange={(value) => go({ payoutStatus: value })}
+            >
+              <option value="">Any payout status</option>
+              {PAYOUT_STATUSES.map((value) => (
+                <option key={value} value={value}>
+                  {statusLook(PAYOUT_STATUS_LOOKS, value).label}
+                </option>
+              ))}
+            </FilterSelect>
           </>
         }
-        advancedFilters={{
-          active: [
-            ...(query.paidBy ? ["Paid by"] : []),
-            ...(query.payoutStatus ? ["Payout status"] : []),
-          ],
-          content: (
-            <>
-              <FilterSelect
-                label="Paid by"
-                value={query.paidBy}
-                onChange={(value) => go({ paidBy: value })}
-              >
-                <option value="">Anyone</option>
-                {PAID_BY.map((value) => (
-                  <option key={value} value={value}>
-                    {PAID_BY_LABELS[value]}
-                  </option>
-                ))}
-              </FilterSelect>
-              <FilterSelect
-                label="Payout status"
-                value={query.payoutStatus}
-                onChange={(value) => go({ payoutStatus: value })}
-              >
-                <option value="">Any payout status</option>
-                {PAYOUT_STATUSES.map((value) => (
-                  <option key={value} value={value}>
-                    {statusLook(PAYOUT_STATUS_LOOKS, value).label}
-                  </option>
-                ))}
-              </FilterSelect>
-            </>
-          ),
-        }}
-        actions={choice.menu}
+        actions={
+          <ExportButton
+            exportAction={() => exportPayoutChargesAction(query)}
+            disabled={!canExport}
+            iconOnly
+          />
+        }
       />
       {error && <ServiceErrorNotice error={error} onRetry={refresh} />}
       <section
@@ -365,7 +360,7 @@ export function ChargeReportView({
         )}
       >
         <DataTable
-          columns={choice.visible}
+          columns={columns}
           rows={sorted.rows}
           {...sorted.sorting}
           getRowId={(row) => keys.get(row) ?? row.payoutPublicId}
@@ -415,7 +410,6 @@ export function ChargeReportView({
               page={query.page}
               pageSize={query.size as PageSize}
               totalItems={report.page.total}
-              hint="Sorting a column orders this page only"
               // A size change also asks for page 1: carry the new size into that navigation.
               onPageChange={(to) => {
                 const next = { ...query, page: to, size: nextSize.current ?? query.size };

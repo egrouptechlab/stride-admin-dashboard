@@ -35,6 +35,7 @@ export default async function PayoutChargesPage({ searchParams }: PageProps<"/pa
         query={query}
         merchants={merchants}
         chargeTypes={chargeTypes}
+        canExport={hasPermission(session.grants, PERMISSIONS.reportView)}
       />
     </>
   );

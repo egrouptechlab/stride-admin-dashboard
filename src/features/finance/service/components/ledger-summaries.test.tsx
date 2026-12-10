@@ -15,6 +15,7 @@ const refresh = vi.hoisted(() => vi.fn());
 const loadAccounts = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh }) }));
 vi.mock("../actions", () => ({ loadEntriesAction: vi.fn(), loadAccountsAction: loadAccounts }));
+vi.mock("../export-actions", () => ({ exportAccountsAction: vi.fn(), exportEntriesAction: vi.fn() }));
 
 afterEach(() => {
   cleanup();
@@ -34,6 +35,7 @@ describe("ledger account filters", () => {
           body: null,
         }}
         initialQuery={defaultAccountsQuery()}
+        canExport={false}
       />
     );
     const figures = within(screen.getByRole("region", { name: "Ledger accounts figures" }));
@@ -66,6 +68,7 @@ describe("ledger account filters", () => {
         }}
         initialError={null}
         initialQuery={defaultAccountsQuery()}
+        canExport={false}
       />
     );
     const figures = within(screen.getByRole("region", { name: "Ledger accounts figures" }));
@@ -122,6 +125,7 @@ describe("ledger account filters", () => {
         }}
         initialError={null}
         initialQuery={defaultAccountsQuery()}
+        canExport={false}
       />
     );
     expect(screen.getAllByText("Acme Payments Ltd").length).toBeGreaterThan(0);
@@ -131,7 +135,7 @@ describe("ledger account filters", () => {
     expect(screen.getAllByText("Credit").length).toBeGreaterThan(0);
   });
 
-  it("shows active advanced filters and preserves them when changing a filter", async () => {
+  it("keeps owner, currency and sort filters inline and preserves them when changing a filter", async () => {
     const page = { records: [], pageNumber: 0, pageSize: 10, totalRecords: 0, totalPages: 0 };
     loadAccounts.mockResolvedValue({ success: true, data: page });
     render(
@@ -142,20 +146,14 @@ describe("ledger account filters", () => {
           ...defaultAccountsQuery(),
           page: 3,
           ownerType: "ORGANISATION",
-          ownerRef: "42",
           currency: "KES",
           sort: "balance",
         }}
+        canExport={false}
       />
     );
 
-    expect(
-      screen.getByText("Active advanced filters: Owner, Owner reference, Currency, Sort")
-    ).toBeTruthy();
-    expect(screen.queryByRole("combobox", { name: "Owner" })).toBeNull();
-    const more = screen.getByRole("button", { name: "More filters (4)" });
-    expect(more.getAttribute("aria-expanded")).toBe("false");
-    fireEvent.click(more);
+    expect(screen.queryByRole("button", { name: /More filters/ })).toBeNull();
     expect(screen.getByRole("combobox", { name: "Owner" })).toBeTruthy();
     fireEvent.change(screen.getByPlaceholderText("Currency"), { target: { value: "USD" } });
     await waitFor(() =>
@@ -163,16 +161,11 @@ describe("ledger account filters", () => {
         expect.objectContaining({
           page: 1,
           ownerType: "ORGANISATION",
-          ownerRef: "42",
           currency: "USD",
           sort: "balance",
         })
       )
     );
-    fireEvent.click(more);
-    expect(
-      screen.getByText("Active advanced filters: Owner, Owner reference, Currency, Sort")
-    ).toBeTruthy();
   });
 });
 
@@ -361,6 +354,7 @@ describe("journal entry figures", () => {
         }}
         initialError={null}
         initialQuery={defaultEntriesQuery()}
+        canExport={false}
         initialTotals={{
           collections: [{ currency: "KES", amount: "120.00" }],
           payouts: [{ currency: "KES", amount: "230.00" }],
@@ -413,6 +407,7 @@ describe("journal entry figures", () => {
         }}
         initialError={null}
         initialQuery={defaultEntriesQuery()}
+        canExport={false}
         initialTotals={null}
         initialTotalsError={null}
       />

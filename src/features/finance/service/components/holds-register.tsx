@@ -5,16 +5,17 @@ import { Banknote, CircleCheck, ExternalLink, FileText, Lock, Undo2 } from "luci
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { FilterSelect, ToolbarInput } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
-import { useColumnChoice } from "@/components/data-table/column-choice";
 import { ListPeriodBar } from "@/components/dashboard/list-period-bar";
 import { eatToday } from "@/lib/time";
 import { formatCount } from "@/features/collections/service/model";
 import { RowActions, type RowAction } from "@/components/data-table/row-actions";
+import { ExportButton } from "@/components/ui/export-button";
 import { Identifier } from "@/components/ui/identifier";
 import { SegmentedFilter } from "@/components/ui/segmented-filter";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { statusLook } from "@/lib/status";
 import { loadHoldsAction } from "../actions";
+import { exportHoldsAction } from "../export-actions";
 import {
   entryHref,
   FORWARD_LOOKS,
@@ -32,7 +33,7 @@ import { amountsTile } from "./figures";
 import { Amount, NamedRef, Plain, ReportProblem, Status, TimeCell } from "./cells";
 import { FinanceList, useReportList, useTypedFilter } from "./parts";
 
-/** One value to a cell; refund details and forward tries wait in the Columns menu. */
+/** The hold rows, one value to a cell. */
 const columns: DataColumn<HoldRow>[] = [
   {
     id: "hold",
@@ -56,13 +57,11 @@ const columns: DataColumn<HoldRow>[] = [
   {
     id: "receipt",
     header: "Receipt ID",
-    optional: true,
     cell: (row) => (row.receiptId ? <Identifier value={row.receiptId} /> : <Plain value={null} />),
   },
   {
     id: "case",
     header: "Suspense case",
-    optional: true,
     cell: (row) => <Plain value={row.caseId !== null ? `#${row.caseId}` : null} mono />,
   },
   {
@@ -78,7 +77,6 @@ const columns: DataColumn<HoldRow>[] = [
   {
     id: "paybill",
     header: "Refund paybill",
-    optional: true,
     cell: (row) => <Plain value={row.paybillShortcode} mono />,
   },
   {
@@ -104,7 +102,6 @@ const columns: DataColumn<HoldRow>[] = [
   {
     id: "tries",
     header: "Forward tries",
-    optional: true,
     className: "text-right",
     cell: (row) => <span className="figures text-psp-ink">{formatCount(row.forwardTries)}</span>,
   },
@@ -131,10 +128,12 @@ export function HoldsRegister({
   initial,
   initialError,
   initialQuery,
+  canExport,
 }: {
   initial: HoldsReport | null;
   initialError: ServiceError | null;
   initialQuery: HoldsQuery;
+  canExport: boolean;
 }) {
   const router = useRouter();
   const list = useReportList(initialQuery, initial, initialError, loadHoldsAction);
@@ -146,7 +145,6 @@ export function HoldsRegister({
     list.update({ currency: value.toUpperCase() })
   );
   const [today] = useState(() => eatToday());
-  const choice = useColumnChoice("finance-holds", columns);
   const totals = data?.totalsByStatus ?? {};
   const filtered = Boolean(
     query.holdKind || query.organisationId || query.currency || query.forwardStatus || query.fromDay
@@ -267,14 +265,20 @@ export function HoldsRegister({
             />
           </>
         ),
-        actions: choice.menu,
+        actions: (
+          <ExportButton
+            exportAction={() => exportHoldsAction(query)}
+            disabled={!canExport}
+            iconOnly
+          />
+        ),
       }}
       table={
         <DataTable
           framed={false}
           look="modern"
           label="Holds"
-          columns={choice.visible}
+          columns={columns}
           rows={data?.page.records ?? []}
           getRowId={(row) => row.payoutHoldId}
           loading={list.pending && !data}

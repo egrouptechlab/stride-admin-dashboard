@@ -35,6 +35,7 @@ export default async function PaymentRequestsPage() {
         initialQuery={query}
         initialCounts={counts.ok ? counts.data : null}
         paybills={paybills}
+        canExport={hasPermission(session.grants, PERMISSIONS.reportView)}
       />
     </>
   );

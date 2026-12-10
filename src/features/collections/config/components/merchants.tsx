@@ -10,6 +10,7 @@ import { RefreshButton } from "@/components/dashboard/dashboard-parts";
 import { useClientSort } from "@/components/data-table/use-client-sort";
 import { textSortValue } from "@/components/data-table/sorting";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { ExportButton } from "@/components/ui/export-button";
 import { statusLook } from "@/lib/status";
 import { cn } from "@/lib/utils";
 import { formatCount } from "../../service/model";
@@ -23,6 +24,7 @@ import {
 } from "../model";
 import { dateColumns } from "./columns";
 import { useConfigService } from "./config-service";
+import { exportMerchantsAction } from "../export-actions";
 
 /** Merchants per identity status across the whole register, not just this page. */
 export interface MerchantCounts {
@@ -102,10 +104,12 @@ export function MerchantList({
   page,
   query,
   counts,
+  canExport,
 }: {
   page: MerchantPage;
   query: MerchantQuery;
   counts: MerchantCounts;
+  canExport: boolean;
 }) {
   const config = useConfigService();
   const router = useRouter();
@@ -212,7 +216,14 @@ export function MerchantList({
           </>
         }
         actions={
-          <RefreshButton onClick={() => startTransition(() => router.refresh())} busy={pending} />
+          <>
+            <RefreshButton onClick={() => startTransition(() => router.refresh())} busy={pending} />
+            <ExportButton
+              exportAction={() => exportMerchantsAction(config.service, query)}
+              disabled={!canExport}
+              iconOnly
+            />
+          </>
         }
       />
       <section
@@ -244,7 +255,6 @@ export function MerchantList({
             page={query.page}
             pageSize={size}
             totalItems={page.totalRecords}
-            hint="Sorting a column orders this page only"
             // A size change also asks for page 1: carry the new size into that navigation.
             onPageChange={(to) => {
               const next = { ...query, page: to, size: nextSize.current ?? query.size };

@@ -14,7 +14,7 @@ import { ListPeriodBar } from "@/components/dashboard/list-period-bar";
 import { PeriodStatement } from "@/components/dashboard/period-statement";
 import { useColumnChoice } from "@/components/data-table/column-choice";
 import { DataTable } from "@/components/data-table/data-table";
-import { FilterSelect, ListToolbar, ToolbarInput } from "@/components/data-table/list-toolbar";
+import { FilterSelect, ListToolbar } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { RowActions } from "@/components/data-table/row-actions";
 import { useClientSort } from "@/components/data-table/use-client-sort";
@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { formatCount } from "@/features/collections/service/model";
 import { ServiceErrorNotice } from "@/features/collections/service/components/parts";
 import type { ServiceError } from "@/features/collections/service/model";
+import { ExportButton } from "@/components/ui/export-button";
 import {
   DESTINATION_LABELS,
   DESTINATION_TYPES,
@@ -38,6 +39,7 @@ import {
   type PayoutQuery,
   type PayoutRow,
 } from "../model";
+import { exportPayoutsAction } from "../export-actions";
 import { payoutColumns } from "./parts";
 
 /** The cards' counts for the current filters (status aside); null where a count failed. */
@@ -61,6 +63,7 @@ export function PayoutList({
   query,
   counts,
   merchants,
+  canExport,
 }: {
   page: PayoutPage<PayoutRow> | null;
   error: ServiceError | null;
@@ -68,11 +71,12 @@ export function PayoutList({
   counts: PayoutCounts;
   /** payout-service's merchants to narrow by; null when they couldn't be loaded. */
   merchants: FilterOption[] | null;
+  /** Whether the viewer may export the list (psp.report.view). */
+  canExport: boolean;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [reference, setReference] = useState(query.merchantTransactionId);
-  const [account, setAccount] = useState(query.payoutAccountIdentifier);
   const [today] = useState(() => eatToday());
   const columns = useColumnChoice("payouts", payoutColumns);
   const sorted = useClientSort(page?.records ?? [], columns.visible);
@@ -204,58 +208,42 @@ export function PayoutList({
                 </option>
               ))}
             </FilterSelect>
+            <FilterSelect
+              label="Type"
+              value={query.payoutType}
+              onChange={(value) => go({ payoutType: value })}
+            >
+              <option value="">Any type</option>
+              {PAYOUT_TYPES.map((value) => (
+                <option key={value} value={value}>
+                  {PAYOUT_TYPE_LABELS[value]}
+                </option>
+              ))}
+            </FilterSelect>
+            <FilterSelect
+              label="Paid to"
+              value={query.destinationType}
+              onChange={(value) => go({ destinationType: value })}
+            >
+              <option value="">Any destination</option>
+              {DESTINATION_TYPES.map((value) => (
+                <option key={value} value={value}>
+                  {DESTINATION_LABELS[value]}
+                </option>
+              ))}
+            </FilterSelect>
           </>
         }
-        advancedFilters={{
-          active: [
-            ...(query.payoutType ? ["Type"] : []),
-            ...(query.destinationType ? ["Paid to"] : []),
-            ...(account || query.payoutAccountIdentifier ? ["Source account"] : []),
-          ],
-          content: (
-            <>
-              <FilterSelect
-                label="Type"
-                value={query.payoutType}
-                onChange={(value) => go({ payoutType: value })}
-              >
-                <option value="">Any type</option>
-                {PAYOUT_TYPES.map((value) => (
-                  <option key={value} value={value}>
-                    {PAYOUT_TYPE_LABELS[value]}
-                  </option>
-                ))}
-              </FilterSelect>
-              <FilterSelect
-                label="Paid to"
-                value={query.destinationType}
-                onChange={(value) => go({ destinationType: value })}
-              >
-                <option value="">Any destination</option>
-                {DESTINATION_TYPES.map((value) => (
-                  <option key={value} value={value}>
-                    {DESTINATION_LABELS[value]}
-                  </option>
-                ))}
-              </FilterSelect>
-              <ToolbarInput
-                label="Source account"
-                value={account}
-                onChange={(value) => {
-                  setAccount(value);
-                  typed({ payoutAccountIdentifier: value.trim() });
-                }}
-                inputMode="numeric"
-                maxLength={60}
-                mono
-                className="w-40"
-              />
-            </>
-          ),
-        }}
-        actions={columns.menu}
+        actions={
+          <ExportButton
+            exportAction={() => exportPayoutsAction(query)}
+            disabled={!canExport}
+            iconOnly
+          />
+        }
       />
       {error && <ServiceErrorNotice error={error} onRetry={refresh} />}
+
       <section
         aria-label="Payouts"
         aria-busy={pending}
@@ -305,7 +293,6 @@ export function PayoutList({
               page={query.page}
               pageSize={query.size as PageSize}
               totalItems={page.total}
-              hint="Sorting a column orders this page only"
               // A size change also asks for page 1: carry the new size into that navigation.
               onPageChange={(to) => {
                 const next = { ...query, page: to, size: nextSize.current ?? query.size };

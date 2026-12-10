@@ -8,6 +8,7 @@ import { RegisterLayout } from "@/components/data-table/register-layout";
 import { usePagedList } from "@/components/data-table/use-paged-list";
 import { DateRangePicker } from "@/components/portal/date-range-picker";
 import { buttonVariants } from "@/components/ui/button";
+import { ExportButton } from "@/components/ui/export-button";
 import { Money } from "@/components/ui/money";
 import { SegmentedFilter } from "@/components/ui/segmented-filter";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -15,6 +16,7 @@ import { formatUpdated } from "@/lib/format";
 import { statusLook } from "@/lib/status";
 import { formatDateTime } from "@/lib/time";
 import { loadAdjustmentsPageAction, loadReversalsPageAction } from "../adjustment-actions";
+import { exportAdjustmentsAction, exportReversalsAction } from "../adjustment-export-actions";
 import {
   ADJUSTMENT_LOOKS,
   NEW_ADJUSTMENT_HREF,
@@ -151,9 +153,11 @@ const adjustmentColumns: DataColumn<AdjustmentRow>[] = [
 export function AdjustmentsRegister({
   initial,
   initialQuery,
+  canExport,
 }: {
   initial: AdjustmentPage;
   initialQuery: AdjustmentQuery;
+  canExport: boolean;
 }) {
   const router = useRouter();
   const list = usePagedList(initial, initialQuery, loadAdjustmentsPageAction);
@@ -198,6 +202,13 @@ export function AdjustmentsRegister({
             onChange={(range) =>
               list.filter({ fromDay: range.from || undefined, toDay: range.to || undefined })
             }
+          />
+        ),
+        actions: (
+          <ExportButton
+            exportAction={() => exportAdjustmentsAction(query)}
+            disabled={!canExport}
+            iconOnly
           />
         ),
       }}
@@ -285,11 +296,13 @@ export function ReversalsRegister({
   initial,
   initialQuery,
   totals,
+  canExport,
 }: {
   initial: Page<EntryRow>;
   initialQuery: EntryQuery;
   /** The adjustment tabs' counts. */
   totals: Record<string, number>;
+  canExport: boolean;
 }) {
   const router = useRouter();
   const list = usePagedList(initial, initialQuery, loadReversalsPageAction);
@@ -312,6 +325,13 @@ export function ReversalsRegister({
             onChange={(range) =>
               list.filter({ fromDay: range.from || undefined, toDay: range.to || undefined })
             }
+          />
+        ),
+        actions: (
+          <ExportButton
+            exportAction={() => exportReversalsAction(query)}
+            disabled={!canExport}
+            iconOnly
           />
         ),
       }}

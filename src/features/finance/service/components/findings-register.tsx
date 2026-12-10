@@ -5,13 +5,14 @@ import { BookOpen, CircleCheck, Landmark, TriangleAlert } from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
-import { useColumnChoice } from "@/components/data-table/column-choice";
 import { formatCount } from "@/features/collections/service/model";
 import { RowActions } from "@/components/data-table/row-actions";
+import { ExportButton } from "@/components/ui/export-button";
 import { InfoNote } from "@/components/ui/info-note";
 import { SegmentedFilter } from "@/components/ui/segmented-filter";
 import { cn } from "@/lib/utils";
 import { loadFindingsAction } from "../actions";
+import { exportFindingsAction } from "../export-actions";
 import {
   ACCOUNT_TYPE_LABELS,
   isZeroAmount,
@@ -62,7 +63,6 @@ function columnsFor(accounts: ReadonlyMap<number, HeldAccount>): DataColumn<Find
     {
       id: "accountType",
       header: "Account type",
-      optional: true,
       cell: (row) => {
         const account = accounts.get(row.accountId);
         return <Plain value={account ? label(ACCOUNT_TYPE_LABELS, account.accountType) : null} />;
@@ -111,7 +111,6 @@ function columnsFor(accounts: ReadonlyMap<number, HeldAccount>): DataColumn<Find
     {
       id: "providerAt",
       header: "Provider balance at",
-      optional: true,
       cell: (row) => <TimeCell value={row.providerBalanceAt} />,
     },
     { id: "first", header: "First seen", cell: (row) => <TimeCell value={row.firstSeenAt} /> },
@@ -129,12 +128,14 @@ export function FindingsRegister({
   initialError,
   initialQuery,
   accounts,
+  canExport,
 }: {
   initial: ReportPage<FindingRow> | null;
   initialError: ServiceError | null;
   initialQuery: FindingsQuery;
   /** Every provider-held account; null when the float position couldn't be read. */
   accounts: HeldAccount[] | null;
+  canExport: boolean;
 }) {
   const router = useRouter();
   const list = useReportList(initialQuery, initial, initialError, loadFindingsAction);
@@ -144,7 +145,6 @@ export function FindingsRegister({
     [accounts]
   );
   const columns = useMemo(() => columnsFor(byId), [byId]);
-  const choice = useColumnChoice("finance-findings", columns);
   const filtered = Boolean(query.rule || query.accountId);
 
   return (
@@ -221,8 +221,12 @@ export function FindingsRegister({
         ),
         actions: (
           <>
-            {choice.menu}
             <RefreshAction onClick={() => list.load(query)} busy={list.pending} />
+            <ExportButton
+              exportAction={() => exportFindingsAction(query)}
+              disabled={!canExport}
+              iconOnly
+            />
           </>
         ),
       }}
@@ -231,7 +235,7 @@ export function FindingsRegister({
           framed={false}
           look="modern"
           label="Reconcile findings"
-          columns={choice.visible}
+          columns={columns}
           rows={data?.records ?? []}
           getRowId={(row) => row.findingId}
           loading={list.pending && !data}

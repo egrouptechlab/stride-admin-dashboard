@@ -12,10 +12,12 @@ import { useClientSort } from "@/components/data-table/use-client-sort";
 import { DateRangePicker } from "@/components/portal/date-range-picker";
 import { AlertBanner } from "@/components/ui/alert-banner";
 import { Button } from "@/components/ui/button";
+import { ExportButton } from "@/components/ui/export-button";
 import { Identifier } from "@/components/ui/identifier";
 import { statusLook } from "@/lib/status";
 import { cn } from "@/lib/utils";
 import { loadChargeReportAction } from "../actions";
+import { exportChargeReportAction } from "../charge-report-export-actions";
 import {
   formatAmount,
   formatCount,
@@ -197,6 +199,7 @@ export function ChargeReport({
   initialQuery,
   merchants,
   chargeTypes,
+  canExport,
 }: {
   initial: ChargeReportPage | null;
   initialError: ServiceError | null;
@@ -204,6 +207,7 @@ export function ChargeReport({
   /** Null when the lists couldn't be loaded; the filter then says so. */
   merchants: MerchantOption[] | null;
   chargeTypes: Option[] | null;
+  canExport: boolean;
 }) {
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
@@ -274,47 +278,44 @@ export function ChargeReport({
               hint="UTC days, when the charge was priced"
               busy={pending}
             />
+            <FilterSelect
+              label="Paid by"
+              value={query.paidBy}
+              onChange={(value) => update({ paidBy: value as ChargeReportQuery["paidBy"] })}
+            >
+              <option value="">Anyone</option>
+              {Object.entries(PAID_BY_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </FilterSelect>
+            <FilterSelect
+              label="Request status"
+              value={query.requestStatus}
+              onChange={(value) => update({ requestStatus: value })}
+            >
+              <option value="">Any request status</option>
+              {REQUEST_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {statusLook(REQUEST_STATUS_LOOKS, status).label}
+                </option>
+              ))}
+            </FilterSelect>
           </>
         }
-        advancedFilters={{
-          active: [
-            ...(query.paidBy ? ["Paid by"] : []),
-            ...(query.requestStatus ? ["Request status"] : []),
-          ],
-          content: (
-            <>
-              <FilterSelect
-                label="Paid by"
-                value={query.paidBy}
-                onChange={(value) => update({ paidBy: value as ChargeReportQuery["paidBy"] })}
-              >
-                <option value="">Anyone</option>
-                {Object.entries(PAID_BY_LABELS).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </FilterSelect>
-              <FilterSelect
-                label="Request status"
-                value={query.requestStatus}
-                onChange={(value) => update({ requestStatus: value })}
-              >
-                <option value="">Any request status</option>
-                {REQUEST_STATUSES.map((status) => (
-                  <option key={status} value={status}>
-                    {statusLook(REQUEST_STATUS_LOOKS, status).label}
-                  </option>
-                ))}
-              </FilterSelect>
-            </>
-          ),
-        }}
         actions={
-          <Button variant="outline" onClick={() => load(query)} disabled={pending}>
-            <RefreshCw aria-hidden="true" className={cn(pending && "animate-spin")} />
-            Refresh
-          </Button>
+          <>
+            <Button variant="outline" onClick={() => load(query)} disabled={pending}>
+              <RefreshCw aria-hidden="true" className={cn(pending && "animate-spin")} />
+              Refresh
+            </Button>
+            <ExportButton
+              exportAction={() => exportChargeReportAction(query)}
+              disabled={!canExport}
+              iconOnly
+            />
+          </>
         }
       />
 

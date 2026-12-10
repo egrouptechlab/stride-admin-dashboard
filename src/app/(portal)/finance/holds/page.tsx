@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { PageHeading } from "@/components/portal/page-heading";
 import { PERMISSIONS } from "@/lib/auth/catalog";
-import { hasAnyPermission } from "@/lib/auth/permissions";
+import { hasAnyPermission, hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
 import { enumParam, idParam } from "@/lib/url-params";
 import { financeReportsApi } from "@/features/finance/service/api";
@@ -41,6 +41,7 @@ export default async function HoldsPage({ searchParams }: PageProps<"/finance/ho
         initial={result.ok ? result.data : null}
         initialError={result.ok ? null : result.error}
         initialQuery={query}
+        canExport={hasPermission(session.grants, PERMISSIONS.reportView)}
       />
     </>
   );

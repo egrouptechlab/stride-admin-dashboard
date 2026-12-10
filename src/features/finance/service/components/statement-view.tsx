@@ -2,17 +2,18 @@
 import { useState } from "react";
 import { ArrowDownToLine, ArrowUpFromLine, ListOrdered } from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
-import { useColumnChoice } from "@/components/data-table/column-choice";
 import { ListPeriodBar } from "@/components/dashboard/list-period-bar";
 import { PeriodStatement } from "@/components/dashboard/period-statement";
 import { formatCount } from "@/features/collections/service/model";
 import { cn } from "@/lib/utils";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
+import { ExportButton } from "@/components/ui/export-button";
 import { Identifier } from "@/components/ui/identifier";
 import { RecordHeadline } from "@/components/ui/record-headline";
 import { formatMoney } from "@/lib/money";
 import { eatToday, formatEatDate } from "@/lib/time";
 import { loadStatementAction } from "../actions";
+import { exportStatementAction } from "../export-actions";
 import {
   ACCOUNT_LOOKS,
   ACCOUNT_TYPE_LABELS,
@@ -41,7 +42,6 @@ function columnsFor(currency: string): DataColumn<StatementLine>[] {
     {
       id: "businessDate",
       header: "Business date",
-      optional: true,
       cell: (row) => <Plain value={row.businessDate ? formatEatDate(row.businessDate) : null} />,
     },
     { id: "entry", header: "Entry", cell: (row) => <EntryLink id={row.journalEntryId} /> },
@@ -53,7 +53,6 @@ function columnsFor(currency: string): DataColumn<StatementLine>[] {
     {
       id: "system",
       header: "Source system",
-      optional: true,
       cell: (row) => <Plain value={row.sourceSystem} />,
     },
     {
@@ -81,17 +80,19 @@ export function StatementView({
   initial,
   initialError,
   initialQuery,
+  canExport,
 }: {
   initial: AccountStatement;
   initialError: ServiceError | null;
   initialQuery: StatementQuery;
+  canExport: boolean;
 }) {
   const list = useReportList(initialQuery, initial, initialError, loadStatementAction);
   const { query } = list;
   // The account never goes away once loaded; a failed reload keeps the last good statement.
   const data = list.data ?? initial;
   const { account } = data;
-  const choice = useColumnChoice("finance-statement", columnsFor(account.currency));
+  const columns = columnsFor(account.currency);
   const [today] = useState(() => eatToday());
 
   return (
@@ -158,7 +159,13 @@ export function StatementView({
 
       {list.error && <ReportProblem error={list.error} onRetry={() => list.load(query)} />}
 
-      {choice.menu && <div className="flex justify-end">{choice.menu}</div>}
+      <div className="flex justify-end">
+        <ExportButton
+          exportAction={() => exportStatementAction(query)}
+          disabled={!canExport}
+          iconOnly
+        />
+      </div>
 
       <section
         aria-label="Statement lines"
@@ -172,7 +179,7 @@ export function StatementView({
           framed={false}
           look="modern"
           label="Statement lines"
-          columns={choice.visible}
+          columns={columns}
           rows={data.lines.records}
           getRowId={(row) => row.journalLineId}
           loading={list.pending && !data}

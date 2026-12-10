@@ -4,12 +4,12 @@ import { useRouter } from "next/navigation";
 import { BadgeCheck, Banknote, Copy, ExternalLink, Receipt, Store } from "lucide-react";
 import { ListPeriodBar } from "@/components/dashboard/list-period-bar";
 import { PeriodStatement, type StatementFigure } from "@/components/dashboard/period-statement";
-import { useColumnChoice } from "@/components/data-table/column-choice";
 import { DataTable } from "@/components/data-table/data-table";
-import { FilterSelect, ListToolbar, ToolbarInput } from "@/components/data-table/list-toolbar";
+import { FilterSelect, ListToolbar } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { RowActions } from "@/components/data-table/row-actions";
 import { useClientSort } from "@/components/data-table/use-client-sort";
+import { ExportButton } from "@/components/ui/export-button";
 import { formatMoney } from "@/lib/money";
 import { eatToday } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -27,6 +27,7 @@ import {
   type MadeTotal,
   type PayoutQuery,
 } from "../model";
+import { exportPayoutsMadeAction } from "../made-export-actions";
 import { madeColumns } from "./parts";
 
 /**
@@ -59,20 +60,21 @@ export function PayoutsMade({
   error,
   query,
   merchants,
+  canExport,
 }: {
   report: MadeReport | null;
   error: ServiceError | null;
   query: PayoutQuery;
   merchants: FilterOption[] | null;
+  /** Whether the viewer may export the report (psp.report.view). */
+  canExport: boolean;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [reference, setReference] = useState(query.merchantTransactionId);
-  const [account, setAccount] = useState(query.payoutAccountIdentifier);
   const [today] = useState(() => eatToday());
-  const columns = useColumnChoice("payouts-made", madeColumns);
   const page = report?.page ?? null;
-  const sorted = useClientSort(page?.records ?? [], columns.visible);
+  const sorted = useClientSort(page?.records ?? [], madeColumns);
   const nextSize = useRef<number | null>(null);
   const totals = report?.totals ?? null;
   const filtered = Boolean(
@@ -172,56 +174,39 @@ export function PayoutsMade({
                 </option>
               ))}
             </FilterSelect>
+            <FilterSelect
+              label="Type"
+              value={query.payoutType}
+              onChange={(value) => go({ payoutType: value })}
+            >
+              <option value="">Any type</option>
+              {PAYOUT_TYPES.map((value) => (
+                <option key={value} value={value}>
+                  {PAYOUT_TYPE_LABELS[value]}
+                </option>
+              ))}
+            </FilterSelect>
+            <FilterSelect
+              label="Paid to"
+              value={query.destinationType}
+              onChange={(value) => go({ destinationType: value })}
+            >
+              <option value="">Any destination</option>
+              {DESTINATION_TYPES.map((value) => (
+                <option key={value} value={value}>
+                  {DESTINATION_LABELS[value]}
+                </option>
+              ))}
+            </FilterSelect>
           </>
         }
-        advancedFilters={{
-          active: [
-            ...(query.payoutType ? ["Type"] : []),
-            ...(query.destinationType ? ["Paid to"] : []),
-            ...(account || query.payoutAccountIdentifier ? ["Source account"] : []),
-          ],
-          content: (
-            <>
-              <FilterSelect
-                label="Type"
-                value={query.payoutType}
-                onChange={(value) => go({ payoutType: value })}
-              >
-                <option value="">Any type</option>
-                {PAYOUT_TYPES.map((value) => (
-                  <option key={value} value={value}>
-                    {PAYOUT_TYPE_LABELS[value]}
-                  </option>
-                ))}
-              </FilterSelect>
-              <FilterSelect
-                label="Paid to"
-                value={query.destinationType}
-                onChange={(value) => go({ destinationType: value })}
-              >
-                <option value="">Any destination</option>
-                {DESTINATION_TYPES.map((value) => (
-                  <option key={value} value={value}>
-                    {DESTINATION_LABELS[value]}
-                  </option>
-                ))}
-              </FilterSelect>
-              <ToolbarInput
-                label="Source account"
-                value={account}
-                onChange={(value) => {
-                  setAccount(value);
-                  typed({ payoutAccountIdentifier: value.trim() });
-                }}
-                inputMode="numeric"
-                maxLength={60}
-                mono
-                className="w-40"
-              />
-            </>
-          ),
-        }}
-        actions={columns.menu}
+        actions={
+          <ExportButton
+            exportAction={() => exportPayoutsMadeAction(query)}
+            disabled={!canExport}
+            iconOnly
+          />
+        }
       />
       {error && <ServiceErrorNotice error={error} onRetry={refresh} />}
       <section
@@ -233,7 +218,7 @@ export function PayoutsMade({
         )}
       >
         <DataTable
-          columns={columns.visible}
+          columns={madeColumns}
           rows={sorted.rows}
           {...sorted.sorting}
           getRowId={(row) => row.payoutId}
@@ -283,7 +268,6 @@ export function PayoutsMade({
               page={query.page}
               pageSize={query.size as PageSize}
               totalItems={page.total}
-              hint="Sorting a column orders this page only"
               onPageChange={(to) => {
                 const next = { ...query, page: to, size: nextSize.current ?? query.size };
                 nextSize.current = null;

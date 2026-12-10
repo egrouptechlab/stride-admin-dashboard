@@ -217,7 +217,7 @@ export async function MerchantsScreen({
   service: ConfigService;
   params: Record<string, string | string[] | undefined>;
 }) {
-  await viewer(service);
+  const { can } = await viewer(service);
   const query = merchantQuerySchema.parse({
     search: first(params.search) ?? "",
     merchantCode: first(params.merchantCode) ?? "",
@@ -249,7 +249,12 @@ export async function MerchantsScreen({
         }
       />
       {result.ok ? (
-        <MerchantList page={result.data} query={query} counts={{ total: all, active, suspended }} />
+        <MerchantList
+          page={result.data}
+          query={query}
+          counts={{ total: all, active, suspended }}
+          canExport={can(PERMISSIONS.reportView)}
+        />
       ) : (
         <ServiceErrorNotice error={result.error} />
       )}

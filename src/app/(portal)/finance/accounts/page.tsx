@@ -3,7 +3,6 @@ import { PageHeading } from "@/components/portal/page-heading";
 import { PERMISSIONS } from "@/lib/auth/catalog";
 import { hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
-import { textParam } from "@/lib/url-params";
 import { financeReportsApi } from "@/features/finance/service/api";
 import { AccountsRegister } from "@/features/finance/service/components/accounts-register";
 import {
@@ -25,7 +24,6 @@ export default async function LedgerAccountsPage({ searchParams }: PageProps<"/f
     ...defaultAccountsQuery(),
     accountType: known(ACCOUNT_TYPE_LABELS, params.type),
     ownerType: known(OWNER_TYPE_LABELS, params.owner),
-    ownerRef: textParam(params.ref, 40)?.trim() ?? "",
   };
   const result = await (await financeReportsApi()).accounts(query);
   return (
@@ -35,6 +33,7 @@ export default async function LedgerAccountsPage({ searchParams }: PageProps<"/f
         initial={result.ok ? result.data : null}
         initialError={result.ok ? null : result.error}
         initialQuery={query}
+        canExport={hasPermission(session.grants, PERMISSIONS.reportView)}
       />
     </>
   );
