@@ -17,6 +17,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
+      richColors
       icons={{
         success: <CircleCheckIcon className="size-4" />,
         info: <InfoIcon className="size-4" />,
@@ -30,6 +31,21 @@ const Toaster = ({ ...props }: ToasterProps) => {
           "--normal-text": "var(--popover-foreground)",
           "--normal-border": "var(--border)",
           "--border-radius": "var(--radius)",
+          // The same soft-background/strong-text/line-border trio as status badges and alert
+          // banners (status-badge.tsx, alert-banner.tsx), so a toast reads as success or failure
+          // at a glance instead of blending into a plain white card.
+          "--success-bg": "var(--psp-success-soft)",
+          "--success-border": "var(--psp-success-line)",
+          "--success-text": "var(--psp-success)",
+          "--error-bg": "var(--psp-danger-soft)",
+          "--error-border": "var(--psp-danger-line)",
+          "--error-text": "var(--psp-danger)",
+          "--warning-bg": "var(--psp-warning-soft)",
+          "--warning-border": "var(--psp-warning-line)",
+          "--warning-text": "var(--psp-warning)",
+          "--info-bg": "var(--psp-info-soft)",
+          "--info-border": "var(--psp-info-line)",
+          "--info-text": "var(--psp-info)",
         } as React.CSSProperties
       }
       toastOptions={{
