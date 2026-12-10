@@ -78,12 +78,16 @@ describe("GET /collections/requests (COL-01)", () => {
   });
 
   it("shows the payer's full number on payment requests (decided 2026-11-12)", async () => {
-    const rows = items(await get("/collections/requests", "/collections/requests"));
-    const invoice = rows.find((row) => row.merchant_transaction_id === "INV-2026-1187")!;
+    const invoice = items(
+      await get("/collections/requests", "/collections/requests", { search: "inv-2026-1187" })
+    )[0];
     expect(invoice).toMatchObject({
       payer_msisdn: "254722334455",
       payer_msisdn_masked: "••••••4455",
     });
+    const rows = items(
+      await get("/collections/requests", "/collections/requests", { pageSize: "100" })
+    );
     for (const row of rows) expect(row.payer_msisdn).toMatch(/^254\d{9}$/);
   });
 

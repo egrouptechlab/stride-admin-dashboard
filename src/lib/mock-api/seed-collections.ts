@@ -903,7 +903,9 @@ function collectionHistory(): Pick<
         public_id: `0193a5c0-1a2b-7c3d-8e4f-${hex}`,
         organisation_id: merchant,
         merchant_service_id: merchant,
-        merchant_transaction_id: `HIST-${merchant === 1 ? "ACME" : "BARAKA"}-${n}`,
+        // Zero-padded so no id is a substring of another (HIST-ACME-10 vs HIST-ACME-100), which
+        // would otherwise make a `search` filter match more than the one intended row.
+        merchant_transaction_id: `HIST-${merchant === 1 ? "ACME" : "BARAKA"}-${String(n).padStart(4, "0")}`,
         requested_by: {
           type: "API_CLIENT",
           name: merchant === 1 ? "Acme till integration" : "Baraka shop integration",
