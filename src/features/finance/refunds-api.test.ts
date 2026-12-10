@@ -28,6 +28,7 @@ const pending = {
   approvedBy: null,
   rejectedBy: null,
   rejectionReason: null,
+  failureCode: null,
   createdAt: "2026-12-08T08:00:00",
 };
 
@@ -42,6 +43,14 @@ describe("ops refunds api", () => {
       query: { status: "PENDING_APPROVAL" },
       actorId: 9,
     });
+  });
+
+  it("asks for another status when one is given", async () => {
+    const { client, request } = fakeClient([
+      { ...pending, status: "FAILED", failureCode: "FORWARD_REFUSED" },
+    ]);
+    await listPendingRefunds(client, 9, "FAILED");
+    expect(request.mock.calls[0][0]).toMatchObject({ query: { status: "FAILED" } });
   });
 
   it("carries a refusal's code and words from the error body", async () => {

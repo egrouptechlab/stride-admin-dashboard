@@ -180,7 +180,6 @@ export const payoutColumns: DataColumn<PayoutRow>[] = [
   {
     id: "result",
     header: "Provider result",
-    optional: true,
     cell: (row) =>
       row.resultDescription ? (
         <span className="line-clamp-2 max-w-64 text-note text-psp-body">

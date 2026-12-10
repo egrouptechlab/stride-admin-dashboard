@@ -26,7 +26,7 @@ const refundId = "6f1c0a52-3f0e-4a57-9a58-0d4f6e2d9b11";
 /** OpsRefundView as Finance writes it: zoneless UTC `createdAt`, nullable deciders. */
 const view = (fields: string) =>
   `{"refundId":"${refundId}","receiptId":"${receiptId}","organisationId":4,"amount":1500.00,` +
-  `"reason":"Paid twice",${fields},"createdAt":"2026-12-08T08:00:00"}`;
+  `"reason":"Paid twice",${fields},"failureCode":null,"createdAt":"2026-12-08T08:00:00"}`;
 const PENDING = view(
   `"status":"PENDING_APPROVAL","proposedBy":7,"approvedBy":null,"rejectedBy":null,"rejectionReason":null`
 );
@@ -37,7 +37,9 @@ const REJECTED = view(
 /** MerchantRefundResult: the fee and total debit only while something is held. */
 const result = (status: string, held: boolean) =>
   `{"refundId":"${refundId}","status":"${status}","amount":1500.00,` +
-  (held ? `"providerFee":30.00,"totalDebit":1530.00}` : `"providerFee":null,"totalDebit":null}`);
+  (held
+    ? `"providerFee":30.00,"totalDebit":1530.00,"failureCode":null}`
+    : `"providerFee":null,"totalDebit":null,"failureCode":null}`);
 
 const ok = (status: number, payload: string) =>
   new Response(`{"resultCode":${status},"success":true,"message":"OK","payload":${payload}}`, {

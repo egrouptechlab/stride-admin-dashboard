@@ -15,6 +15,8 @@ export type OpsRefund = {
   approvedBy: number | null;
   rejectedBy: number | null;
   rejectionReason: string | null;
+  /** Why the provider refused or failed to pay it (a REFUSED or FAILED refund); null otherwise. */
+  failureCode: string | null;
   createdAt: string;
 };
 
@@ -27,6 +29,17 @@ export const REFUND_STATUS_LABELS: Readonly<Record<string, string>> = {
   SUCCEEDED: "Refunded",
   FAILED: "Failed",
 };
+
+/** Every status finance-service's ops refund queue can be asked to show. */
+export const REFUND_STATUSES = [
+  "PENDING_APPROVAL",
+  "REJECTED",
+  "REQUESTED",
+  "REFUSED",
+  "HELD",
+  "SUCCEEDED",
+  "FAILED",
+] as const;
 
 const REFUSALS: Readonly<Record<string, string>> = {
   SAME_ACTOR: "You proposed this refund; another person must approve it.",

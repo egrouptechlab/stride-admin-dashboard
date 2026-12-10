@@ -3,23 +3,23 @@ import {
   canProposeRefund,
   refundDecision,
   REFUND_STATUS_LABELS,
+  REFUND_STATUSES,
   refundRefusalMessage,
   type OpsRefund,
 } from "./refunds";
 
-const STATUSES = [
-  "PENDING_APPROVAL",
-  "REJECTED",
-  "REQUESTED",
-  "REFUSED",
-  "HELD",
-  "SUCCEEDED",
-  "FAILED",
-];
-
 describe("refund wording", () => {
   it("labels every status finance-service can report", () => {
-    for (const status of STATUSES) expect(REFUND_STATUS_LABELS[status]).toBeTruthy();
+    expect(REFUND_STATUSES).toEqual([
+      "PENDING_APPROVAL",
+      "REJECTED",
+      "REQUESTED",
+      "REFUSED",
+      "HELD",
+      "SUCCEEDED",
+      "FAILED",
+    ]);
+    for (const status of REFUND_STATUSES) expect(REFUND_STATUS_LABELS[status]).toBeTruthy();
   });
 
   it.each([
@@ -73,6 +73,7 @@ describe("deciding a waiting refund", () => {
     approvedBy: null,
     rejectedBy: null,
     rejectionReason: null,
+    failureCode: null,
     createdAt: "2026-12-08T08:00:00",
   };
   const both = { approve: true, reject: true };

@@ -27,8 +27,9 @@ const opsRefundSchema = z.object({
   approvedBy: z.number().nullable(),
   rejectedBy: z.number().nullable(),
   rejectionReason: z.string().nullable(),
+  failureCode: z.string().nullable(),
   createdAt: z.string(),
-});
+}) satisfies z.ZodType<OpsRefund>;
 
 /** What approve answers (MerchantRefundResult): the fee and total debit only while something is held. */
 const refundResultSchema = z.object({
@@ -37,6 +38,7 @@ const refundResultSchema = z.object({
   amount: z.string(),
   providerFee: z.string().nullable(),
   totalDebit: z.string().nullable(),
+  failureCode: z.string().nullable(),
 });
 
 export type RefundResult = z.infer<typeof refundResultSchema>;
@@ -113,10 +115,11 @@ export async function write<T>(
   }
 }
 
-/** Refunds waiting for a second person. */
+/** Refunds in one status, oldest first (up to 200); waiting for approval unless asked otherwise. */
 export function listPendingRefunds(
   client: ApiClient,
-  actorId: number
+  actorId: number,
+  status = "PENDING_APPROVAL"
 ): Promise<ServiceRead<OpsRefund[]>> {
   return read("GET /ops/refunds", async () => {
     const reply = await client.request(
@@ -124,7 +127,7 @@ export function listPendingRefunds(
         method: "GET",
         path: "/ops/refunds",
         routeTemplate: "/ops/refunds",
-        query: { status: "PENDING_APPROVAL" },
+        query: { status },
         actorId,
       },
       envelope(z.array(opsRefundSchema))

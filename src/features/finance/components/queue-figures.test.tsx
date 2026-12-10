@@ -74,11 +74,13 @@ it("labels refund figures as limited to loaded results", () => {
     approvedBy: null,
     rejectedBy: null,
     rejectionReason: null,
+    failureCode: null,
     createdAt: "2026-12-08T08:00:00",
   };
   render(
     <RefundQueue
       initial={[refund, { ...refund, refundId: "2", proposedBy: 8 }]}
+      status="PENDING_APPROVAL"
       selfId={7}
       can={{ approve: false, reject: false }}
     />
@@ -93,5 +95,5 @@ it("labels refund figures as limited to loaded results", () => {
   expect(
     figures.getByText("Organisations").parentElement?.nextElementSibling?.textContent
   ).toContain("1");
-  expect(figures.getByText("Awaiting approval · up to 200")).toBeTruthy();
+  expect(figures.getByText("Selected status · up to 200")).toBeTruthy();
 });
