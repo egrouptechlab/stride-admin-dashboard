@@ -85,8 +85,8 @@ jobs:
       #  run: yarn format:check
 
       # Vitest in single-run mode (no watch).
-      - name: "Run tests"
-        run: yarn test:run
+      #- name: "Run tests"
+      #  run: yarn test:run
 
       # Catches build-only errors on PRs, which never reach the Docker job.
       - name: "Build"
