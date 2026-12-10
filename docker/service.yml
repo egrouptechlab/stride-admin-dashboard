@@ -2,8 +2,8 @@
 # stack.production.env), which fills in ${ENV} and ${PORT} here and is loaded into the container.
 services:
   admin-dashboard:
-    image: egrouptechlab/apps:creaw-admin-dashboard-${ENV:-development} # Defaults to development if ENV not set
-    container_name: creaw-admin-dashboard-${ENV:-development} # Defaults to development if ENV not set
+    image: egrouptechlab/apps:stride-admin-dashboard-${ENV:-development} # Defaults to development if ENV not set
+    container_name: stride-admin-dashboard-${ENV:-development} # Defaults to development if ENV not set
     ports:
       - "${PORT:-3000}:3000" # host PORT from the stack file; the app always listens on 3000
     env_file:
@@ -15,7 +15,7 @@ services:
       - stack.${ENV:-development}.env
     labels:
       logging: "promtail"
-      service: creaw-admin-dashboard-${ENV:-development}
+      service: stride-admin-dashboard-${ENV:-development}
     environment:
       # The stack file's PORT is the HOST port. Next.js also reads PORT to choose its listen
       # port, so it is pinned here to keep the server on 3000, which the port mapping and the
@@ -24,7 +24,7 @@ services:
       HOSTNAME: "0.0.0.0"
     restart: unless-stopped # Better than 'no' for production
     networks:
-      - creaw-admin-dashboard-network
+      - stride-admin-dashboard-network
     healthcheck:
       # The image is Alpine (busybox wget, no curl). /login is the one public page.
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/login"]
@@ -34,5 +34,5 @@ services:
       start_period: 20s
 
 networks:
-  creaw-admin-dashboard-network:
+  stride-admin-dashboard-network:
     driver: bridge

@@ -1,4 +1,4 @@
-# CI/CD for the CREAW admin dashboard (Next.js).
+# CI/CD for the Stride admin dashboard (Next.js).
 #
 # Three jobs run in sequence:
 #   1. test           – every PR and push: lint, type check, format check, unit tests, build.
@@ -20,9 +20,9 @@
 #     in Portainer).
 #   - Variable DEPLOY_ENABLED = true turns the deploy job on, once the webhook secrets exist.
 #   - Optional variables APP_URL_DEVELOPMENT and APP_URL_PRODUCTION (e.g.
-#     https://creaw.example.org) turn on a check that the site answers after a deploy.
+#     https://stride-admin.example.org) turn on a check that the site answers after a deploy.
 
-name: CREAW Admin Dashboard CI/CD
+name: Stride Admin Dashboard CI/CD
 
 # Run on PRs targeting, and direct pushes (including merges) to, the long-lived branches.
 on:
@@ -117,7 +117,7 @@ jobs:
 
       # The Dockerfile installs, builds and packages the standalone Next.js server itself.
       # Two tags: the moving one the server's compose file runs
-      # (creaw-admin-dashboard-production / -development), and one fixed to this commit
+      # (stride-admin-dashboard-production / -development), and one fixed to this commit
       # (…-production-<sha>) to roll back to.
       # The image has no environment baked in: PORTAL_API_* variables are supplied at `docker run`.
       - name: "Build and push Docker image"
@@ -127,8 +127,8 @@ jobs:
           file: ./docker/Dockerfile
           push: true
           tags: |
-            ${{ env.IMAGE }}:creaw-admin-dashboard-${{ env.DEPLOY_ENV }}
-            ${{ env.IMAGE }}:creaw-admin-dashboard-${{ env.DEPLOY_ENV }}-${{ github.sha }}
+            ${{ env.IMAGE }}:stride-admin-dashboard-${{ env.DEPLOY_ENV }}
+            ${{ env.IMAGE }}:stride-admin-dashboard-${{ env.DEPLOY_ENV }}-${{ github.sha }}
           # Reuse unchanged image layers from previous runs to speed up builds.
           cache-from: type=gha
           cache-to: type=gha,mode=max
