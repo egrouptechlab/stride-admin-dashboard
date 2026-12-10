@@ -175,6 +175,8 @@ export interface PaymentRequestRow {
   resultDescription: string | null;
   /** The service's own sentence for the status, e.g. "Push sent to the payer; awaiting an outcome". */
   statusDescription: string | null;
+  /** What the merchant said the payment was for, e.g. "Counter sale 88201". */
+  description: string | null;
   createdAt: string | null;
   completedAt: string | null;
   /** The merchant the request is for: its trading name, code and the service it bills under. */

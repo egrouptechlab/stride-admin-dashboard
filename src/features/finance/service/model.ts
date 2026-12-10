@@ -83,6 +83,8 @@ export interface EntryRow {
   /** The service, or `ops-user:<id>` for an ops entry. */
   createdBy: string | null;
   reversesEntryId: number | null;
+  /** Free-text narration, e.g. an ops adjustment's reason; often absent on a service-posted entry. */
+  description: string | null;
 }
 
 export interface ChargeAllocation {

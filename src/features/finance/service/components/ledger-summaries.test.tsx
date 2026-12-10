@@ -347,6 +347,7 @@ describe("journal entry figures", () => {
       postedAt: null,
       createdBy: null,
       reversesEntryId: null,
+      description: null,
     };
 
     render(
@@ -396,6 +397,7 @@ describe("journal entry figures", () => {
       postedAt: null,
       createdBy: null,
       reversesEntryId: null,
+      description: null,
     };
     render(
       <EntriesRegister

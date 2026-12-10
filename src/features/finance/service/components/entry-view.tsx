@@ -71,6 +71,7 @@ export function EntryView({ data, canAdjust = false }: { data: EntryDetail; canA
             value: data.periodId === null ? "—" : `#${data.periodId}`,
             mono: true,
           },
+          { label: "Description", value: entry.description ?? "—" },
         ]}
       />
 

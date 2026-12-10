@@ -99,6 +99,7 @@ const entryRowSchema: z.ZodType<EntryRow> = z.object({
   postedAt: time,
   createdBy: text,
   reversesEntryId: nullableId,
+  description: text,
 });
 
 export const entryPageSchema: z.ZodType<ReportPage<EntryRow>> = page(entryRowSchema);

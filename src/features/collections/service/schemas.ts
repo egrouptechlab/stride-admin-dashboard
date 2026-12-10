@@ -31,6 +31,7 @@ export const paymentRequestRowSchema = z.object({
   customerAmount: amount,
   resultDescription: text,
   statusDescription: text,
+  description: text,
   createdAt: text,
   completedAt: text,
   // Who and where, added by the service on 2026-11-30; absent on older builds, so optional.

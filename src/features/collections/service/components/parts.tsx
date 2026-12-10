@@ -228,6 +228,21 @@ export function columnsFor(source: LookupSource): DataColumn<LookupRow>[] {
         id: "description",
         header: "Description",
         cell: (item) => {
+          const value = request(item)?.description;
+          return value ? (
+            <span className="block min-w-[10rem] max-w-[18rem] truncate" title={value}>
+              {value}
+            </span>
+          ) : (
+            "—"
+          );
+        },
+        sortValue: (item) => textSortValue(request(item)?.description ?? null),
+      },
+      {
+        id: "statusNote",
+        header: "Status note",
+        cell: (item) => {
           const row = request(item);
           if (!row?.statusDescription && !row?.resultDescription) return "—";
           return (

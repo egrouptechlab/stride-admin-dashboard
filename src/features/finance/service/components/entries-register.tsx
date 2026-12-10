@@ -113,6 +113,11 @@ const columns: DataColumn<EntryRow>[] = [
     cell: (row) => <Amount amount={row.totalAmount} currency={row.currency} strong />,
   },
   {
+    id: "description",
+    header: "Description",
+    cell: (row) => <Plain value={row.description} />,
+  },
+  {
     id: "createdBy",
     header: "Posted by",
     cell: (row) => <Plain value={createdByText(row.createdBy)} />,
