@@ -39,7 +39,7 @@ export function FilterSelect({
       options={options}
       value={value === undefined || value === null ? "" : value}
       onChange={(chosen) => onChange(chosen ?? "")}
-      className={cn("w-48 max-w-full", className)}
+      className={cn("w-56 max-w-full", className)}
       inputClassName={toolbarSelectClass}
     />
   );

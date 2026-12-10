@@ -14,7 +14,7 @@ const STAFF_CODES = Object.values(P).filter((code) => code.startsWith("psp.")) a
 const VIEWS = [P.merchantView, P.collectionView, P.payoutView, P.ledgerView, P.reportView];
 
 describe("platform roles", () => {
-  it("are the six staff roles and the merchant's four", () => {
+  it("are the six staff roles, the three operational ones and the merchant's four", () => {
     expect(ROLES.filter((role) => role.audience === "STAFF").map((role) => role.code)).toEqual([
       "PSP_CEO",
       "PSP_COO",
@@ -22,6 +22,9 @@ describe("platform roles", () => {
       "PSP_FINANCE",
       "PSP_SUPER_ADMIN",
       "PSP_ADMIN",
+      "PSP_PAYOUT",
+      "PSP_COLLECTIONS",
+      "PSP_ONBOARDING",
     ]);
     expect(ROLES.filter((role) => role.audience === "MERCHANT").map((role) => role.code)).toEqual([
       "MERCHANT_VIEWER",
@@ -42,8 +45,6 @@ describe("platform roles", () => {
 
   it("give the CBO merchants, KYB, features, fees and enabling payouts", () => {
     for (const code of [
-      P.merchantEdit,
-      P.kybReview,
       P.kybApprove,
       P.featureManage,
       P.feeManage,
@@ -53,21 +54,27 @@ describe("platform roles", () => {
       expect(holders(code)).toEqual(["PSP_CBO", "PSP_SUPER_ADMIN"]);
   });
 
-  it("give the COO suspense, webhooks, providers, routes and preparing payouts", () => {
+  it("give Onboarding merchant edits and KYB review, with the CBO and Super admin", () => {
+    for (const code of [P.merchantEdit, P.kybReview])
+      expect(holders(code)).toEqual(["PSP_CBO", "PSP_ONBOARDING", "PSP_SUPER_ADMIN"]);
+  });
+
+  it("give the COO webhooks, providers and routes, and Payouts the payout file work", () => {
     for (const code of [
-      P.suspenseWork,
-      P.suspenseResolve,
-      P.webhookResend,
       P.webhookBulkResend,
       P.providerManage,
       P.routeManage,
-      P.payoutUpload,
-      P.payoutStatusQuery,
-      P.beneficiaryManage,
       P.payoutWebhookResend,
       P.payoutWebhookBulkResend,
     ])
       expect(holders(code)).toEqual(["PSP_COO", "PSP_SUPER_ADMIN"]);
+    for (const code of [P.payoutUpload, P.payoutStatusQuery, P.beneficiaryManage])
+      expect(holders(code)).toEqual(["PSP_COO", "PSP_PAYOUT", "PSP_SUPER_ADMIN"]);
+  });
+
+  it("give Collections the suspense queue and webhook resends, with the COO", () => {
+    for (const code of [P.suspenseWork, P.suspenseResolve, P.webhookResend])
+      expect(holders(code)).toEqual(["PSP_COLLECTIONS", "PSP_COO", "PSP_SUPER_ADMIN"]);
   });
 
   it("give Finance payout approvals, screening, adjustments and float funding", () => {

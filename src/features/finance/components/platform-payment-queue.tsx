@@ -4,9 +4,9 @@ import { useRouter } from "next/navigation";
 import { Check, Landmark, Receipt, UserRound, X } from "lucide-react";
 import { toast } from "sonner";
 import { PeriodStatement } from "@/components/dashboard/period-statement";
-import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
+import { RowActions, type RowAction } from "@/components/data-table/row-actions";
 import { toolbarSelectClass } from "@/components/data-table/list-toolbar";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { StateMessage } from "@/components/ui/state-message";
@@ -22,8 +22,9 @@ import {
   PLATFORM_PAYMENT_STATUSES,
   PLATFORM_STATUS_LABELS,
   destinationLines,
-  maskDestination,
+  destinationText,
   platformDecision,
+  providerLabel,
   type PlatformFloat,
   type PlatformPayment,
 } from "../platform-payments";
@@ -41,9 +42,8 @@ const TONES: Record<string, StatusTone> = {
 
 /**
  * Platform payments in one status: those waiting for approval by default, any other as history.
- * Destinations are masked in the list; approving restates the whole payment with its full
- * destination first, and rejecting needs a reason. The proposer sees why they can't approve their
- * own payment, and Finance refuses it too.
+ * Approving restates the payment's destination and amount before Finance confirms it, and rejecting
+ * needs a reason. The proposer sees why they can't approve their own payment, and Finance refuses it too.
  */
 export function PlatformPaymentQueue({
   initial,
@@ -93,24 +93,39 @@ export function PlatformPaymentQueue({
     {
       id: "payee",
       header: "Payee",
-      cell: (row) => (
-        <span className="flex flex-col">
-          <span>{row.payeeName}</span>
-          {row.invoiceReference && (
-            <span className="text-note text-psp-muted">{row.invoiceReference}</span>
-          )}
-        </span>
-      ),
+      cell: (row) => row.payeeName,
+    },
+    {
+      id: "invoice",
+      header: "Invoice",
+      cell: (row) =>
+        row.invoiceReference ? (
+          <span className="font-mono whitespace-nowrap">{row.invoiceReference}</span>
+        ) : (
+          "—"
+        ),
     },
     {
       id: "destination",
       header: "Destination",
-      cell: (row) => <span className="font-mono whitespace-nowrap">{maskDestination(row)}</span>,
+      cell: (row) => <span className="font-mono whitespace-nowrap">{destinationText(row)}</span>,
     },
     {
       id: "source",
       header: "From",
-      cell: (row) => floatName(row.payoutAccountId),
+      cell: (row) => {
+        const float = floats.find((candidate) => candidate.payoutAccountId === row.payoutAccountId);
+        return (
+          <span className="flex flex-col">
+            <span>{floatName(row.payoutAccountId)}</span>
+            {float && (
+              <span className="text-note text-psp-muted">
+                {providerLabel(float.providerCode)} · {float.identifier}
+              </span>
+            )}
+          </span>
+        );
+      },
     },
     {
       id: "amount",
@@ -148,28 +163,29 @@ export function PlatformPaymentQueue({
       cell: (row) => {
         const decision = pending
           ? platformDecision(row, selfId, can)
-          : { approve: false, reject: false, note: null };
-        return (
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            {decision.note && <span className="text-note text-psp-muted">{decision.note}</span>}
-            {decision.reject && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setDeciding({ payment: row, kind: "reject" })}
-              >
-                <X aria-hidden />
-                Reject
-              </Button>
-            )}
-            {decision.approve && (
-              <Button size="sm" onClick={() => setDeciding({ payment: row, kind: "approve" })}>
-                <Check aria-hidden />
-                Approve
-              </Button>
-            )}
-          </div>
-        );
+          : { approve: false, reject: false };
+        const actions: RowAction[] = [
+          ...(decision.approve
+            ? [
+                {
+                  label: "Approve",
+                  icon: Check,
+                  onSelect: () => setDeciding({ payment: row, kind: "approve" }),
+                },
+              ]
+            : []),
+          ...(decision.reject
+            ? [
+                {
+                  label: "Reject",
+                  icon: X,
+                  destructive: true,
+                  onSelect: () => setDeciding({ payment: row, kind: "reject" }),
+                },
+              ]
+            : []),
+        ];
+        return <RowActions label={`payment to ${row.payeeName}`} actions={actions} />;
       },
     },
   ];
@@ -228,7 +244,7 @@ export function PlatformPaymentQueue({
                 : `/finance/platform-payments?status=${next}`
             );
           }}
-          className="w-48 min-w-0 max-w-48 flex-1"
+          className="w-56 min-w-0 max-w-56 flex-1"
           inputClassName={toolbarSelectClass}
         />
         {can.propose && (

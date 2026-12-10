@@ -16,6 +16,8 @@ import {
   PAID_BY_LABELS,
   type EntryDetail,
 } from "../model";
+import { REVERSIBLE_ENTRY_TYPES } from "../../adjustments";
+import { ReverseEntryButton } from "../../components/reverse-entry-button";
 import { AccountLink, Plain, Amount, EntryLink, showTime } from "./cells";
 
 const { head, cell } = TABLE;
@@ -24,8 +26,14 @@ const { head, cell } = TABLE;
  * One journal entry in full: what it moved on each account, the charges each line carries, and
  * where it came from. Read-only; a correction is a new entry, never an edit.
  */
-export function EntryView({ data }: { data: EntryDetail }) {
+export function EntryView({ data, canAdjust = false }: { data: EntryDetail; canAdjust?: boolean }) {
   const { entry } = data;
+  // Finance reverses only entries whose journal is their whole record, and each once.
+  const reversible =
+    canAdjust &&
+    REVERSIBLE_ENTRY_TYPES.has(entry.entryType) &&
+    data.reversedByEntryId === null &&
+    entry.reversesEntryId === null;
   const currency = entry.currency;
   const dash = (amount: string) =>
     isZeroAmount(amount) ? (
@@ -91,6 +99,7 @@ export function EntryView({ data }: { data: EntryDetail }) {
                 <th className={cn(cell, "text-right")}>Debit</th>
                 <th className={cn(cell, "text-right")}>Credit</th>
                 <th className={cn(cell, "text-right")}>Balance after</th>
+                <th className={cn(cell, "text-right")}>Seq.</th>
               </tr>
             </thead>
             <tbody>
@@ -102,6 +111,11 @@ export function EntryView({ data }: { data: EntryDetail }) {
                         accountId={line.account.accountId}
                         accountName={line.account.accountName}
                       />
+                      {line.account.ownerName && (
+                        <span className="block text-note text-psp-muted">
+                          {line.account.ownerName}
+                        </span>
+                      )}
                     </td>
                     <td className={cell}>
                       <Plain value={label(ACCOUNT_TYPE_LABELS, line.account.accountType)} />
@@ -111,15 +125,26 @@ export function EntryView({ data }: { data: EntryDetail }) {
                     <td className={cn(cell, "text-right")}>
                       <Amount amount={line.balanceAfter} currency={currency} strong />
                     </td>
+                    <td className={cn(cell, "text-right")}>
+                      <span
+                        className="font-mono text-note text-psp-muted"
+                        title="The account's version after this line; matches a provider balance snapshot's ledger sequence"
+                      >
+                        #{line.accountSequence}
+                      </span>
+                    </td>
                   </tr>
                   {line.chargeAllocations.length > 0 && (
                     <tr className="bg-psp-header/40">
-                      <td colSpan={5} className={cn(cell, "pt-0")}>
+                      <td colSpan={6} className={cn(cell, "pt-0")}>
                         <ul className="flex flex-col gap-1 border-l-2 border-psp-line pl-3 text-note">
                           {line.chargeAllocations.map((charge, index) => (
                             <li key={index} className="flex flex-wrap items-baseline gap-x-3">
                               <span className="font-semibold text-psp-ink">
-                                Charge type #{charge.chargeTypeId}
+                                {charge.chargeTypeName ?? "Charge type"}{" "}
+                                <span className="font-mono font-normal text-psp-muted">
+                                  #{charge.chargeTypeId}
+                                </span>
                               </span>
                               {charge.ledgerAccountCode && (
                                 <span className="text-psp-muted">
@@ -180,6 +205,14 @@ export function EntryView({ data }: { data: EntryDetail }) {
           </p>
         )}
       </Panel>
+      {reversible && (
+        <div className="flex justify-end">
+          <ReverseEntryButton
+            entryId={entry.journalEntryId}
+            amount={formatMoney(entry.totalAmount, currency)}
+          />
+        </div>
+      )}
     </div>
   );
 }

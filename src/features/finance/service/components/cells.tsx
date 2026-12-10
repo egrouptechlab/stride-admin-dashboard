@@ -26,6 +26,28 @@ export function Plain({ value, mono = false }: { value: ReactNode; mono?: boolea
   );
 }
 
+/**
+ * A name with the reference it stands for underneath (`Acme Stores` over `#900001`). Without a name,
+ * only the reference shows, as before finance-service sent names.
+ */
+export function NamedRef({
+  name,
+  reference,
+}: {
+  name: string | null | undefined;
+  reference: string | number | null | undefined;
+}) {
+  const ref =
+    reference === null || reference === undefined || reference === "" ? null : `#${reference}`;
+  if (!name) return <Plain value={ref} mono />;
+  return (
+    <span className="flex min-w-0 flex-col">
+      <span className="truncate text-psp-ink">{name}</span>
+      {ref && <span className="font-mono text-note text-psp-muted">{ref}</span>}
+    </span>
+  );
+}
+
 /** A time in its own cell: EAT with its zone, on one line. */
 export function TimeCell({ value }: { value: string | null | undefined }) {
   if (!value) return <span className="text-psp-faint">—</span>;

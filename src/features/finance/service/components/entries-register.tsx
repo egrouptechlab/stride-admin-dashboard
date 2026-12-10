@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useCallback, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowDownLeft,
@@ -13,13 +13,14 @@ import {
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
+import { dateSortValue, sortRows, type SortState } from "@/components/data-table/sorting";
 import { ListPeriodBar } from "@/components/dashboard/list-period-bar";
 import { eatToday } from "@/lib/time";
 import { formatCount } from "@/features/collections/service/model";
 import { RowActions, type RowAction } from "@/components/data-table/row-actions";
 import { Identifier } from "@/components/ui/identifier";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { loadEntriesAction } from "../actions";
+import { loadEntriesAction, loadEntryTotalsAction } from "../actions";
 import {
   ENTRY_TYPE_LABELS,
   createdByText,
@@ -28,12 +29,45 @@ import {
   MAX_PERIOD_DAYS,
   type EntriesQuery,
   type EntryRow,
+  type EntryTotals,
+  type EntryTotalsQuery,
   type ReportPage,
   type ServiceError,
 } from "../model";
 import { Amount, EntryLink, Plain, ReportProblem, TimeCell } from "./cells";
-import { journalPageTile } from "./figures";
+import { journalTotalsTile } from "./figures";
 import { FinanceList, useReportList, useTypedFilter } from "./parts";
+
+const totalsQuery = (query: EntriesQuery): EntryTotalsQuery => ({
+  fromDay: query.fromDay,
+  toDay: query.toDay,
+  sourceReference: query.sourceReference,
+  entryType: query.entryType,
+  currency: query.currency,
+});
+
+/**
+ * Collection and payout journal totals, across every entry the filters match (not just the page
+ * shown). Reloaded whenever a filter changes; a page or page-size change alone leaves it be.
+ */
+function useEntryTotals(initial: EntryTotals | null, initialError: ServiceError | null) {
+  const [data, setData] = useState(initial);
+  const [error, setError] = useState<ServiceError | string | null>(initialError);
+  const [pending, startTransition] = useTransition();
+  const latest = useRef(0);
+  const load = useCallback((query: EntryTotalsQuery) => {
+    const ticket = ++latest.current;
+    startTransition(async () => {
+      const reply = await loadEntryTotalsAction(query).catch(() => null);
+      if (ticket !== latest.current) return;
+      if (reply?.success) {
+        setData(reply.data);
+        setError(null);
+      } else setError(reply ? (reply.error ?? reply.message) : "Could not load. Try again.");
+    });
+  }, []);
+  return { data, error, pending, load };
+}
 
 const columns: DataColumn<EntryRow>[] = [
   {
@@ -45,7 +79,16 @@ const columns: DataColumn<EntryRow>[] = [
   {
     id: "type",
     header: "Entry type",
-    cell: (row) => <StatusBadge>{label(ENTRY_TYPE_LABELS, row.entryType)}</StatusBadge>,
+    cell: (row) => (
+      <div className="flex flex-col gap-1">
+        <StatusBadge>{label(ENTRY_TYPE_LABELS, row.entryType)}</StatusBadge>
+        {row.reversesEntryId !== null && (
+          <span className="whitespace-nowrap text-note text-psp-muted">
+            Reverses <EntryLink id={row.reversesEntryId} />
+          </span>
+        )}
+      </div>
+    ),
   },
   {
     id: "system",
@@ -83,6 +126,7 @@ const columns: DataColumn<EntryRow>[] = [
   {
     id: "posted",
     header: "Posted",
+    sortValue: (row) => dateSortValue(row.postedAt),
     cell: (row) => <TimeCell value={row.postedAt} />,
   },
 ];
@@ -95,24 +139,33 @@ export function EntriesRegister({
   initial,
   initialError,
   initialQuery,
+  initialTotals,
+  initialTotalsError,
 }: {
   initial: ReportPage<EntryRow> | null;
   initialError: ServiceError | null;
   initialQuery: EntriesQuery;
+  initialTotals: EntryTotals | null;
+  initialTotalsError: ServiceError | null;
 }) {
   const router = useRouter();
   const list = useReportList(initialQuery, initial, initialError, loadEntriesAction);
   const { query, data } = list;
-  const [reference, setReference] = useTypedFilter(query.sourceReference, (value) =>
-    list.update({ sourceReference: value })
-  );
+  const totals = useEntryTotals(initialTotals, initialTotalsError);
+  const [reference, setReference] = useTypedFilter(query.sourceReference, (value) => {
+    list.update({ sourceReference: value });
+    totals.load(totalsQuery({ ...query, sourceReference: value }));
+  });
   const [today] = useState(() => eatToday());
+  const [sort, setSort] = useState<SortState>();
   const filtered = Boolean(
     query.sourceReference || query.entryType || query.currency || query.fromDay
   );
   const rows = data?.records;
-  const collections = journalPageTile(rows, "COLLECTION");
-  const payouts = journalPageTile(rows, "PAYOUT");
+  // Sorts only the rows on this page: the service always returns them newest first.
+  const sortedRows = sortRows(rows ?? [], sort, columns.find((c) => c.id === sort?.by)?.sortValue);
+  const collections = journalTotalsTile(totals.data?.collections, "All matching entries");
+  const payouts = journalTotalsTile(totals.data?.payouts, "All matching entries");
 
   return (
     <FinanceList
@@ -122,8 +175,14 @@ export function EntriesRegister({
         <ListPeriodBar
           range={{ fromDay: query.fromDay, toDay: query.toDay }}
           today={today}
-          onChange={(range) => list.update(range)}
-          onRefresh={() => list.load(query)}
+          onChange={(range) => {
+            list.update(range);
+            totals.load(totalsQuery({ ...query, ...range }));
+          }}
+          onRefresh={() => {
+            list.load(query);
+            totals.load(totalsQuery(query));
+          }}
           busy={list.pending}
           all="All entries"
           caption="Live from the ledger · EAT days, by when the entry was posted"
@@ -166,18 +225,7 @@ export function EntriesRegister({
         },
       ]}
       banner={
-        <>
-          {list.error && <ReportProblem error={list.error} onRetry={() => list.load(query)} />}
-          <p className="text-note text-psp-muted">
-            Collection and payout totals sum the Amount column on this page by source system and
-            currency, including reserves, releases and reversals. They are not completed-payment
-            totals.
-          </p>
-          <p className="text-note text-psp-muted">
-            Each journal entry groups debit and credit postings. Open its JE reference to see the
-            debit and credit amounts for each account.
-          </p>
-        </>
+        list.error ? <ReportProblem error={list.error} onRetry={() => list.load(query)} /> : undefined
       }
       toolbar={{
         search: {
@@ -190,7 +238,10 @@ export function EntriesRegister({
           <FilterSelect
             label="Entry type"
             value={query.entryType}
-            onChange={(value) => list.update({ entryType: value })}
+            onChange={(value) => {
+              list.update({ entryType: value });
+              totals.load(totalsQuery({ ...query, entryType: value }));
+            }}
           >
             <option value="">Any type</option>
             {Object.entries(ENTRY_TYPE_LABELS).map(([value, name]) => (
@@ -207,12 +258,14 @@ export function EntriesRegister({
           look="modern"
           label="Journal entries"
           columns={columns}
-          rows={data?.records ?? []}
+          rows={sortedRows}
           getRowId={(row) => row.journalEntryId}
           loading={list.pending && !data}
           error={!data && list.error ? "Journal entries could not be loaded." : undefined}
           filtered={filtered}
           onRetry={() => list.load(query)}
+          sort={sort}
+          onSortChange={setSort}
           empty={{
             title: "No journal entries yet",
             body: "Entries appear as collections and payouts post to the ledger.",

@@ -4,7 +4,7 @@ import { Ban, KeyRound, Pencil, ShieldOff, UserCheck, UserX } from "lucide-react
 import { TableState } from "@/components/data-table/table-state";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
-import { filterSelectClass } from "@/components/ui/form-styles";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { MaskedValue } from "@/components/ui/masked-value";
 import { RecordDrawer } from "@/components/ui/record-drawer";
 import { FieldGrid, SectionTitle } from "@/components/ui/record-parts";
@@ -410,19 +410,14 @@ function Roles({
         >
           <label className="flex min-w-56 flex-1 flex-col text-body font-semibold text-psp-ink-soft">
             Add a platform role
-            <select
-              value={choice}
-              onChange={(event) => setChoice(event.target.value)}
-              className={`${filterSelectClass} mt-1.5 h-11 w-full`}
+            <SearchableSelect
+              value={choice || null}
+              onChange={(next) => setChoice(next ?? "")}
+              options={available.map((role) => ({ value: role.code, label: role.name }))}
+              emptyLabel={roles ? "Choose a role" : loadError || "Loading roles…"}
+              label="Platform role"
               disabled={!roles}
-            >
-              <option value="">{roles ? "Choose a role" : loadError || "Loading roles…"}</option>
-              {available.map((role) => (
-                <option key={role.code} value={role.code}>
-                  {role.name}
-                </option>
-              ))}
-            </select>
+            />
           </label>
           <Button type="submit" disabled={!choice || busy}>
             {busy ? "Assigning…" : "Assign role"}

@@ -12,12 +12,18 @@ import {
   holdsParams,
   periodParams,
   statementParams,
+  sumEntriesByCurrency,
+  MAX_PAGE_SIZE,
   type AccountsQuery,
   type BalancesQuery,
   type DayRange,
   type EntriesQuery,
+  type EntryRow,
+  type EntryTotals,
+  type EntryTotalsQuery,
   type FindingsQuery,
   type HoldsQuery,
+  type ReportPage,
   type StatementQuery,
 } from "./model";
 import {
@@ -80,6 +86,34 @@ export function createFinanceReportsApi(client: ApiClient, token: string) {
 
     entries: (query: EntriesQuery) =>
       get("/reports/entries", "/reports/entries", entryPageSchema, entriesParams(query)),
+
+    /** Collection and payout amounts, by currency, across every entry the filters match. */
+    entryTotals: (query: EntryTotalsQuery) =>
+      read("GET /reports/entries (totals)", async () => {
+        const rows: EntryRow[] = [];
+        let page = 1;
+        let totalPages = 1;
+        do {
+          const body = await client.request(
+            {
+              method: "GET",
+              path: "/reports/entries",
+              routeTemplate: "/reports/entries",
+              token,
+              query: entriesParams({ ...query, page, pageSize: MAX_PAGE_SIZE }),
+            },
+            envelope(entryPageSchema)
+          );
+          const result = body.payload as ReportPage<EntryRow>;
+          rows.push(...result.records);
+          totalPages = result.totalPages;
+          page += 1;
+        } while (page <= totalPages);
+        return {
+          collections: sumEntriesByCurrency(rows, "COLLECTION"),
+          payouts: sumEntriesByCurrency(rows, "PAYOUT"),
+        } satisfies EntryTotals;
+      }),
 
     entry: (journalEntryId: number) =>
       get(

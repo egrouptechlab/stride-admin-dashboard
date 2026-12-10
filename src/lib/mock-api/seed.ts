@@ -16,6 +16,18 @@ export const MOCK_PASSWORD = "onwards-demo";
 export const MOCK_OTP_CODE = "123456";
 /** The account the sign-in page offers as its demo. */
 export const MOCK_DEMO_USERNAME = "super.admin";
+/** The accounts the sign-in page lists in mock mode, one per workspace a tester needs. */
+export const MOCK_TEST_ACCOUNTS: readonly { username: string; role: string }[] = [
+  { username: "super.admin", role: "Super admin: every workspace and action" },
+  { username: "john.doe", role: "Admin: staff, roles and audit log" },
+  { username: "faith.njeri", role: "COO: operations and preparing payouts" },
+  { username: "brian.otieno", role: "CBO: merchants, KYB and features" },
+  { username: "joseph.mwangi", role: "Finance: approves payouts and platform payments" },
+  { username: "lucy.chebet", role: "Finance: second approver (maker-checker)" },
+  { username: "peter.kamau", role: "Payouts: prepares payouts and bulk files" },
+  { username: "grace.wambui", role: "Collections: works suspense and webhooks" },
+  { username: "david.ouma", role: "Onboarding: captures merchants and reviews KYB" },
+];
 
 const SEEDED = "2026-11-02T08:00:00.000Z";
 const tracked = (id: number, at = SEEDED) => ({
@@ -91,15 +103,15 @@ export const DEMO_STAFF: readonly StaffSeed[] = [
   },
   {
     username: "joseph.mwangi",
-    first: "Joseph",
-    last: "Mwangi",
+    first: "John",
+    last: "Doe",
     phone: "254712000109",
     roles: ["PSP_FINANCE"],
   },
   {
     username: "lucy.chebet",
-    first: "Lucy",
-    last: "Chebet",
+    first: "Jane",
+    last: "Doe",
     phone: "254712000110",
     roles: ["PSP_FINANCE"],
   },
@@ -154,6 +166,27 @@ export const DEMO_STAFF: readonly StaffSeed[] = [
     phone: "254712000117",
     roles: ["PSP_CBO"],
     status: "PENDING",
+  },
+  {
+    username: "peter.kamau",
+    first: "Peter",
+    last: "Kamau",
+    phone: "254712000122",
+    roles: ["PSP_PAYOUT"],
+  },
+  {
+    username: "grace.wambui",
+    first: "Grace",
+    last: "Wambui",
+    phone: "254712000120",
+    roles: ["PSP_COLLECTIONS"],
+  },
+  {
+    username: "david.ouma",
+    first: "David",
+    last: "Ouma",
+    phone: "254712000121",
+    roles: ["PSP_ONBOARDING"],
   },
   {
     username: "jane.wairimu",

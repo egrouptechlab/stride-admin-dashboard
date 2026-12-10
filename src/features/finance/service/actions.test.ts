@@ -24,6 +24,7 @@ import { issueMockToken, resetMockStore } from "@/lib/mock-api/store";
 import { giveCustomRole } from "@/test/custom-role";
 import {
   loadEntriesAction,
+  loadEntryTotalsAction,
   loadFinanceDashboardAction,
   loadFindingsAction,
   loadHoldsAction,
@@ -54,8 +55,12 @@ describe("finance report actions", () => {
     signInAs("mercy.wambui");
     expect((await loadFinanceDashboardAction(week)).success).toBe(true);
     expect((await loadEntriesAction(defaultEntriesQuery())).success).toBe(true);
+    expect(
+      (await loadEntryTotalsAction({ fromDay: "", toDay: "", sourceReference: "", entryType: "", currency: "" }))
+        .success
+    ).toBe(true);
     expect((await loadFindingsAction(defaultFindingsQuery())).success).toBe(true);
-    expect(service.calls).toEqual(["dashboard", "entries", "findings"]);
+    expect(service.calls).toEqual(["dashboard", "entries", "entryTotals", "findings"]);
   });
 
   it("open balances and holds to payout viewers, and nothing else of the ledger", async () => {

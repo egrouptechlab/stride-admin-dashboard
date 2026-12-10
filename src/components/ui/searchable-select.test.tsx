@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { chooseOption, searchSelect } from "@/test/searchable-select";
 import { SearchableSelect } from "./searchable-select";
 
@@ -62,6 +63,25 @@ describe("searchable select", () => {
       />
     );
     expect(input.value).toBe("");
+  });
+
+  it("keeps a selected filter identified without adding its name to the value", async () => {
+    const onChange = vi.fn();
+    render(
+      <FilterSelect label="Merchant" value="1" onChange={onChange}>
+        <option value="">Choose a merchant</option>
+        <option value="1">Acme · ACME</option>
+        <option value="2">Another merchant</option>
+      </FilterSelect>
+    );
+
+    expect(screen.getByText("Merchant")).toBeInTheDocument();
+    expect(screen.queryByText("Merchant:")).not.toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Merchant" })).toHaveValue("Acme · ACME");
+    await chooseOption("Merchant", "another", "Another merchant");
+    expect(onChange).toHaveBeenLastCalledWith("2");
+    fireEvent.click(screen.getByRole("button", { name: "Clear Merchant" }));
+    expect(onChange).toHaveBeenLastCalledWith("");
   });
 
   it("lists grouped options under their headings and still filters them", async () => {

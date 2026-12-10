@@ -62,33 +62,6 @@ export const API_ROUTE_TEMPLATES = [
   "/merchants/:id/api-clients/:clientId",
   "/merchants/:id/api-clients/:clientId/rotate",
   "/merchants/:id/api-clients/:clientId/status",
-  // Ledger (contract → Ledger, FIN-01, FIN-02, FIN-03, FIN-05).
-  "/ledger/health",
-  "/ledger/controls",
-  "/ledger/accounts",
-  "/ledger/accounts/:id/statement",
-  "/ledger/entries/:id",
-  "/ledger/merchant-balances",
-  "/ledger/merchant-balances/:merchantId/:currency/status",
-  "/ledger/holds",
-  // Adjustments and reversals (contract → Adjustments and reversals, FIN-06).
-  "/ledger/adjustments",
-  "/ledger/adjustments/:id",
-  "/ledger/adjustments/:id/decision",
-  "/ledger/entries",
-  "/ledger/entries/:id/reversal",
-  // Float funding and sweeps (contract → Float funding and sweeps, FIN-07).
-  "/ledger/float",
-  "/ledger/float/fundings",
-  "/ledger/float/sweeps",
-  "/ledger/float/sweeps/:id/completion",
-  // Reconciliation (contract → Reconciliation, FIN-04).
-  "/ledger/reconciliation",
-  "/ledger/reconciliation/:check",
-  // Revenue and costs (contract → Revenue and costs, FIN-08).
-  "/ledger/revenue",
-  // Finance dashboard (contract → Finance dashboard, FIN-09).
-  "/ledger/dashboard",
   // Payouts dashboard (contract → Payouts dashboard, PAY-11).
   "/payouts/dashboard",
   // STK pushes (contract → STK pushes).
@@ -196,6 +169,11 @@ export const API_ROUTE_TEMPLATES = [
   "/ops/platform-payments",
   "/ops/platform-payments/:paymentId/approve",
   "/ops/platform-payments/:paymentId/reject",
+  "/ops/adjustments",
+  "/ops/adjustments/:adjustmentId",
+  "/ops/adjustments/:adjustmentId/approve",
+  "/ops/adjustments/:adjustmentId/reject",
+  "/ops/entries/:entryId/reversal",
   "/dashboard",
   "/field-submissions",
   "/field-submissions/:id",

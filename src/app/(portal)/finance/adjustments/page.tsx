@@ -6,7 +6,10 @@ import { hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
 import { enumParam } from "@/lib/url-params";
 import type { AdjustmentQuery, EntryQuery } from "@/features/finance/adjustments";
-import { adjustmentsApi } from "@/features/finance/adjustments-api";
+import {
+  loadAdjustmentsPageAction,
+  loadReversalsPageAction,
+} from "@/features/finance/adjustment-actions";
 import {
   AdjustmentsRegister,
   NewAdjustmentButton,
@@ -42,8 +45,8 @@ export default async function AdjustmentsPage({ searchParams }: PageProps<"/fina
   if (view === "REVERSALS") {
     const initialQuery: EntryQuery = { page: 1, pageSize: DEFAULT_PAGE_SIZE };
     const [page, counts] = await Promise.all([
-      adjustmentsApi.reversals(initialQuery).catch(() => null),
-      adjustmentsApi.adjustments({ page: 1, pageSize: 1 }).catch(() => null),
+      loadReversalsPageAction(initialQuery).then((result) => result.data),
+      loadAdjustmentsPageAction({ page: 1, pageSize: 1 }).then((result) => result.data),
     ]);
     return (
       <>
@@ -62,7 +65,7 @@ export default async function AdjustmentsPage({ searchParams }: PageProps<"/fina
   }
 
   const initialQuery: AdjustmentQuery = { page: 1, pageSize: DEFAULT_PAGE_SIZE, status: view };
-  const page = await adjustmentsApi.adjustments(initialQuery).catch(() => null);
+  const page = (await loadAdjustmentsPageAction(initialQuery)).data;
   return (
     <>
       <PageHeading title="Adjustments and reversals" section="Finance" actions={actions} />

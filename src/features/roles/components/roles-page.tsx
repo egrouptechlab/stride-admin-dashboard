@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import { FormBanner } from "@/components/ui/form-banner";
 import { fieldClass } from "@/components/ui/form-styles";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { SegmentedFilter } from "@/components/ui/segmented-filter";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { useActionSubmit } from "@/components/ui/use-action-submit";
@@ -760,35 +761,36 @@ function RoleForm({
           {field(
             "For",
             errors.audience,
-            <select
+            <SearchableSelect
               value={audience}
-              onChange={(event) => {
-                setAudience(event.target.value as Audience);
+              onChange={(next) => {
+                setAudience((next ?? "STAFF") as Audience);
                 setStartFrom("");
               }}
-              className={fieldClass}
-            >
-              <option value="STAFF">Staff (back office)</option>
-              <option value="MERCHANT">Merchant users</option>
-            </select>
+              options={[
+                { value: "STAFF", label: "Staff (back office)" },
+                { value: "MERCHANT", label: "Merchant users" },
+              ]}
+              emptyLabel="Choose who this is for"
+              label="For"
+              required
+            />
           )}
           {field(
             "Start from",
             undefined,
-            <select
-              value={startFrom}
-              onChange={(event) => setStartFrom(event.target.value)}
-              className={fieldClass}
-            >
-              <option value="">No permissions</option>
-              {roles
+            <SearchableSelect
+              value={startFrom || null}
+              onChange={(next) => setStartFrom(next ?? "")}
+              options={roles
                 .filter((candidate) => candidate.audience === audience)
-                .map((candidate) => (
-                  <option key={candidate.id} value={candidate.id}>
-                    {`${candidate.name}'s permissions (${candidate.permissions.length})`}
-                  </option>
-                ))}
-            </select>,
+                .map((candidate) => ({
+                  value: candidate.id,
+                  label: `${candidate.name}'s permissions (${candidate.permissions.length})`,
+                }))}
+              emptyLabel="No permissions"
+              label="Start from"
+            />,
             "Copies that role's permissions now; the two roles are independent afterwards."
           )}
         </>

@@ -7,6 +7,7 @@ import { AlertBanner } from "@/components/ui/alert-banner";
 import { Button } from "@/components/ui/button";
 import { fieldProps } from "@/components/ui/field-error";
 import { FormField } from "@/components/ui/form-field";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Money } from "@/components/ui/money";
 import { MoneyInput } from "@/components/ui/money-input";
 import { SectionTitle } from "@/components/ui/record-parts";
@@ -563,17 +564,15 @@ function ServiceForm({
         </FormField>
       )}
       <FormField label="Currency" name="currency" errors={errors} required>
-        <select
-          {...fieldProps(errors, "currency")}
+        <SearchableSelect
+          name="currency"
           value={currency}
-          onChange={(event) => setCurrency(event.target.value)}
-        >
-          {currencies.map((code) => (
-            <option key={code} value={code}>
-              {code}
-            </option>
-          ))}
-        </select>
+          onChange={(next) => setCurrency(next ?? "")}
+          options={currencies.map((code) => ({ value: code, label: code }))}
+          emptyLabel="Choose a currency"
+          label="Currency"
+          required
+        />
       </FormField>
       <MoneyInput
         label="Minimum amount"
@@ -623,10 +622,17 @@ function ServiceForm({
       />
       {service && (
         <FormField label="Status" name="status" errors={errors}>
-          <select {...fieldProps(errors, "status")} defaultValue={service.status}>
-            <option value="ACTIVE">Active</option>
-            <option value="DISABLED">Disabled</option>
-          </select>
+          <SearchableSelect
+            name="status"
+            defaultValue={service.status}
+            options={[
+              { value: "ACTIVE", label: "Active" },
+              { value: "DISABLED", label: "Disabled" },
+            ]}
+            emptyLabel="Choose a status"
+            label="Status"
+            required
+          />
         </FormField>
       )}
       <div>
@@ -688,16 +694,17 @@ function PaybillForm({
       )}
       {!link && (
         <FormField label="Paybill" name="collectionAccountId" errors={errors} required>
-          <select {...fieldProps(errors, "collectionAccountId")} required defaultValue="">
-            <option value="" disabled>
-              {available.length ? "Choose a paybill" : "Every active paybill is linked"}
-            </option>
-            {available.map((account) => (
-              <option key={account.id} value={account.id}>
-                {account.shortcode} · {account.name} ({account.provider})
-              </option>
-            ))}
-          </select>
+          <SearchableSelect
+            name="collectionAccountId"
+            defaultValue={null}
+            options={available.map((account) => ({
+              value: account.id,
+              label: `${account.shortcode} · ${account.name} (${account.provider})`,
+            }))}
+            emptyLabel={available.length ? "Choose a paybill" : "Every active paybill is linked"}
+            label="Paybill"
+            required
+          />
         </FormField>
       )}
       <fieldset className="flex flex-col gap-1">
@@ -722,10 +729,17 @@ function PaybillForm({
       </fieldset>
       {link && (
         <FormField label="Status" name="status" errors={errors}>
-          <select {...fieldProps(errors, "status")} defaultValue={link.status}>
-            <option value="ACTIVE">Active</option>
-            <option value="DISABLED">Disabled</option>
-          </select>
+          <SearchableSelect
+            name="status"
+            defaultValue={link.status}
+            options={[
+              { value: "ACTIVE", label: "Active" },
+              { value: "DISABLED", label: "Disabled" },
+            ]}
+            emptyLabel="Choose a status"
+            label="Status"
+            required
+          />
         </FormField>
       )}
       <div>

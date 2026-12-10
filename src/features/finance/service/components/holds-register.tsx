@@ -29,7 +29,7 @@ import {
   type ServiceError,
 } from "../model";
 import { amountsTile } from "./figures";
-import { Amount, Plain, ReportProblem, Status, TimeCell } from "./cells";
+import { Amount, NamedRef, Plain, ReportProblem, Status, TimeCell } from "./cells";
 import { FinanceList, useReportList, useTypedFilter } from "./parts";
 
 /** One value to a cell; refund details and forward tries wait in the Columns menu. */
@@ -67,10 +67,19 @@ const columns: DataColumn<HoldRow>[] = [
   },
   {
     id: "organisation",
-    header: "Organisation",
-    cell: (row) => (
-      <Plain value={row.organisationId !== null ? `#${row.organisationId}` : null} mono />
-    ),
+    header: "Merchant",
+    cell: (row) => <NamedRef name={row.merchantName} reference={row.organisationId} />,
+  },
+  {
+    id: "payoutAccount",
+    header: "Paid from",
+    cell: (row) => <NamedRef name={row.payoutAccountName} reference={row.payoutAccountId} />,
+  },
+  {
+    id: "paybill",
+    header: "Refund paybill",
+    optional: true,
+    cell: (row) => <Plain value={row.paybillShortcode} mono />,
   },
   {
     id: "amount",

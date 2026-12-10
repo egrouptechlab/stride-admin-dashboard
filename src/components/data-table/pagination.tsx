@@ -1,5 +1,6 @@
 "use client";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 
 /** The page sizes a list offers. */
 export const PAGE_SIZES = [10, 15, 25, 30, 50, 100] as const;
@@ -47,21 +48,19 @@ export function Pagination({
   const first = totalItems === 0 ? 0 : (page - 1) * pageSize + 1;
   const last = Math.min(page * pageSize, totalItems);
   const sizeSelect = (
-    <select
-      aria-label="Rows per page"
+    <SearchableSelect
+      label="Rows per page"
       value={pageSize}
-      onChange={(event) => {
-        onPageSizeChange(Number(event.target.value) as PageSize);
+      onChange={(next) => {
+        onPageSizeChange(Number(next) as PageSize);
         onPageChange(1);
       }}
-      className="h-[34px] pointer-coarse:h-11 rounded-lg border border-psp-field-line bg-white px-2 text-psp-ink-soft"
-    >
-      {PAGE_SIZES.map((size) => (
-        <option key={size} value={size}>
-          {size} / page
-        </option>
-      ))}
-    </select>
+      options={PAGE_SIZES.map((size) => ({ value: size, label: `${size} / page` }))}
+      emptyLabel="Rows per page"
+      required
+      className="min-w-10"
+      inputClassName="h-[34px] pointer-coarse:h-11 rounded-lg border border-psp-field-line bg-white px-2 text-psp-ink-soft"
+    />
   );
   if (layout === "centered")
     return (
@@ -129,18 +128,19 @@ export function Pagination({
       <div className="flex flex-wrap items-center gap-2.5">
         <label className="flex items-center gap-2.5">
           Rows per page
-          <select
+          <SearchableSelect
+            label="Rows per page"
             value={pageSize}
-            onChange={(event) => {
-              onPageSizeChange(Number(event.target.value) as PageSize);
+            onChange={(next) => {
+              onPageSizeChange(Number(next) as PageSize);
               onPageChange(1);
             }}
-            className="h-[34px] pointer-coarse:h-11 rounded-lg border border-psp-field-line bg-white px-2 font-semibold text-psp-ink-soft"
-          >
-            {PAGE_SIZES.map((size) => (
-              <option key={size}>{size}</option>
-            ))}
-          </select>
+            options={PAGE_SIZES.map((size) => ({ value: size, label: String(size) }))}
+            emptyLabel="Rows per page"
+            required
+            className="min-w-10"
+            inputClassName="h-[34px] pointer-coarse:h-11 rounded-lg border border-psp-field-line bg-white px-2 font-semibold text-psp-ink-soft"
+          />
         </label>
         {hint && <span className="text-psp-faint">{hint}</span>}
       </div>

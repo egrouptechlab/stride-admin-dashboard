@@ -20,6 +20,7 @@ import {
   type AccountRow,
   type DayRange,
   type EntryRow,
+  type EntryTotals,
   type FinanceDashboard,
   type FindingRow,
   type HoldsReport,
@@ -83,6 +84,14 @@ const statementSchema = z
 const entriesSchema = z
   .object({
     ...paged,
+    ...range,
+    sourceReference: filter(120),
+    entryType: filter(40),
+    currency: filter(3),
+  })
+  .superRefine(optionalRange);
+const entryTotalsSchema = z
+  .object({
     ...range,
     sourceReference: filter(120),
     entryType: filter(40),
@@ -177,6 +186,12 @@ export async function loadEntriesAction(
 ): Promise<ReportReply<ReportPage<EntryRow>>> {
   return run(LEDGER, "You can't view journal entries", entriesSchema, input, (api, value) =>
     api.entries(value)
+  );
+}
+
+export async function loadEntryTotalsAction(input: unknown): Promise<ReportReply<EntryTotals>> {
+  return run(LEDGER, "You can't view journal entries", entryTotalsSchema, input, (api, value) =>
+    api.entryTotals(value)
   );
 }
 

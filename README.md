@@ -50,7 +50,7 @@ Sign-in has two steps: a password, then a 6-digit code. In mock mode every accou
 | Password          | `onwards-demo`                     |
 | Verification code | `123456` (no SMS or email is sent) |
 
-The sign-in form is prefilled with `super.admin`, the Super admin, who holds every staff permission (and still can't approve their own work, change their own access or edit a role they hold); use `ian.mugo` to try role editing. The staff roles are CEO, COO, CBO, Finance, Super admin and Admin; each has an account, plus second holders for maker-checker and accounts that can't sign in:
+The sign-in form is prefilled with `super.admin`, the Super admin, who holds every staff permission (and still can't approve their own work, change their own access or edit a role they hold); use `ian.mugo` to try role editing. The staff roles are CEO, COO, CBO, Finance, Super admin and Admin, plus Payouts, Collections and Onboarding (each for one area). Each has an account, plus second holders for maker-checker and accounts that can't sign in:
 
 | Username         | Roles                          | Shows                                                                         |
 | ---------------- | ------------------------------ | ----------------------------------------------------------------------------- |
@@ -66,6 +66,9 @@ The sign-in form is prefilled with `super.admin`, the Super admin, who holds eve
 | `kevin.mutua`    | CBO                            | A third CBO, for KYB maker-checker                                            |
 | `joseph.mwangi`  | Finance                        | Every area; approves payouts, screening hits, adjustments and float funding   |
 | `lucy.chebet`    | Finance                        | A second approver, for maker-checker                                          |
+| `peter.kamau`    | Payouts                        | Prepares payouts and bulk files, manages beneficiaries; Finance approves      |
+| `grace.wambui`   | Collections                    | Works collection suspense and resends collection webhooks                     |
+| `david.ouma`     | Onboarding                     | Captures merchants and reviews their KYB; the CBO approves                    |
 | `peter.omondi`   | Finance                        | Finance                                                                       |
 | `grace.akinyi`   | Finance                        | Finance                                                                       |
 | `nancy.atieno`   | COO, Finance                   | Prepares and approves payouts, but never her own                              |

@@ -126,6 +126,7 @@ export const entryDetailSchema: z.ZodType<EntryDetail> = z.object({
       debit: amount,
       credit: amount,
       balanceAfter: amount,
+      accountSequence: id,
       chargeAllocations: z
         .array(
           z.object({

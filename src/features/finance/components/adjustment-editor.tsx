@@ -20,10 +20,11 @@ import {
   adjustmentHref,
   adjustmentProblems,
   entryTotals,
+  type AdjustmentAccount,
   type AdjustmentDraft,
   type DraftLine,
 } from "../adjustments";
-import { ACCOUNT_TYPE_LABELS, type LedgerAccount } from "../model";
+import { ACCOUNT_TYPE_LABELS } from "../service/model";
 
 type Line = DraftLine & { key: number };
 
@@ -53,7 +54,7 @@ export function AdjustmentEditor({
     { key: 0, accountId: null, debit: "", credit: "" },
     { key: 1, accountId: null, debit: "", credit: "" },
   ]);
-  const [accounts, setAccounts] = useState<{ currency: string; items: LedgerAccount[] } | null>(
+  const [accounts, setAccounts] = useState<{ currency: string; items: AdjustmentAccount[] } | null>(
     null
   );
   const [accountsError, setAccountsError] = useState("");
@@ -117,9 +118,9 @@ export function AdjustmentEditor({
         draft,
         idempotencyKey: submission.keyFor(body),
       });
-      if (result.success && result.data) {
-        toast.success(`ADJ-${result.data.id} is waiting for approval`);
-        router.push(adjustmentHref(result.data.id));
+      if (result.success && result.adjustmentId) {
+        toast.success(result.message);
+        router.push(adjustmentHref(result.adjustmentId));
         return;
       }
       setShown(result.fieldErrors ?? {});
@@ -153,22 +154,19 @@ export function AdjustmentEditor({
           <label htmlFor={fieldId("currency")} className={labelClass}>
             Currency <span className="text-psp-danger">*</span>
           </label>
-          <select
-            {...fieldProps(shown, "currency")}
+          <SearchableSelect
+            label="Currency"
             value={currency}
-            onChange={(event) => {
-              setCurrency(event.target.value);
+            required
+            onChange={(next) => {
+              setCurrency(next ?? currency);
               setLines((current) => current.map((line) => ({ ...line, accountId: null })));
               clear("currency");
             }}
-            className={cn(fieldProps(shown, "currency").className, "mt-1.5")}
-          >
-            {currencies.map((code) => (
-              <option key={code} value={code}>
-                {code}
-              </option>
-            ))}
-          </select>
+            options={currencies.map((code) => ({ value: code, label: code }))}
+            emptyLabel="Choose a currency"
+            inputClassName={cn(fieldProps(shown, "currency").className, "mt-0")}
+          />
           <FieldError errors={shown} name="currency" />
         </div>
         <div>
@@ -246,7 +244,7 @@ export function AdjustmentEditor({
                     disabled={!accounts}
                     className="mt-1.5"
                   />
-                  {account && (
+                  {account?.balance != null && (
                     <p className="mt-1 text-note text-psp-body">
                       Balance now <Money amount={account.balance} currency={currency} problem />
                     </p>
@@ -344,11 +342,13 @@ export function AdjustmentEditor({
                 totals.balanced ? "text-psp-success" : gap !== BigInt(0) && "text-psp-danger"
               )}
             >
-              {totals.balanced
-                ? <Money amount="0" currency={currency} />
-                : gap === BigInt(0)
-                  ? "—"
-                  : `${gap > BigInt(0) ? "Debits" : "Credits"} over by ${formatMoney(gap > BigInt(0) ? gap : -gap, currency)}`}
+              {totals.balanced ? (
+                <Money amount="0" currency={currency} />
+              ) : gap === BigInt(0) ? (
+                "—"
+              ) : (
+                `${gap > BigInt(0) ? "Debits" : "Credits"} over by ${formatMoney(gap > BigInt(0) ? gap : -gap, currency)}`
+              )}
             </dd>
           </div>
         </dl>

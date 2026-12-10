@@ -8,8 +8,6 @@ import { addBeneficiarySeed } from "./seed-payouts";
 // (configuring), 4 Mama Mboga payout only, 5 Pwani collection only.
 
 const OFFICER = 3;
-/** jane.wairimu, the demo merchant user in DEMO_STAFF (seed.ts). */
-const JANE = 18;
 /** Merchant users' accounts start here, clear of the demo staff. */
 const MERCHANT_USER_IDS = 40;
 
@@ -400,7 +398,9 @@ export function addSetupSeed(tables: MockTables): void {
     "MAMA MBOGA FRESH"
   );
 
-  // Acme's users: its director (admin and checker) and jane.wairimu (maker).
+  // Acme's users: its director (admin and checker) and jane.wairimu (maker). Look her up by
+  // username: her id depends on where she sits in DEMO_STAFF (seed.ts).
+  const JANE = tables.user_account.find((row) => row.username === "jane.wairimu")!.id;
   const role = (code: string) => tables.role.find((row) => row.code === code)!.id;
   const assign = (assignment: { user_account_id?: number; api_client_id?: number }, code: string) =>
     tables.role_assignment.push({

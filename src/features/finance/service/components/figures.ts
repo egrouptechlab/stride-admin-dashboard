@@ -1,5 +1,5 @@
 import { formatMoney } from "@/lib/money";
-import { toCents, type CurrencyAmount, type EntryRow } from "../model";
+import type { CurrencyAmount } from "../model";
 
 /**
  * What an amount card shows from the service's per-currency sums: the first currency (the
@@ -22,31 +22,22 @@ export function amountsTile(
   };
 }
 
-/** Sums displayed journal amounts, including reserve/release postings, never payment volume. */
-export function journalPageTile(
-  rows: readonly Pick<EntryRow, "sourceSystem" | "currency" | "totalAmount">[] | undefined,
-  source: "COLLECTION" | "PAYOUT"
+/**
+ * Formats a journal total already summed by currency (`sumEntriesByCurrency`, across every
+ * matching page, not just the one shown): "—" before it loads, "No entries" for a real empty
+ * match, "Unavailable" when an amount in scope could not be totalled exactly.
+ */
+export function journalTotalsTile(
+  amounts: readonly CurrencyAmount[] | null | undefined,
+  note: string
 ): { value: string; note: string } {
-  const note = "This page only";
-  if (!rows) return { value: "—", note };
-  const totals = new Map<string, bigint>();
-  for (const row of rows) {
-    if (row.sourceSystem !== source) continue;
-    const cents = toCents(row.totalAmount);
-    if (cents === null) {
-      return { value: "Unavailable", note: "A page amount cannot be totalled exactly" };
-    }
-    totals.set(row.currency, (totals.get(row.currency) ?? BigInt(0)) + cents);
+  if (amounts === undefined) return { value: "—", note };
+  if (amounts === null) {
+    return { value: "Unavailable", note: "An amount cannot be totalled exactly" };
   }
-  if (!totals.size) return { value: "No entries", note };
+  if (!amounts.length) return { value: "No entries", note };
   return {
-    value: Array.from(totals, ([currency, cents]) => {
-      const absolute = cents < BigInt(0) ? -cents : cents;
-      const amount = `${cents < BigInt(0) ? "-" : ""}${absolute / BigInt(100)}.${String(
-        absolute % BigInt(100)
-      ).padStart(2, "0")}`;
-      return formatMoney(amount, currency);
-    }).join("\n"),
+    value: amounts.map((item) => formatMoney(item.amount, item.currency)).join("\n"),
     note,
   };
 }

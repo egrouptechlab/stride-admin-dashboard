@@ -167,6 +167,28 @@ export const ROLES: readonly RoleDefinition[] = [
     permissions: administration,
   },
   {
+    code: "PSP_PAYOUT",
+    name: "Payouts",
+    audience: "STAFF",
+    description:
+      "Prepares payouts and bulk files, manages beneficiaries and checks payout status; Finance approves",
+    permissions: [...views, P.payoutUpload, P.payoutStatusQuery, P.beneficiaryManage],
+  },
+  {
+    code: "PSP_COLLECTIONS",
+    name: "Collections",
+    audience: "STAFF",
+    description: "Works collection suspense and resends collection webhooks",
+    permissions: [...views, P.suspenseWork, P.suspenseResolve, P.webhookResend],
+  },
+  {
+    code: "PSP_ONBOARDING",
+    name: "Onboarding",
+    audience: "STAFF",
+    description: "Captures merchants and reviews their KYB; approval stays with the CBO",
+    permissions: [...views, P.merchantEdit, P.kybReview],
+  },
+  {
     code: "MERCHANT_VIEWER",
     name: "Merchant viewer",
     audience: "MERCHANT",

@@ -19,13 +19,14 @@ import {
   ADJUSTMENT_LOOKS,
   NEW_ADJUSTMENT_HREF,
   adjustmentHref,
+  adjustmentLabel,
   type AdjustmentPage,
   type AdjustmentQuery,
   type AdjustmentRow,
   type EntryQuery,
-  type EntryRow,
+  type Page,
 } from "../adjustments";
-import { entryHref, type Page } from "../model";
+import { createdByText, entryHref, type EntryRow } from "../service/model";
 
 export type AdjustmentView = "PENDING_APPROVAL" | "POSTED" | "REJECTED" | "REVERSALS";
 
@@ -72,8 +73,11 @@ const adjustmentColumns: DataColumn<AdjustmentRow>[] = [
     header: "Adjustment",
     cell: (row) => (
       <span className="flex flex-col">
-        <span className="font-mono text-note font-semibold">ADJ-{row.id}</span>
-        <span className="text-note text-psp-body">{row.description}</span>
+        <span className="font-mono text-note font-semibold">{adjustmentLabel(row.id)}</span>
+        <span className="text-note text-psp-body">
+          {row.reversesEntryId ? `Reverses LE-${row.reversesEntryId}: ` : ""}
+          {row.description}
+        </span>
       </span>
     ),
   },
@@ -233,8 +237,8 @@ const reversalColumns: DataColumn<EntryRow>[] = [
     header: "Reversal",
     cell: (row) => (
       <span className="flex flex-col">
-        <span className="font-mono text-note font-semibold">LE-{row.id}</span>
-        <span className="text-note text-psp-body">{row.description}</span>
+        <span className="font-mono text-note font-semibold">LE-{row.journalEntryId}</span>
+        <span className="text-note text-psp-body break-all">{row.sourceReference}</span>
       </span>
     ),
   },
@@ -267,8 +271,10 @@ const reversalColumns: DataColumn<EntryRow>[] = [
     header: "Posted",
     cell: (row) => (
       <span className="flex flex-col whitespace-nowrap">
-        <span>{row.createdBy.name}</span>
-        <span className="text-note text-psp-body">{formatDateTime(row.createdAt)}</span>
+        <span>{createdByText(row.createdBy)}</span>
+        <span className="text-note text-psp-body">
+          {row.postedAt ? formatDateTime(row.postedAt) : "—"}
+        </span>
       </span>
     ),
   },
@@ -316,12 +322,12 @@ export function ReversalsRegister({
           label="Reversals"
           columns={reversalColumns}
           rows={page.items}
-          getRowId={(row) => String(row.id)}
+          getRowId={(row) => String(row.journalEntryId)}
           loading={list.loading}
           error={list.error || undefined}
           filtered={Boolean(query.fromDay)}
           onRetry={list.refresh}
-          onRowOpen={(row) => router.push(entryHref(row.id))}
+          onRowOpen={(row) => router.push(entryHref(row.journalEntryId))}
         />
       }
       pagination={

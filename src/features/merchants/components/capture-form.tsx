@@ -11,6 +11,7 @@ import { captureMerchantAction } from "../actions";
 import type { MerchantOptions, Option } from "../model";
 import { capturedProfileHref } from "../landing";
 import { Panel } from "@/components/ui/panel";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 
 type Values = Record<string, string>;
 const emptyAddress = (type: string): Values => ({
@@ -137,14 +138,14 @@ export function CaptureForm({ options }: { options: MerchantOptions }) {
           <Field label="Organisation type" name="organisation_type" errors={errors} required>
             <Select
               value={organisation.organisation_type}
-              onChange={set(setOrganisation, "organisation_type")}
+              onChange={setField(setOrganisation, "organisation_type")}
               options={options.organisationTypes}
             />
           </Field>
           <Field label="Country" name="country_code" errors={errors} required>
             <Select
               value={organisation.country_code}
-              onChange={set(setOrganisation, "country_code")}
+              onChange={setField(setOrganisation, "country_code")}
               options={options.countries}
             />
           </Field>
@@ -314,7 +315,7 @@ export function CaptureForm({ options }: { options: MerchantOptions }) {
               <Field label="Role" name={`people.${index}.relationship`} errors={errors} required>
                 <Select
                   value={person.relationship}
-                  onChange={setRow(setPeople, index, "relationship")}
+                  onChange={setRowField(setPeople, index, "relationship")}
                   options={options.relationships}
                 />
               </Field>
@@ -340,7 +341,7 @@ export function CaptureForm({ options }: { options: MerchantOptions }) {
               <Field label="ID type" name={`people.${index}.id_type`} errors={errors}>
                 <Select
                   value={person.id_type}
-                  onChange={setRow(setPeople, index, "id_type")}
+                  onChange={setRowField(setPeople, index, "id_type")}
                   options={options.idTypes}
                 />
               </Field>
@@ -411,6 +412,10 @@ const setRow = (setter: RowsSetter, index: number, name: string) => (event: Chan
   setter((rows) =>
     rows.map((row, at) => (at === index ? { ...row, [name]: event.target.value } : row))
   );
+const setField = (setter: Setter, name: string) => (value: string) =>
+  setter((values) => ({ ...values, [name]: value }));
+const setRowField = (setter: RowsSetter, index: number, name: string) => (value: string) =>
+  setter((rows) => rows.map((row, at) => (at === index ? { ...row, [name]: value } : row)));
 
 function Row({
   title,
@@ -497,19 +502,17 @@ function Select({
   value,
   onChange,
   options,
-  ...rest
 }: {
   value: string;
-  onChange: (event: ChangeEvent) => void;
+  onChange: (value: string) => void;
   options: readonly Option[];
-} & React.SelectHTMLAttributes<HTMLSelectElement>) {
+}) {
   return (
-    <select value={value} onChange={onChange} {...rest}>
-      {options.map((option) => (
-        <option key={option.code} value={option.code}>
-          {option.name}
-        </option>
-      ))}
-    </select>
+    <SearchableSelect
+      value={value}
+      onChange={(next) => onChange(next ?? "")}
+      options={options.map((option) => ({ value: option.code, label: option.name }))}
+      emptyLabel="Choose…"
+    />
   );
 }

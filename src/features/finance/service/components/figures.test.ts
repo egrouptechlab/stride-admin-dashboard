@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { amountsTile, journalPageTile } from "./figures";
+import { amountsTile, journalTotalsTile } from "./figures";
 
 describe("an amount card from the service's per-currency sums", () => {
   it("shows the first currency and names the others, never adding them", () => {
@@ -20,57 +20,31 @@ describe("an amount card from the service's per-currency sums", () => {
   });
 });
 
-describe("journal amounts on the displayed page", () => {
-  it("adds exact amounts only for the requested source, beyond safe JS integers", () => {
-    const rows = [
-      { sourceSystem: "COLLECTION", currency: "KES", totalAmount: "90071992547409931.25" },
-      { sourceSystem: "COLLECTION", currency: "KES", totalAmount: "0.75" },
-      { sourceSystem: "PAYOUT", currency: "KES", totalAmount: "50.00" },
-      { sourceSystem: null, currency: "KES", totalAmount: "100.00" },
-    ];
-    expect(journalPageTile(rows, "COLLECTION")).toEqual({
-      value: "KES 90,071,992,547,409,932",
-      note: "This page only",
-    });
-    expect(journalPageTile(rows, "PAYOUT").value).toBe("KES 50");
-  });
-
-  it("keeps currencies separate and preserves signed fractional amounts", () => {
+describe("a journal total, already summed by currency across every matching page", () => {
+  it("formats one amount per currency, in the order given", () => {
     expect(
-      journalPageTile(
+      journalTotalsTile(
         [
-          { sourceSystem: "PAYOUT", currency: "KES", totalAmount: "-0.10" },
-          { sourceSystem: "PAYOUT", currency: "USD", totalAmount: "20.00" },
-          { sourceSystem: "PAYOUT", currency: "KES", totalAmount: "-1.20" },
+          { currency: "KES", amount: "-1.30" },
+          { currency: "USD", amount: "20.00" },
         ],
-        "PAYOUT"
+        "All matching entries"
       )
-    ).toEqual({ value: "−KES 1.30\nUSD 20", note: "This page only" });
+    ).toEqual({ value: "−KES 1.30\nUSD 20", note: "All matching entries" });
   });
 
-  it("distinguishes no matching postings, a real zero and missing data", () => {
-    expect(journalPageTile([], "COLLECTION").value).toBe("No entries");
-    expect(journalPageTile(undefined, "COLLECTION").value).toBe("—");
-    expect(
-      journalPageTile(
-        [{ sourceSystem: "COLLECTION", currency: "KES", totalAmount: "0.00" }],
-        "COLLECTION"
-      ).value
-    ).toBe("KES 0");
+  it("distinguishes not yet loaded, a real empty match and a real zero", () => {
+    expect(journalTotalsTile(undefined, "All matching entries").value).toBe("—");
+    expect(journalTotalsTile([], "All matching entries").value).toBe("No entries");
+    expect(journalTotalsTile([{ currency: "KES", amount: "0.00" }], "All matching entries").value).toBe(
+      "KES 0"
+    );
   });
 
-  it("surfaces an unsupported amount instead of silently omitting or rounding it", () => {
-    expect(
-      journalPageTile(
-        [
-          { sourceSystem: "COLLECTION", currency: "KES", totalAmount: "100.00" },
-          { sourceSystem: "COLLECTION", currency: "KES", totalAmount: "0.001" },
-        ],
-        "COLLECTION"
-      )
-    ).toEqual({
+  it("surfaces an amount that could not be totalled instead of hiding it", () => {
+    expect(journalTotalsTile(null, "All matching entries")).toEqual({
       value: "Unavailable",
-      note: "A page amount cannot be totalled exactly",
+      note: "An amount cannot be totalled exactly",
     });
   });
 });

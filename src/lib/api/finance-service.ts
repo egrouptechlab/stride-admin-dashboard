@@ -10,7 +10,8 @@ import { readSessionToken } from "./session-api";
 /*
  * stride-finance-service (the ledger), called directly rather than through the portal BFF, and
  * always live. Reports (`/reports/**`) are read-only and authenticated with the dashboard key,
- * with no identity. Ops refunds (`/ops/refunds/**`) and float funding, withdrawal and
+ * with no identity. Ops refunds (`/ops/refunds/**`), platform payments, adjustments and reversals
+ * (`/ops/adjustments/**`, `/ops/entries/:id/reversal`) and float funding, withdrawal and
  * collection settlement (`/holds/*`) are the only writes: they carry the ops token
  * and the signed-in user as the actor (`X-User-Id`), and finance-service holds each refund for a
  * second person to decide.
@@ -63,6 +64,8 @@ export function financeServiceSettings(
       prefixes: [
         "/ops/refunds",
         "/ops/platform-payments",
+        "/ops/adjustments",
+        "/ops/entries",
         "/holds/float-funding",
         "/holds/float-withdrawal",
         "/holds/collection-settlement",

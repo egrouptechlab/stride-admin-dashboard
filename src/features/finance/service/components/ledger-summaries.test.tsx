@@ -84,6 +84,53 @@ describe("ledger account filters", () => {
     expect(figures.getAllByText("This page")).toHaveLength(3);
   });
 
+  it("shows owner names with the reference, falls back to the reference, and reads the sandbox side", () => {
+    const account: AccountRow = {
+      accountId: 1,
+      accountName: "Example",
+      accountType: "PAYOUT_FLOAT",
+      ownerType: "ORGANISATION",
+      ownerRef: "4",
+      ownerName: "Acme Payments Ltd",
+      currency: "KES",
+      balanceIncreasesOn: "Debit",
+      balance: "1.00",
+      allowNegative: false,
+      status: "ACTIVE",
+      version: 1,
+      updatedAt: null,
+      lastEntryAt: null,
+      entryCount: null,
+    };
+    render(
+      <AccountsRegister
+        initial={{
+          records: [
+            account,
+            {
+              ...account,
+              accountId: 2,
+              ownerRef: "9",
+              ownerName: null,
+              balanceIncreasesOn: "Credit",
+            },
+          ],
+          pageNumber: 0,
+          pageSize: 10,
+          totalRecords: 2,
+          totalPages: 1,
+        }}
+        initialError={null}
+        initialQuery={defaultAccountsQuery()}
+      />
+    );
+    expect(screen.getAllByText("Acme Payments Ltd").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("#4").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("9").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Debit").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Credit").length).toBeGreaterThan(0);
+  });
+
   it("shows active advanced filters and preserves them when changing a filter", async () => {
     const page = { records: [], pageNumber: 0, pageSize: 10, totalRecords: 0, totalPages: 0 };
     loadAccounts.mockResolvedValue({ success: true, data: page });
@@ -313,6 +360,11 @@ describe("journal entry figures", () => {
         }}
         initialError={null}
         initialQuery={defaultEntriesQuery()}
+        initialTotals={{
+          collections: [{ currency: "KES", amount: "120.00" }],
+          payouts: [{ currency: "KES", amount: "230.00" }],
+        }}
+        initialTotalsError={null}
       />
     );
 
@@ -323,11 +375,50 @@ describe("journal entry figures", () => {
     expect(
       figures.getByText("On this page").parentElement?.nextElementSibling?.textContent
     ).toContain("2");
+    // Sums come from every matching entry (31, across 4 pages), not from the 2 rows on this page.
     expect(
       figures.getByText("Collection journal total").parentElement?.nextElementSibling?.textContent
-    ).toContain("No entries");
+    ).toContain("KES 120");
     expect(
       figures.getByText("Payout journal total").parentElement?.nextElementSibling?.textContent
-    ).toContain("KES 50");
+    ).toContain("KES 230");
+  });
+
+  it("shows which entry a reversal reverses, right in the row", () => {
+    const entry: EntryRow = {
+      journalEntryId: 4,
+      postingKey: null,
+      entryType: "PAYOUT_RESERVE",
+      sourceSystem: "PAYOUT",
+      sourceReference: null,
+      currency: "KES",
+      totalAmount: "50.00",
+      postedAt: null,
+      createdBy: null,
+      reversesEntryId: null,
+    };
+    render(
+      <EntriesRegister
+        initial={{
+          records: [
+            entry,
+            { ...entry, journalEntryId: 9, entryType: "REVERSAL", reversesEntryId: 4 },
+          ],
+          pageNumber: 0,
+          pageSize: 10,
+          totalRecords: 2,
+          totalPages: 1,
+        }}
+        initialError={null}
+        initialQuery={defaultEntriesQuery()}
+        initialTotals={null}
+        initialTotalsError={null}
+      />
+    );
+
+    expect(screen.getByText("Reversal")).toBeTruthy();
+    // Once as the row's own entry link (journalEntryId 4), once as "Reverses JE-4" on the reversal row.
+    expect(screen.getAllByRole("link", { name: "JE-4" })).toHaveLength(2);
+    expect(screen.getByText(/Reverses/)).toBeTruthy();
   });
 });

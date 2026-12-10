@@ -6,6 +6,7 @@ import { ActionDialog } from "@/components/ui/action-dialog";
 import { Button } from "@/components/ui/button";
 import { fieldProps } from "@/components/ui/field-error";
 import { FormField } from "@/components/ui/form-field";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { useActionSubmit } from "@/components/ui/use-action-submit";
 import { useSubmissionKey } from "@/components/ui/use-submission-key";
@@ -288,16 +289,17 @@ function AssignFeePlanForm({
         required
         hint={`Plans in ${currency}`}
       >
-        <select {...fieldProps(errors, "feePlanId")} required defaultValue="">
-          <option value="" disabled>
-            Choose a plan
-          </option>
-          {usable.map((plan) => (
-            <option key={plan.id} value={plan.id}>
-              {plan.name} ({plan.code})
-            </option>
-          ))}
-        </select>
+        <SearchableSelect
+          name="feePlanId"
+          defaultValue={null}
+          options={usable.map((plan) => ({
+            value: plan.id,
+            label: `${plan.name} (${plan.code})`,
+          }))}
+          emptyLabel="Choose a plan"
+          label="Fee plan"
+          required
+        />
       </FormField>
       {scope === "PAYOUT" && (
         <FormField
@@ -306,14 +308,16 @@ function AssignFeePlanForm({
           errors={errors}
           hint="Leave as all for one plan across every destination; a specific type takes precedence."
         >
-          <select {...fieldProps(errors, "destinationType")} defaultValue="">
-            <option value="">All destinations</option>
-            {destinationTypes.map((type) => (
-              <option key={type} value={type}>
-                {DESTINATION_NAMES[type] ?? type}
-              </option>
-            ))}
-          </select>
+          <SearchableSelect
+            name="destinationType"
+            defaultValue=""
+            options={destinationTypes.map((type) => ({
+              value: type,
+              label: DESTINATION_NAMES[type] ?? type,
+            }))}
+            emptyLabel="All destinations"
+            label="Destination"
+          />
         </FormField>
       )}
       <div className="grid gap-4 sm:grid-cols-2">
