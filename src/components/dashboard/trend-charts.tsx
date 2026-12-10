@@ -88,6 +88,7 @@ export function MoneyAreaChart({
   previousLabel,
   caption,
   hue = "blue",
+  height = CHART_HEIGHT,
 }: {
   columns: {
     label: string;
@@ -101,6 +102,7 @@ export function MoneyAreaChart({
   previousLabel: string;
   caption: string;
   hue?: Hue;
+  height?: number;
 }) {
   const id = useId().replace(/:/g, "");
   return (
@@ -111,8 +113,12 @@ export function MoneyAreaChart({
           { label: previousLabel, ink: "text-psp-line-strong", dashed: true },
         ]}
       />
-      <div style={{ height: CHART_HEIGHT }}>
-        <ResponsiveContainer width="100%" height="100%" initialDimension={CHART_INITIAL}>
+      <div style={{ height }}>
+        <ResponsiveContainer
+          width="100%"
+          height="100%"
+          initialDimension={{ ...CHART_INITIAL, height }}
+        >
           <AreaChart data={columns} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
             <defs>
               <linearGradient id={`area-${id}`} x1="0" x2="0" y1="0" y2="1">

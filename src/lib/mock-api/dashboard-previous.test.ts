@@ -42,7 +42,6 @@ const ROUTES: {
     as: "mercy.wambui",
     figures: ["paid_out", "success_rate", "completion_seconds"],
   },
-  { path: "/ledger/dashboard", as: "peter.omondi", figures: ["revenue"] },
 ];
 const get = (path: ApiRouteTemplate, as: string, query: { from: string; to: string }) =>
   handleMockRequest({

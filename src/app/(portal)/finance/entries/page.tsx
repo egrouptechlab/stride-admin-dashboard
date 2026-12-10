@@ -17,7 +17,8 @@ export default async function JournalEntriesPage({ searchParams }: PageProps<"/f
     ...defaultEntriesQuery(),
     sourceReference: textParam(params.reference, 120)?.trim() ?? "",
   };
-  const result = await (await financeReportsApi()).entries(query);
+  const api = await financeReportsApi();
+  const [result, totals] = await Promise.all([api.entries(query), api.entryTotals(query)]);
   return (
     <>
       <PageHeading title="Journal entries" section="Finance" />
@@ -25,6 +26,8 @@ export default async function JournalEntriesPage({ searchParams }: PageProps<"/f
         initial={result.ok ? result.data : null}
         initialError={result.ok ? null : result.error}
         initialQuery={query}
+        initialTotals={totals.ok ? totals.data : null}
+        initialTotalsError={totals.ok ? null : totals.error}
       />
     </>
   );

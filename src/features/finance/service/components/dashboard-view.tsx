@@ -1,7 +1,8 @@
 "use client";
-import { Landmark, Receipt, Stamp, TriangleAlert, Wallet } from "lucide-react";
+import { Banknote, Landmark, Layers, PiggyBank, Receipt, Stamp, TriangleAlert, Wallet } from "lucide-react";
 import { GroupedBarChart } from "@/components/dashboard/bar-chart";
 import { ChartCard } from "@/components/dashboard/chart-card";
+import { ColumnChart } from "@/components/dashboard/column-chart";
 import { AttentionList } from "@/components/dashboard/attention-list";
 import {
   DashboardError,
@@ -22,9 +23,18 @@ import { formatMoney } from "@/lib/money";
 import { eatDayToUtcRange } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { loadFinanceDashboardAction } from "../actions";
-import { financeAttention, revenueCurrencies } from "../dashboard";
+import {
+  clearingCurrencies,
+  financeAttention,
+  floatCurrencies,
+  ledgerBreaksColumns,
+  merchantBalanceCurrencies,
+  revenueCurrencies,
+  topChargeTypes,
+} from "../dashboard";
 import {
   amountChange,
+  balancesHref,
   findingsHref,
   type FinanceDashboard,
   type NetRevenueBucket,
@@ -115,6 +125,7 @@ export function FinanceDashboardView({
               title="Net revenue"
               hue="blue"
               period={label}
+              className="min-h-112"
               action={{
                 href: `/finance/revenue?from=${period.fromDay}&to=${period.toDay}`,
                 label: "View revenue",
@@ -126,16 +137,27 @@ export function FinanceDashboardView({
               <CurrencyTable rows={data.revenue} />
             </ChartCard>
           </div>
-          <div className="grid gap-5">
+          <div className={PAIR}>
             <ChartCard
               title="Revenue and costs"
               hue="teal"
               period={`${label} vs ${against}`}
-              className="min-w-0"
+              className="min-h-112"
             >
               <RevenueAgainstBefore data={data} against={against} />
             </ChartCard>
+            <ChartCard title="Reconciliation breaks by check" hue="red" period="Right now">
+              <LedgerBreaksChart data={data} />
+            </ChartCard>
           </div>
+          <ChartCard
+            title="Top charge types"
+            hue="orange"
+            period={label}
+            action={{ href: "/finance/revenue", label: "View revenue" }}
+          >
+            <ChargeTypeTable data={data} />
+          </ChartCard>
         </div>
       )}
     </section>
@@ -158,6 +180,11 @@ function figures(data: FinanceDashboard): StatementFigure[] {
     ? moneyLineColumns(data.series, data.previousSeries, data.unit, currency, netOf)
     : null;
   const findings = openFindings(data);
+  const { main: merchantMain, others: merchantOthers } = merchantBalanceCurrencies(data);
+  const frozenMerchants = data.merchantBalances.totalsByStatus.FROZEN ?? 0;
+  const { main: floatMain, others: floatOthers } = floatCurrencies(data);
+  const { main: clearingMain, others: clearingOthers } = clearingCurrencies(data);
+  const { staleFloatAccounts, staleClearingAccounts } = data.floatPosition;
   return [
     {
       id: "net",
@@ -214,6 +241,42 @@ function figures(data: FinanceDashboard): StatementFigure[] {
       value: String(findings),
       warn: findings > 0,
     },
+    {
+      id: "merchantBalances",
+      label: "Merchant balances",
+      icon: PiggyBank,
+      hue: "teal",
+      href: balancesHref(),
+      value: merchantMain ? formatMoney(merchantMain.amount, merchantMain.currency) : "None yet",
+      note:
+        [
+          frozenMerchants > 0 ? `${frozenMerchants} merchant${frozenMerchants === 1 ? "" : "s"} frozen` : "",
+          merchantOthers.length ? `+${merchantOthers.length} currency` : "",
+        ]
+          .filter(Boolean)
+          .join(" · ") || undefined,
+      warn: frozenMerchants > 0,
+    },
+    {
+      id: "payoutFloat",
+      label: "Payout float",
+      icon: Banknote,
+      hue: "blue",
+      href: "/finance/float",
+      value: floatMain ? formatMoney(floatMain.amount, floatMain.currency) : "None yet",
+      note: floatOthers.length ? `+${floatOthers.length} currency` : undefined,
+      warn: staleFloatAccounts > 0,
+    },
+    {
+      id: "collectionClearing",
+      label: "Collection clearing",
+      icon: Layers,
+      hue: "amber",
+      href: "/finance/float",
+      value: clearingMain ? formatMoney(clearingMain.amount, clearingMain.currency) : "None yet",
+      note: clearingOthers.length ? `+${clearingOthers.length} currency` : undefined,
+      warn: staleClearingAccounts > 0,
+    },
   ];
 }
 
@@ -231,6 +294,30 @@ function CurrencyTable({ rows }: { rows: readonly RevenueTotals[] }) {
         cells: [
           <Money key="fee" amount={row.feeRevenue} currency={row.currency} />,
           <Money key="net" amount={row.netRevenue} currency={row.currency} />,
+        ],
+      }))}
+    />
+  );
+}
+
+/** The charge types earning the most fee revenue this period, in the leading currency. */
+function ChargeTypeTable({ data }: { data: FinanceDashboard }) {
+  const { main } = revenueCurrencies(data);
+  const rows = main ? topChargeTypes(data, 5) : [];
+  return (
+    <RankedTable
+      caption="Top charge types by fee revenue"
+      columns={["Charge type", "Charges", "Revenue"]}
+      empty="Nothing earned in the period."
+      rows={rows.map((row) => ({
+        key: String(row.chargeTypeId),
+        name: row.chargeTypeName ?? `#${row.chargeTypeId}`,
+        href: "/finance/revenue",
+        cells: [
+          <span key="count" className="figures">
+            {row.count.toLocaleString("en-GB")}
+          </span>,
+          <Money key="amount" amount={row.cents} currency={main?.currency ?? ""} />,
         ],
       }))}
     />
@@ -257,6 +344,7 @@ function RevenueAgainstBefore({ data, against }: { data: FinanceDashboard; again
     row ? row[key] : "0.00";
   return (
     <GroupedBarChart
+      height={360}
       empty="Nothing earned or charged in the period."
       caption={`${currency}, this period against the ${against}`}
       series={[
@@ -278,12 +366,25 @@ function RevenueAgainstBefore({ data, against }: { data: FinanceDashboard; again
   );
 }
 
+/** How many of the ledger's own checks are failing right now, independent of the period on screen. */
+function LedgerBreaksChart({ data }: { data: FinanceDashboard }) {
+  return (
+    <ColumnChart
+      columns={ledgerBreaksColumns(data)}
+      label="Breaks"
+      empty="The ledger balances everywhere."
+      caption="Trial balance, unbalanced entries and balance mismatches, right now"
+    />
+  );
+}
+
 function NetRevenueChart({ data, against }: { data: FinanceDashboard; against: string }) {
   const { main, now, others } = revenueCurrencies(data);
   if (!main || (!now && !data.previousRevenue.length))
     return <Empty>Nothing earned or charged in the period.</Empty>;
   return (
     <MoneyAreaChart
+      height={360}
       columns={moneyLineColumns(data.series, data.previousSeries, data.unit, main.currency, netOf)}
       label="Net revenue"
       previousLabel={`The ${against}`}

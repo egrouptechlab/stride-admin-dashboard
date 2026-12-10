@@ -6,7 +6,7 @@ import type { MockTables, PrincipalType } from "@/types/db";
 // Awaiting approval: 502 and 512 (made by the operator; 512 has a PEP screen in review), 515 (a
 // settlement job), batch 2 (made by joseph.mwangi: four eyes), 514 (Acme's ERP: Acme decides) and
 // 518 (made by joseph.mwangi, with an open sanctions hit and PEP review). Open screening: 512, 513, 518.
-// Merchant principals: 18 jane.wairimu (Acme user), api_clients 1 "Acme ERP" and 3 "Baraka payroll".
+// Merchant principals: 21 jane.wairimu (Acme user), api_clients 1 "Acme ERP" and 3 "Baraka payroll".
 // Raw provider payloads hold full numbers, as providers send them; the BFF masks them on the way out.
 
 type PayoutTables = Pick<
@@ -31,7 +31,7 @@ type PayoutTables = Pick<
 const OPERATOR = 8;
 const APPROVER = 9;
 const SECOND_APPROVER = 10;
-const ACME_USER = 18;
+const ACME_USER = 21;
 const ACME_ERP = 1;
 const BARAKA_PAYROLL = 3;
 

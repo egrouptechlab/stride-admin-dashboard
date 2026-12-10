@@ -6,6 +6,7 @@ import { ActionDialog } from "@/components/ui/action-dialog";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/form-styles";
 import { MoneyInput } from "@/components/ui/money-input";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { SegmentedFilter } from "@/components/ui/segmented-filter";
 import { useActionSubmit } from "@/components/ui/use-action-submit";
 import { formatMoney, parseWholeAmount } from "@/lib/money";
@@ -154,20 +155,16 @@ function RecordSettlementForm({
           <span>
             Payout float <span className="text-psp-danger">*</span>
           </span>
-          <select
+          <SearchableSelect
             name="payoutAccountId"
-            value={floatId}
+            value={floatId || null}
             disabled={submit.busy}
-            onChange={(event) => setFloatId(Number(event.target.value))}
-            className={cn(fieldClass, "font-normal")}
-          >
-            <option value={0}>Choose a float</option>
-            {floats.map((float) => (
-              <option key={float.payoutAccountId} value={float.payoutAccountId}>
-                {float.name}
-              </option>
-            ))}
-          </select>
+            required
+            onChange={(next) => setFloatId(Number(next ?? 0))}
+            options={floats.map((float) => ({ value: float.payoutAccountId, label: float.name }))}
+            emptyLabel="Choose a float"
+            label="Float"
+          />
           {submit.fieldErrors.payoutAccountId && (
             <span className="mt-1 text-note font-normal text-psp-danger">
               {submit.fieldErrors.payoutAccountId}

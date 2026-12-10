@@ -13,8 +13,14 @@ import { statusLook } from "@/lib/status";
 import { formatDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { decideAdjustmentAction } from "../adjustment-actions";
-import { ADJUSTMENT_LOOKS, type Adjustment } from "../adjustments";
-import { ACCOUNT_LOOKS, ACCOUNT_TYPE_LABELS, entryHref, statementHref } from "../model";
+import { ADJUSTMENT_LOOKS, adjustmentLabel, type Adjustment } from "../adjustments";
+import {
+  ACCOUNT_LOOKS,
+  ACCOUNT_TYPE_LABELS,
+  entryHref,
+  isZeroAmount,
+  statementHref,
+} from "../service/model";
 import { TABLE } from "@/components/ui/table-styles";
 
 const cell = TABLE.cell;
@@ -38,7 +44,9 @@ export function AdjustmentDetail({
   const look = statusLook(ADJUSTMENT_LOOKS, adjustment.status);
   const amount = formatMoney(adjustment.totalAmount, adjustment.currency);
   const waiting = adjustment.status === "PENDING_APPROVAL";
-  const blocked = adjustment.lines.filter((line) => line.account.status !== "ACTIVE");
+  const label = adjustmentLabel(adjustment.id);
+  const inactive = (status: string | null) => status !== null && status !== "ACTIVE";
+  const blocked = adjustment.lines.filter((line) => inactive(line.account.status));
   const done = (message: string) => {
     toast.success(message);
     setDeciding(null);
@@ -64,6 +72,17 @@ export function AdjustmentDetail({
     ],
     ["Prepared", `${adjustment.requestedBy.name} · ${formatDateTime(adjustment.createdAt)}`],
   ];
+  if (adjustment.reversesEntryId)
+    facts.push([
+      "Reverses",
+      <Link
+        key="reverses"
+        href={entryHref(adjustment.reversesEntryId)}
+        className="font-mono font-semibold text-primary hover:underline"
+      >
+        LE-{adjustment.reversesEntryId}
+      </Link>,
+    ]);
   if (adjustment.decidedBy)
     facts.push([
       adjustment.status === "REJECTED" ? "Rejected" : "Approved",
@@ -131,7 +150,7 @@ export function AdjustmentDetail({
             </thead>
             <tbody>
               {adjustment.lines.map((line) => {
-                const status = statusLook(ACCOUNT_LOOKS, line.account.status);
+                const status = statusLook(ACCOUNT_LOOKS, line.account.status ?? "");
                 return (
                   <tr key={line.account.id} className="border-t border-psp-divider">
                     <td className={cell}>
@@ -145,20 +164,28 @@ export function AdjustmentDetail({
                             line.account.accountType}
                         </span>
                       </Link>
-                      {line.account.status !== "ACTIVE" && (
+                      {inactive(line.account.status) && (
                         <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
                       )}
                     </td>
                     <td className={cn(cell, "text-right")}>
-                      <Money amount={line.account.balance} currency={adjustment.currency} problem />
+                      {line.account.balance === null ? (
+                        <span className="text-psp-muted">—</span>
+                      ) : (
+                        <Money
+                          amount={line.account.balance}
+                          currency={adjustment.currency}
+                          problem
+                        />
+                      )}
                     </td>
                     <td className={cn(cell, "text-right")}>
-                      {line.debit !== "0" && (
+                      {!isZeroAmount(line.debit) && (
                         <Money amount={line.debit} currency={adjustment.currency} />
                       )}
                     </td>
                     <td className={cn(cell, "text-right")}>
-                      {line.credit !== "0" && (
+                      {!isZeroAmount(line.credit) && (
                         <Money amount={line.credit} currency={adjustment.currency} />
                       )}
                     </td>
@@ -199,18 +226,13 @@ export function AdjustmentDetail({
       <ConfirmActionDialog
         open={deciding === "APPROVED"}
         onClose={() => setDeciding(null)}
-        question={`Approve and post ADJ-${adjustment.id}?`}
+        question={`Approve and post ${label}?`}
         effect={`Posts ${amount} to the ledger across ${adjustment.lines.length} accounts, prepared by ${adjustment.requestedBy.name}. Balances change at once; a posted entry can only be corrected by reversing it.`}
         confirmLabel={`Post ${amount}`}
-        successMessage={`ADJ-${adjustment.id} is posted`}
+        successMessage={`${label} is posted`}
         tone="danger"
-        onConfirm={({ idempotencyKey }) =>
-          decideAdjustmentAction({
-            adjustmentId: adjustment.id,
-            decision: "APPROVED",
-            updatedAt: adjustment.updatedAt,
-            idempotencyKey,
-          })
+        onConfirm={() =>
+          decideAdjustmentAction({ adjustmentId: adjustment.id, decision: "APPROVED" })
         }
         onDone={done}
         onStale={() => router.refresh()}
@@ -218,23 +240,17 @@ export function AdjustmentDetail({
       <ConfirmActionDialog
         open={deciding === "REJECTED"}
         onClose={() => setDeciding(null)}
-        question={`Reject ADJ-${adjustment.id}?`}
+        question={`Reject ${label}?`}
         effect={`Nothing is posted. ${adjustment.requestedBy.name} sees your reason and can prepare a corrected adjustment.`}
         confirmLabel="Reject adjustment"
-        successMessage={`ADJ-${adjustment.id} is rejected`}
+        successMessage={`${label} is rejected`}
         tone="danger"
         reason={{
           label: "Reason",
           placeholder: "e.g. Wrong merchant: the payment belongs to Acme",
         }}
-        onConfirm={({ reason, idempotencyKey }) =>
-          decideAdjustmentAction({
-            adjustmentId: adjustment.id,
-            decision: "REJECTED",
-            reason,
-            updatedAt: adjustment.updatedAt,
-            idempotencyKey,
-          })
+        onConfirm={({ reason }) =>
+          decideAdjustmentAction({ adjustmentId: adjustment.id, decision: "REJECTED", reason })
         }
         onDone={done}
         onStale={() => router.refresh()}

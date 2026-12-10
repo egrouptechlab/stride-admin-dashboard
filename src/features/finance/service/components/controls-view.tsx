@@ -6,7 +6,6 @@ import { useState, useTransition } from "react";
 import {
   ArrowRight,
   BookText,
-  CircleCheck,
   Layers3,
   RefreshCw,
   Scale,
@@ -14,10 +13,14 @@ import {
   TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
-import { DataTable, type DataColumn } from "@/components/data-table/data-table";
-import { useColumnChoice } from "@/components/data-table/column-choice";
+import {
+  DataTable,
+  type DataColumn,
+  type DataTableProps,
+} from "@/components/data-table/data-table";
 import { ListToolbar } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
+import { RowActions } from "@/components/data-table/row-actions";
 import { dateSortValue } from "@/components/data-table/sorting";
 import { useClientSort } from "@/components/data-table/use-client-sort";
 import { formatCount } from "@/features/collections/service/model";
@@ -34,9 +37,11 @@ import {
   type LedgerControls,
   type ServiceError,
 } from "../model";
-import { AccountLink, Plain, Amount, EntryLink, ReportProblem, showTime } from "./cells";
+import { AccountLink, Plain, Amount, EntryLink, ReportProblem, showTime, TimeCell } from "./cells";
 
-const trialBalanceColumns: DataColumn<LedgerControls["trialBalance"][number]>[] = [
+const trialBalanceColumns = (
+  checkedAt: string
+): DataColumn<LedgerControls["trialBalance"][number]>[] => [
   {
     id: "currency",
     header: "Currency",
@@ -46,13 +51,13 @@ const trialBalanceColumns: DataColumn<LedgerControls["trialBalance"][number]>[] 
   },
   {
     id: "debitSide",
-    header: "Debit side",
+    header: "Debit balance",
     className: "text-right",
     cell: (row) => <Amount amount={row.debitSide} currency={row.currency} />,
   },
   {
     id: "creditSide",
-    header: "Credit side",
+    header: "Credit balance",
     className: "text-right",
     cell: (row) => <Amount amount={row.creditSide} currency={row.currency} />,
   },
@@ -73,8 +78,18 @@ const trialBalanceColumns: DataColumn<LedgerControls["trialBalance"][number]>[] 
   },
   {
     id: "check",
-    header: "Check",
-    cell: (row) => <CheckMark ok={isZeroAmount(row.difference)} okText="Balanced" badText="Out" />,
+    header: "Status",
+    sortValue: (row) => !isZeroAmount(row.difference),
+    cell: (row) => (
+      <StatusBadge tone={isZeroAmount(row.difference) ? "success" : "danger"} dot>
+        {isZeroAmount(row.difference) ? "Balanced" : "Out of balance"}
+      </StatusBadge>
+    ),
+  },
+  {
+    id: "checkedAt",
+    header: "Last checked",
+    cell: () => <TimeCell value={checkedAt} />,
   },
 ];
 
@@ -201,10 +216,21 @@ export function ControlsView({ data }: { data: LedgerControls }) {
         <ControlTable
           title="Trial balance"
           note="Debit and credit balances by currency"
-          tableKey="finance-controls-trial-balance"
-          columns={trialBalanceColumns}
+          columns={trialBalanceColumns(data.checkedAt)}
           rows={data.trialBalance}
           getRowId={(row) => row.currency}
+          rowActions={(row) => (
+            <RowActions
+              label={`${row.currency} trial balance`}
+              actions={[
+                {
+                  label: "View ledger accounts",
+                  icon: Layers3,
+                  onSelect: () => router.push("/finance/accounts"),
+                },
+              ]}
+            />
+          )}
           emptyTitle="No ledger accounts to check yet."
         />
       ),
@@ -216,7 +242,6 @@ export function ControlsView({ data }: { data: LedgerControls }) {
         <ControlTable
           title="Entries that don't balance"
           note="Debits and credits differ"
-          tableKey="finance-controls-entries"
           columns={unbalancedEntryColumns}
           rows={data.unbalancedEntries}
           getRowId={(row) => row.journalEntryId}
@@ -236,7 +261,6 @@ export function ControlsView({ data }: { data: LedgerControls }) {
         <ControlTable
           title="Accounts that don't match their lines"
           note="Stored balance against the newest line's running balance"
-          tableKey="finance-controls-accounts"
           columns={balanceMismatchColumns}
           rows={data.balanceMismatches}
           getRowId={(row) => row.accountId}
@@ -347,10 +371,10 @@ export function ControlsView({ data }: { data: LedgerControls }) {
 function ControlTable<T>({
   title,
   note,
-  tableKey,
   columns,
   rows,
   getRowId,
+  rowActions,
   searchText,
   searchPlaceholder,
   emptyTitle,
@@ -358,10 +382,10 @@ function ControlTable<T>({
 }: {
   title: string;
   note: string;
-  tableKey: string;
   columns: readonly DataColumn<T>[];
   rows: readonly T[];
   getRowId: (row: T) => string | number;
+  rowActions?: DataTableProps<T>["rowActions"];
   searchText?: (row: T) => string;
   searchPlaceholder?: string;
   emptyTitle: string;
@@ -370,42 +394,39 @@ function ControlTable<T>({
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<PageSize>(10);
-  const choice = useColumnChoice(tableKey, columns);
   const term = search.trim().toLowerCase();
   const matching =
     term && searchText ? rows.filter((row) => searchText(row).toLowerCase().includes(term)) : rows;
-  const sorted = useClientSort(matching, choice.visible);
+  const sorted = useClientSort(matching, columns);
   const currentPage = Math.min(page, Math.max(1, Math.ceil(sorted.rows.length / pageSize)));
   const pageRows = sorted.rows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   return (
     <Panel level={2} flush title={title} note={note}>
-      <div className="px-5 pt-4">
-        <ListToolbar
-          search={
-            searchText
-              ? {
-                  value: search,
-                  onChange: (value) => {
-                    setSearch(value);
-                    setPage(1);
-                  },
-                  label: `Search ${title.toLowerCase()}`,
-                  placeholder: searchPlaceholder,
-                }
-              : undefined
-          }
-          actions={choice.menu}
-        />
-      </div>
+      {searchText && (
+        <div className="px-5 pt-4">
+          <ListToolbar
+            search={{
+              value: search,
+              onChange: (value) => {
+                setSearch(value);
+                setPage(1);
+              },
+              label: `Search ${title.toLowerCase()}`,
+              placeholder: searchPlaceholder,
+            }}
+          />
+        </div>
+      )}
       <DataTable
         framed={false}
         look="modern"
         label={title}
-        columns={choice.visible}
+        columns={columns}
         rows={pageRows}
         {...sorted.sorting}
         getRowId={getRowId}
+        rowActions={rowActions}
         filtered={Boolean(term)}
         empty={{ title: emptyTitle, body: emptyBody }}
       />
@@ -490,23 +511,5 @@ export function ControlsUnavailable({ error }: { error: ServiceError }) {
     <div aria-busy={pending}>
       <ReportProblem error={error} onRetry={() => startTransition(() => router.refresh())} />
     </div>
-  );
-}
-
-function CheckMark({ ok, okText, badText }: { ok: boolean; okText: string; badText: string }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 text-note font-semibold",
-        ok ? "text-psp-success" : "text-psp-danger"
-      )}
-    >
-      {ok ? (
-        <CircleCheck size={14} aria-hidden="true" />
-      ) : (
-        <TriangleAlert size={14} aria-hidden="true" />
-      )}
-      {ok ? okText : badText}
-    </span>
   );
 }

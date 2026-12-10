@@ -84,6 +84,32 @@ describe("finance reports api", () => {
     expect(result.data.amountByCurrency[0].amount).toBe("90071992547409931.25");
   });
 
+  it("reads a hold's merchant and account names, and leaves them null when finance-service sends none", async () => {
+    const [older] = holdsPayload.page.records;
+    const named = {
+      ...older,
+      organisationId: 900001,
+      merchantName: "Acme Stores",
+      payoutAccountName: "Acme B2C",
+      paybillShortcode: "600123",
+    };
+    const { client } = fakeClient({
+      ...holdsPayload,
+      page: { ...holdsPayload.page, records: [named, older] },
+    });
+    const result = await createFinanceReportsApi(client, "token").holds(defaultHoldsQuery());
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const [withNames, withoutNames] = result.data.page.records;
+    expect(withNames).toMatchObject({
+      merchantName: "Acme Stores",
+      payoutAccountName: "Acme B2C",
+      paybillShortcode: "600123",
+    });
+    expect(withoutNames.merchantName).toBeNull();
+    expect(withoutNames.payoutAccountName).toBeNull();
+  });
+
   it("keeps a finding's missing figures null, never a made-up zero", async () => {
     const { client } = fakeClient({
       records: [

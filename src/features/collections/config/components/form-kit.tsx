@@ -6,6 +6,7 @@ import { ActionDialog } from "@/components/ui/action-dialog";
 import { Button } from "@/components/ui/button";
 import { fieldProps } from "@/components/ui/field-error";
 import { FormField } from "@/components/ui/form-field";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { useActionSubmit } from "@/components/ui/use-action-submit";
 import type { ActionResult } from "@/lib/api/action-result";
@@ -217,18 +218,14 @@ export function SelectField({
       hint={hint}
       className={wide ? "sm:col-span-2" : undefined}
     >
-      <select
-        {...fieldProps(errors, name, Boolean(hint))}
-        defaultValue={defaultValue ?? ""}
+      <SearchableSelect
+        name={name}
+        defaultValue={defaultValue ?? null}
+        options={options.map((option) => ({ value: option.value, label: option.label }))}
+        emptyLabel={placeholder}
+        label={label}
         required={required}
-      >
-        <option value="">{placeholder}</option>
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+      />
     </FormField>
   );
 }

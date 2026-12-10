@@ -5,7 +5,7 @@ import { PERMISSIONS } from "@/lib/auth/catalog";
 import { hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
 import { textParam } from "@/lib/url-params";
-import { financeApi } from "@/features/finance/api";
+import { financeReportsApi } from "@/features/finance/service/api";
 import { AdjustmentEditor } from "@/features/finance/components/adjustment-editor";
 
 /**
@@ -18,9 +18,11 @@ export default async function NewAdjustmentPage({
   const session = await requireSession();
   if (!hasPermission(session.grants, PERMISSIONS.ledgerAdjust)) notFound();
   const params = await searchParams;
-  // The currencies the ledger keeps books in: one trial balance row each.
-  const controls = await financeApi.controls().catch(() => null);
-  const currencies = controls?.trialBalance.map((row) => row.currency) ?? [];
+  // The currencies the ledger keeps books in: one trial balance row each, live from finance-service.
+  const controls = await financeReportsApi()
+    .then((api) => api.controls())
+    .catch(() => null);
+  const currencies = controls?.ok ? controls.data.trialBalance.map((row) => row.currency) : [];
   return (
     <>
       <PageHeading title="New adjustment" section="Finance" />

@@ -79,18 +79,14 @@ export function platformRefusalMessage(code: string | undefined, fallback: strin
   return code ? `${fallback} (${code})` : fallback;
 }
 
-const hidden = (text: string, keep: number) =>
-  `${"•".repeat(Math.max(text.length - keep, 0))}${text.slice(-keep)}`;
-
-/** The destination for a list: a phone, till or paybill number's last 3 digits, a bank account's last 4. */
-export function maskDestination(payment: PlatformPayment): string {
-  if (payment.destinationType === "MPESA") return `M-Pesa ${hidden(payment.phoneNumber ?? "", 3)}`;
-  if (payment.destinationType === "IM_ACCOUNT")
-    return `I&M ${hidden(payment.bankAccountNumber ?? "", 4)}`;
-  if (payment.destinationType === "TILL") return `Till ${hidden(payment.shortCode ?? "", 3)}`;
+/** The destination in full, with its kind: the list and the approval both need to show where the money goes. */
+export function destinationText(payment: PlatformPayment): string {
+  if (payment.destinationType === "MPESA") return `M-Pesa ${payment.phoneNumber ?? ""}`;
+  if (payment.destinationType === "IM_ACCOUNT") return `I&M ${payment.bankAccountNumber ?? ""}`;
+  if (payment.destinationType === "TILL") return `Till ${payment.shortCode ?? ""}`;
   if (payment.destinationType === "PAYBILL")
-    return `Paybill ${hidden(payment.shortCode ?? "", 3)} · ${payment.accountReference ?? ""}`;
-  return `Bank ${payment.bankCode ?? ""} ${hidden(payment.bankAccountNumber ?? "", 4)}`;
+    return `Paybill ${payment.shortCode ?? ""} · ${payment.accountReference ?? ""}`;
+  return `Bank ${payment.bankCode ?? ""} · ${payment.bankAccountNumber ?? ""}`;
 }
 
 /** The whole destination, for the approval: what Finance will pay. */
@@ -158,18 +154,16 @@ export function validateDestination(
 
 /**
  * What the viewer may do with a payment waiting for approval: the proposer never approves their
- * own (Finance refuses it too, as SAME_ACTOR), so they see why instead of the button.
+ * own (Finance refuses it too, as SAME_ACTOR), so the approve button is left out for them.
  */
 export function platformDecision(
   payment: PlatformPayment,
   selfId: number,
   can: { approve: boolean; reject: boolean }
-): { approve: boolean; reject: boolean; note: string | null } {
-  const proposer = payment.proposedBy === selfId;
+): { approve: boolean; reject: boolean } {
   return {
-    approve: can.approve && !proposer,
+    approve: can.approve && payment.proposedBy !== selfId,
     reject: can.reject,
-    note: can.approve && proposer ? "You proposed this; another person must approve it." : null,
   };
 }
 
@@ -185,12 +179,19 @@ export type PlatformFloat = {
   providerCode: string;
 };
 
+/** What a source's provider is called in the portal: Safaricom's B2C shortcode, or I&M's bank. */
+export function providerLabel(providerCode: string): string {
+  if (providerCode === "SAF_KE") return "Safaricom";
+  if (providerCode === "IM_KE") return "I&M Bank";
+  return providerCode;
+}
+
 /**
  * What a source can pay, by provider: Safaricom's B2C sends to M-Pesa numbers only; I&M also sends
  * to banks, I&M accounts, paybills and tills. Anything else is refused by Payout at the quote.
  */
 export function destinationsFor(providerCode: string): PlatformDestinationType[] {
-  if (providerCode === "SAF_KE") return ["MPESA"];
+  if (providerCode === "SAF_KE") return ["MPESA", "PAYBILL", "TILL"];
   if (providerCode === "IM_KE") return ["MPESA", "BANK", "IM_ACCOUNT", "PAYBILL", "TILL"];
   return [];
 }

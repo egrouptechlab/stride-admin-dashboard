@@ -4,7 +4,7 @@ import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FieldGrid } from "@/components/ui/record-parts";
 import { Money } from "@/components/ui/money";
-import { filterSelectClass } from "@/components/ui/form-styles";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { titleCase } from "@/lib/format";
 import { formatDateTime } from "@/lib/time";
 import { lookupReferenceAction } from "../actions";
@@ -65,18 +65,18 @@ export function ReferenceLookup({
       >
         <label className="flex flex-col gap-1.5 text-body font-semibold text-psp-ink-soft">
           Paybill
-          <select
+          <SearchableSelect
             value={paybillId}
-            onChange={(event) => setPaybillId(Number(event.target.value))}
-            className={filterSelectClass}
-          >
-            {paybills.map((paybill) => (
-              <option key={paybill.id} value={paybill.id}>
-                {paybill.shortcode} · {paybill.name}
-                {paybill.status !== "ACTIVE" ? ` (${titleCase(paybill.status)})` : ""}
-              </option>
-            ))}
-          </select>
+            onChange={(next) => setPaybillId(Number(next))}
+            options={paybills.map((paybill) => ({
+              value: paybill.id,
+              label: `${paybill.shortcode} · ${paybill.name}${
+                paybill.status !== "ACTIVE" ? ` (${titleCase(paybill.status)})` : ""
+              }`,
+            }))}
+            emptyLabel="Choose a paybill"
+            label="Paybill"
+          />
         </label>
         <label className="flex min-w-[220px] flex-1 flex-col gap-1.5 text-body font-semibold text-psp-ink-soft">
           Reference code, as the customer typed it

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { chooseOption } from "@/test/searchable-select";
 import { PhoneField } from "./phone-field";
 
 afterEach(cleanup);
@@ -13,16 +14,16 @@ describe("phone field", () => {
     const hidden = container.querySelector<HTMLInputElement>('input[type="hidden"]')!;
     expect(hidden.name).toBe("phoneNumber");
     expect(hidden.value).toBe("0717176167");
-    expect(screen.getByRole("combobox", { name: "Phone number country" })).toHaveValue("KE");
+    expect(screen.getByRole("combobox", { name: "Phone number country" })).toHaveValue(
+      "Kenya (+254)"
+    );
   });
 
-  it("switches country and keeps the number's digits", () => {
+  it("switches country and keeps the number's digits", async () => {
     const { container } = render(<PhoneField name="phoneNumber" errors={{}} />);
     const input = container.querySelector<HTMLInputElement>("#field-phoneNumber")!;
     fireEvent.change(input, { target: { value: "0712345678" } });
-    fireEvent.change(screen.getByRole("combobox", { name: "Phone number country" }), {
-      target: { value: "UG" },
-    });
+    await chooseOption("Phone number country", "Uganda", "Uganda (+256)");
     expect(container.querySelector<HTMLInputElement>('input[type="hidden"]')!.value).toBe(
       "256712345678"
     );

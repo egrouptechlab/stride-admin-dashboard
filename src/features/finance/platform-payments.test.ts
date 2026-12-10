@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   PLATFORM_PAYMENT_STATUSES,
   destinationLines,
+  destinationText,
   destinationsFor,
-  maskDestination,
   platformDecision,
   platformFloatOptions,
   platformRefusalMessage,
+  providerLabel,
   proposalAvailability,
   validateDestination,
   type PlatformPayment,
@@ -116,9 +117,9 @@ describe("platform payment wording", () => {
 });
 
 describe("destinations", () => {
-  it("masks a phone to its last 3 digits and a bank account to its last 4", () => {
-    expect(maskDestination(base)).toBe("M-Pesa •••••••••678");
-    expect(maskDestination(bank)).toBe("Bank 01 ••••••6789");
+  it("shows the whole destination with its kind, unmasked", () => {
+    expect(destinationText(base)).toBe("M-Pesa 254712345678");
+    expect(destinationText(bank)).toBe("Bank 01 · 0123456789");
   });
 
   it("shows the full destination for the approval", () => {
@@ -130,12 +131,9 @@ describe("destinations", () => {
     ]);
   });
 
-  it("masks a paybill or till number to its last 3 digits, the paybill keeping its account", () => {
-    expect(maskDestination(paybill)).toBe("Paybill •••880 · ACC-77");
-    expect(maskDestination(till)).toBe("Till ••••456");
-  });
-
-  it("shows a paybill's number and account reference, and a till's number", () => {
+  it("shows a paybill's number with its account reference, and a till's number", () => {
+    expect(destinationText(paybill)).toBe("Paybill 888880 · ACC-77");
+    expect(destinationText(till)).toBe("Till 5123456");
     expect(destinationLines(paybill)).toEqual([
       ["Paybill number", "888880"],
       ["Account reference", "ACC-77"],
@@ -143,12 +141,17 @@ describe("destinations", () => {
     expect(destinationLines(till)).toEqual([["Till number", "5123456"]]);
   });
 
-  it("masks an I&M account to its last 4 digits and shows its number and name for the approval", () => {
-    expect(maskDestination(imAccount)).toBe("I&M ••••••0300");
+  it("shows an I&M account's full number, and its number and name for the approval", () => {
+    expect(destinationText(imAccount)).toBe("I&M 0100200300");
     expect(destinationLines(imAccount)).toEqual([
       ["I&M account number", "0100200300"],
       ["Account name", "Acme Ltd"],
     ]);
+  });
+
+  it("names a source's provider", () => {
+    expect(providerLabel("SAF_KE")).toBe("Safaricom");
+    expect(providerLabel("IM_KE")).toBe("I&M Bank");
   });
 
   it("needs an I&M account's number and name", () => {
@@ -214,17 +217,10 @@ describe("destinations", () => {
 describe("who may decide", () => {
   const both = { approve: true, reject: true };
   it("lets someone else approve", () => {
-    expect(platformDecision(base, 9, both)).toEqual({ approve: true, reject: true, note: null });
+    expect(platformDecision(base, 9, both)).toEqual({ approve: true, reject: true });
   });
-  it("keeps the proposer from approving their own, saying why", () => {
-    expect(platformDecision(base, 7, both)).toEqual({
-      approve: false,
-      reject: true,
-      note: "You proposed this; another person must approve it.",
-    });
-  });
-  it("shows no note to a proposer who can't approve anyway", () => {
-    expect(platformDecision(base, 7, { approve: false, reject: true }).note).toBeNull();
+  it("keeps the proposer from approving their own, leaving Reject open", () => {
+    expect(platformDecision(base, 7, both)).toEqual({ approve: false, reject: true });
   });
 });
 
@@ -268,8 +264,8 @@ describe("source floats", () => {
     expect(platformFloatOptions([account("PAYOUT_FLOAT", "3")], [])).toEqual([]);
   });
 
-  it("lets a Safaricom float pay M-Pesa numbers only, and an I&M float every destination", () => {
-    expect(destinationsFor("SAF_KE")).toEqual(["MPESA"]);
+  it("lets a Safaricom float pay M-Pesa numbers, paybills and tills, and an I&M float every destination", () => {
+    expect(destinationsFor("SAF_KE")).toEqual(["MPESA", "PAYBILL", "TILL"]);
     expect(destinationsFor("IM_KE")).toEqual(["MPESA", "BANK", "IM_ACCOUNT", "PAYBILL", "TILL"]);
     expect(destinationsFor("OTHER")).toEqual([]);
   });

@@ -3,7 +3,6 @@ import {
   adjustmentBody,
   adjustmentProblems,
   entryTotals,
-  mirrorLines,
   type AdjustmentDraft,
   type DraftLine,
 } from "./adjustments";
@@ -132,19 +131,5 @@ describe("what is sent", () => {
 
   it("sends nothing while the editor has problems", () => {
     expect(adjustmentBody(draft([line(7, "500"), line(31, "", "400")]))).toBeNull();
-  });
-});
-
-describe("a reversal's lines (spec FIN-06)", () => {
-  it("are the entry's lines with debit and credit swapped", () => {
-    expect(
-      mirrorLines([
-        { account: { id: 3, name: "Clearing" }, debit: "12500", credit: "0" },
-        { account: { id: 31, name: "Acme" }, debit: "0", credit: "12350" },
-      ])
-    ).toEqual([
-      { account: { id: 3, name: "Clearing" }, debit: "0", credit: "12500" },
-      { account: { id: 31, name: "Acme" }, debit: "12350", credit: "0" },
-    ]);
   });
 });

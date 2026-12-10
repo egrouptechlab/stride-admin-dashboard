@@ -9,6 +9,7 @@ import { ForgotView, SentView } from "./views/forgot-password-views";
 import { ResetDoneView, ResetView } from "./views/new-password-views";
 import { OtpView } from "./views/otp-view";
 import { SignInView } from "./views/sign-in-view";
+import { TestAccess } from "./views/test-access";
 import { WelcomeView } from "./views/welcome-view";
 
 export function safeRedirectTarget(value: string | null): string {
@@ -21,10 +22,15 @@ export function safeRedirectTarget(value: string | null): string {
   return url.origin === base ? `${url.pathname}${url.search}${url.hash}` : "/";
 }
 
-/** Mock mode only: the demo account the form is prefilled with. Nothing is printed on the page. */
+/**
+ * Mock mode only: the demo account the form is prefilled with, and the test accounts listed under
+ * the sign-in form. Live mode gets none of this.
+ */
 export interface DemoCredentials {
   username: string;
   password: string;
+  otp: string;
+  accounts: readonly { username: string; name: string; role: string }[];
 }
 
 type View = "login" | "otp" | "forgot" | "sent" | "reset" | "done" | "welcome";
@@ -102,6 +108,7 @@ export function LoginForm({ demo }: { demo?: DemoCredentials }) {
             }}
             onForgot={() => setView("forgot")}
           />
+          {demo?.accounts.length ? <TestAccess demo={demo} /> : null}
         </div>
       )}
       {view === "otp" && channels && (

@@ -1,235 +1,264 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-const cookieStore = { get: vi.fn() };
-vi.mock("next/headers", () => ({ cookies: vi.fn(async () => cookieStore) }));
-const sessionApi = vi.hoisted(() => ({ calls: 0 }));
-vi.mock("@/lib/api/session-api", async (original) => {
-  const actual = await original<typeof import("@/lib/api/session-api")>();
-  return {
-    ...actual,
-    withSessionApi: (async (...args: Parameters<typeof actual.withSessionApi>) => {
-      sessionApi.calls += 1;
-      return actual.withSessionApi(...args);
-    }) as typeof actual.withSessionApi,
-  };
-});
-import { DEMO_STAFF } from "@/lib/mock-api/seed";
-import { getMockStore, issueMockToken, resetMockStore } from "@/lib/mock-api/store";
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
+
+const can = vi.hoisted(() => ({ codes: new Set<string>() }));
+vi.mock("@/lib/auth/session-server", () => ({
+  sessionCan: vi.fn(async (...codes: string[]) => codes.some((code) => can.codes.has(code))),
+  requireSession: vi.fn(async () => ({ user: { id: 7 } })),
+}));
+
+import { revalidatePath } from "next/cache";
+import { PERMISSIONS } from "@/lib/auth/catalog";
 import {
   decideAdjustmentAction,
-  loadAdjustmentAccountsAction,
+  loadAdjustmentAction,
   loadAdjustmentsPageAction,
   prepareAdjustmentAction,
   reverseEntryAction,
 } from "./adjustment-actions";
 import type { AdjustmentDraft } from "./adjustments";
 
-// FIN-06 actions: permission first (no BFF call), then the editor's rules on their fields, then
-// the BFF's refusals passed through with their codes.
+/*
+ * FIN-06 actions through the real finance-service client and transport against a fake fetch, so
+ * Finance's own shapes (LedgerAdjustmentView, the error envelope) are what the schemas read.
+ * Amounts are JSON numbers, as Jackson writes BigDecimal; times are UTC without a zone.
+ */
 
-const signInAs = (username: string) =>
-  cookieStore.get.mockReturnValue({
-    value: issueMockToken(DEMO_STAFF.findIndex((staff) => staff.username === username) + 1),
-  });
-const key = () => crypto.randomUUID();
+const adjustmentId = "3f2a9c10-6f54-4a0a-8a11-3c1c1f4b7d20";
+const reference = "0b9e2f0e-6f54-4a0a-8a11-3c1c1f4b7d21";
 
-function feeRefund(amount = "500"): AdjustmentDraft {
-  const store = getMockStore();
-  const fee = store.ledger_account.find((row) => row.account_type === "FEE_REVENUE")!;
-  const merchant = store.ledger_account.find(
-    (row) => row.account_type === "MERCHANT_AVAILABLE" && BigInt(row.balance) > BigInt(0)
-  )!;
-  return {
+const view = (status: string, proposedBy = 7, extra: Record<string, unknown> = {}) =>
+  JSON.stringify({
+    adjustmentId,
+    reference,
+    sourceReference: "received_payment:8812",
+    description: "Fee charged twice",
     currency: "KES",
-    description: "Fee charged twice on SJK3L9XQ2P",
-    source_reference: "received_payment:8812",
+    totalAmount: 500.0,
+    reversesEntryId: null,
+    status,
+    proposedBy,
+    decidedBy: null,
+    rejectionReason: null,
+    journalEntryId: null,
+    createdAt: "2026-12-09T07:30:00",
+    updatedAt: "2026-12-09T07:30:00",
     lines: [
-      { accountId: fee.id, debit: amount, credit: "" },
-      { accountId: merchant.id, debit: "", credit: amount },
+      {
+        accountId: 5,
+        accountName: "FEE_REVENUE ",
+        accountType: "FEE_REVENUE",
+        balance: 12000.0,
+        accountStatus: "ACTIVE",
+        debit: 500.0,
+        credit: 0.0,
+      },
+      {
+        accountId: 6,
+        accountName: "MERCHANT_AVAILABLE 50",
+        accountType: "MERCHANT_AVAILABLE",
+        balance: 0.0,
+        accountStatus: "FROZEN",
+        debit: 0.0,
+        credit: 500.0,
+      },
     ],
+    ...extra,
+  });
+
+const ok = (payload: string) =>
+  new Response(`{"resultCode":200,"success":true,"message":"OK","payload":${payload}}`, {
+    status: 200,
+  });
+const refused = (status: number, errorCode: string, message: string) =>
+  new Response(JSON.stringify({ resultCode: status, success: false, errorCode, message }), {
+    status,
+  });
+
+let fetchMock: ReturnType<typeof vi.fn>;
+const answer = (response: Response) => fetchMock.mockImplementation(async () => response);
+const sent = (call = 0) => {
+  const [url, init] = fetchMock.mock.calls[call] as unknown as [URL, RequestInit];
+  return {
+    url: url.toString(),
+    headers: init.headers as Record<string, string>,
+    body: init.body ? JSON.parse(String(init.body)) : undefined,
   };
-}
+};
+
+const draft = (credit = "500"): AdjustmentDraft => ({
+  currency: "KES",
+  description: " Fee charged twice ",
+  source_reference: "received_payment:8812",
+  lines: [
+    { accountId: 5, debit: "500", credit: "" },
+    { accountId: 6, debit: "", credit },
+  ],
+});
 
 beforeEach(() => {
-  resetMockStore();
-  sessionApi.calls = 0;
+  can.codes = new Set();
+  vi.stubEnv("FINANCE_SERVICE_BASE_URL", "https://finance.test");
+  vi.stubEnv("FINANCE_SERVICE_OPS_TOKEN", "ops-token");
+  fetchMock = vi.fn(async () => ok(view("PENDING_APPROVAL")));
+  vi.stubGlobal("fetch", fetchMock);
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(console, "info").mockImplementation(() => {});
+  vi.mocked(revalidatePath).mockClear();
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("preparing an adjustment", () => {
-  it("refuses anyone without psp.ledger.adjust before calling the BFF", async () => {
-    signInAs("samuel.kariuki");
-    const reply = await prepareAdjustmentAction({ draft: feeRefund(), idempotencyKey: key() });
-    expect(reply).toMatchObject({ success: false, resultCode: 403 });
-    expect(sessionApi.calls).toBe(0);
+  it("refuses anyone without psp.ledger.adjust before calling Finance", async () => {
+    const reply = await prepareAdjustmentAction({ draft: draft(), idempotencyKey: reference });
+    expect(reply).toMatchObject({ success: false, resultCode: 403, adjustmentId: null });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("puts the editor's problems on their fields before calling the BFF", async () => {
-    signInAs("lucy.chebet");
-    const draft = feeRefund();
-    draft.lines[1].credit = "400";
-    const reply = await prepareAdjustmentAction({ draft, idempotencyKey: key() });
+  it("puts the editor's problems on their fields before calling Finance", async () => {
+    can.codes = new Set([PERMISSIONS.ledgerAdjust]);
+    const reply = await prepareAdjustmentAction({ draft: draft("400"), idempotencyKey: reference });
     expect(reply.resultCode).toBe(422);
     expect(reply.fieldErrors).toEqual({ lines: "Debits and credits differ by KES 100" });
-    expect(sessionApi.calls).toBe(0);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("prepares it, returning its id, and prepares once for a retry", async () => {
-    signInAs("lucy.chebet");
-    const idempotencyKey = key();
-    const first = await prepareAdjustmentAction({ draft: feeRefund(), idempotencyKey });
-    expect(first).toMatchObject({ success: true, resultCode: 201 });
-    const again = await prepareAdjustmentAction({ draft: feeRefund(), idempotencyKey });
-    expect(again.data!.id).toBe(first.data!.id);
-  });
+  it("sends the signed-in user, the submission as the reference, and whole-unit numbers", async () => {
+    can.codes = new Set([PERMISSIONS.ledgerAdjust]);
+    const reply = await prepareAdjustmentAction({ draft: draft(), idempotencyKey: reference });
 
-  it("passes the BFF's refusal of a line through on that line", async () => {
-    signInAs("lucy.chebet");
-    const draft = feeRefund();
-    getMockStore().ledger_account.find((row) => row.id === draft.lines[1].accountId)!.status =
-      "FROZEN";
-    const reply = await prepareAdjustmentAction({ draft, idempotencyKey: key() });
-    expect(reply.resultCode).toBe(422);
-    expect(reply.fieldErrors?.["lines.1.account_id"]).toBeTruthy();
+    expect(reply).toMatchObject({ success: true, adjustmentId });
+    expect(reply.message).toBe("ADJ-3F2A9C10 is waiting for approval");
+    const request = sent();
+    expect(request.url).toBe("https://finance.test/ops/adjustments");
+    expect(request.headers["X-User-Id"]).toBe("7");
+    expect(request.headers["X-Finance-Ops-Token"]).toBe("ops-token");
+    expect(request.body).toEqual({
+      reference,
+      sourceReference: "received_payment:8812",
+      description: "Fee charged twice",
+      currency: "KES",
+      lines: [
+        { accountId: 5, debit: 500 },
+        { accountId: 6, credit: 500 },
+      ],
+    });
+    expect(revalidatePath).toHaveBeenCalledWith("/finance/adjustments", "layout");
   });
 });
 
-describe("deciding an adjustment", () => {
-  const prepared = async () => {
-    signInAs("lucy.chebet");
-    const id = (await prepareAdjustmentAction({ draft: feeRefund(), idempotencyKey: key() })).data!
-      .id;
-    return getMockStore().ledger_adjustment.find((row) => row.id === id)!;
-  };
-
-  it("refuses anyone without psp.ledger.adjust, and a rejection without a reason, before the BFF", async () => {
-    const row = await prepared();
-    signInAs("samuel.kariuki");
-    sessionApi.calls = 0;
-    const input = { adjustmentId: row.id, updatedAt: row.updated_at, idempotencyKey: key() };
-    expect(await decideAdjustmentAction({ ...input, decision: "APPROVED" })).toMatchObject({
-      resultCode: 403,
-    });
-    signInAs("peter.omondi");
-    const bare = await decideAdjustmentAction({ ...input, decision: "REJECTED", reason: " " });
-    expect(bare.resultCode).toBe(422);
-    expect(bare.fieldErrors?.reason).toBeTruthy();
-    expect(sessionApi.calls).toBe(0);
+describe("deciding", () => {
+  beforeEach(() => {
+    can.codes = new Set([PERMISSIONS.ledgerAdjust]);
   });
 
-  it("passes the four-eyes refusal through with its code", async () => {
-    const row = await prepared();
-    const reply = await decideAdjustmentAction({
-      adjustmentId: row.id,
-      decision: "APPROVED",
-      updatedAt: row.updated_at,
-      idempotencyKey: key(),
+  it("approves by posting to Finance's approve route", async () => {
+    answer(ok(view("POSTED", 8, { decidedBy: 7, journalEntryId: 4242 })));
+    const reply = await decideAdjustmentAction({ adjustmentId, decision: "APPROVED" });
+    expect(reply).toMatchObject({ success: true, message: "ADJ-3F2A9C10 is posted" });
+    expect(sent().url).toBe(`https://finance.test/ops/adjustments/${adjustmentId}/approve`);
+  });
+
+  it("needs a reason to reject, and sends it trimmed", async () => {
+    expect(
+      await decideAdjustmentAction({ adjustmentId, decision: "REJECTED", reason: " " })
+    ).toMatchObject({
+      resultCode: 422,
+      fieldErrors: { reason: "Give a reason of 3 to 200 characters" },
     });
+    answer(ok(view("REJECTED", 8, { decidedBy: 7, rejectionReason: "Wrong account" })));
+    await decideAdjustmentAction({ adjustmentId, decision: "REJECTED", reason: " Wrong account " });
+    expect(sent().url).toBe(`https://finance.test/ops/adjustments/${adjustmentId}/reject`);
+    expect(sent().body).toEqual({ reason: "Wrong account" });
+  });
+
+  it("says the preparer can't approve their own, with Finance's code", async () => {
+    answer(refused(403, "SAME_ACTOR", "an adjustment must be approved by a different user"));
+    const reply = await decideAdjustmentAction({ adjustmentId, decision: "APPROVED" });
     expect(reply).toMatchObject({ success: false, resultCode: 403 });
-    expect(reply.message).toContain("ck_adj_four_eyes");
+    expect(reply.message).toBe(
+      "You prepared this adjustment; another person in Finance must approve it (SAME_ACTOR)"
+    );
   });
 
-  it("approves with the version it read, returning the posted entry's id", async () => {
-    const row = await prepared();
-    signInAs("peter.omondi");
-    const reply = await decideAdjustmentAction({
-      adjustmentId: row.id,
-      decision: "APPROVED",
-      updatedAt: row.updated_at,
-      idempotencyKey: key(),
-    });
-    expect(reply.success).toBe(true);
-    const posted = getMockStore().ledger_adjustment.find((item) => item.id === row.id)!;
-    expect(posted.status).toBe("POSTED");
-    const stale = await decideAdjustmentAction({
-      adjustmentId: row.id,
-      decision: "REJECTED",
-      reason: "Changed my mind",
-      updatedAt: row.updated_at,
-      idempotencyKey: key(),
-    });
-    expect(stale).toMatchObject({ success: false, resultCode: 409 });
-  });
-
-  it("shows the ledger's refusal with its code", async () => {
-    signInAs("lucy.chebet");
-    const draft = feeRefund();
-    const merchant = getMockStore().ledger_account.find(
-      (row) => row.id === draft.lines[1].accountId
-    )!;
-    const tooMuch = String(BigInt(merchant.balance) + BigInt(1));
-    draft.lines = [
-      { accountId: merchant.id, debit: tooMuch, credit: "" },
-      { accountId: draft.lines[0].accountId, debit: "", credit: tooMuch },
-    ];
-    const id = (await prepareAdjustmentAction({ draft, idempotencyKey: key() })).data!.id;
-    const row = getMockStore().ledger_adjustment.find((item) => item.id === id)!;
-    signInAs("peter.omondi");
-    const reply = await decideAdjustmentAction({
-      adjustmentId: id,
-      decision: "APPROVED",
-      updatedAt: row.updated_at,
-      idempotencyKey: key(),
-    });
-    expect(reply.resultCode).toBe(422);
-    expect(reply.message).toContain("(ck_la_no_overdraft)");
+  it("refreshes the lists when it was already decided", async () => {
+    answer(refused(409, "ADJUSTMENT_NOT_PENDING", "adjustment is no longer awaiting approval"));
+    const reply = await decideAdjustmentAction({ adjustmentId, decision: "APPROVED" });
+    expect(reply.resultCode).toBe(409);
+    expect(revalidatePath).toHaveBeenCalledWith("/finance/adjustments", "layout");
   });
 });
 
 describe("reversing an entry", () => {
-  const received = () =>
-    getMockStore().ledger_entry.find((row) => row.entry_type === "PAYMENT_RECEIVED")!;
-
-  it("refuses anyone without psp.ledger.adjust, and a short reason, before calling the BFF", async () => {
-    signInAs("samuel.kariuki");
-    const input = { entryId: received().ledger_entry_id, idempotencyKey: key() };
-    expect(await reverseEntryAction({ ...input, reason: "Wrong merchant" })).toMatchObject({
-      resultCode: 403,
-    });
-    signInAs("peter.omondi");
-    const short = await reverseEntryAction({ ...input, reason: "no" });
-    expect(short.fieldErrors?.reason).toBeTruthy();
-    expect(sessionApi.calls).toBe(0);
-  });
-
-  it("returns the reversal's id, and shows the hold refusal with its code", async () => {
-    signInAs("peter.omondi");
+  it("asks Finance for a reversal waiting for approval, and keeps Finance's refusal", async () => {
+    can.codes = new Set([PERMISSIONS.ledgerAdjust]);
+    answer(ok(view("PENDING_APPROVAL", 7, { reversesEntryId: 900 })));
     const reply = await reverseEntryAction({
-      entryId: received().ledger_entry_id,
-      reason: "Posted to the wrong merchant",
-      idempotencyKey: key(),
+      entryId: 900,
+      reason: "Wrong float",
+      idempotencyKey: reference,
     });
-    expect(reply).toMatchObject({ success: true, resultCode: 201 });
-    expect(
-      getMockStore().ledger_entry.find((row) => row.ledger_entry_id === reply.data!.id)
-        ?.reverses_entry_id
-    ).toBe(received().ledger_entry_id);
-    const hold = getMockStore().ledger_entry.find((row) => row.entry_type === "PAYOUT_RESERVE")!;
-    const refused = await reverseEntryAction({
-      entryId: hold.ledger_entry_id,
-      reason: "Testing",
-      idempotencyKey: key(),
+    expect(reply).toMatchObject({ success: true, adjustmentId });
+    expect(sent().url).toBe("https://finance.test/ops/entries/900/reversal");
+    expect(sent().body).toEqual({ reference, reason: "Wrong float" });
+
+    answer(refused(409, "ENTRY_NOT_REVERSIBLE", "entry 900 is already reversed"));
+    const again = await reverseEntryAction({
+      entryId: 900,
+      reason: "Wrong float",
+      idempotencyKey: reference,
     });
-    expect(refused.message).toContain("(HOLD_ENTRY)");
+    expect(again.message).toBe("entry 900 is already reversed (ENTRY_NOT_REVERSIBLE)");
   });
 });
 
-describe("reads", () => {
-  it("open the list to ledger viewers, and offer only active accounts in the currency", async () => {
-    signInAs("john.doe");
-    expect((await loadAdjustmentsPageAction({})).success).toBe(false);
-    expect(sessionApi.calls).toBe(0);
-    signInAs("lucy.chebet");
-    const frozen = getMockStore().ledger_account.find(
-      (row) => row.account_type === "MERCHANT_AVAILABLE"
-    )!;
-    frozen.status = "FROZEN";
-    const accounts = await loadAdjustmentAccountsAction({ currency: "KES" });
-    expect(accounts.success).toBe(true);
-    expect(accounts.data!.length).toBeGreaterThan(2);
-    expect(accounts.data!.every((row) => row.status === "ACTIVE" && row.currency === "KES")).toBe(
-      true
+describe("reading", () => {
+  beforeEach(() => {
+    can.codes = new Set([PERMISSIONS.ledgerView]);
+  });
+
+  it("pages one status and counts every status from Finance's lists", async () => {
+    fetchMock.mockImplementation(async (url: URL) =>
+      url.toString().includes("status=PENDING_APPROVAL")
+        ? ok(`[${view("PENDING_APPROVAL", 8)},${view("PENDING_APPROVAL", 7)}]`)
+        : ok("[]")
     );
-    expect(accounts.data!.some((row) => row.id === frozen.id)).toBe(false);
+    const reply = await loadAdjustmentsPageAction({
+      status: "PENDING_APPROVAL",
+      page: 1,
+      pageSize: 1,
+    });
+    expect(reply.data).toMatchObject({
+      totalItems: 2,
+      totalPages: 2,
+      totals: { PENDING_APPROVAL: 2, POSTED: 0, REJECTED: 0 },
+    });
+    expect(reply.data!.items[0]).toMatchObject({
+      lineCount: 2,
+      requestedBy: { name: "Ops user #8" },
+    });
+  });
+
+  it("reads one from the signed-in user's side, with times in UTC", async () => {
+    const reply = await loadAdjustmentAction(adjustmentId);
+    expect(reply.data).toMatchObject({
+      canDecide: false,
+      cannotDecideReason: "You prepared this adjustment",
+      requestedBy: { name: "You" },
+      createdAt: "2026-12-09T07:30:00Z",
+    });
+    expect(reply.data!.lines[1].account).toMatchObject({ status: "FROZEN", balance: "0" });
+  });
+
+  it("treats an unknown id as not found without calling Finance", async () => {
+    expect(await loadAdjustmentAction("ADJ-1")).toMatchObject({ success: true, data: null });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

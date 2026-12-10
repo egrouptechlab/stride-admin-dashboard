@@ -33,6 +33,8 @@ export interface AccountRow {
   ownerType: string;
   /** An organisation, collection or payout account ID by `ownerType`. */
   ownerRef: string | null;
+  /** The owner's name, once finance-service sends it; until then the reference stands alone. */
+  ownerName?: string | null;
   currency: string;
   balanceIncreasesOn: string;
   balance: string;
@@ -40,6 +42,10 @@ export interface AccountRow {
   status: string;
   version: number;
   updatedAt: string | null;
+  /** When the latest entry posted to the account, once finance-service sends it. */
+  lastEntryAt?: string | null;
+  /** How many entries have posted to the account, once finance-service sends it. */
+  entryCount?: number | null;
 }
 
 export interface StatementLine {
@@ -81,6 +87,8 @@ export interface EntryRow {
 
 export interface ChargeAllocation {
   chargeTypeId: number;
+  /** The charge type's name as Collection sent it; null on allocations made before names were kept. */
+  chargeTypeName?: string | null;
   ledgerAccountCode: string | null;
   payeeRef: string | null;
   paidBy: string | null;
@@ -95,10 +103,14 @@ export interface EntryLine {
     accountType: string;
     ownerType: string | null;
     ownerRef: string | null;
+    /** The merchant's trading name for a merchant-owned account, once finance-service knows it. */
+    ownerName?: string | null;
   };
   debit: string;
   credit: string;
   balanceAfter: string;
+  /** The account's version after this line; matches a provider balance snapshot's ledger sequence. */
+  accountSequence: number;
   chargeAllocations: ChargeAllocation[];
 }
 
@@ -139,6 +151,12 @@ export interface HoldRow {
   payoutType: string | null;
   refundFailureCode: string | null;
   refundResultSentAt: string | null;
+  /** The merchant `organisationId` names, once finance-service knows it. */
+  merchantName?: string | null;
+  /** The payout account the payout leaves from, as Payout named it when quoting. */
+  payoutAccountName?: string | null;
+  /** The paybill a merchant refund's receipt came in on. */
+  paybillShortcode?: string | null;
 }
 
 export interface HoldsReport {
@@ -163,6 +181,8 @@ export interface MerchantBalanceRow {
   activeHoldCount: number;
   activeHoldAmount: string;
   updatedAt: string | null;
+  /** The merchant's trading name, once finance-service knows it. */
+  merchantName?: string | null;
 }
 
 export interface MerchantBalancesReport {
@@ -256,6 +276,8 @@ export interface ChargeTypeRevenue {
   currency: string;
   sourceSystem: string | null;
   chargeTypeId: number;
+  /** The charge type's latest name in the period; null if none of its allocations carried one. */
+  chargeTypeName?: string | null;
   ledgerAccountCode: string | null;
   count: number;
   amount: string;
@@ -278,6 +300,7 @@ export interface FinanceDashboard {
   unit: "hour" | "day" | "week";
   revenue: RevenueTotals[];
   series: NetRevenueBucket[];
+  byChargeType: ChargeTypeRevenue[];
   previousPeriod: { from: string; to: string };
   previousRevenue: RevenueTotals[];
   previousSeries: NetRevenueBucket[];
@@ -293,6 +316,35 @@ export interface FinanceDashboard {
     };
     unsentRefundResults: number;
     ledgerBreaks: number;
+    /** The same total, by which of the ledger's own checks is failing. */
+    ledgerBreaksByCheck: {
+      trialBalanceBreaks: number;
+      unbalancedEntries: number;
+      balanceMismatches: number;
+    };
+    /** Ops proposals awaiting a second user's approval, each a different queue. */
+    pendingRefunds: number;
+    pendingPlatformPayments: number;
+    pendingAdjustments: number;
+  };
+  /** Every merchant's balance across the platform, independent of the period on screen. */
+  merchantBalances: {
+    /** Every merchant and currency by status. */
+    totalsByStatus: Record<string, number>;
+    availableByCurrency: CurrencyAmount[];
+    reservedByCurrency: CurrencyAmount[];
+    /** Available plus reserved, the service's own sum, per currency. */
+    totalByCurrency: CurrencyAmount[];
+  };
+  /** Money in provider-held accounts right now, independent of the period on screen. */
+  floatPosition: {
+    /** Payout float, available to send payouts, by currency. */
+    floatByCurrency: CurrencyAmount[];
+    /** Collection clearing, awaiting settlement, by currency. */
+    clearingByCurrency: CurrencyAmount[];
+    /** Float or clearing accounts, respectively, with no recent provider balance. */
+    staleFloatAccounts: number;
+    staleClearingAccounts: number;
   };
 }
 
@@ -324,6 +376,8 @@ export interface AccountsQuery extends Paged {
   ownerRef: string;
   currency: string;
   status: string;
+  /** Part of the account's or its merchant owner's name. */
+  search?: string;
   sort: (typeof ACCOUNT_SORTS)[number];
 }
 
@@ -335,6 +389,16 @@ export interface EntriesQuery extends Paged, DayRange {
   sourceReference: string;
   entryType: string;
   currency: string;
+}
+
+/** The filters that bound a journal total, with no page: a total covers every matching entry. */
+export type EntryTotalsQuery = Omit<EntriesQuery, "page" | "pageSize">;
+
+export interface EntryTotals {
+  /** Collection-sourced entries' amounts, summed by currency across every matching page. */
+  collections: CurrencyAmount[] | null;
+  /** The same, for payout-sourced entries. */
+  payouts: CurrencyAmount[] | null;
 }
 
 export const HOLD_STATUSES = ["ACTIVE", "CAPTURED", "RELEASED"] as const;
@@ -424,6 +488,7 @@ export const accountsParams = (query: AccountsQuery) =>
     ownerRef: query.ownerRef,
     currency: query.currency,
     status: query.status,
+    search: query.search,
     sort: query.sort,
   });
 
@@ -531,6 +596,32 @@ export function toCents(amount: string | null | undefined): bigint | null {
   return sign === "-" ? -cents : cents;
 }
 
+/** The inverse of `toCents`: cents back to a decimal amount string. */
+function centsToAmount(cents: bigint): string {
+  const absolute = cents < BigInt(0) ? -cents : cents;
+  return `${cents < BigInt(0) ? "-" : ""}${absolute / BigInt(100)}.${String(
+    absolute % BigInt(100)
+  ).padStart(2, "0")}`;
+}
+
+/**
+ * Sums entries' amounts by currency for one source system, exactly, across however many rows the
+ * caller fetched (one page or every matching page); null if an amount in scope can't be totalled.
+ */
+export function sumEntriesByCurrency(
+  rows: readonly Pick<EntryRow, "sourceSystem" | "currency" | "totalAmount">[],
+  source: "COLLECTION" | "PAYOUT"
+): CurrencyAmount[] | null {
+  const totals = new Map<string, bigint>();
+  for (const row of rows) {
+    if (row.sourceSystem !== source) continue;
+    const cents = toCents(row.totalAmount);
+    if (cents === null) return null;
+    totals.set(row.currency, (totals.get(row.currency) ?? BigInt(0)) + cents);
+  }
+  return Array.from(totals, ([currency, cents]) => ({ currency, amount: centsToAmount(cents) }));
+}
+
 /** Whether an amount is exactly zero (`"0.00"`, `"-0.00"`, `"0"`). */
 export const isZeroAmount = (amount: string | null | undefined) => toCents(amount) === BigInt(0);
 
@@ -576,6 +667,26 @@ export const ACCOUNT_TYPE_LABELS: Record<string, string> = {
   PROVIDER_FEE_EXPENSE: "Provider fee expense",
 };
 
+/** What each account is for, in words a reviewer outside finance can follow. */
+export const ACCOUNT_TYPE_PURPOSES: Record<string, string> = {
+  MERCHANT_AVAILABLE: "Money a merchant can withdraw",
+  MERCHANT_RESERVED: "Money held back from a merchant's balance",
+  COLLECTION_CLEARING: "Collections received on a paybill, awaiting settlement",
+  SUSPENSE: "Collections that could not be matched to a merchant",
+  SUSPENSE_REFUND_HOLD: "Suspense money held while a refund is decided",
+  PAYOUT_FLOAT: "Funds available to send payouts",
+  FLOAT_FUNDING: "Platform money used to fund payout floats",
+  FEE_REVENUE: "Fees the platform has earned",
+  EXCISE_DUTY_PAYABLE: "Excise duty owed to the tax authority",
+  PARTNER_COMMISSION_PAYABLE: "Commission owed to a partner",
+  PLATFORM_BANK: "The platform's bank balance",
+  PROVIDER_FEE_EXPENSE: "Fees charged by providers",
+};
+
+/** The side a balance grows on, as the service writes it ("Debit" or "Credit"). */
+export const normalSideLabel = (balanceIncreasesOn: string) =>
+  balanceIncreasesOn.toUpperCase() === "DEBIT" ? "Debit" : "Credit";
+
 export const OWNER_TYPE_LABELS: Record<string, string> = {
   MERCHANT: "Merchant",
   COLLECTION_ACCOUNT: "Paybill",
@@ -598,6 +709,8 @@ export const ENTRY_TYPE_LABELS: Record<string, string> = {
   SUSPENSE_REFUND_HOLD: "Suspense refund held",
   SUSPENSE_REFUND_RELEASE: "Suspense refund released",
   SUSPENSE_REFUND_CAPTURE: "Suspense refunded",
+  REVERSAL: "Reversal",
+  ADJUSTMENT: "Adjustment",
 };
 
 export const HOLD_KIND_LABELS: Record<string, string> = {
@@ -670,6 +783,10 @@ export const holdsHref = (params: Record<string, string> = {}) => {
 export const findingsHref = (params: Record<string, string> = {}) => {
   const search = new URLSearchParams(params).toString();
   return `/finance/reconciliation${search ? `?${search}` : ""}`;
+};
+export const balancesHref = (params: Record<string, string> = {}) => {
+  const search = new URLSearchParams(params).toString();
+  return `/finance/balances${search ? `?${search}` : ""}`;
 };
 /** A payout hold's payout, on the payouts page that reads payout-service. */
 export const payoutHref = (publicId: string) => `/payouts/list/${encodeURIComponent(publicId)}`;

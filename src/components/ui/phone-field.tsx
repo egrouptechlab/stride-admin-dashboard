@@ -1,16 +1,18 @@
 "use client";
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
 import { getCountries, getCountryCallingCode, type CountryCode } from "libphonenumber-js";
 import flags from "react-phone-number-input/flags";
 import labels from "react-phone-number-input/locale/en";
 import { cn } from "@/lib/utils";
 import { DEFAULT_PHONE_COUNTRY, formatPhoneInput, toStoredPhone } from "@/lib/phone";
 import { fieldId } from "./field-error";
+import { SearchableSelect } from "./searchable-select";
 
 /** East African neighbours first, then every other country by name. */
 const NEARBY: CountryCode[] = [DEFAULT_PHONE_COUNTRY, "UG", "TZ", "RW"];
 const countryName = (country: CountryCode) => labels[country] ?? country;
+const countryLabel = (country: CountryCode) =>
+  `${countryName(country)} (+${getCountryCallingCode(country)})`;
 const OTHERS = getCountries()
   .filter((country) => !NEARBY.includes(country))
   .sort((a, b) => countryName(a).localeCompare(countryName(b)));
@@ -34,11 +36,6 @@ export function PhoneField({
   const [text, setText] = useState("");
   const message = errors[name];
   const Flag = flags[country];
-  const option = (code: CountryCode) => (
-    <option key={code} value={code}>
-      {countryName(code)} (+{getCountryCallingCode(code)})
-    </option>
-  );
   return (
     <>
       <div
@@ -47,28 +44,37 @@ export function PhoneField({
           message && "border-psp-danger focus-within:border-psp-danger"
         )}
       >
-        {/* The native select sits invisibly over the flag, so it keeps keyboard and screen-reader use. */}
-        <span className="relative flex items-center gap-1 self-stretch border-r border-psp-line-strong pl-3 pr-2">
+        <span className="relative flex w-44 shrink-0 items-center gap-1 self-stretch border-r border-psp-line-strong pl-3 pr-1">
           {Flag && (
-            <span className="block w-5 overflow-hidden rounded-[2px] [&>svg]:block [&>svg]:h-auto [&>svg]:w-full">
+            <span className="block w-5 shrink-0 overflow-hidden rounded-[2px] [&>svg]:block [&>svg]:h-auto [&>svg]:w-full">
               <Flag title={countryName(country)} />
             </span>
           )}
-          <ChevronDown size={14} aria-hidden="true" className="text-psp-faint" />
-          <select
-            aria-label="Phone number country"
+          <SearchableSelect
+            className="mt-0 min-w-0 flex-1"
+            inputClassName="w-full border-0 bg-transparent px-1 py-2 text-body text-psp-ink shadow-none outline-none"
             value={country}
-            onChange={(event) => {
-              const next = event.target.value as CountryCode;
-              setCountry(next);
-              setText((current) => formatPhoneInput(current, next));
+            onChange={(next) => {
+              const picked = (next ?? DEFAULT_PHONE_COUNTRY) as CountryCode;
+              setCountry(picked);
+              setText((current) => formatPhoneInput(current, picked));
             }}
-            className="absolute inset-0 cursor-pointer opacity-0"
-          >
-            {NEARBY.map(option)}
-            <option disabled>──────────</option>
-            {OTHERS.map(option)}
-          </select>
+            options={[
+              ...NEARBY.map((code) => ({
+                value: code,
+                label: countryLabel(code),
+                group: "Nearby",
+              })),
+              ...OTHERS.map((code) => ({
+                value: code,
+                label: countryLabel(code),
+                group: "All countries",
+              })),
+            ]}
+            emptyLabel="Country"
+            label="Phone number country"
+            required
+          />
         </span>
         <input
           id={fieldId(name)}

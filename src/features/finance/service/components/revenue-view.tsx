@@ -23,7 +23,7 @@ import {
   type RevenueReport,
   type RevenueTotals,
 } from "../model";
-import { Amount, showTime } from "./cells";
+import { Amount, NamedRef, showTime } from "./cells";
 
 const currencyColumns: DataColumn<RevenueTotals>[] = [
   {
@@ -67,7 +67,12 @@ const chargeTypeColumns: DataColumn<ChargeTypeRevenue>[] = [
   {
     id: "chargeType",
     header: "Charge type",
-    cell: (row) => <span className="font-semibold text-psp-ink">#{row.chargeTypeId}</span>,
+    cell: (row) =>
+      row.chargeTypeName ? (
+        <NamedRef name={row.chargeTypeName} reference={row.chargeTypeId} />
+      ) : (
+        <span className="font-semibold text-psp-ink">#{row.chargeTypeId}</span>
+      ),
   },
   {
     id: "service",

@@ -4,10 +4,8 @@
  * authority; these rules only let the form say what's wrong before anything is sent. Totals use
  * `bigint` on whole-unit strings, so nothing is rounded.
  */
-import type { SortState } from "@/components/data-table/sorting";
 import { formatMoney, parseWholeAmount } from "@/lib/money";
 import type { StatusLooks } from "@/lib/status";
-import type { Page } from "./model";
 
 export const MIN_LINES = 2;
 export const MAX_LINES = 20;
@@ -120,32 +118,48 @@ export function adjustmentBody(draft: AdjustmentDraft): AdjustmentBody | null {
   };
 }
 
-/** A reversal posts the entry's mirror image: every debit becomes a credit and back. */
-export function mirrorLines<T extends { debit: string; credit: string }>(lines: readonly T[]): T[] {
-  return lines.map((line) => ({ ...line, debit: line.credit, credit: line.debit }));
+/** One page of a list. */
+export interface Page<T> {
+  items: T[];
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  totalPages: number;
 }
 
-// View models (contract → Adjustments and reversals).
+// View models, from finance-service's `/ops/adjustments` (contract → Adjustments and reversals).
+// Amounts are Finance's exact decimal strings; staff are named only by id, as on the other queues.
 
+/** An account on a line, as it stands now: what the posting will change, and whether it's frozen. */
 export interface AdjustmentAccount {
   id: number;
   name: string;
   accountType: string;
-  balance: string;
-  status: string;
+  balance: string | null;
+  status: string | null;
+}
+
+/** A user Finance knows by id: "You" for the signed-in user, otherwise "Ops user #id". */
+export interface StaffRef {
+  id: number;
+  name: string;
 }
 
 export interface AdjustmentRow {
-  id: number;
+  /** Finance's public id (a UUID). */
+  id: string;
+  reference: string;
   status: string;
   currency: string;
   totalAmount: string;
   description: string;
   sourceReference: string;
+  /** Set when this adjustment reverses a posted entry. */
+  reversesEntryId: number | null;
   lineCount: number;
-  requestedBy: { id: number; name: string };
+  requestedBy: StaffRef;
   createdAt: string;
-  decidedBy: { id: number; name: string } | null;
+  decidedBy: StaffRef | null;
   decidedAt: string | null;
   decisionReason: string | null;
   ledgerEntryId: number | null;
@@ -154,11 +168,17 @@ export interface AdjustmentRow {
 
 export interface Adjustment extends Omit<AdjustmentRow, "lineCount"> {
   lines: { account: AdjustmentAccount; debit: string; credit: string }[];
+  /** The signed-in user may approve or reject it: it's waiting and someone else prepared it. */
   canDecide: boolean;
   cannotDecideReason: string | null;
 }
 
 export type AdjustmentStatus = "PENDING_APPROVAL" | "POSTED" | "REJECTED";
+export const ADJUSTMENT_STATUSES: readonly AdjustmentStatus[] = [
+  "PENDING_APPROVAL",
+  "POSTED",
+  "REJECTED",
+];
 
 export interface AdjustmentQuery {
   page?: number;
@@ -169,30 +189,28 @@ export interface AdjustmentQuery {
 }
 
 export interface AdjustmentPage extends Page<AdjustmentRow> {
-  /** Per status, over the whole list. */
+  /** Per status, over what Finance returns (up to 200 each). */
   totals: Record<string, number>;
 }
 
-/** A reversal (or adjustment) entry in the Reversals tab. */
-export interface EntryRow {
-  id: number;
-  entryType: string;
-  currency: string;
-  totalAmount: string;
-  description: string;
-  sourceReference: string;
-  reversesEntryId: number | null;
-  createdBy: { kind: "SERVICE" | "STAFF"; id?: number; name: string };
-  createdAt: string;
-}
-
+/** The Reversals tab's query: REVERSAL entries, newest first. */
 export interface EntryQuery {
   page?: number;
   pageSize?: number;
   fromDay?: string;
   toDay?: string;
-  sort?: SortState;
 }
+
+/**
+ * The entry types finance-service reverses. The rest belong to flows that keep their own records
+ * (receipts, payout holds) and are corrected there, or with an adjustment.
+ */
+export const REVERSIBLE_ENTRY_TYPES: ReadonlySet<string> = new Set([
+  "ADJUSTMENT",
+  "FLOAT_FUNDING",
+  "FLOAT_WITHDRAWAL",
+  "COLLECTION_SETTLEMENT",
+]);
 
 export const ADJUSTMENT_LOOKS: StatusLooks = {
   PENDING_APPROVAL: { label: "Waiting for approval", tone: "warning" },
@@ -200,5 +218,24 @@ export const ADJUSTMENT_LOOKS: StatusLooks = {
   REJECTED: { label: "Rejected", tone: "neutral" },
 };
 
-export const adjustmentHref = (id: number) => `/finance/adjustments/${id}`;
+/** A short label for a UUID id, e.g. ADJ-3F2A9C10. */
+export const adjustmentLabel = (id: string) => `ADJ-${id.slice(0, 8).toUpperCase()}`;
+export const adjustmentHref = (id: string) => `/finance/adjustments/${id}`;
 export const NEW_ADJUSTMENT_HREF = "/finance/adjustments/new";
+
+/** Finance's refusals in plain words; codes with their own useful message keep Finance's words. */
+const REFUSALS: Record<string, string> = {
+  SAME_ACTOR: "You prepared this adjustment; another person in Finance must approve it",
+  ADJUSTMENT_NOT_PENDING: "This adjustment was already decided. Refresh to see it",
+  INSUFFICIENT_BALANCE: "Posting it would take an account below zero",
+  LEDGER_ACCOUNT_INACTIVE: "An account on it is frozen",
+  POSTING_PERIOD_CLOSED: "The accounting period is closed",
+  CONFLICTING_REPLAY: "This submission was already used for a different adjustment",
+  CONCURRENT_LEDGER_UPDATE: "An account changed while posting. Try again",
+};
+
+export function adjustmentRefusalMessage(code: string | undefined, fallback: string): string {
+  const words = code ? REFUSALS[code] : undefined;
+  if (words) return `${words} (${code})`;
+  return code ? `${fallback} (${code})` : fallback;
+}

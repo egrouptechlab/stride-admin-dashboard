@@ -27,7 +27,7 @@ beforeEach(() => resetMockStore());
 describe("GET /audit-logs (spec X-05)", () => {
   it("lists entries newest first, with the actor's name", async () => {
     const page = (await list("samuel.kariuki")).data as Page;
-    expect(page.items[0]).toMatchObject({ action: "LOGIN_SUCCESS", user_name: "Joseph Mwangi" });
+    expect(page.items[0]).toMatchObject({ action: "LOGIN_SUCCESS", user_name: "John Doe" });
     const times = page.items.map((row) => row.created_at);
     expect(times).toEqual([...times].sort().reverse());
   });

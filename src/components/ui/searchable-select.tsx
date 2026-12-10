@@ -25,16 +25,15 @@ const renderItem = (item: Item) => (
   <Combobox.Item
     key={item.value}
     value={item}
-    className="cursor-default px-3 py-2 text-psp-ink outline-none data-[highlighted]:bg-psp-brand-soft data-[selected]:font-semibold"
+    className="cursor-default break-words px-3 py-2 text-psp-ink outline-none [overflow-wrap:anywhere] data-[highlighted]:bg-psp-brand-soft data-[selected]:font-semibold"
   >
     {item.label}
   </Combobox.Item>
 );
 
 /**
- * A dropdown that filters its options as the user types, for lists that come from data
- * and can grow long (people, places, projects, institutions). Short fixed lists such as
- * a status or gender stay native `<select>`s.
+ * A dropdown that filters its options as the user types. Use it for every dropdown, including
+ * short fixed lists such as a status, so users can find an option by typing its name.
  *
  * With `name`, the chosen value is submitted with the form as a string ("" when nothing
  * is chosen), exactly like a native select. Without it, use `value` + `onChange`.
@@ -73,10 +72,7 @@ export function SearchableSelect({
   className?: string;
   /** Replaces the input's look, e.g. a list toolbar's filter box. */
   inputClassName?: string;
-  /**
-   * Toolbar filters: once something is chosen, show the field's name before it ("Status:
-   * Active"), so a chosen value never stands alone without saying what it filters.
-   */
+  /** Show the filter name above a selected value. */
   showLabel?: boolean;
 }) {
   const id = useId();
@@ -99,8 +95,7 @@ export function SearchableSelect({
       ? null
       : (items.find((item) => item.value === String(wanted)) ?? null);
   const controlled = value !== undefined;
-  const labelled = compact && showLabel && Boolean(label);
-  const chosen = controlled && find(value) !== null;
+  const labelled = compact && showLabel && Boolean(label) && controlled && find(value) !== null;
 
   return (
     <Combobox.Root<Item>
@@ -112,38 +107,26 @@ export function SearchableSelect({
       {...(controlled ? { value: find(value) } : { defaultValue: find(defaultValue) })}
       onValueChange={(item) => onChange?.(item?.value ?? null)}
     >
-      <div
-        className={cn(
-          "relative",
-          compact ? "min-w-44" : "mt-1.5",
-          // A labelled filter draws its box around the name and the input together.
-          labelled &&
-            cn(
-              inputClassName ?? filterSelectClass,
-              "flex items-center gap-1.5 pr-14 focus-within:border-primary focus-within:outline-2 focus-within:outline-psp-brand-line"
-            ),
-          className
-        )}
-      >
-        {labelled && chosen && (
-          <span aria-hidden="true" className="shrink-0 text-note font-medium text-psp-muted">
-            {label}:
+      <div className={cn("relative", compact ? "min-w-0" : "mt-1.5", className)}>
+        {labelled && (
+          <span
+            aria-hidden="true"
+            className="absolute -top-2 left-2 z-10 bg-psp-canvas px-1 text-caption font-medium leading-4 text-psp-muted"
+          >
+            {label}
           </span>
         )}
         <Combobox.Input
           id={id}
           aria-label={label}
           placeholder={emptyLabel}
-          className={
-            labelled
-              ? "h-full min-w-0 flex-1 bg-transparent font-semibold text-psp-ink outline-none placeholder:font-normal placeholder:text-psp-ink-soft"
-              : cn(
-                  inputClassName ?? (compact ? filterSelectClass : fieldClass),
-                  "w-full pr-14",
-                  !compact && "mt-0",
-                  compact && "placeholder:text-psp-ink-soft"
-                )
-          }
+          className={cn(
+            inputClassName ?? (compact ? filterSelectClass : fieldClass),
+            "min-w-0 w-full",
+            required ? "pr-10" : "pr-14",
+            !compact && "mt-0",
+            compact && "placeholder:text-psp-ink-soft"
+          )}
         />
         <div className="absolute inset-y-0 right-2 flex items-center gap-0.5 text-psp-faint">
           {!required && (
@@ -164,7 +147,7 @@ export function SearchableSelect({
       </div>
       <Combobox.Portal>
         <Combobox.Positioner sideOffset={4} className="z-[70] outline-none">
-          <Combobox.Popup className="max-h-72 w-[var(--anchor-width)] min-w-56 overflow-y-auto rounded-[10px] border border-psp-line bg-white py-1 text-body shadow-lg">
+          <Combobox.Popup className="max-h-72 w-[var(--anchor-width)] min-w-[min(16rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-[10px] border border-psp-line bg-white py-1 text-body shadow-lg">
             <Combobox.Empty className="px-3 py-2 text-note text-psp-faint empty:hidden">
               No matches
             </Combobox.Empty>

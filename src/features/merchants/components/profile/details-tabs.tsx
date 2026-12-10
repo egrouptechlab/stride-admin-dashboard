@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import { fieldProps } from "@/components/ui/field-error";
 import { FormField } from "@/components/ui/form-field";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { FieldGrid, SectionTitle } from "@/components/ui/record-parts";
 import { useActionSubmit } from "@/components/ui/use-action-submit";
 import { useSubmissionKey } from "@/components/ui/use-submission-key";
@@ -28,23 +29,21 @@ type Done = (message: string) => void;
 
 function OptionSelect({
   name,
-  errors,
   options,
   defaultValue,
 }: {
   name: string;
-  errors: Record<string, string>;
   options: readonly Option[];
   defaultValue?: string;
 }) {
   return (
-    <select {...fieldProps(errors, name)} defaultValue={defaultValue}>
-      {options.map((option) => (
-        <option key={option.code} value={option.code}>
-          {option.name}
-        </option>
-      ))}
-    </select>
+    <SearchableSelect
+      name={name}
+      defaultValue={defaultValue ?? options[0]?.code ?? null}
+      options={options.map((option) => ({ value: option.code, label: option.name }))}
+      emptyLabel="Choose…"
+      label={name}
+    />
   );
 }
 
@@ -172,7 +171,6 @@ function EditMerchantForm({
       <FormField label="Organisation type" name="organisation_type" errors={errors} required>
         <OptionSelect
           name="organisation_type"
-          errors={errors}
           options={options.organisationTypes}
           defaultValue={profile.organisationType}
         />
@@ -180,7 +178,6 @@ function EditMerchantForm({
       <FormField label="Country" name="country_code" errors={errors} required>
         <OptionSelect
           name="country_code"
-          errors={errors}
           options={options.countries}
           defaultValue={profile.countryCode}
         />
@@ -360,12 +357,11 @@ function AddressForm({
         </p>
       )}
       <FormField label="Type" name="address_type" errors={errors} required>
-        <OptionSelect name="address_type" errors={errors} options={types} defaultValue={type} />
+        <OptionSelect name="address_type" options={types} defaultValue={type} />
       </FormField>
       <FormField label="Country" name="country_code" errors={errors} required>
         <OptionSelect
           name="country_code"
-          errors={errors}
           options={options.countries}
           defaultValue={initial?.countryCode ?? "KE"}
         />
@@ -564,7 +560,7 @@ function PersonForm({
         </p>
       )}
       <FormField label="Role" name="relationship" errors={errors} required>
-        <OptionSelect name="relationship" errors={errors} options={options.relationships} />
+        <OptionSelect name="relationship" options={options.relationships} />
       </FormField>
       <FormField label="First name" name="first_name" errors={errors} required>
         <input {...fieldProps(errors, "first_name")} required maxLength={80} />
@@ -576,7 +572,7 @@ function PersonForm({
         <input {...fieldProps(errors, "middle_name")} maxLength={80} />
       </FormField>
       <FormField label="ID type" name="id_type" errors={errors}>
-        <OptionSelect name="id_type" errors={errors} options={options.idTypes} />
+        <OptionSelect name="id_type" options={options.idTypes} />
       </FormField>
       <FormField label="ID number" name="id_number" errors={errors}>
         <input {...fieldProps(errors, "id_number")} maxLength={40} autoComplete="off" />

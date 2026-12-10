@@ -52,6 +52,7 @@ export const accountRowSchema: z.ZodType<AccountRow> = z.object({
   accountType: z.string(),
   ownerType: z.string(),
   ownerRef: text,
+  ownerName: text,
   currency: z.string(),
   balanceIncreasesOn: z.string(),
   balance: amount,
@@ -59,6 +60,8 @@ export const accountRowSchema: z.ZodType<AccountRow> = z.object({
   status: z.string(),
   version: z.number().int(),
   updatedAt: time,
+  lastEntryAt: time,
+  entryCount: nullableId,
 });
 
 export const accountPageSchema: z.ZodType<ReportPage<AccountRow>> = page(accountRowSchema);
@@ -118,14 +121,17 @@ export const entryDetailSchema: z.ZodType<EntryDetail> = z.object({
         accountType: z.string(),
         ownerType: text,
         ownerRef: text,
+        ownerName: text,
       }),
       debit: amount,
       credit: amount,
       balanceAfter: amount,
+      accountSequence: id,
       chargeAllocations: z
         .array(
           z.object({
             chargeTypeId: id,
+            chargeTypeName: text,
             ledgerAccountCode: text,
             payeeRef: text,
             paidBy: text,
@@ -164,6 +170,9 @@ const holdRowSchema: z.ZodType<HoldRow> = z.object({
   payoutType: text,
   refundFailureCode: text,
   refundResultSentAt: time,
+  merchantName: text,
+  payoutAccountName: text,
+  paybillShortcode: text,
 });
 
 export const holdsSchema: z.ZodType<HoldsReport> = z.object({
@@ -190,6 +199,7 @@ const merchantBalanceRowSchema: z.ZodType<MerchantBalanceRow> = z.object({
     .transform((value) => value ?? 0),
   activeHoldAmount: amount,
   updatedAt: time,
+  merchantName: text,
 });
 
 export const merchantBalancesSchema: z.ZodType<MerchantBalancesReport> = z.object({
@@ -280,20 +290,21 @@ const revenueTotalsSchema = z.object({
   partnerCommission: amount,
 });
 
+const chargeTypeRevenueSchema = z.object({
+  currency: z.string(),
+  sourceSystem: text,
+  chargeTypeId: id,
+  chargeTypeName: text,
+  ledgerAccountCode: text,
+  count: z.number().int(),
+  amount,
+});
+
 export const revenueSchema: z.ZodType<RevenueReport> = z.object({
   from: z.string(),
   to: z.string(),
   totals: z.array(revenueTotalsSchema),
-  byChargeType: z.array(
-    z.object({
-      currency: z.string(),
-      sourceSystem: text,
-      chargeTypeId: id,
-      ledgerAccountCode: text,
-      count: z.number().int(),
-      amount,
-    })
-  ),
+  byChargeType: z.array(chargeTypeRevenueSchema),
 });
 
 const bucketsSchema = z.array(z.object({ start: z.string(), netRevenue: z.array(currencyAmount) }));
@@ -303,6 +314,7 @@ export const dashboardSchema: z.ZodType<FinanceDashboard> = z.object({
   unit: z.enum(["hour", "day", "week"]),
   revenue: z.array(revenueTotalsSchema),
   series: bucketsSchema,
+  byChargeType: z.array(chargeTypeRevenueSchema),
   previousPeriod: z.object({ from: z.string(), to: z.string() }),
   previousRevenue: z.array(revenueTotalsSchema),
   previousSeries: bucketsSchema,
@@ -320,5 +332,25 @@ export const dashboardSchema: z.ZodType<FinanceDashboard> = z.object({
     }),
     unsentRefundResults: z.number().int(),
     ledgerBreaks: z.number().int(),
+    ledgerBreaksByCheck: z.object({
+      trialBalanceBreaks: z.number().int(),
+      unbalancedEntries: z.number().int(),
+      balanceMismatches: z.number().int(),
+    }),
+    pendingRefunds: z.number().int(),
+    pendingPlatformPayments: z.number().int(),
+    pendingAdjustments: z.number().int(),
+  }),
+  merchantBalances: z.object({
+    totalsByStatus: counts,
+    availableByCurrency: z.array(currencyAmount),
+    reservedByCurrency: z.array(currencyAmount),
+    totalByCurrency: z.array(currencyAmount),
+  }),
+  floatPosition: z.object({
+    floatByCurrency: z.array(currencyAmount),
+    clearingByCurrency: z.array(currencyAmount),
+    staleFloatAccounts: z.number().int(),
+    staleClearingAccounts: z.number().int(),
   }),
 });

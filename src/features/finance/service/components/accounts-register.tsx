@@ -11,7 +11,9 @@ import { loadAccountsAction } from "../actions";
 import {
   ACCOUNT_LOOKS,
   ACCOUNT_TYPE_LABELS,
+  ACCOUNT_TYPE_PURPOSES,
   label,
+  normalSideLabel,
   OWNER_TYPE_LABELS,
   statementHref,
   type AccountRow,
@@ -41,6 +43,11 @@ const columns: DataColumn<AccountRow>[] = [
     cell: (row) => <Plain value={label(ACCOUNT_TYPE_LABELS, row.accountType)} />,
   },
   {
+    id: "purpose",
+    header: "Purpose",
+    cell: (row) => <Plain value={ACCOUNT_TYPE_PURPOSES[row.accountType]} />,
+  },
+  {
     id: "owner",
     header: "Owner",
     cell: (row) => <Plain value={label(OWNER_TYPE_LABELS, row.ownerType)} />,
@@ -48,7 +55,15 @@ const columns: DataColumn<AccountRow>[] = [
   {
     id: "ownerRef",
     header: "Owner reference",
-    cell: (row) => <Plain value={row.ownerRef} mono />,
+    cell: (row) =>
+      row.ownerName ? (
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate text-psp-ink">{row.ownerName}</span>
+          <span className="font-mono text-note text-psp-muted">#{row.ownerRef}</span>
+        </span>
+      ) : (
+        <Plain value={row.ownerRef} mono />
+      ),
   },
   {
     id: "currency",
@@ -57,9 +72,8 @@ const columns: DataColumn<AccountRow>[] = [
   },
   {
     id: "side",
-    header: "Grows by",
-    optional: true,
-    cell: (row) => <Plain value={row.balanceIncreasesOn === "DEBIT" ? "Debit" : "Credit"} />,
+    header: "Normal side",
+    cell: (row) => <Plain value={normalSideLabel(row.balanceIncreasesOn)} />,
   },
   {
     id: "balance",
@@ -69,6 +83,19 @@ const columns: DataColumn<AccountRow>[] = [
     cell: (row) => (
       <Amount amount={row.balance} currency={row.currency} strong problem={!row.allowNegative} />
     ),
+  },
+  {
+    id: "entries",
+    header: "Entries",
+    className: "text-right",
+    cell: (row) => (
+      <Plain value={row.entryCount == null ? null : formatCount(row.entryCount)} mono />
+    ),
+  },
+  {
+    id: "lastEntry",
+    header: "Last entry",
+    cell: (row) => <TimeCell value={row.lastEntryAt} />,
   },
   {
     id: "negative",

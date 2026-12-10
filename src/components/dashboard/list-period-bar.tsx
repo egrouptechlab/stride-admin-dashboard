@@ -68,7 +68,7 @@ export function ListPeriodBar({
       against=""
       caption={caption}
       controls={
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           <SegmentedFilter
             look="capsule"
             label="Period"

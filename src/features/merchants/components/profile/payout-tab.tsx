@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import { fieldProps } from "@/components/ui/field-error";
 import { FormField } from "@/components/ui/form-field";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { MaskedValue } from "@/components/ui/masked-value";
 import { Money } from "@/components/ui/money";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -580,13 +581,17 @@ function PayoutSettingsForm({
         />
       </FormField>
       <FormField label="Retry policy" name="retryPolicyId" errors={errors} required>
-        <select {...fieldProps(errors, "retryPolicyId")} defaultValue={setup.retryPolicyId}>
-          {setup.options.retryPolicies.map((policy) => (
-            <option key={policy.id} value={policy.id}>
-              {policy.code} (up to {policy.maxAttempts} attempts)
-            </option>
-          ))}
-        </select>
+        <SearchableSelect
+          name="retryPolicyId"
+          defaultValue={setup.retryPolicyId}
+          options={setup.options.retryPolicies.map((policy) => ({
+            value: policy.id,
+            label: `${policy.code} (up to ${policy.maxAttempts} attempts)`,
+          }))}
+          emptyLabel="Choose a retry policy"
+          label="Retry policy"
+          required
+        />
       </FormField>
       <div>
         <Button type="button" variant="outline" onClick={onClose} disabled={submit.busy}>
@@ -673,16 +678,14 @@ function SettlementAccountForm({
       {type === "BANK_ACCOUNT" ? (
         <>
           <FormField label="Bank" name="bankCode" errors={errors} required>
-            <select {...fieldProps(errors, "bankCode")} required defaultValue="">
-              <option value="" disabled>
-                Choose a bank
-              </option>
-              {banks.map((bank) => (
-                <option key={bank.code} value={bank.code}>
-                  {bank.name}
-                </option>
-              ))}
-            </select>
+            <SearchableSelect
+              name="bankCode"
+              defaultValue={null}
+              options={banks.map((bank) => ({ value: bank.code, label: bank.name }))}
+              emptyLabel="Choose a bank"
+              label="Bank"
+              required
+            />
           </FormField>
           <FormField
             label="Account number"
@@ -702,16 +705,17 @@ function SettlementAccountForm({
       ) : (
         <>
           <FormField label="Provider" name="mobileProvider" errors={errors} required>
-            <select {...fieldProps(errors, "mobileProvider")} required defaultValue="">
-              <option value="" disabled>
-                Choose a provider
-              </option>
-              {providers.map((provider) => (
-                <option key={provider.code} value={provider.code}>
-                  {provider.name}
-                </option>
-              ))}
-            </select>
+            <SearchableSelect
+              name="mobileProvider"
+              defaultValue={null}
+              options={providers.map((provider) => ({
+                value: provider.code,
+                label: provider.name,
+              }))}
+              emptyLabel="Choose a provider"
+              label="Provider"
+              required
+            />
           </FormField>
           <FormField label="Phone number" name="phoneNumber" errors={errors} required>
             <input {...fieldProps(errors, "phoneNumber")} required type="tel" maxLength={20} />

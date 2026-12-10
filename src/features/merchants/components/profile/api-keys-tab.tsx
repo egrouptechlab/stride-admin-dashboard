@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import { fieldProps } from "@/components/ui/field-error";
 import { FormField } from "@/components/ui/form-field";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Identifier } from "@/components/ui/identifier";
 import { SectionTitle } from "@/components/ui/record-parts";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -404,12 +405,17 @@ function ClientForm({
           required
           hint={liveAllowed ? undefined : "Live needs an active PSP feature"}
         >
-          <select {...fieldProps(errors, "environment")} defaultValue="SANDBOX">
-            <option value="SANDBOX">Sandbox</option>
-            <option value="LIVE" disabled={!liveAllowed}>
-              Live
-            </option>
-          </select>
+          <SearchableSelect
+            name="environment"
+            defaultValue="SANDBOX"
+            options={[
+              { value: "SANDBOX", label: "Sandbox" },
+              ...(liveAllowed ? [{ value: "LIVE", label: "Live" }] : []),
+            ]}
+            emptyLabel="Choose an environment"
+            label="Environment"
+            required
+          />
         </FormField>
       )}
       <FormField

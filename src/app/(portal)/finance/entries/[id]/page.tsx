@@ -19,7 +19,14 @@ export default async function JournalEntryPage({ params }: PageProps<"/finance/e
   return (
     <>
       <PageHeading title={`Journal entry JE-${entryId}`} section="Finance / Journal entries" />
-      {result.ok ? <EntryView data={result.data} /> : <ReportProblem error={result.error} />}
+      {result.ok ? (
+        <EntryView
+          data={result.data}
+          canAdjust={hasPermission(session.grants, PERMISSIONS.ledgerAdjust)}
+        />
+      ) : (
+        <ReportProblem error={result.error} />
+      )}
     </>
   );
 }

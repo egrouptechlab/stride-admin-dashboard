@@ -6,6 +6,7 @@ import { ActionDialog } from "@/components/ui/action-dialog";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/form-styles";
 import { MoneyInput } from "@/components/ui/money-input";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { useActionSubmit } from "@/components/ui/use-action-submit";
 import { formatMoney, parseWholeAmount } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -17,6 +18,7 @@ import {
   PLATFORM_PROPOSED_MESSAGE,
   validateDestination,
   destinationsFor,
+  providerLabel,
   MAX_ACCOUNT_REFERENCE,
   type PlatformDestinationType,
   type PlatformFloat,
@@ -60,6 +62,7 @@ export function ProposePlatformPaymentButton({
         onClose={() => setOpen(false)}
         title="Initiate payment"
         description={HINT}
+        size="wide"
       >
         {open && (
           <ProposePlatformPaymentForm
@@ -79,6 +82,7 @@ function Field({
   errors,
   required = true,
   hint,
+  className,
   children,
 }: {
   label: string;
@@ -86,10 +90,11 @@ function Field({
   errors: Record<string, string>;
   required?: boolean;
   hint?: string;
+  className?: string;
   children: React.ReactNode;
 }) {
   return (
-    <label className="flex flex-col text-body font-semibold text-psp-ink-soft">
+    <label className={cn("flex flex-col text-body font-semibold text-psp-ink-soft", className)}>
       <span>
         {label} {required && <span className="text-psp-danger">*</span>}
       </span>
@@ -232,122 +237,110 @@ function ProposePlatformPaymentForm({
           {submit.error}
         </p>
       )}
-      <Field label="Pay from" name="payoutAccountId" errors={errors}>
-        <select
-          name="payoutAccountId"
-          value={floatId}
-          disabled={submit.busy}
-          onChange={(event) => {
-            const next = floats.find(
-              (candidate) => String(candidate.payoutAccountId) === event.target.value
-            );
-            setFloatId(event.target.value);
-            if (!next || !destinationsFor(next.providerCode).includes(type)) setType("MPESA");
-          }}
-          className={cn(fieldClass, "font-normal")}
-        >
-          <option value="">
-            {floats.length === 0 ? "No payout float available" : "Choose a float"}
-          </option>
-          {floats.map((float) => (
-            <option key={float.payoutAccountId} value={float.payoutAccountId}>
-              {float.name} — {formatMoney(float.balance, float.currency)}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Field label="Payee name" name="payeeName" errors={errors}>
-        {input("payeeName", payeeName, setPayeeName, { maxLength: MAX_PAYEE_NAME })}
-      </Field>
-      <Field label="Pay to" name="destinationType" errors={errors}>
-        <select
-          name="destinationType"
-          value={type}
-          disabled={submit.busy || !selected}
-          onChange={(event) => setType(event.target.value as PlatformDestinationType)}
-          className={cn(fieldClass, "font-normal")}
-        >
-          {!selected && <option value="MPESA">Choose a float first</option>}
-          {DESTINATION_OPTIONS.filter((option) => allowed.includes(option.value)).map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </Field>
-      {type === "MPESA" ? (
-        <Field
-          label="M-Pesa number"
-          name="phoneNumber"
-          errors={errors}
-          hint="Format 2547XXXXXXXX or 2541XXXXXXXX"
-        >
-          {input("phoneNumber", phoneNumber, setPhoneNumber, { placeholder: "254712345678" })}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Field label="Pay from" name="payoutAccountId" errors={errors}>
+          <SearchableSelect
+            name="payoutAccountId"
+            value={floatId}
+            disabled={submit.busy}
+            required
+            onChange={(next) => {
+              const chosen = floats.find((candidate) => String(candidate.payoutAccountId) === next);
+              setFloatId(next ?? "");
+              if (!chosen || !destinationsFor(chosen.providerCode).includes(type)) setType("MPESA");
+            }}
+            options={floats.map((float) => ({
+              value: float.payoutAccountId,
+              label: `${float.name} · ${providerLabel(float.providerCode)} ${float.identifier} — ${formatMoney(float.balance, float.currency)}`,
+            }))}
+            emptyLabel={floats.length === 0 ? "No payout float available" : "Choose a float"}
+            label="Pay from"
+          />
         </Field>
-      ) : type === "TILL" || type === "PAYBILL" ? (
-        <>
-          <Field
-            label={type === "TILL" ? "Till number" : "Paybill number"}
-            name="shortCode"
-            errors={errors}
-          >
-            {input("shortCode", shortCode, setShortCode)}
+        <Field label="Payee name" name="payeeName" errors={errors}>
+          {input("payeeName", payeeName, setPayeeName, { maxLength: MAX_PAYEE_NAME })}
+        </Field>
+        <Field label="Pay to" name="destinationType" errors={errors}>
+          <SearchableSelect
+            name="destinationType"
+            value={type}
+            disabled={submit.busy || !selected}
+            required
+            onChange={(next) => setType((next ?? "MPESA") as PlatformDestinationType)}
+            options={DESTINATION_OPTIONS.filter((option) => allowed.includes(option.value))}
+            emptyLabel={selected ? "Choose a payment type" : "Choose a float first"}
+            label="Pay to"
+          />
+        </Field>
+        {type === "MPESA" ? (
+          <Field label="M-Pesa number" name="phoneNumber" errors={errors}>
+            {input("phoneNumber", phoneNumber, setPhoneNumber, { placeholder: "254712345678" })}
           </Field>
-          {type === "PAYBILL" && (
+        ) : type === "TILL" || type === "PAYBILL" ? (
+          <>
             <Field
-              label="Account reference"
-              name="accountReference"
+              label={type === "TILL" ? "Till number" : "Paybill number"}
+              name="shortCode"
               errors={errors}
-              hint="What the payee's paybill is paid into, at most 40 characters"
             >
-              {input("accountReference", accountReference, setAccountReference, {
-                maxLength: MAX_ACCOUNT_REFERENCE,
-              })}
+              {input("shortCode", shortCode, setShortCode)}
             </Field>
-          )}
-        </>
-      ) : (
-        <>
-          {type === "BANK" && (
-            <Field label="Bank code" name="bankCode" errors={errors}>
-              {input("bankCode", bankCode, setBankCode)}
+            {type === "PAYBILL" && (
+              <Field
+                label="Account reference"
+                name="accountReference"
+                errors={errors}
+                hint="What the payee's paybill is paid into, at most 40 characters"
+              >
+                {input("accountReference", accountReference, setAccountReference, {
+                  maxLength: MAX_ACCOUNT_REFERENCE,
+                })}
+              </Field>
+            )}
+          </>
+        ) : (
+          <>
+            {type === "BANK" && (
+              <Field label="Bank code" name="bankCode" errors={errors}>
+                {input("bankCode", bankCode, setBankCode)}
+              </Field>
+            )}
+            <Field label="Account number" name="bankAccountNumber" errors={errors}>
+              {input("bankAccountNumber", bankAccountNumber, setBankAccountNumber)}
             </Field>
-          )}
-          <Field label="Account number" name="bankAccountNumber" errors={errors}>
-            {input("bankAccountNumber", bankAccountNumber, setBankAccountNumber)}
-          </Field>
-          <Field label="Account name" name="bankAccountName" errors={errors}>
-            {input("bankAccountName", bankAccountName, setBankAccountName)}
-          </Field>
-        </>
-      )}
-      <MoneyInput
-        label="Amount"
-        name="amount"
-        currency="KES"
-        value={value}
-        onChange={setValue}
-        errors={errors}
-        required
-        disabled={submit.busy}
-      />
-      <Field label="Narration" name="narration" errors={errors}>
-        <textarea
-          name="narration"
-          rows={2}
-          maxLength={MAX_NARRATION}
-          value={narration}
+            <Field label="Account name" name="bankAccountName" errors={errors}>
+              {input("bankAccountName", bankAccountName, setBankAccountName)}
+            </Field>
+          </>
+        )}
+        <MoneyInput
+          label="Amount"
+          name="amount"
+          currency="KES"
+          value={value}
+          onChange={setValue}
+          errors={errors}
+          required
           disabled={submit.busy}
-          onChange={(event) => setNarration(event.target.value)}
-          placeholder="What this payment is for"
-          className={cn(fieldClass, "resize-y font-normal")}
         />
-      </Field>
-      <Field label="Invoice reference" name="invoiceReference" errors={errors} required={false}>
-        {input("invoiceReference", invoiceReference, setInvoiceReference, {
-          maxLength: MAX_INVOICE_REFERENCE,
-        })}
-      </Field>
+        <Field label="Invoice reference" name="invoiceReference" errors={errors} required={false}>
+          {input("invoiceReference", invoiceReference, setInvoiceReference, {
+            maxLength: MAX_INVOICE_REFERENCE,
+          })}
+        </Field>
+        <Field label="Narration" name="narration" errors={errors} className="sm:col-span-2">
+          <textarea
+            name="narration"
+            rows={2}
+            maxLength={MAX_NARRATION}
+            value={narration}
+            disabled={submit.busy}
+            onChange={(event) => setNarration(event.target.value)}
+            placeholder="What this payment is for"
+            className={cn(fieldClass, "resize-y font-normal")}
+          />
+        </Field>
+      </div>
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={onClose} disabled={submit.busy}>
           Cancel

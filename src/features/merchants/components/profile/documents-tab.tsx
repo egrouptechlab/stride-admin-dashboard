@@ -8,6 +8,7 @@ import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import { Dialog, DialogBand, DialogContent, DialogDescription } from "@/components/ui/dialog";
 import { fieldProps } from "@/components/ui/field-error";
 import { FormField } from "@/components/ui/form-field";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { SectionTitle } from "@/components/ui/record-parts";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { useActionSubmit } from "@/components/ui/use-action-submit";
@@ -336,34 +337,44 @@ function UploadForm({
         </p>
       )}
       <FormField label="Belongs to" name="owner" errors={errors} required>
-        <select
-          {...fieldProps(errors, "owner")}
+        <SearchableSelect
+          name="owner"
           value={owner}
-          onChange={(event) => setOwner(event.target.value)}
-        >
-          <option value="ORGANISATION">{profile.tradingName} (the organisation)</option>
-          <option value="PERSON">One of its people</option>
-        </select>
+          onChange={(next) => setOwner(next ?? "ORGANISATION")}
+          options={[
+            { value: "ORGANISATION", label: `${profile.tradingName} (the organisation)` },
+            { value: "PERSON", label: "One of its people" },
+          ]}
+          emptyLabel="Choose an owner"
+          label="Belongs to"
+          required
+        />
       </FormField>
       {owner === "PERSON" && (
         <FormField label="Person" name="personId" errors={errors} required>
-          <select {...fieldProps(errors, "personId")} required>
-            {profile.people.map((person) => (
-              <option key={person.linkId} value={person.personId}>
-                {person.name} · {optionName(options.relationships, person.relationship)}
-              </option>
-            ))}
-          </select>
+          <SearchableSelect
+            name="personId"
+            defaultValue={profile.people[0]?.personId ?? null}
+            options={profile.people.map((person) => ({
+              value: person.personId,
+              label: `${person.name} · ${optionName(options.relationships, person.relationship)}`,
+            }))}
+            emptyLabel="Choose a person"
+            label="Person"
+            required
+          />
         </FormField>
       )}
       <FormField label="Document type" name="documentType" errors={errors} required>
-        <select {...fieldProps(errors, "documentType")} key={owner} required>
-          {types.map((type) => (
-            <option key={type.code} value={type.code}>
-              {type.name}
-            </option>
-          ))}
-        </select>
+        <SearchableSelect
+          key={owner}
+          name="documentType"
+          defaultValue={types[0]?.code ?? null}
+          options={types.map((type) => ({ value: type.code, label: type.name }))}
+          emptyLabel="Choose a document type"
+          label="Document type"
+          required
+        />
       </FormField>
       <FormField label="Document number" name="documentNumber" errors={errors}>
         <input {...fieldProps(errors, "documentNumber")} maxLength={40} autoComplete="off" />
@@ -454,13 +465,14 @@ function CheckForm({
         </p>
       )}
       <FormField label="Subject" name="subject" errors={errors} required>
-        <select {...fieldProps(errors, "subject")} required>
-          {subjects.map((subject) => (
-            <option key={subject.value} value={subject.value}>
-              {subject.label}
-            </option>
-          ))}
-        </select>
+        <SearchableSelect
+          name="subject"
+          defaultValue={subjects[0]?.value ?? null}
+          options={subjects}
+          emptyLabel="Choose a subject"
+          label="Subject"
+          required
+        />
       </FormField>
       <fieldset className="flex flex-col gap-2">
         <legend className="text-body font-semibold text-psp-ink-soft">How</legend>
@@ -486,13 +498,17 @@ function CheckForm({
       {mode === "MANUAL" && (
         <>
           <FormField label="Result" name="result" errors={errors} required>
-            <select {...fieldProps(errors, "result")} required>
-              {Object.entries(CHECK_LOOKS).map(([code, look]) => (
-                <option key={code} value={code}>
-                  {look.label}
-                </option>
-              ))}
-            </select>
+            <SearchableSelect
+              name="result"
+              defaultValue={Object.keys(CHECK_LOOKS)[0]}
+              options={Object.entries(CHECK_LOOKS).map(([code, look]) => ({
+                value: code,
+                label: look.label,
+              }))}
+              emptyLabel="Choose a result"
+              label="Result"
+              required
+            />
           </FormField>
           <FormField label="What was checked" name="note" errors={errors} required>
             <textarea {...fieldProps(errors, "note")} rows={3} maxLength={255} required />

@@ -15,6 +15,7 @@ import {
   periodParams,
   periodProblem,
   statementParams,
+  sumEntriesByCurrency,
   toCents,
   HOLD_KIND_LABELS,
 } from "./model";
@@ -128,6 +129,57 @@ describe("exact money", () => {
       direction: "up",
       text: "+100.0%",
     });
+  });
+
+  it("sums entries' amounts by currency, for one source system only, beyond safe JS integers", () => {
+    const rows = [
+      { sourceSystem: "COLLECTION", currency: "KES", totalAmount: "90071992547409931.25" },
+      { sourceSystem: "COLLECTION", currency: "KES", totalAmount: "0.75" },
+      { sourceSystem: "PAYOUT", currency: "KES", totalAmount: "50.00" },
+      { sourceSystem: null, currency: "KES", totalAmount: "100.00" },
+    ];
+    expect(sumEntriesByCurrency(rows, "COLLECTION")).toEqual([
+      { currency: "KES", amount: "90071992547409932.00" },
+    ]);
+    expect(sumEntriesByCurrency(rows, "PAYOUT")).toEqual([{ currency: "KES", amount: "50.00" }]);
+  });
+
+  it("keeps currencies separate and preserves signed fractional amounts", () => {
+    expect(
+      sumEntriesByCurrency(
+        [
+          { sourceSystem: "PAYOUT", currency: "KES", totalAmount: "-0.10" },
+          { sourceSystem: "PAYOUT", currency: "USD", totalAmount: "20.00" },
+          { sourceSystem: "PAYOUT", currency: "KES", totalAmount: "-1.20" },
+        ],
+        "PAYOUT"
+      )
+    ).toEqual([
+      { currency: "KES", amount: "-1.30" },
+      { currency: "USD", amount: "20.00" },
+    ]);
+  });
+
+  it("returns an empty list for no matching postings, never a dropped currency", () => {
+    expect(sumEntriesByCurrency([], "COLLECTION")).toEqual([]);
+    expect(
+      sumEntriesByCurrency(
+        [{ sourceSystem: "COLLECTION", currency: "KES", totalAmount: "0.00" }],
+        "COLLECTION"
+      )
+    ).toEqual([{ currency: "KES", amount: "0.00" }]);
+  });
+
+  it("returns null instead of silently omitting or rounding an unsupported amount", () => {
+    expect(
+      sumEntriesByCurrency(
+        [
+          { sourceSystem: "COLLECTION", currency: "KES", totalAmount: "100.00" },
+          { sourceSystem: "COLLECTION", currency: "KES", totalAmount: "0.001" },
+        ],
+        "COLLECTION"
+      )
+    ).toBeNull();
   });
 });
 
