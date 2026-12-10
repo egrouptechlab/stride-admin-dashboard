@@ -12,6 +12,9 @@ import { formatMoney, parseWholeAmount } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { proposePlatformPaymentAction } from "../platform-payment-actions";
 import {
+  MAX_ACCOUNT_REFERENCE,
+  MAX_BANK_ACCOUNT_NAME,
+  MAX_BANK_ACCOUNT_NUMBER,
   MAX_INVOICE_REFERENCE,
   MAX_NARRATION,
   MAX_PAYEE_NAME,
@@ -19,7 +22,6 @@ import {
   validateDestination,
   destinationsFor,
   providerLabel,
-  MAX_ACCOUNT_REFERENCE,
   type PlatformDestinationType,
   type PlatformFloat,
 } from "../platform-payments";
@@ -165,7 +167,8 @@ function ProposePlatformPaymentForm({
           ? { type, shortCode: shortCode.trim(), accountReference }
           : type === "IM_ACCOUNT"
             ? { type, bankAccountNumber, bankAccountName }
-            : { type, bankCode, bankAccountNumber, bankAccountName }
+            : { type, bankCode, bankAccountNumber, bankAccountName },
+    whole
   );
   const ready =
     payee.length > 0 &&
@@ -177,7 +180,14 @@ function ProposePlatformPaymentForm({
     whole !== null &&
     note.length > 0 &&
     note.length <= MAX_NARRATION;
-  const errors = submit.fieldErrors;
+  const destinationErrors = destination.ok ? {} : destination.fieldErrors;
+  // Only surface a bank code the user has actually typed being wrong, and the PesaLink ceiling:
+  // every other field's "Required" stays silent until submit, as elsewhere in this form.
+  const errors = {
+    ...(destinationErrors.bankCode && bankCode.trim() ? { bankCode: destinationErrors.bankCode } : {}),
+    ...(destinationErrors.amount ? { amount: destinationErrors.amount } : {}),
+    ...submit.fieldErrors,
+  };
   const input = (
     name: string,
     current: string,
@@ -301,15 +311,24 @@ function ProposePlatformPaymentForm({
         ) : (
           <>
             {type === "BANK" && (
-              <Field label="Bank code" name="bankCode" errors={errors}>
+              <Field
+                label="Bank code"
+                name="bankCode"
+                errors={errors}
+                hint='Numeric, up to 4 digits. For I&M itself, choose "I&M account" instead.'
+              >
                 {input("bankCode", bankCode, setBankCode)}
               </Field>
             )}
             <Field label="Account number" name="bankAccountNumber" errors={errors}>
-              {input("bankAccountNumber", bankAccountNumber, setBankAccountNumber)}
+              {input("bankAccountNumber", bankAccountNumber, setBankAccountNumber, {
+                maxLength: MAX_BANK_ACCOUNT_NUMBER,
+              })}
             </Field>
             <Field label="Account name" name="bankAccountName" errors={errors}>
-              {input("bankAccountName", bankAccountName, setBankAccountName)}
+              {input("bankAccountName", bankAccountName, setBankAccountName, {
+                maxLength: MAX_BANK_ACCOUNT_NAME,
+              })}
             </Field>
           </>
         )}
@@ -320,10 +339,17 @@ function ProposePlatformPaymentForm({
           value={value}
           onChange={setValue}
           errors={errors}
+          hint={type === "BANK" ? "PesaLink payments must stay under KES 1,000,000" : undefined}
           required
           disabled={submit.busy}
         />
-        <Field label="Invoice reference" name="invoiceReference" errors={errors} required={false}>
+        <Field
+          label="Invoice reference"
+          name="invoiceReference"
+          errors={errors}
+          required={false}
+          hint="Shown to the bank or provider as the payment's narration"
+        >
           {input("invoiceReference", invoiceReference, setInvoiceReference, {
             maxLength: MAX_INVOICE_REFERENCE,
           })}

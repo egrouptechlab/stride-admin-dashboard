@@ -53,7 +53,8 @@ export const PLATFORM_STATUS_LABELS: Readonly<Record<string, string>> = {
 export const MAX_PLATFORM_REFERENCE = 150;
 export const MAX_PAYEE_NAME = 100;
 export const MAX_NARRATION = 200;
-export const MAX_INVOICE_REFERENCE = 100;
+/** I&M truncates the bank narration at this length (`ImBankPaymentFactory.MAX_NARRATION`). */
+export const MAX_INVOICE_REFERENCE = 50;
 
 /** What the portal says once a payment is proposed; the propose action and its dialog share it. */
 export const PLATFORM_PROPOSED_MESSAGE =
@@ -119,12 +120,24 @@ export type DestinationInput =
 
 const MPESA_NUMBER = /^254[71]\d{8}$/;
 const SHORT_CODE = /^\d{4,10}$/;
+const BANK_CODE = /^\d{1,4}$/;
+const BANK_ACCOUNT_NUMBER = /^\S{1,20}$/;
 /** Finance's limit on what a paybill payment pays into. */
 export const MAX_ACCOUNT_REFERENCE = 40;
+/** Payout's limit on a bank or I&M account number (`ImBankMethodHandler`'s `ACCOUNT_NUMBER`). */
+export const MAX_BANK_ACCOUNT_NUMBER = 20;
+/** I&M truncates a longer recipient name rather than refuse it; stop that silently happening. */
+export const MAX_BANK_ACCOUNT_NAME = 100;
+/** I&M's own bank code: a "Bank" payment to it is refused, since `im_account` is its own-bank path. */
+export const IM_OWN_BANK_CODE = "57";
+/** PesaLink refuses at this amount (`ImBankMethodHandler.PESALINK_LIMIT`); `im_account` has no ceiling. */
+export const PESALINK_LIMIT = BigInt(1_000_000);
 
 /** Finance's format rules, checked first so a typo never costs a round trip. */
 export function validateDestination(
-  destination: DestinationInput
+  destination: DestinationInput,
+  /** The amount in whole units, to catch a "Bank" payment PesaLink would refuse outright. */
+  amountWhole?: string | null
 ): { ok: true } | { ok: false; fieldErrors: Record<string, string> } {
   if (destination.type === "MPESA")
     return MPESA_NUMBER.test(destination.phoneNumber)
@@ -143,12 +156,23 @@ export function validateDestination(
     return Object.keys(fieldErrors).length === 0 ? { ok: true } : { ok: false, fieldErrors };
   }
   const fieldErrors: Record<string, string> = {};
-  const fields: Record<string, string> = {
-    bankAccountNumber: destination.bankAccountNumber,
-    bankAccountName: destination.bankAccountName,
-    ...(destination.type === "BANK" ? { bankCode: destination.bankCode } : {}),
-  };
-  for (const [key, text] of Object.entries(fields)) if (!text.trim()) fieldErrors[key] = "Required";
+  const number = destination.bankAccountNumber.trim();
+  if (!number) fieldErrors.bankAccountNumber = "Required";
+  else if (!BANK_ACCOUNT_NUMBER.test(number))
+    fieldErrors.bankAccountNumber = `At most ${MAX_BANK_ACCOUNT_NUMBER} characters, no spaces`;
+  const name = destination.bankAccountName.trim();
+  if (!name) fieldErrors.bankAccountName = "Required";
+  else if (name.length > MAX_BANK_ACCOUNT_NAME)
+    fieldErrors.bankAccountName = `At most ${MAX_BANK_ACCOUNT_NAME} characters`;
+  if (destination.type === "BANK") {
+    const code = destination.bankCode.trim();
+    if (!code) fieldErrors.bankCode = "Required";
+    else if (!BANK_CODE.test(code)) fieldErrors.bankCode = "A numeric bank code of up to 4 digits";
+    else if (Number(code) === Number(IM_OWN_BANK_CODE))
+      fieldErrors.bankCode = 'I&M\'s own code: choose "I&M account" instead of Bank';
+    if (amountWhole && BigInt(amountWhole) >= PESALINK_LIMIT)
+      fieldErrors.amount = "PesaLink payments must be under KES 1,000,000";
+  }
   return Object.keys(fieldErrors).length === 0 ? { ok: true } : { ok: false, fieldErrors };
 }
 

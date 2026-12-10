@@ -157,7 +157,7 @@ export async function proposePlatformPaymentAction(input: unknown): Promise<Acti
           accountReference: value.accountReference ?? "",
         },
       }[value.destinationType] as DestinationInput;
-      const checked = validateDestination(destination);
+      const checked = validateDestination(destination, whole);
       if (!checked.ok) return invalid(checked.fieldErrors);
 
       const body: ProposePlatformPaymentBody = {

@@ -212,6 +212,75 @@ describe("destinations", () => {
       }).ok
     ).toBe(false);
   });
+
+  it("needs a numeric bank code of up to 4 digits, and refuses I&M's own", () => {
+    expect(
+      validateDestination({
+        type: "BANK",
+        bankCode: "123x",
+        bankAccountNumber: "1",
+        bankAccountName: "A",
+      })
+    ).toMatchObject({ ok: false, fieldErrors: { bankCode: expect.any(String) } });
+    expect(
+      validateDestination({
+        type: "BANK",
+        bankCode: "57",
+        bankAccountNumber: "1",
+        bankAccountName: "A",
+      })
+    ).toMatchObject({
+      ok: false,
+      fieldErrors: { bankCode: expect.stringContaining("I&M account") },
+    });
+  });
+
+  it("refuses a Bank payment PesaLink would, at or above 1,000,000", () => {
+    const toBank = (amountWhole: string) =>
+      validateDestination(
+        { type: "BANK", bankCode: "01", bankAccountNumber: "1", bankAccountName: "A" },
+        amountWhole
+      );
+    expect(toBank("999999")).toEqual({ ok: true });
+    expect(toBank("1000000")).toMatchObject({
+      ok: false,
+      fieldErrors: { amount: expect.any(String) },
+    });
+    // An I&M account has no PesaLink ceiling: the same amount is fine.
+    expect(
+      validateDestination(
+        { type: "IM_ACCOUNT", bankAccountNumber: "1", bankAccountName: "A" },
+        "5000000"
+      )
+    ).toEqual({ ok: true });
+  });
+
+  it("caps a bank or I&M account number at 20 characters with no spaces, and the name at 100", () => {
+    expect(
+      validateDestination({
+        type: "IM_ACCOUNT",
+        bankAccountNumber: "1 2",
+        bankAccountName: "A",
+      })
+    ).toMatchObject({ ok: false, fieldErrors: { bankAccountNumber: expect.any(String) } });
+    expect(
+      validateDestination({
+        type: "IM_ACCOUNT",
+        bankAccountNumber: "1".repeat(21),
+        bankAccountName: "A",
+      })
+    ).toMatchObject({ ok: false, fieldErrors: { bankAccountNumber: expect.any(String) } });
+    expect(
+      validateDestination({
+        type: "IM_ACCOUNT",
+        bankAccountNumber: "1",
+        bankAccountName: "x".repeat(101),
+      })
+    ).toMatchObject({
+      ok: false,
+      fieldErrors: { bankAccountName: "At most 100 characters" },
+    });
+  });
 });
 
 describe("who may decide", () => {

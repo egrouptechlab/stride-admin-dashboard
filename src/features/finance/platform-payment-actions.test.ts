@@ -230,6 +230,39 @@ describe("proposing a platform payment", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("refuses a Bank payment to I&M's own code, steering to I&M account instead", async () => {
+    expect(await proposePlatformPaymentAction({ ...bank, bankCode: "57" })).toMatchObject({
+      resultCode: 422,
+      fieldErrors: { bankCode: expect.stringContaining("I&M account") },
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses a Bank payment at or above PesaLink's 1,000,000 ceiling before any call", async () => {
+    expect(
+      await proposePlatformPaymentAction({ ...bank, amount: "1,000,000" })
+    ).toMatchObject({ resultCode: 422, fieldErrors: { amount: expect.any(String) } });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("has no PesaLink ceiling on an I&M account payment", async () => {
+    await proposePlatformPaymentAction({
+      ...bank,
+      destinationType: "IM_ACCOUNT",
+      bankCode: undefined,
+      amount: "5,000,000",
+    });
+    expect(sent().body).toMatchObject({ destinationType: "IM_ACCOUNT", amount: 5000000 });
+  });
+
+  it("truncates a bank narration at 50 characters, so the invoice reference is capped there too", async () => {
+    expect(
+      await proposePlatformPaymentAction({ ...mpesa, invoiceReference: "x".repeat(51) })
+    ).toMatchObject({ resultCode: 422 });
+    await proposePlatformPaymentAction({ ...mpesa, invoiceReference: "x".repeat(50) });
+    expect(sent().body).toMatchObject({ invoiceReference: "x".repeat(50) });
+  });
+
   it("holds the length limits", async () => {
     for (const change of [
       { narration: "x".repeat(201) },
