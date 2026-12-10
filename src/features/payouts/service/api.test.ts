@@ -125,6 +125,20 @@ describe("payout lookups", () => {
     expect(JSON.stringify(read.ok && read.data)).not.toContain("0123456789012");
   });
 
+  it("leaves a paybill or till paid whole, like Collections shows a paybill's shortcode", async () => {
+    const { client } = clientAnswering(
+      opsPage([{ ...opsRow, destinationType: "PAYBILL", destinationAccount: "400200" }])
+    );
+    const read = await createPayoutLookupApi(client, "t").list(defaultPayoutQuery());
+    expect(read.ok && read.data.records[0].recipient).toBe("400200");
+
+    const till = clientAnswering(
+      opsPage([{ ...opsRow, destinationType: "TILL", destinationAccount: "123456" }])
+    );
+    const tillRead = await createPayoutLookupApi(till.client, "t").list(defaultPayoutQuery());
+    expect(tillRead.ok && tillRead.data.records[0].recipient).toBe("123456");
+  });
+
   it("leaves Created empty rather than borrowing the submitted time", async () => {
     const { client } = clientAnswering(opsPage([opsRow]));
     const read = await createPayoutLookupApi(client, "t").list(defaultPayoutQuery());

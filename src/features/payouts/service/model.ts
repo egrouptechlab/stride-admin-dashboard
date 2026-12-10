@@ -32,7 +32,7 @@ export interface PayoutRow {
   destinationType: string | null;
   /** PAYOUT, REFUND or REVERSAL. */
   payoutType: string | null;
-  /** The phone (whole), or the till, paybill or bank account paid (masked). */
+  /** The phone, till or paybill paid (whole), or a bank account (masked). */
   recipient: string | null;
   /** The account reference sent with a paybill payout (the bill it pays); null otherwise. */
   merchantBillRef: string | null;
@@ -329,10 +329,19 @@ export const payoutHref = (payoutId: string) => `/payouts/list/${encodeURICompon
 const SENSITIVE = /recipientIdentifier|accountNumber|destinationAccount/i;
 
 const PHONE_DESTINATIONS = new Set(["MOBILE_MONEY", "PESALINK_PHONE"]);
+// Public merchant shortcodes, not personal account numbers; Collections already shows a paybill's
+// shortcode whole (paybillOf), so a payout paid to one is shown whole here too.
+const SHORTCODE_DESTINATIONS = new Set(["PAYBILL", "TILL"]);
 
 /** Whether a record's payee is a phone number (mobile money or PesaLink), shown whole. */
 export const isMobileDestination = (type: unknown) =>
   PHONE_DESTINATIONS.has(String(type ?? "").toUpperCase());
+
+/** Whether a record's payee is never masked: a phone, or a public paybill/till shortcode. */
+export const isUnmaskedDestination = (type: unknown) => {
+  const upper = String(type ?? "").toUpperCase();
+  return PHONE_DESTINATIONS.has(upper) || SHORTCODE_DESTINATIONS.has(upper);
+};
 
 /** "2547•••••001": the first four and last three characters; shorter values all hidden. */
 export function maskIdentifier(value: string): string {
@@ -341,15 +350,15 @@ export function maskIdentifier(value: string): string {
   return `${text.slice(0, 4)}${"•".repeat(text.length - 7)}${text.slice(-3)}`;
 }
 
-/** A response with every account number masked, at any depth; a mobile payee's stays whole. */
+/** A response with every account number masked, at any depth; a mobile or shortcode payee stays whole. */
 export function maskSensitive<T>(value: T): T {
   if (Array.isArray(value)) return value.map(maskSensitive) as T;
   if (!value || typeof value !== "object") return value;
-  const mobile = isMobileDestination((value as Record<string, unknown>).destinationType);
+  const unmasked = isUnmaskedDestination((value as Record<string, unknown>).destinationType);
   return Object.fromEntries(
     Object.entries(value).map(([key, item]) => [
       key,
-      !mobile &&
+      !unmasked &&
       SENSITIVE.test(key) &&
       !/masked/i.test(key) &&
       (typeof item === "string" || typeof item === "number")

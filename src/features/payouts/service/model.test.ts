@@ -108,7 +108,7 @@ describe("masking (rule 2)", () => {
     expect(maskIdentifier("123456")).toBe("••••••");
   });
 
-  it("masks account numbers at any depth, and leaves mobile numbers whole", () => {
+  it("masks bank accounts at any depth, and leaves mobile numbers and paybill/till shortcodes whole", () => {
     expect(
       maskSensitive({
         phone: "254700000001",
@@ -119,6 +119,8 @@ describe("masking (rule 2)", () => {
         mobile: { destinationType: "MOBILE_MONEY", destinationAccount: "254722000111" },
         pesalink: { destinationType: "PESALINK_PHONE", destinationAccount: "254733000222" },
         bank: { destinationType: "BANK_ACCOUNT", destinationAccount: "9988776655" },
+        paybill: { destinationType: "PAYBILL", destinationAccount: "400200" },
+        till: { destinationType: "TILL", destinationAccount: "123456" },
       })
     ).toEqual({
       phone: "254700000001",
@@ -129,6 +131,8 @@ describe("masking (rule 2)", () => {
       mobile: { destinationType: "MOBILE_MONEY", destinationAccount: "254722000111" },
       pesalink: { destinationType: "PESALINK_PHONE", destinationAccount: "254733000222" },
       bank: { destinationType: "BANK_ACCOUNT", destinationAccount: "9988•••655" },
+      paybill: { destinationType: "PAYBILL", destinationAccount: "400200" },
+      till: { destinationType: "TILL", destinationAccount: "123456" },
     });
   });
 });
