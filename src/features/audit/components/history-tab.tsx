@@ -4,7 +4,7 @@ import { useRecordDetail } from "@/components/ui/use-record-detail";
 import { formatDateTime } from "@/lib/time";
 import { loadHistoryAction } from "../actions";
 import { actionLabel, actorLabel, type AuditEntryView } from "../model";
-import { ChangeList } from "./change-list";
+import { AuditEntryDetail } from "./entry-detail";
 
 /**
  * A record's History tab (spec X-05): every audit row about it, newest first, with who acted, when
@@ -32,7 +32,7 @@ export function HistoryTab({ entityType, entityId }: { entityType: string; entit
             {entry.userName || entry.apiClientName ? `By ${actorLabel(entry)}` : "By the system"}
             {entry.channel ? ` · ${entry.channel.replace("_", " ").toLowerCase()}` : ""}
           </p>
-          <ChangeList before={entry.oldValues} after={entry.newValues} />
+          <AuditEntryDetail entry={entry} compact />
         </li>
       ))}
     </ol>
