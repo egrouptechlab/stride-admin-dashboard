@@ -78,7 +78,9 @@ export interface CookieWriter {
 
 export const protectedCookie = {
   httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
+  // Browsers drop a Secure cookie set over plain http, which signs everyone out at once. A test
+  // server reached by IP over http sets COOKIE_SECURE=false; real deployments stay on https.
+  secure: process.env.NODE_ENV === "production" && process.env.COOKIE_SECURE !== "false",
   sameSite: "lax",
   path: "/",
 } as const;
