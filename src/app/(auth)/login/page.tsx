@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { identityMode } from "@/lib/api/identity-routes";
+import { identityMode, testLoginsAllowed } from "@/lib/api/identity-routes";
+import { IDENTITY_TEST_LOGINS } from "@/lib/auth/identity-test-logins";
 import { IdentityLoginForm } from "@/components/features/auth/identity-login-form";
 import { LoginForm, type DemoCredentials } from "@/components/features/auth/login-form";
 import {
@@ -23,7 +24,7 @@ export default async function LoginPage() {
   if (identityMode())
     return (
       <Suspense fallback={null}>
-        <IdentityLoginForm />
+        <IdentityLoginForm testLogins={testLoginsAllowed() ? IDENTITY_TEST_LOGINS : undefined} />
       </Suspense>
     );
   const demo: DemoCredentials | undefined =

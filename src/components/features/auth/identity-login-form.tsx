@@ -21,6 +21,8 @@ import {
   SubmitButton,
 } from "./auth-ui";
 import { safeRedirectTarget } from "./login-form";
+import { IdentityTestLogins } from "./views/identity-test-logins";
+import type { TestLogins } from "@/lib/auth/identity-test-logins";
 import { ResetDoneView } from "./views/new-password-views";
 import { OtpView } from "./views/otp-view";
 
@@ -35,7 +37,7 @@ interface Problem {
  * so the first sign-in goes on to set a new one; until then identity grants nothing and every page
  * sends the user back here (`?change=required`, see requireSession).
  */
-export function IdentityLoginForm() {
+export function IdentityLoginForm({ testLogins }: { testLogins?: TestLogins }) {
   const router = useRouter();
   const params = useSearchParams();
   const target = safeRedirectTarget(params.get("redirect"));
@@ -49,6 +51,7 @@ export function IdentityLoginForm() {
     <AuthShell>
       {step === "login" && (
         <SignInStep
+          testLogins={testLogins}
           username={username}
           onUsernameChange={setUsername}
           onSignedIn={(password, sentTo) => {
@@ -110,10 +113,12 @@ function PasswordToggle({ shown, onToggle }: { shown: boolean; onToggle: () => v
 }
 
 function SignInStep({
+  testLogins,
   username,
   onUsernameChange,
   onSignedIn,
 }: {
+  testLogins?: TestLogins;
   username: string;
   onUsernameChange: (value: string) => void;
   onSignedIn: (password: string, channels: OtpChannels) => void;
@@ -216,6 +221,17 @@ function SignInStep({
           <span className="font-semibold text-psp-ink-soft">Contact system administrator.</span>
         </p>
       </div>
+      {testLogins && (
+        <IdentityTestLogins
+          logins={testLogins}
+          onUse={(name, secret) => {
+            onUsernameChange(name);
+            setPassword(secret);
+            setField(null);
+            setProblem(null);
+          }}
+        />
+      )}
     </>
   );
 }

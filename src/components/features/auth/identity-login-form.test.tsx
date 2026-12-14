@@ -23,6 +23,7 @@ vi.mock("@/lib/auth/actions", () => ({
   changeInitialPasswordAction: mocks.changeInitialPasswordAction,
 }));
 vi.mock("@/lib/auth/password-actions", () => ({ confirmPasswordResetAction: vi.fn() }));
+import { IDENTITY_TEST_LOGINS } from "@/lib/auth/identity-test-logins";
 import { IdentityLoginForm } from "./identity-login-form";
 
 afterEach(() => {
@@ -113,5 +114,17 @@ describe("identity sign-in", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sign out and do this later" }));
     await screen.findByRole("heading", { name: "Sign in" });
     expect(mocks.logoutAction).toHaveBeenCalled();
+  });
+
+  it("fills the form from a test login, and lists none unless asked", () => {
+    const { unmount } = render(<IdentityLoginForm />);
+    expect(screen.queryByText("Test logins")).toBeNull();
+    unmount();
+    render(<IdentityLoginForm testLogins={IDENTITY_TEST_LOGINS} />);
+    fireEvent.click(screen.getByText("finance"));
+    expect((screen.getByLabelText("Username") as HTMLInputElement).value).toBe("finance");
+    expect((screen.getByLabelText("Password") as HTMLInputElement).value).toBe(
+      IDENTITY_TEST_LOGINS.password
+    );
   });
 });

@@ -63,3 +63,11 @@ export const identityMode = (env: NodeJS.ProcessEnv = process.env) =>
  */
 export const testDocumentsAllowed = (env: NodeJS.ProcessEnv = process.env) =>
   identityMode(env) && (env.NODE_ENV !== "production" || env.IDENTITY_TEST_DOCUMENTS === "true");
+
+/**
+ * Whether the sign-in page lists identity's seeded test accounts and their shared password: in
+ * development, or where a sandbox opts in with `IDENTITY_TEST_LOGINS=true`. Never in production,
+ * where the seed must not be loaded.
+ */
+export const testLoginsAllowed = (env: NodeJS.ProcessEnv = process.env) =>
+  identityMode(env) && (env.NODE_ENV !== "production" || env.IDENTITY_TEST_LOGINS === "true");
