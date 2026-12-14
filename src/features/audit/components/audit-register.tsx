@@ -24,7 +24,7 @@ import {
   type AuditListQuery,
   type AuditPage,
 } from "../model";
-import { ChangeList } from "./change-list";
+import { AuditEntryDetail } from "./entry-detail";
 
 const columns: DataColumn<AuditEntryView>[] = [
   {
@@ -51,6 +51,21 @@ const columns: DataColumn<AuditEntryView>[] = [
     ),
   },
   { id: "merchant", header: "Merchant", cell: (row) => row.organisationName ?? "—" },
+  {
+    id: "changes",
+    header: "Changes",
+    cell: (row) => {
+      const count = new Set([
+        ...Object.keys(row.oldValues ?? {}),
+        ...Object.keys(row.newValues ?? {}),
+      ]).size;
+      return (
+        <span className="whitespace-nowrap text-psp-muted">
+          {count ? `${count} field${count === 1 ? "" : "s"}` : "None"}
+        </span>
+      );
+    },
+  },
 ];
 
 /**
@@ -164,16 +179,7 @@ export function AuditRegister({
               ]}
             />
           )}
-          renderExpanded={(row) =>
-            open === row.id ? (
-              <div className="px-2 pb-2">
-                <ChangeList before={row.oldValues} after={row.newValues} />
-                {!row.oldValues && !row.newValues && (
-                  <p className="text-note text-psp-muted">No values recorded for this action.</p>
-                )}
-              </div>
-            ) : null
-          }
+          renderExpanded={(row) => (open === row.id ? <AuditEntryDetail entry={row} /> : null)}
         />
       }
       pagination={
