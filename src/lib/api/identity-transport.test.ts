@@ -8,7 +8,7 @@ import {
   identityTransport,
 } from "./identity-transport";
 import { ApiTransportError } from "./live-transport";
-import type { ApiTransport } from "./transport";
+import type { ApiRouteTemplate, ApiTransport } from "./transport";
 
 const envelope = (data: unknown, status = 200) =>
   new Response(JSON.stringify({ resultCode: status, success: true, message: "OK", data }), {
@@ -173,6 +173,65 @@ describe("IdentityTransport", () => {
     expect(JSON.parse((fetchSpy.mock.calls[0][1] as RequestInit).body as string)).toEqual({
       refreshToken: "r",
     });
+  });
+
+  it("leaves updated_at out of writes identity doesn't version, and keeps it where it does", async () => {
+    const fetchSpy = vi.fn().mockImplementation(async () => envelope({ id: 1 }));
+    vi.stubGlobal("fetch", fetchSpy);
+    const transport = new IdentityTransport("http://localhost:8080/api/v1");
+    const send = (
+      routeTemplate: ApiRouteTemplate,
+      path: string,
+      method: "POST" | "PATCH",
+      body: unknown
+    ) =>
+      transport.request(
+        { method, path, routeTemplate, correlationId: "test", idempotencyKey: "k", body },
+        z.object({ success: z.boolean() })
+      );
+    const sentBody = (call: number) =>
+      JSON.parse((fetchSpy.mock.calls[call][1] as RequestInit).body as string);
+    const version = "2026-12-14T06:00:00Z";
+
+    await send("/merchants/:id/kyb", "/merchants/7/kyb", "POST", {
+      decision: "APPROVE",
+      reason: null,
+      updated_at: version,
+    });
+    await send(
+      "/merchants/:id/documents/:docId/review",
+      "/merchants/7/documents/3/review",
+      "POST",
+      {
+        decision: "ACCEPTED",
+        reason: null,
+        updated_at: version,
+      }
+    );
+    await send("/merchants/:id", "/merchants/7", "PATCH", { website: null, updated_at: version });
+    await send("/merchants/:id/api-clients/:clientId", "/merchants/7/api-clients/2", "PATCH", {
+      name: "ERP",
+      access_token_ttl_seconds: 3600,
+      updated_at: version,
+    });
+    await send(
+      "/merchants/:id/api-clients/:clientId/status",
+      "/merchants/7/api-clients/2/status",
+      "POST",
+      { action: "SUSPEND", reason: "Leaked", updated_at: version }
+    );
+    await send("/merchants/:id/users/:userId", "/merchants/7/users/4", "PATCH", {
+      roles: ["MERCHANT_VIEWER"],
+      updated_at: version,
+    });
+
+    expect(sentBody(0)).toEqual({ decision: "APPROVE", reason: null });
+    expect(sentBody(1)).toEqual({ decision: "ACCEPTED", reason: null });
+    expect(sentBody(2)).toEqual({ website: null });
+    expect(sentBody(3)).toEqual({ name: "ERP", accessTokenTtlSeconds: 3600 });
+    expect(sentBody(4)).toEqual({ action: "SUSPEND", reason: "Leaked" });
+    // Merchant users carry a version in identity: it still goes.
+    expect(sentBody(5)).toEqual({ roles: ["MERCHANT_VIEWER"], updatedAt: version });
   });
 
   it("serves reference delivery under identity's own path", async () => {

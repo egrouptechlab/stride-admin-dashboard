@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatPhoneInput, isStoredPhone, phoneProblem, toStoredPhone } from "./phone";
+import {
+  formatPhoneInput,
+  formatStoredPhone,
+  isStoredPhone,
+  phoneDigitsField,
+  phoneProblem,
+  toStoredPhone,
+} from "./phone";
 
 describe("phone numbers", () => {
   it("stores Kenyan numbers in their local form, however they are typed", () => {
@@ -46,5 +53,28 @@ describe("phone numbers", () => {
   it("formats other countries their own way and stores them with the country code", () => {
     expect(formatPhoneInput("0712345678", "UG")).toBe("0712 345678");
     expect(toStoredPhone("0712 345678", "UG")).toBe("256712345678");
+  });
+});
+
+describe("identity phone numbers", () => {
+  it("stores digits only, never a plus or a local 0", () => {
+    expect(phoneDigitsField.parse("0712 345 678")).toBe("254712345678");
+    expect(phoneDigitsField.parse("+254712345678")).toBe("254712345678");
+    expect(phoneDigitsField.parse("254712345678")).toBe("254712345678");
+    expect(phoneDigitsField.parse("+256 712 345 678")).toBe("256712345678");
+  });
+
+  it("keeps blank as blank and refuses what it can't read", () => {
+    expect(phoneDigitsField.parse("  ")).toBe("");
+    const refused = phoneDigitsField.safeParse("12345");
+    expect(refused.success).toBe(false);
+    expect(refused.error?.issues[0].message).toMatch(/valid phone number/);
+  });
+
+  it("shows a stored number in international form", () => {
+    expect(formatStoredPhone("254712345678")).toBe("+254 712 345678");
+    expect(formatStoredPhone("0711000111")).toBe("+254 711 000111");
+    expect(formatStoredPhone("12")).toBe("12");
+    expect(formatStoredPhone(null)).toBeNull();
   });
 });

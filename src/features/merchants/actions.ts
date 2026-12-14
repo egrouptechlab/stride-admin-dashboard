@@ -19,6 +19,7 @@ import { withSessionApi } from "@/lib/api/session-api";
 import { PERMISSIONS } from "@/lib/auth/catalog";
 import { hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
+import { phoneDigitsField } from "@/lib/phone";
 import { createMerchantsApi, type MerchantWriteReply } from "./api";
 import {
   DOCUMENT_FILE_TYPES,
@@ -85,7 +86,7 @@ const organisationInput = {
   registration_number: required(40),
   tax_number: text(20),
   email: text(254),
-  phone_number: text(20),
+  phone_number: phoneDigitsField,
   website: text(255),
   country_code: required(2),
 };
@@ -106,7 +107,7 @@ const personInput = z.object({
   last_name: required(80),
   id_type: text(30),
   id_number: text(40),
-  phone_number: text(20),
+  phone_number: phoneDigitsField,
   email: text(254),
 });
 const captureInput = z.object({

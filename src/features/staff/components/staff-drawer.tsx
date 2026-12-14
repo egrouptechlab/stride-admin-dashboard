@@ -46,6 +46,7 @@ export function StaffDrawer({
   onClose,
   onChanged,
   identityMode = false,
+  showHistory = true,
 }: {
   staffId: number | null;
   /** The signed-in administrator: their own account is read-only here. */
@@ -53,6 +54,8 @@ export function StaffDrawer({
   onClose: () => void;
   onChanged: (message: string) => void;
   identityMode?: boolean;
+  /** Whether History is offered: in identity mode it needs psp.audit.view. */
+  showHistory?: boolean;
 }) {
   const { data: staff, error, loading, reload } = useRecordDetail(staffId, loadStaffAction);
   const [pending, setPending] = useState<Pending>(null);
@@ -170,7 +173,7 @@ export function StaffDrawer({
                     />
                   ),
                 },
-              ].filter((item) => !identityMode || item.id !== "history")
+              ].filter((item) => showHistory || item.id !== "history")
             : [
                 {
                   id: "overview",

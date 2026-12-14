@@ -17,6 +17,7 @@ import { withSessionApi } from "@/lib/api/session-api";
 import { PERMISSIONS } from "@/lib/auth/catalog";
 import { hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
+import { phoneDigitsField } from "@/lib/phone";
 import { createStaffApi, type StaffWriteReply } from "./api";
 import type { RoleOption, StaffListQuery, StaffView } from "./model";
 
@@ -58,7 +59,7 @@ const createInput = z.object({
       "3–60 lower-case letters, digits, dots, dashes or underscores"
     ),
   email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address")),
-  phone: z.string().trim().min(1, "Required"),
+  phone: phoneDigitsField.refine((value) => value !== "", "Required"),
   idempotencyKey: key,
 });
 const updateInput = z.object({
@@ -68,7 +69,7 @@ const updateInput = z.object({
   lastName: name,
   // Blank keeps what is stored: the form shows only the masked phone.
   email: z.string().trim().toLowerCase(),
-  phone: z.string().trim(),
+  phone: phoneDigitsField,
   updatedAt: z.string().min(1),
   idempotencyKey: key,
 });

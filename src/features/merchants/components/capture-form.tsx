@@ -498,17 +498,27 @@ function Field({
   );
 }
 
+/** `Field` gives it the id its label points at, plus the error and hint wiring. */
 function Select({
   value,
   onChange,
   options,
+  id,
+  "aria-describedby": describedBy,
+  "aria-invalid": invalid,
 }: {
   value: string;
   onChange: (value: string) => void;
   options: readonly Option[];
+  id?: string;
+  "aria-describedby"?: string;
+  "aria-invalid"?: boolean;
 }) {
   return (
     <SearchableSelect
+      id={id}
+      aria-describedby={describedBy}
+      aria-invalid={invalid}
       value={value}
       onChange={(next) => onChange(next ?? "")}
       options={options.map((option) => ({ value: option.code, label: option.name }))}

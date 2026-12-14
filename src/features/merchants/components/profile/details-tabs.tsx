@@ -5,7 +5,8 @@ import { Pencil, Plus, Trash2 } from "lucide-react";
 import { ActionDialog } from "@/components/ui/action-dialog";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
-import { fieldProps } from "@/components/ui/field-error";
+import { fieldId, fieldProps } from "@/components/ui/field-error";
+import { formatStoredPhone } from "@/lib/phone";
 import { FormField } from "@/components/ui/form-field";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { FieldGrid, SectionTitle } from "@/components/ui/record-parts";
@@ -42,7 +43,7 @@ function OptionSelect({
       defaultValue={defaultValue ?? options[0]?.code ?? null}
       options={options.map((option) => ({ value: option.code, label: option.name }))}
       emptyLabel="Choose…"
-      label={name}
+      id={fieldId(name)}
     />
   );
 }
@@ -85,7 +86,7 @@ export function OverviewTab({
           ["Registration number", profile.registrationNumber ?? "—"],
           ["Tax number (KRA PIN)", profile.taxNumber ?? "—"],
           ["Email", profile.email ?? "—"],
-          ["Phone", profile.phone ? `+${profile.phone}` : "—"],
+          ["Phone", formatStoredPhone(profile.phone) ?? "—"],
           ["Website", profile.website ?? "—"],
           ["Merchant code", profile.merchantCode ?? "Set in collection setup"],
           ["Organisation status", profile.status],
@@ -209,7 +210,7 @@ function EditMerchantForm({
         <input
           {...fieldProps(errors, "phone_number")}
           type="tel"
-          defaultValue={profile.phone ? `+${profile.phone}` : ""}
+          defaultValue={profile.phone ?? ""}
           maxLength={20}
         />
       </FormField>
@@ -471,9 +472,8 @@ export function PeopleTab({
                   : "No ID recorded"}
               </p>
               <p>
-                {[person.phone ? `+${person.phone}` : null, person.email]
-                  .filter(Boolean)
-                  .join(" · ") || "No contacts"}
+                {[formatStoredPhone(person.phone), person.email].filter(Boolean).join(" · ") ||
+                  "No contacts"}
               </p>
             </div>
             {canEdit && profile.people.length > 1 && (

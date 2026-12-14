@@ -54,6 +54,8 @@ export interface ProfileAccess {
   testDocuments?: boolean;
   /** psp.collection.view: opens the merchant's collection setup screen. */
   collectionView?: boolean;
+  /** Whether the History tab is offered: in identity mode it needs psp.audit.view. */
+  history?: boolean;
   /** psp.payout.enable: switching payouts on or off (the CBO). */
   enablePayouts: boolean;
   /** The signed-in staff member, for the KYB maker-checker hint. */
@@ -235,8 +237,13 @@ export function MerchantProfileView({
       ),
     },
   ]
-    // Identity has no feature route (ONB-06) and no audit read route, so those tabs wait for them.
-    .filter((item) => !identityMode || !["features", "history"].includes(item.id));
+    // Identity has no feature route (ONB-06). History reads identity's audit log, which needs
+    // psp.audit.view there.
+    .filter(
+      (item) =>
+        (item.id !== "features" || !identityMode) &&
+        (item.id !== "history" || can.history !== false)
+    );
 
   return (
     <div className="flex flex-col gap-5">

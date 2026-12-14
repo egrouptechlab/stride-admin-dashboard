@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { formatStoredPhone } from "@/lib/phone";
 import { useRouter } from "next/navigation";
 import { KeyRound, LockOpen, Pencil, Trash2, UserCheck, UserMinus, UserPlus } from "lucide-react";
 import { RowActions } from "@/components/data-table/row-actions";
@@ -120,7 +121,7 @@ export function UsersTab({
                     <p className="font-semibold text-psp-ink-soft">{user.jobTitle}</p>
                   )}
                   <p className="break-all">
-                    {[user.email, user.phone ? `+${user.phone}` : null].filter(Boolean).join(" · ")}
+                    {[user.email, formatStoredPhone(user.phone)].filter(Boolean).join(" · ")}
                   </p>
                   <p className="flex flex-wrap gap-1.5">
                     {user.roles.map((code) => (
@@ -199,7 +200,7 @@ export function UsersTab({
         open={creating}
         onClose={() => setCreating(false)}
         title="Create a user"
-        description="They receive their username and a temporary password by email, then change it at sign-in. An existing person is linked, not duplicated."
+        description="They receive their username and a temporary password by SMS, or by email when no phone is given, then change it at sign-in. An existing person is linked, not duplicated."
         size="wide"
       >
         {creating && (
@@ -422,12 +423,17 @@ function UserForm({
             name="email"
             errors={errors}
             required
-            hint="Initial credentials are sent here"
+            hint="Initial credentials come here when no phone is given"
           >
             <input {...fieldProps(errors, "email")} type="email" required maxLength={254} />
           </FormField>
-          <FormField label="Phone" name="phoneNumber" errors={errors}>
-            <input {...fieldProps(errors, "phoneNumber")} type="tel" maxLength={20} />
+          <FormField
+            label="Phone"
+            name="phoneNumber"
+            errors={errors}
+            hint="Initial credentials go here by SMS. Kenyan numbers as 07…; others with their country code."
+          >
+            <input {...fieldProps(errors, "phoneNumber", true)} type="tel" maxLength={20} />
           </FormField>
         </>
       )}

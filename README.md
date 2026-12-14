@@ -103,10 +103,12 @@ All variables are read on the server at request time, so the same build or Docke
 **Identity mode.** With `IDENTITY_API_BASE_URL` set, the routes identity-service owns go to it directly (the list is `src/lib/api/identity-routes.ts`): sign-in, change password, staff, the role catalogue, merchants (profile, people, documents, KYB, users, API keys) and reference delivery. Everything else keeps `PORTAL_API_MODE`. In this mode:
 
 - Sign-in is username and password (identity has no second factor yet). A new or reset account signs in with the initial password identity emails, then must choose its own; until it does, identity grants nothing and every page sends it back to the change step.
-- A merchant's Collection and Payout tabs find its copy in collection-service and payout-service by organisation id and link to their merchant screens, which own that setup. Identity doesn't send merchants to those services yet, so a new merchant shows "Not in … yet".
+- Identity sends a merchant to Collection, Payout and Finance itself when it is captured, edited or approved; the portal triggers nothing. A merchant's Collection and Payout setup stays in those services' own sections.
 - Administration → Reference data delivers identity's countries and currencies to Collection, Payout and Finance (needs identity's `REFERENCE_SYNC`).
 - KYB documents are recorded as test references (type and size, a placeholder URL, no file bytes) until document storage is connected; preview is off. Allowed in development, or with `IDENTITY_TEST_DOCUMENTS=true`.
-- History tabs are hidden: identity writes audit rows but has no route to read them. The audit log page still reads through `PORTAL_API_MODE`, so it only works where that backend accepts identity's tokens (not with the mock).
+- The audit log and History tabs read identity's `/audit-logs` and need `psp.audit.view` (identity's User administrator role holds it). Without it, both stay hidden.
+- Identity doesn't version merchant edits, document reviews, KYB decisions or API key writes, and refuses unknown fields. The portal leaves `updated_at` out of those requests (`UNVERSIONED_WRITES` in `src/lib/api/identity-transport.ts`); merchant user and back office user writes still send it.
+- Phone numbers are sent as digits with their country code and no "+" (`254712345678`), whatever the user types (`0712 345 678`, `+256 …`).
 - identity-service doesn't honour `Idempotency-Key` yet; the portal sends it, and disables buttons while a write runs.
 
 For local development, run identity-service and set `IDENTITY_API_BASE_URL=http://127.0.0.1:8080/api/v1` in `.env.local`. The connection is server-side: the browser never sees the identity URL or tokens.
