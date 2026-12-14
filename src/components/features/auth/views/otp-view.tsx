@@ -23,7 +23,7 @@ const CODE_LENGTH = 6;
 
 interface OtpViewProps {
   channels: OtpChannels;
-  onVerified: (user: NonNullable<VerifyOtpActionResult["user"]>) => void;
+  onVerified: (user: VerifyOtpActionResult["user"], passwordChangeRequired: boolean) => void;
   /** The challenge is gone; the user has to start again from the password step. */
   onExpired: (message: string) => void;
   onBack: () => void;
@@ -43,7 +43,7 @@ export function OtpView({ channels, onVerified, onExpired, onBack }: OtpViewProp
     setLoading(true);
     try {
       const result = await verifyOtpAction(code);
-      if (result.success && result.user) return onVerified(result.user);
+      if (result.success) return onVerified(result.user, Boolean(result.passwordChangeRequired));
       const message =
         result.error ?? "That code isn't right. Check the latest code we sent and try again.";
       if (result.expired) return onExpired(message);

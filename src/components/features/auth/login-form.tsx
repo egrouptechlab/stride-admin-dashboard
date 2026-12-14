@@ -115,7 +115,7 @@ export function LoginForm({ demo }: { demo?: DemoCredentials }) {
         <OtpView
           channels={channels}
           onVerified={(signedIn) => {
-            setUser(signedIn);
+            setUser(signedIn ?? null);
             setView("welcome");
           }}
           onExpired={showSignIn}

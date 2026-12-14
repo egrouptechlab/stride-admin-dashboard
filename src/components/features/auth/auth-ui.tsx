@@ -50,7 +50,7 @@ export function AuthHeading({
       >
         {title}
       </h1>
-      <p className="text-body leading-normal text-psp-muted">{children}</p>
+      <p className="text-body leading-normal text-pretty text-psp-muted">{children}</p>
     </div>
   );
 }
