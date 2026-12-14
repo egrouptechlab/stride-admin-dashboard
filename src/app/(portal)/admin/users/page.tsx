@@ -29,6 +29,8 @@ export default async function StaffPage() {
           selfId={session.user.id}
           canExport={hasPermission(session.grants, PERMISSIONS.reportView)}
           identityMode={identityMode()}
+          // Identity serves History from /audit-logs, which needs the audit permission.
+          showHistory={!identityMode() || hasPermission(session.grants, PERMISSIONS.auditView)}
         />
       ) : (
         <AlertBanner tone="warning">

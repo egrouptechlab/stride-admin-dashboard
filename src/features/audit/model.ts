@@ -74,7 +74,13 @@ export const actorLabel = (row: Pick<AuditEntryView, "userName" | "apiClientName
   row.userName ?? (row.apiClientName ? `API client ${row.apiClientName}` : "System");
 
 /** "STAFF_ROLE_ASSIGNED" → "User role assigned": the screens say "user", never "staff". */
-export const actionLabel = (action: string) => titleCase(action).replace(/\bStaff\b/g, "User");
+/** Acronyms the action codes spell as words: "API_CLIENT_REVOKED" reads "API client revoked". */
+const ACRONYMS = /\b(Api|Kyb|Psp|Id|Pin|Kra)\b/gi;
+
+export const actionLabel = (action: string) =>
+  titleCase(action)
+    .replace(/\bStaff\b/g, "User")
+    .replace(ACRONYMS, (word) => word.toUpperCase());
 
 /** "user_account" → "User"; other entity types read as words. */
 export const entityLabel = (type: string | null) =>

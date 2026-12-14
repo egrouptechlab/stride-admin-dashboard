@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { AsYouType, parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js";
 
 /** Phone numbers are Kenyan unless the user picks another country. */
@@ -68,4 +69,37 @@ export function formatPhoneInput(text: string, country: CountryCode): string {
 export function toE164Digits(value: string, country: CountryCode = DEFAULT_PHONE_COUNTRY) {
   const phone = parsePhoneNumberFromString(value.trim(), country);
   return phone?.isValid() ? `${phone.countryCallingCode}${phone.nationalNumber}` : undefined;
+}
+
+/** What a form says when a phone number can't be read. */
+export const PHONE_HINT_ERROR = "Enter a valid phone number, e.g. 0712 345 678 or +256 712 345 678";
+
+/**
+ * A form's phone field as identity stores it: E.164 digits without "+" ("254712345678"). Blank
+ * stays "" (nothing sent, or "keep what is stored"); anything unreadable is a field error.
+ */
+export const phoneDigitsField = z
+  .string()
+  .trim()
+  .transform((value, context) => {
+    if (!value) return "";
+    const digits = toE164Digits(value);
+    if (!digits) {
+      context.addIssue({ code: "custom", message: PHONE_HINT_ERROR });
+      return z.NEVER;
+    }
+    return digits;
+  });
+
+/**
+ * A stored phone number for display, in international form ("+254 712 345678"). Kenyan local numbers ("0712…") read
+ * the same way; anything unreadable is shown as stored.
+ */
+export function formatStoredPhone(stored: string | null | undefined): string | null {
+  if (!stored) return null;
+  const digits = stored.replace(/[^\d]/g, "");
+  const phone = digits.startsWith("0")
+    ? parsePhoneNumberFromString(digits, DEFAULT_PHONE_COUNTRY)
+    : parsePhoneNumberFromString(`+${digits}`);
+  return phone?.isValid() ? phone.formatInternational() : stored;
 }

@@ -18,6 +18,7 @@ import { PERMISSIONS } from "@/lib/auth/catalog";
 import { hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
 import { parseWholeAmount } from "@/lib/money";
+import { phoneDigitsField } from "@/lib/phone";
 import { eatDayToUtcRange } from "@/lib/time";
 import {
   API_CLIENT_ROLE_CODES,
@@ -589,7 +590,7 @@ const createUserInput = z.object({
   middleName: text(80).optional(),
   lastName: required(80),
   email: z.email("Enter a valid email address for initial credentials"),
-  phoneNumber: text(20).optional(),
+  phoneNumber: phoneDigitsField.optional(),
   jobTitle: text(80).optional(),
   roles: merchantRoles,
   idempotencyKey: key,

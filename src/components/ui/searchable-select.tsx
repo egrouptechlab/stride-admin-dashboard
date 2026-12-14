@@ -52,6 +52,9 @@ export function SearchableSelect({
   className,
   inputClassName,
   showLabel = false,
+  id: givenId,
+  "aria-describedby": describedBy,
+  "aria-invalid": invalid,
 }: {
   options: readonly SelectOption[];
   /** Form field name; the value is submitted like a native select's. */
@@ -74,8 +77,13 @@ export function SearchableSelect({
   inputClassName?: string;
   /** Show the filter name above a selected value. */
   showLabel?: boolean;
+  /** The input's id, so a field's own `<label htmlFor>` names it; generated when omitted. */
+  id?: string;
+  "aria-describedby"?: string;
+  "aria-invalid"?: boolean;
 }) {
-  const id = useId();
+  const generatedId = useId();
+  const id = givenId ?? generatedId;
   const items = useMemo<Item[]>(
     () => options.map((option) => ({ value: String(option.value), label: option.label })),
     [options]
@@ -119,6 +127,8 @@ export function SearchableSelect({
         <Combobox.Input
           id={id}
           aria-label={label}
+          aria-describedby={describedBy}
+          aria-invalid={invalid}
           placeholder={emptyLabel}
           className={cn(
             inputClassName ?? (compact ? filterSelectClass : fieldClass),

@@ -49,6 +49,29 @@ export function dashboardReply(value: unknown): unknown {
   return { ...reply, data, errors };
 }
 
+/**
+ * Writes identity takes without a version: their request bodies have no `updatedAt`, and identity
+ * refuses a field it doesn't know (422 UNKNOWN_FIELD). The portal sends `updated_at` on every edit
+ * (spec rule 13) for the BFF; for these routes it is left out until identity checks it.
+ */
+const UNVERSIONED_WRITES = new Set<string>([
+  "/merchants/:id",
+  "/merchants/:id/documents/:docId/review",
+  "/merchants/:id/kyb",
+  "/merchants/:id/api-clients/:clientId",
+  "/merchants/:id/api-clients/:clientId/rotate",
+  "/merchants/:id/api-clients/:clientId/status",
+]);
+
+/** The body identity accepts for this route. */
+function identityBody(routeTemplate: string, method: string, body: unknown): unknown {
+  if (method === "GET" || !UNVERSIONED_WRITES.has(routeTemplate)) return body;
+  if (!body || typeof body !== "object" || Array.isArray(body)) return body;
+  return Object.fromEntries(
+    Object.entries(body).filter(([key]) => key !== "updated_at" && key !== "updatedAt")
+  );
+}
+
 /** Identity's own paths: its auth and reference routes sit under `/identity`. */
 const identityPath = (path: string) =>
   path.startsWith("/auth/") || path.startsWith("/reference/") ? `/identity${path}` : path;
@@ -72,7 +95,7 @@ export class IdentityTransport implements ApiTransport {
   request<T>(request: ApiRequest<unknown>, schema: z.ZodType<T>): Promise<T> {
     if (!identityOwns(request.routeTemplate))
       throw new Error(`Identity does not serve ${request.routeTemplate}`);
-    let body = request.body;
+    let body = identityBody(request.routeTemplate, request.method, request.body);
     const query = { ...request.query };
     if (request.routeTemplate === "/auth/logout" && body && typeof body === "object") {
       const { allDevices, ...rest } = body as Record<string, unknown>;

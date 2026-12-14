@@ -133,6 +133,7 @@ export function StaffRegister({
   selfId,
   canExport,
   identityMode = false,
+  showHistory = true,
 }: {
   initial: StaffPage;
   initialQuery: StaffListQuery;
@@ -140,6 +141,8 @@ export function StaffRegister({
   /** Whether the viewer may export the list (psp.report.view). */
   canExport: boolean;
   identityMode?: boolean;
+  /** Whether the drawer shows the account's History (audit rows). */
+  showHistory?: boolean;
 }) {
   const list = usePagedList(initial, initialQuery, loadStaffPageAction);
   const [opened, setOpened] = useState<number | null>(null);
@@ -289,6 +292,7 @@ export function StaffRegister({
       />
       <StaffDrawer
         identityMode={identityMode}
+        showHistory={showHistory}
         staffId={opened}
         selfId={selfId}
         onClose={() => setOpened(null)}
