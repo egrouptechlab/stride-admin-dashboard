@@ -2,8 +2,13 @@
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowBigUp, Circle, CircleCheck, Eye, EyeOff, LockKeyhole } from "lucide-react";
-import { changeInitialPasswordAction, loginAction, logoutAction } from "@/lib/auth/actions";
+import { ArrowBigUp, Circle, CircleCheck, Eye, EyeOff, LifeBuoy, LockKeyhole } from "lucide-react";
+import {
+  changeInitialPasswordAction,
+  loginAction,
+  logoutAction,
+  type OtpChannels,
+} from "@/lib/auth/actions";
 import { IDENTITY_PASSWORD_RULES } from "@/lib/auth/password-rules";
 import { cn } from "@/lib/utils";
 import { AuthShell } from "./auth-shell";
@@ -17,8 +22,9 @@ import {
 } from "./auth-ui";
 import { safeRedirectTarget } from "./login-form";
 import { ResetDoneView } from "./views/new-password-views";
+import { OtpView } from "./views/otp-view";
 
-type Step = "login" | "change" | "changed";
+type Step = "login" | "otp" | "change" | "changed";
 interface Problem {
   message: string;
   tone?: "crit" | "warn";
@@ -37,6 +43,7 @@ export function IdentityLoginForm() {
   const [username, setUsername] = useState("");
   // Carried from sign-in to the change step, so the user doesn't type the initial password twice.
   const [initial, setInitial] = useState("");
+  const [channels, setChannels] = useState<OtpChannels>({ maskedPhone: null, maskedEmail: null });
 
   return (
     <AuthShell>
@@ -44,13 +51,29 @@ export function IdentityLoginForm() {
         <SignInStep
           username={username}
           onUsernameChange={setUsername}
-          onSignedIn={(password, changeRequired) => {
-            if (changeRequired) {
-              setInitial(password);
-              return setStep("change");
-            }
+          onSignedIn={(password, sentTo) => {
+            setInitial(password);
+            setChannels(sentTo);
+            setStep("otp");
+          }}
+        />
+      )}
+      {step === "otp" && (
+        <OtpView
+          channels={channels}
+          onVerified={(_user, changeRequired) => {
+            if (changeRequired) return setStep("change");
+            setInitial("");
             router.push(target);
             router.refresh();
+          }}
+          onExpired={() => {
+            setInitial("");
+            setStep("login");
+          }}
+          onBack={() => {
+            setInitial("");
+            setStep("login");
           }}
         />
       )}
@@ -93,7 +116,7 @@ function SignInStep({
 }: {
   username: string;
   onUsernameChange: (value: string) => void;
-  onSignedIn: (password: string, changeRequired: boolean) => void;
+  onSignedIn: (password: string, channels: OtpChannels) => void;
 }) {
   const [password, setPassword] = useState("");
   // Off by default: staying signed in is a choice, not a given, on shared computers.
@@ -114,7 +137,8 @@ function SignInStep({
     setLoading(true);
     try {
       const result = await loginAction(username, password, remember);
-      if (result.success) return onSignedIn(password, Boolean(result.passwordChangeRequired));
+      if (result.success && result.challenge) return onSignedIn(password, result.challenge);
+      if (result.success) throw new Error("Sign-in returned no challenge");
       setProblem({
         message:
           result.error ??
@@ -130,9 +154,7 @@ function SignInStep({
 
   return (
     <>
-      <AuthHeading title="Sign in">
-        Use your Stride Pay account to run onboarding, collections, payouts and the books.
-      </AuthHeading>
+      <AuthHeading title="Sign in">Sign in to the Stride Pay back office.</AuthHeading>
       {problem && <AuthAlert tone={problem.tone}>{problem.message}</AuthAlert>}
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
         <AuthField
@@ -141,6 +163,8 @@ function SignInStep({
           autoComplete="username"
           autoCapitalize="none"
           autoCorrect="off"
+          autoFocus
+          spellCheck={false}
           value={username}
           onChange={(event) => {
             onUsernameChange(event.target.value);
@@ -185,10 +209,13 @@ function SignInStep({
         </SubmitButton>
       </form>
       {/* identity has no self-service reset: an administrator resets the credentials. */}
-      <p className="text-center text-body text-psp-muted">
-        Forgotten your password, or no account yet?{" "}
-        <span className="font-semibold text-psp-ink-soft">Ask your system administrator.</span>
-      </p>
+      <div className="flex items-start gap-3 rounded-xl bg-psp-canvas px-4 py-3 text-note text-psp-muted">
+        <LifeBuoy size={18} className="mt-0.5 shrink-0 text-psp-login-navy" aria-hidden />
+        <p>
+          Forgot your password?{" "}
+          <span className="font-semibold text-psp-ink-soft">Contact system administrator.</span>
+        </p>
+      </div>
     </>
   );
 }

@@ -41,6 +41,8 @@ export interface OtpActionResult extends AuthActionResult {
   expired?: boolean;
 }
 export interface VerifyOtpActionResult extends OtpActionResult {
+  /** Identity mode: the account must choose its own password before anything opens. */
+  passwordChangeRequired?: boolean;
   user?: { firstName: string; initials: string; role: string | null };
 }
 
@@ -53,11 +55,29 @@ const CHALLENGE_EXPIRED: OtpActionResult = {
   error: "Your verification code has expired. Sign in again to get a new one.",
 };
 
-const challengeData = z.object({
-  challengeId: z.string().min(1),
-  maskedPhone: z.string().nullable(),
-  maskedEmail: z.string().nullable(),
-});
+// Identity answers in camelCase and the portal's identity transport turns it into snake_case.
+const challengeData = z
+  .union([
+    z.object({
+      challengeId: z.string().min(1),
+      maskedPhone: z.string().nullable(),
+      maskedEmail: z.string().nullable(),
+    }),
+    z.object({
+      challenge_id: z.string().min(1),
+      masked_phone: z.string().nullable(),
+      masked_email: z.string().nullable(),
+    }),
+  ])
+  .transform((data) =>
+    "challengeId" in data
+      ? data
+      : {
+          challengeId: data.challenge_id,
+          maskedPhone: data.masked_phone,
+          maskedEmail: data.masked_email,
+        }
+  );
 const SIGN_IN_FAILED = { success: false, error: "Sign in failed. Please try again." } as const;
 const currentUser = z.object({
   resultCode: z.number(),
@@ -114,28 +134,16 @@ export async function loginAction(
         ...(response.resultCode === RESULT_LOCKED ? { locked: true } : {}),
       };
     }
-    // identity-service signs staff in with a password only: it has no second factor yet (an open
-    // gap on its side). Only STAFF accounts may use the back office.
+    // identity-service gives a back-office (STAFF) account a challenge like any other. A bare
+    // token pair means a non-staff account, which has no place in the back office.
     if (identityMode()) {
       const pair = parseTokenPair(response.data);
-      if (!pair) return SIGN_IN_FAILED;
-      const me = await createPortalApiClient().request(
-        { method: "GET", path: "/auth/me", routeTemplate: "/auth/me", token: pair.token },
-        currentUser
-      );
-      if (!me.success || !me.data || me.data.user.user_type !== "STAFF") {
+      if (pair) {
         await postAuth("/auth/logout", { refreshToken: pair.refreshToken }, pair.token).catch(
           () => {}
         );
         return { success: false, error: "This account cannot use the back office." };
       }
-      writeSessionCookies(await cookies(), pair, remember);
-      return {
-        success: true,
-        passwordChangeRequired: Boolean(
-          (response.data as { password_change_required?: boolean }).password_change_required
-        ),
-      };
     }
     // A response without a challenge (for example a bare token) is refused:
     // a password alone must never sign anyone in.
@@ -186,7 +194,13 @@ export async function verifyOtpAction(code: string): Promise<VerifyOtpActionResu
     cookieStore.delete(LOGIN_CHALLENGE_COOKIE_NAME);
     writeSessionCookies(cookieStore, pair, challenge.remember);
     const { firstName, initials } = toPortalSessionUser(me.data.user);
-    return { success: true, user: { firstName, initials, role: me.data.roles[0] ?? null } };
+    return {
+      success: true,
+      user: { firstName, initials, role: me.data.roles[0] ?? null },
+      passwordChangeRequired: Boolean(
+        (response.data as { password_change_required?: boolean } | null)?.password_change_required
+      ),
+    };
   } catch {
     return SERVICE_UNREACHABLE;
   }

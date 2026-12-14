@@ -6,6 +6,8 @@
  */
 export const IDENTITY_ROUTE_TEMPLATES = new Set<string>([
   "/auth/login",
+  "/auth/otp/verify",
+  "/auth/otp/resend",
   "/auth/refresh",
   "/auth/logout",
   "/auth/me",

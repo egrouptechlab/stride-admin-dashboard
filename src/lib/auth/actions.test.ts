@@ -150,6 +150,7 @@ describe("verification step", () => {
     expect(result).toEqual({
       success: true,
       user: { firstName: "John", initials: "JD", role: "Admin" },
+      passwordChangeRequired: false,
     });
     const protectedFor = (maxAge: number) =>
       expect.objectContaining({ httpOnly: true, sameSite: "lax", path: "/", maxAge });

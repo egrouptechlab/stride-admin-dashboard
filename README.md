@@ -102,7 +102,7 @@ All variables are read on the server at request time, so the same build or Docke
 
 **Identity mode.** With `IDENTITY_API_BASE_URL` set, the routes identity-service owns go to it directly (the list is `src/lib/api/identity-routes.ts`): sign-in, change password, staff, the role catalogue, merchants (profile, people, documents, KYB, users, API keys) and reference delivery. Everything else keeps `PORTAL_API_MODE`. In this mode:
 
-- Sign-in is username and password (identity has no second factor yet). A new or reset account signs in with the initial password identity emails, then must choose its own; until it does, identity grants nothing and every page sends it back to the change step.
+- Sign-in is username and password then a 6-digit code (identity's `/auth/otp/verify`; its local profile fixes the code at `123456` until the message provider is live). A new or reset account signs in with the initial password identity emails, then must choose its own; until it does, identity grants nothing and every page sends it back to the change step.
 - Identity sends a merchant to Collection, Payout and Finance itself when it is captured, edited or approved; the portal triggers nothing. A merchant's Collection and Payout setup stays in those services' own sections.
 - Administration → Reference data delivers identity's countries and currencies to Collection, Payout and Finance (needs identity's `REFERENCE_SYNC`).
 - KYB documents are recorded as test references (type and size, a placeholder URL, no file bytes) until document storage is connected; preview is off. Allowed in development, or with `IDENTITY_TEST_DOCUMENTS=true`.
