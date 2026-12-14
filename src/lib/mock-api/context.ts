@@ -8,7 +8,7 @@ export interface MockContext {
   store: MockStore;
   url: URL;
   query: URLSearchParams;
-  /** Path segments, e.g. `/staff/4/roles` -> `["staff", "4", "roles"]`. */
+  /** Path segments, e.g. `/users/4/roles` -> `["users", "4", "roles"]`. */
   parts: string[];
   /** The signed-in user; 0 on the public auth routes. */
   userId: number;
