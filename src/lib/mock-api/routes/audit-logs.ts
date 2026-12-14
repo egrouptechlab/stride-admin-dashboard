@@ -55,6 +55,14 @@ const eatMidnight = (now: number) => {
   return eat - (eat % DAY_MS) - 3 * 3_600_000;
 };
 
+/** The attention cards' actions, as identity groups them (last seven days). */
+const GROUPS = {
+  accessChanges:
+    /^(STAFF_(CREATED|STATUS_CHANGED|ROLE_ASSIGNED|ROLE_REMOVED|CREDENTIALS_RESET)|MERCHANT_USER_(ROLES_CHANGED|SUSPENDED|REACTIVATED|REMOVED))$/,
+  apiClientEvents: /^API_CLIENT_/,
+  merchantChanges: /^(MERCHANT_CREATED|MERCHANT_UPDATED|KYB_APPROVED|KYB_REJECTED)$/,
+};
+
 /** The stat tiles' figures, over the whole log whatever the filter. */
 function auditTotals(store: MockStore) {
   const now = Date.now();
@@ -66,6 +74,9 @@ function auditTotals(store: MockStore) {
     today: since(eatMidnight(now)).length,
     // Keyed as identity sends them: a totals map keeps its keys as written.
     last7Days: week.length,
+    accessChanges: week.filter((row) => GROUPS.accessChanges.test(row.action)).length,
+    apiClientEvents: week.filter((row) => GROUPS.apiClientEvents.test(row.action)).length,
+    merchantChanges: week.filter((row) => GROUPS.merchantChanges.test(row.action)).length,
   };
 }
 

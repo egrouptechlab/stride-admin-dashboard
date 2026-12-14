@@ -31,7 +31,15 @@ export interface AuditPage {
   totalItems: number;
   totalPages: number;
   /** Over the whole log, for the stat tiles. */
-  totals: { all: number; today: number; last7Days: number };
+  totals: {
+    all: number;
+    today: number;
+    last7Days: number;
+    /** Over the last seven days; absent from an identity that predates the attention cards. */
+    accessChanges?: number;
+    apiClientEvents?: number;
+    merchantChanges?: number;
+  };
 }
 
 /** The filter choices the log can offer (`GET /audit-logs/options`). */
