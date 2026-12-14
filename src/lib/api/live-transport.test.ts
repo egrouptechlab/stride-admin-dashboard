@@ -60,14 +60,14 @@ describe("LiveApiTransport", () => {
     const schema = z.object({ success: z.boolean() });
 
     await client.request(
-      { method: "POST", path: "/staff", routeTemplate: "/staff", body: {}, idempotencyKey: "k-1" },
+      { method: "POST", path: "/users", routeTemplate: "/users", body: {}, idempotencyKey: "k-1" },
       schema
     );
     await client.request(
-      { method: "PATCH", path: "/staff/1", routeTemplate: "/staff/:id", body: {} },
+      { method: "PATCH", path: "/users/1", routeTemplate: "/users/:id", body: {} },
       schema
     );
-    await client.request({ method: "GET", path: "/staff", routeTemplate: "/staff" }, schema);
+    await client.request({ method: "GET", path: "/users", routeTemplate: "/users" }, schema);
 
     const headers = fetchSpy.mock.calls.map(([, init]) => (init as RequestInit).headers);
     expect(headers[0]).toMatchObject({ "Idempotency-Key": "k-1" });

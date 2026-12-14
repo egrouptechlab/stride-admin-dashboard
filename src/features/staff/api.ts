@@ -64,18 +64,18 @@ export function toStaffView(row: StaffRow): StaffView {
 
 type Body = Record<string, unknown>;
 
-/** Typed client for `/staff` and `/roles` (contract → Staff and roles). */
+/** Typed client for `/users` and `/roles` (contract → Staff and roles; UserController). */
 export function createStaffApi(client: ApiClient, token: string) {
   const write = (
     method: "POST" | "PATCH" | "DELETE",
     path: string,
     routeTemplate:
-      | "/staff"
-      | "/staff/:id"
-      | "/staff/:id/status"
-      | "/staff/:id/roles"
-      | "/staff/:id/roles/:roleCode"
-      | "/staff/:id/channel-access",
+      | "/users"
+      | "/users/:id"
+      | "/users/:id/status"
+      | "/users/:id/roles"
+      | "/users/:id/roles/:roleCode"
+      | "/users/:id/channel-access",
     idempotencyKey: string,
     body?: Body
   ) => client.request({ method, path, routeTemplate, token, body, idempotencyKey }, writeReply);
@@ -85,8 +85,8 @@ export function createStaffApi(client: ApiClient, token: string) {
       const reply = await client.request(
         {
           method: "GET",
-          path: "/staff",
-          routeTemplate: "/staff",
+          path: "/users",
+          routeTemplate: "/users",
           token,
           query: {
             page: query.page ?? 1,
@@ -109,7 +109,7 @@ export function createStaffApi(client: ApiClient, token: string) {
     },
     async detail(id: number): Promise<StaffView | null> {
       const reply = await client.request(
-        { method: "GET", path: `/staff/${id}`, routeTemplate: "/staff/:id", token },
+        { method: "GET", path: `/users/${id}`, routeTemplate: "/users/:id", token },
         createEnvelopeSchema(z.union([staffRow, z.null()]))
       );
       return reply.success && reply.data ? toStaffView(reply.data) : null;
@@ -122,22 +122,22 @@ export function createStaffApi(client: ApiClient, token: string) {
       if (!reply.success || !reply.data) throw new Error(reply.message);
       return reply.data;
     },
-    create: (body: Body, key: string) => write("POST", "/staff", "/staff", key, body),
+    create: (body: Body, key: string) => write("POST", "/users", "/users", key, body),
     update: (id: number, body: Body, key: string) =>
-      write("PATCH", `/staff/${id}`, "/staff/:id", key, body),
+      write("PATCH", `/users/${id}`, "/users/:id", key, body),
     setStatus: (id: number, body: Body, key: string) =>
-      write("POST", `/staff/${id}/status`, "/staff/:id/status", key, body),
+      write("POST", `/users/${id}/status`, "/users/:id/status", key, body),
     assignRole: (id: number, roleCode: string, key: string) =>
-      write("POST", `/staff/${id}/roles`, "/staff/:id/roles", key, { role_code: roleCode }),
+      write("POST", `/users/${id}/roles`, "/users/:id/roles", key, { role_code: roleCode }),
     removeRole: (id: number, roleCode: string, key: string) =>
       write(
         "DELETE",
-        `/staff/${id}/roles/${encodeURIComponent(roleCode)}`,
-        "/staff/:id/roles/:roleCode",
+        `/users/${id}/roles/${encodeURIComponent(roleCode)}`,
+        "/users/:id/roles/:roleCode",
         key
       ),
     setChannel: (id: number, body: Body, key: string) =>
-      write("POST", `/staff/${id}/channel-access`, "/staff/:id/channel-access", key, body),
+      write("POST", `/users/${id}/channel-access`, "/users/:id/channel-access", key, body),
   };
 }
 

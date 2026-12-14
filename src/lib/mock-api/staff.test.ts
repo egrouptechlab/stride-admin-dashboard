@@ -30,7 +30,7 @@ function call(
   }) as Promise<Reply>;
 }
 const staffRow = async (id: number) =>
-  (await call("GET", `/staff/${id}`, "/staff/:id")).data as {
+  (await call("GET", `/users/${id}`, "/users/:id")).data as {
     updated_at: string;
     status: string;
     roles: { code: string }[];
@@ -48,7 +48,7 @@ beforeEach(() => resetMockStore());
 
 describe("staff list and detail", () => {
   it("lists staff accounts only, with masked phones and no secrets", async () => {
-    const reply = await call("GET", "/staff", "/staff", { query: { pageSize: "100" } });
+    const reply = await call("GET", "/users", "/users", { query: { pageSize: "100" } });
     const rows = (reply.data as { items: Record<string, unknown>[] }).items;
     expect(rows.map((row) => row.username)).not.toContain("jane.wairimu");
     expect(rows).toHaveLength(DEMO_STAFF.length - 1);
@@ -58,11 +58,11 @@ describe("staff list and detail", () => {
   });
 
   it("filters by status and role, newest first", async () => {
-    const suspended = await call("GET", "/staff", "/staff", { query: { status: "SUSPENDED" } });
+    const suspended = await call("GET", "/users", "/users", { query: { status: "SUSPENDED" } });
     expect(
       (suspended.data as { items: { username: string }[] }).items.map((row) => row.username)
     ).toEqual(["tom.ochieng"]);
-    const coos = await call("GET", "/staff", "/staff", {
+    const coos = await call("GET", "/users", "/users", {
       query: { role_code: "PSP_COO" },
     });
     // faith.njeri, daniel.kiprop, mercy.wambui, nancy.atieno and the suspended tom.ochieng.
@@ -70,10 +70,10 @@ describe("staff list and detail", () => {
   });
 
   it("is refused without psp.staff.manage, and 404s for a merchant's user", async () => {
-    expect((await call("GET", "/staff", "/staff", { as: idOf("samuel.kariuki") })).resultCode).toBe(
+    expect((await call("GET", "/users", "/users", { as: idOf("samuel.kariuki") })).resultCode).toBe(
       403
     );
-    expect((await call("GET", `/staff/${idOf("jane.wairimu")}`, "/staff/:id")).resultCode).toBe(
+    expect((await call("GET", `/users/${idOf("jane.wairimu")}`, "/users/:id")).resultCode).toBe(
       404
     );
   });
@@ -81,7 +81,7 @@ describe("staff list and detail", () => {
 
 describe("creating staff", () => {
   it("creates a pending staff account with normalised details and an audit row", async () => {
-    const reply = await call("POST", "/staff", "/staff", { body: newStaff, key: "k-create" });
+    const reply = await call("POST", "/users", "/users", { body: newStaff, key: "k-create" });
     expect(reply).toMatchObject({
       resultCode: 201,
       data: {
@@ -103,11 +103,11 @@ describe("creating staff", () => {
 
   it("applies a retried submission once and refuses the key with other details", async () => {
     const before = getMockStore().user_account.length;
-    const first = await call("POST", "/staff", "/staff", { body: newStaff, key: "k-1" });
-    const retry = await call("POST", "/staff", "/staff", { body: newStaff, key: "k-1" });
+    const first = await call("POST", "/users", "/users", { body: newStaff, key: "k-1" });
+    const retry = await call("POST", "/users", "/users", { body: newStaff, key: "k-1" });
     expect(retry).toEqual(first);
     expect(getMockStore().user_account.length).toBe(before + 1);
-    const changed = await call("POST", "/staff", "/staff", {
+    const changed = await call("POST", "/users", "/users", {
       body: { ...newStaff, last_name: "Other" },
       key: "k-1",
     });
@@ -115,7 +115,7 @@ describe("creating staff", () => {
   });
 
   it("refuses a username, email or phone already in use, on the field", async () => {
-    const reply = await call("POST", "/staff", "/staff", {
+    const reply = await call("POST", "/users", "/users", {
       body: {
         ...newStaff,
         username: "brian.otieno",
@@ -144,7 +144,7 @@ describe("creating staff", () => {
       created_at: "2026-11-01T00:00:00Z",
       updated_at: "2026-11-01T00:00:00Z",
     });
-    await call("POST", "/staff", "/staff", { body: newStaff });
+    await call("POST", "/users", "/users", { body: newStaff });
     expect(store.user_account.at(-1)!.person_id).toBe(900);
     expect(store.person.filter((row) => row.email === "amina.hassan@onwards.example")).toHaveLength(
       1
@@ -152,7 +152,7 @@ describe("creating staff", () => {
   });
 
   it("refuses invalid details with the field at fault", async () => {
-    const reply = await call("POST", "/staff", "/staff", {
+    const reply = await call("POST", "/users", "/users", {
       body: { ...newStaff, username: "a", email: "nope", phone_number: "12" },
     });
     expect(reply.resultCode).toBe(422);
@@ -170,12 +170,12 @@ describe("editing staff", () => {
     const { updated_at } = await staffRow(id);
     expect(
       (
-        await call("PATCH", `/staff/${id}`, "/staff/:id", {
+        await call("PATCH", `/users/${id}`, "/users/:id", {
           body: { last_name: "Otieno-Were", updated_at },
         })
       ).resultCode
     ).toBe(200);
-    const stale = await call("PATCH", `/staff/${id}`, "/staff/:id", {
+    const stale = await call("PATCH", `/users/${id}`, "/users/:id", {
       body: { last_name: "Again", updated_at },
     });
     expect(stale).toMatchObject({
@@ -190,14 +190,14 @@ describe("status, roles and channel access", () => {
   it("never lets an administrator change their own access", async () => {
     const self = await staffRow(ADMIN);
     for (const reply of [
-      await call("POST", `/staff/${ADMIN}/status`, "/staff/:id/status", {
+      await call("POST", `/users/${ADMIN}/status`, "/users/:id/status", {
         body: { status: "SUSPENDED", reason: "Testing", updated_at: self.updated_at },
       }),
-      await call("POST", `/staff/${ADMIN}/roles`, "/staff/:id/roles", {
+      await call("POST", `/users/${ADMIN}/roles`, "/users/:id/roles", {
         body: { role_code: "PSP_CEO" },
       }),
-      await call("DELETE", `/staff/${ADMIN}/roles/PSP_ADMIN`, "/staff/:id/roles/:roleCode"),
-      await call("POST", `/staff/${ADMIN}/channel-access`, "/staff/:id/channel-access", {
+      await call("DELETE", `/users/${ADMIN}/roles/PSP_ADMIN`, "/users/:id/roles/:roleCode"),
+      await call("POST", `/users/${ADMIN}/channel-access`, "/users/:id/channel-access", {
         body: { channel: "BACK_OFFICE", status: "BLOCKED", reason: "Testing" },
       }),
     ])
@@ -210,12 +210,12 @@ describe("status, roles and channel access", () => {
     const { updated_at } = await staffRow(id);
     expect(
       (
-        await call("POST", `/staff/${id}/status`, "/staff/:id/status", {
+        await call("POST", `/users/${id}/status`, "/users/:id/status", {
           body: { status: "SUSPENDED", reason: "  ", updated_at },
         })
       ).resultCode
     ).toBe(422);
-    const reply = await call("POST", `/staff/${id}/status`, "/staff/:id/status", {
+    const reply = await call("POST", `/users/${id}/status`, "/users/:id/status", {
       body: { status: "SUSPENDED", reason: "Left the team", updated_at },
     });
     expect(reply).toMatchObject({
@@ -232,7 +232,7 @@ describe("status, roles and channel access", () => {
   it("can't activate an invited account; it activates by setting its password", async () => {
     const id = idOf("alex.kimani");
     const { updated_at } = await staffRow(id);
-    const reply = await call("POST", `/staff/${id}/status`, "/staff/:id/status", {
+    const reply = await call("POST", `/users/${id}/status`, "/users/:id/status", {
       body: { status: "ACTIVE", reason: "Start now", updated_at },
     });
     expect(reply.resultCode).toBe(422);
@@ -241,32 +241,32 @@ describe("status, roles and channel access", () => {
   it("assigns staff roles only, once, and removes them", async () => {
     const id = idOf("brian.otieno");
     expect(
-      await call("POST", `/staff/${id}/roles`, "/staff/:id/roles", {
+      await call("POST", `/users/${id}/roles`, "/users/:id/roles", {
         body: { role_code: "MERCHANT_MAKER" },
       })
     ).toMatchObject({ resultCode: 422, errorCode: "STAFF_ROLE_ONLY" });
     expect(
-      await call("POST", `/staff/${id}/roles`, "/staff/:id/roles", {
+      await call("POST", `/users/${id}/roles`, "/users/:id/roles", {
         body: { role_code: "PSP_CBO" },
       })
     ).toMatchObject({ resultCode: 422, errorCode: "DUPLICATE" });
     expect(
       (
-        await call("POST", `/staff/${id}/roles`, "/staff/:id/roles", {
+        await call("POST", `/users/${id}/roles`, "/users/:id/roles", {
           body: { role_code: "PSP_CEO" },
         })
       ).resultCode
     ).toBe(200);
     expect((await staffRow(id)).roles.map((role) => role.code)).toEqual(["PSP_CBO", "PSP_CEO"]);
     expect(
-      (await call("DELETE", `/staff/${id}/roles/PSP_CEO`, "/staff/:id/roles/:roleCode")).resultCode
+      (await call("DELETE", `/users/${id}/roles/PSP_CEO`, "/users/:id/roles/:roleCode")).resultCode
     ).toBe(200);
     expect(
-      (await call("DELETE", `/staff/${id}/roles/PSP_CEO`, "/staff/:id/roles/:roleCode")).resultCode
+      (await call("DELETE", `/users/${id}/roles/PSP_CEO`, "/users/:id/roles/:roleCode")).resultCode
     ).toBe(404);
     // Re-adding a removed role restores its row rather than creating another (spec rule 10).
     const before = getMockStore().role_assignment.length;
-    await call("POST", `/staff/${id}/roles`, "/staff/:id/roles", {
+    await call("POST", `/users/${id}/roles`, "/users/:id/roles", {
       body: { role_code: "PSP_CEO" },
     });
     expect(getMockStore().role_assignment.length).toBe(before);
@@ -275,7 +275,7 @@ describe("status, roles and channel access", () => {
   it("blocks the back office channel, which ends sessions and refuses sign-in", async () => {
     const id = idOf("peter.omondi");
     const session = issueMockToken(id);
-    const reply = await call("POST", `/staff/${id}/channel-access`, "/staff/:id/channel-access", {
+    const reply = await call("POST", `/users/${id}/channel-access`, "/users/:id/channel-access", {
       body: { channel: "BACK_OFFICE", status: "BLOCKED", reason: "Investigation" },
     });
     expect(reply.resultCode).toBe(200);
@@ -291,7 +291,7 @@ describe("status, roles and channel access", () => {
       body: { username: "peter.omondi", password: "onwards-demo" },
     });
     expect(login).toMatchObject({ resultCode: 403, errorCode: "CHANNEL_BLOCKED" });
-    const unblock = await call("POST", `/staff/${id}/channel-access`, "/staff/:id/channel-access", {
+    const unblock = await call("POST", `/users/${id}/channel-access`, "/users/:id/channel-access", {
       body: { channel: "BACK_OFFICE", status: "ACTIVE", reason: "Cleared" },
     });
     expect(unblock.resultCode).toBe(200);
@@ -316,7 +316,7 @@ describe("roles", () => {
 
 describe("sorting and totals for the stat tiles (CREAW lists)", () => {
   it("sorts staff by name and refuses a field it doesn't sort by", async () => {
-    const reply = await call("GET", "/staff", "/staff", {
+    const reply = await call("GET", "/users", "/users", {
       query: { sort: "name:asc", pageSize: "100" },
     });
     const names = (reply.data as { items: { last_name: string; first_name: string }[] }).items.map(
@@ -324,12 +324,12 @@ describe("sorting and totals for the stat tiles (CREAW lists)", () => {
     );
     expect(names).toEqual([...names].sort());
     expect(
-      (await call("GET", "/staff", "/staff", { query: { sort: "email:asc" } })).resultCode
+      (await call("GET", "/users", "/users", { query: { sort: "email:asc" } })).resultCode
     ).toBe(422);
   });
 
   it("counts staff by account status over the whole list", async () => {
-    const reply = await call("GET", "/staff", "/staff", { query: { status: "SUSPENDED" } });
+    const reply = await call("GET", "/users", "/users", { query: { status: "SUSPENDED" } });
     const data = reply.data as { totals: Record<string, number>; totalItems: number };
     expect(data.totals.SUSPENDED).toBe(data.totalItems);
     expect(data.totals.ACTIVE).toBeGreaterThan(data.totals.SUSPENDED);

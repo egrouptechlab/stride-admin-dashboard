@@ -159,7 +159,7 @@ function bump(account: UserAccount) {
 
 export function handleStaff(ctx: MockContext): ApiEnvelope<unknown> | undefined {
   const { parts, request, store, grants } = ctx;
-  if (parts[0] !== "staff") return undefined;
+  if (parts[0] !== "users") return undefined;
   if (!hasPermission(grants, P.staffManage)) return envelope(403);
   if (parts.length === 1)
     return request.method === "GET"
@@ -237,7 +237,7 @@ function create(ctx: MockContext): ApiEnvelope<unknown> {
     store,
     ctx.userId,
     request.idempotencyKey,
-    { path: "/staff", body: request.body },
+    { path: "/users", body: request.body },
     () => {
       const parsed = createBody.safeParse(request.body);
       if (!parsed.success) return problems(parsed.error);
