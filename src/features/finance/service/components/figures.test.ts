@@ -36,9 +36,9 @@ describe("a journal total, already summed by currency across every matching page
   it("distinguishes not yet loaded, a real empty match and a real zero", () => {
     expect(journalTotalsTile(undefined, "All matching entries").value).toBe("—");
     expect(journalTotalsTile([], "All matching entries").value).toBe("No entries");
-    expect(journalTotalsTile([{ currency: "KES", amount: "0.00" }], "All matching entries").value).toBe(
-      "KES 0"
-    );
+    expect(
+      journalTotalsTile([{ currency: "KES", amount: "0.00" }], "All matching entries").value
+    ).toBe("KES 0");
   });
 
   it("surfaces an amount that could not be totalled instead of hiding it", () => {

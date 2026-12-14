@@ -23,6 +23,7 @@ import {
   removeStaffRoleAction,
   setBackOfficeAccessAction,
   setStaffStatusAction,
+  resetStaffCredentialsAction,
 } from "../actions";
 import { CHANNEL_LOOKS, STAFF_STATUS_LOOKS, type StaffRole, type StaffView } from "../model";
 import { StaffFormDialog } from "./staff-form-dialog";
@@ -31,6 +32,7 @@ type Pending =
   | { kind: "status"; to: "ACTIVE" | "SUSPENDED" }
   | { kind: "channel"; to: "ACTIVE" | "BLOCKED" }
   | { kind: "remove-role"; role: StaffRole }
+  | { kind: "reset-credentials" }
   | { kind: "edit" }
   | null;
 
@@ -43,12 +45,14 @@ export function StaffDrawer({
   selfId,
   onClose,
   onChanged,
+  identityMode = false,
 }: {
   staffId: number | null;
   /** The signed-in administrator: their own account is read-only here. */
   selfId: number;
   onClose: () => void;
   onChanged: (message: string) => void;
+  identityMode?: boolean;
 }) {
   const { data: staff, error, loading, reload } = useRecordDetail(staffId, loadStaffAction);
   const [pending, setPending] = useState<Pending>(null);
@@ -66,7 +70,7 @@ export function StaffDrawer({
         open
         onClose={onClose}
         initials={staff ? initials(staff.name) : "…"}
-        kind="Staff account"
+        kind="User"
         title={staff?.name ?? "Loading…"}
         subtitle={staff ? `@${staff.username}` : undefined}
         status={
@@ -100,6 +104,16 @@ export function StaffDrawer({
                 >
                   <UserX aria-hidden="true" />
                   {staff.status === "PENDING" ? "Cancel invitation" : "Suspend"}
+                </Button>
+              )}
+              {identityMode && staff.status === "ACTIVE" && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPending({ kind: "reset-credentials" })}
+                >
+                  <KeyRound aria-hidden="true" />
+                  Reset credentials
                 </Button>
               )}
               {staff.backOffice === "BLOCKED" ? (
@@ -156,7 +170,7 @@ export function StaffDrawer({
                     />
                   ),
                 },
-              ]
+              ].filter((item) => !identityMode || item.id !== "history")
             : [
                 {
                   id: "overview",
@@ -175,6 +189,25 @@ export function StaffDrawer({
             staff={staff}
             onClose={() => setPending(null)}
             onSaved={done}
+          />
+          <ConfirmActionDialog
+            open={pending?.kind === "reset-credentials"}
+            onClose={() => setPending(null)}
+            onStale={reload}
+            question={`Reset ${staff.name}'s credentials?`}
+            effect="Their current sessions and password will stop working. A new temporary password is emailed, and they must change it at sign-in."
+            confirmLabel="Reset credentials"
+            successMessage="New temporary credentials sent"
+            reason={{ label: "Reason", placeholder: "Why is this reset needed?" }}
+            onConfirm={({ reason, idempotencyKey }) =>
+              resetStaffCredentialsAction({
+                id: staff.id,
+                reason,
+                updatedAt: staff.updatedAt,
+                idempotencyKey,
+              })
+            }
+            onDone={done}
           />
           <ConfirmActionDialog
             open={pending?.kind === "status"}
@@ -322,7 +355,27 @@ function Overview({ staff }: { staff: StaffView }) {
               </StatusBadge>,
             ],
             ["Back office note", staff.backOfficeNote ?? "—"],
-            ["Created", formatDateTime(staff.createdAt)],
+            ...(staff.locked === null
+              ? []
+              : ([
+                  ["Sign-in", staff.locked ? "Locked after failed sign-ins" : "Not locked"],
+                ] as const)),
+            ...(staff.passwordChangeRequired === null
+              ? []
+              : ([
+                  [
+                    "Password",
+                    staff.passwordChangeRequired
+                      ? "Must choose a new one at next sign-in"
+                      : "Set by the user",
+                  ],
+                ] as const)),
+            [
+              "Created",
+              staff.createdBy
+                ? `${formatDateTime(staff.createdAt)} by ${staff.createdBy.name}`
+                : formatDateTime(staff.createdAt),
+            ],
             ["Last changed", formatDateTime(staff.updatedAt)],
           ]}
         />
@@ -428,7 +481,8 @@ function Roles({
             </p>
           )}
           <p className="w-full text-note text-psp-muted">
-            Roles are defined by the platform. Merchant roles can&apos;t be given to staff.
+            Roles are defined by the platform. Merchant roles can&apos;t be given to back office
+            users.
           </p>
         </form>
       )}

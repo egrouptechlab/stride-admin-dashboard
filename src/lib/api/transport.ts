@@ -10,6 +10,7 @@ export const API_ROUTE_TEMPLATES = [
   "/auth/password-reset/confirm",
   "/auth/logout",
   "/auth/me",
+  "/auth/change-password",
   // PSP BFF (docs/psp-api-contract.md): staff and roles, audit, search.
   "/users",
   "/users/:id",
@@ -17,10 +18,15 @@ export const API_ROUTE_TEMPLATES = [
   "/users/:id/roles",
   "/users/:id/roles/:roleCode",
   "/users/:id/channel-access",
+  "/users/:id/reset-credentials",
   "/roles",
   "/roles/:id",
   "/roles/permissions",
+  // identity-service reference delivery (stride-identity-service ReferenceDeliveryController).
+  "/reference/currencies/:code/deliver",
+  "/reference/countries/:code/deliver",
   "/permissions",
+  "/audit-logs/options",
   "/audit-logs/:id",
   "/search",
   // Onboarding (contract → Onboarding — /merchants).
@@ -58,6 +64,7 @@ export const API_ROUTE_TEMPLATES = [
   "/merchants/:id/users/:userId/status",
   "/merchants/:id/users/:userId/unlock",
   "/merchants/:id/users/:userId/password-change",
+  "/merchants/:id/users/:userId/resend-credentials",
   "/merchants/:id/api-clients",
   "/merchants/:id/api-clients/:clientId",
   "/merchants/:id/api-clients/:clientId/rotate",

@@ -56,8 +56,15 @@ describe("finance report actions", () => {
     expect((await loadFinanceDashboardAction(week)).success).toBe(true);
     expect((await loadEntriesAction(defaultEntriesQuery())).success).toBe(true);
     expect(
-      (await loadEntryTotalsAction({ fromDay: "", toDay: "", sourceReference: "", entryType: "", currency: "" }))
-        .success
+      (
+        await loadEntryTotalsAction({
+          fromDay: "",
+          toDay: "",
+          sourceReference: "",
+          entryType: "",
+          currency: "",
+        })
+      ).success
     ).toBe(true);
     expect((await loadFindingsAction(defaultFindingsQuery())).success).toBe(true);
     expect(service.calls).toEqual(["dashboard", "entries", "entryTotals", "findings"]);

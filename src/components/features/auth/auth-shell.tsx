@@ -20,7 +20,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
           </div>
           <footer className="flex items-center justify-center gap-1.5 text-center text-note text-psp-muted">
             <ShieldCheck size={16} className="shrink-0" aria-hidden />
-            For authorised Stride Pay staff. Every action is recorded.
+            For authorised Stride Pay users. Every action is recorded.
           </footer>
         </div>
         <AuthPanel />

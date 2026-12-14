@@ -239,9 +239,10 @@ describe("proposing a platform payment", () => {
   });
 
   it("refuses a Bank payment at or above PesaLink's 1,000,000 ceiling before any call", async () => {
-    expect(
-      await proposePlatformPaymentAction({ ...bank, amount: "1,000,000" })
-    ).toMatchObject({ resultCode: 422, fieldErrors: { amount: expect.any(String) } });
+    expect(await proposePlatformPaymentAction({ ...bank, amount: "1,000,000" })).toMatchObject({
+      resultCode: 422,
+      fieldErrors: { amount: expect.any(String) },
+    });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

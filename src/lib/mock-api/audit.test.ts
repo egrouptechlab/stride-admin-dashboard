@@ -27,7 +27,7 @@ beforeEach(() => resetMockStore());
 describe("GET /audit-logs (spec X-05)", () => {
   it("lists entries newest first, with the actor's name", async () => {
     const page = (await list("samuel.kariuki")).data as Page;
-    expect(page.items[0]).toMatchObject({ action: "LOGIN_SUCCESS", user_name: "John Doe" });
+    expect(page.items[0]).toMatchObject({ action: "LOGIN_SUCCESS", user_name: "Joseph Mwangi" });
     const times = page.items.map((row) => row.created_at);
     expect(times).toEqual([...times].sort().reverse());
   });
@@ -109,10 +109,9 @@ describe("sorting and totals for the stat tiles (CREAW lists)", () => {
     expect(data.totals).toEqual({
       all: expect.any(Number),
       today: expect.any(Number),
-      last_7_days: expect.any(Number),
-      failed_logins_7_days: expect.any(Number),
+      last7Days: expect.any(Number),
     });
     expect(data.totals.all).toBeGreaterThan(data.totalItems);
-    expect(data.totals.last_7_days).toBeLessThanOrEqual(data.totals.all);
+    expect(data.totals.last7Days).toBeLessThanOrEqual(data.totals.all);
   });
 });

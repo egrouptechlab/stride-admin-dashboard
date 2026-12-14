@@ -104,7 +104,8 @@ const springPage = <T extends z.ZodType>(item: T) =>
 /** The row the screens show: a mobile or paybill/till recipient's number whole, bank accounts masked. */
 function toRow(payout: z.output<typeof payoutSchema>): PayoutRow {
   const destinationType = payout.destinationType ?? payout.method;
-  const phone = payout.phone ?? (isMobileDestination(destinationType) ? payout.destinationAccount : null);
+  const phone =
+    payout.phone ?? (isMobileDestination(destinationType) ? payout.destinationAccount : null);
   const account = payout.recipientIdentifier ?? payout.destinationAccount;
   return {
     payoutId: payout.payoutId,
@@ -125,7 +126,11 @@ function toRow(payout: z.output<typeof payoutSchema>): PayoutRow {
     payoutType: payout.payoutType,
     recipient:
       phone ??
-      (account == null ? null : isUnmaskedDestination(destinationType) ? account : maskIdentifier(account)),
+      (account == null
+        ? null
+        : isUnmaskedDestination(destinationType)
+          ? account
+          : maskIdentifier(account)),
     recipientName: payout.recipientName,
     // The service's name for it has varied; the paybill account reference is not masked.
     merchantBillRef: payout.merchantBillRef ?? payout.businessAccountRef ?? payout.accountReference,

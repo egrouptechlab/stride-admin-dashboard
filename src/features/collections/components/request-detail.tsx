@@ -108,7 +108,7 @@ export function RequestDetailView({
             ["Mode", paymentModeLabel(request.paymentMode)],
             [
               "Requested by",
-              `${request.requestedBy.name} (${request.requestedBy.type === "API_CLIENT" ? "API" : "staff"})`,
+              `${request.requestedBy.name} (${request.requestedBy.type === "API_CLIENT" ? "API" : "back office"})`,
             ],
             ["Amount", <Money key="a" amount={request.amount} currency={request.currency} />],
             [

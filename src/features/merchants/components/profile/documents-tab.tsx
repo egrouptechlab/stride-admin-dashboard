@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, FileText, FileUp, ShieldCheck } from "lucide-react";
+import { AlertBanner } from "@/components/ui/alert-banner";
 import { ActionDialog } from "@/components/ui/action-dialog";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
@@ -20,6 +21,7 @@ import {
   recordCheckAction,
   reviewDocumentAction,
   uploadDocumentAction,
+  recordTestDocumentAction,
 } from "../../actions";
 import {
   CHECK_LOOKS,
@@ -46,12 +48,14 @@ export function DocumentsTab({
   options,
   canUpload,
   canReview,
+  identityMode = false,
   onDone,
 }: {
   profile: MerchantProfile;
   options: MerchantOptions;
   canUpload: boolean;
   canReview: boolean;
+  identityMode?: boolean;
   onDone: Done;
 }) {
   const router = useRouter();
@@ -66,6 +70,12 @@ export function DocumentsTab({
 
   return (
     <div className="flex flex-col gap-6">
+      {identityMode && (
+        <AlertBanner tone="warning">
+          Test document references use a placeholder URL. File bytes are not sent or stored; preview
+          is unavailable until document storage is connected.
+        </AlertBanner>
+      )}
       <section aria-label="Documents" className="flex flex-col gap-3">
         <SectionTitle
           note={
@@ -113,10 +123,12 @@ export function DocumentsTab({
                     )}
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Button variant="outline" size="sm" onClick={() => setPreview(doc)}>
-                      <Eye aria-hidden="true" />
-                      Preview
-                    </Button>
+                    {!identityMode && (
+                      <Button variant="outline" size="sm" onClick={() => setPreview(doc)}>
+                        <Eye aria-hidden="true" />
+                        Preview
+                      </Button>
+                    )}
                     {canReview && doc.status === "UPLOADED" && (
                       <>
                         <Button
@@ -213,13 +225,18 @@ export function DocumentsTab({
       <ActionDialog
         open={uploading}
         onClose={() => setUploading(false)}
-        title="Upload a document"
-        description="PDF, JPEG or PNG, up to 10 MB. It waits for review once uploaded."
+        title={identityMode ? "Record a test document" : "Upload a document"}
+        description={
+          identityMode
+            ? "Only the selected file's type and size are sent. Its bytes are not sent or stored."
+            : "PDF, JPEG or PNG, up to 10 MB. It waits for review once uploaded."
+        }
       >
         {uploading && (
           <UploadForm
             profile={profile}
             options={options}
+            identityMode={identityMode}
             onClose={() => setUploading(false)}
             onDone={(message) => {
               setUploading(false);
@@ -296,11 +313,13 @@ export function DocumentsTab({
 function UploadForm({
   profile,
   options,
+  identityMode,
   onClose,
   onDone,
 }: {
   profile: MerchantProfile;
   options: MerchantOptions;
+  identityMode: boolean;
   onClose: () => void;
   onDone: Done;
 }) {
@@ -328,7 +347,25 @@ function UploadForm({
         form.set("ownerType", owner === "ORGANISATION" ? "ORGANISATION" : "PERSON");
         if (owner === "ORGANISATION") form.delete("personId");
         form.set("idempotencyKey", submission.keyFor(values));
-        void submit.run(uploadDocumentAction(form), "Document uploaded");
+        const action =
+          identityMode && file instanceof File
+            ? recordTestDocumentAction({
+                merchantId: profile.id,
+                ownerType: owner,
+                personId: owner === "PERSON" ? Number(form.get("personId")) : null,
+                documentType: String(form.get("documentType") ?? ""),
+                documentNumber: String(form.get("documentNumber") ?? ""),
+                mimeType: file.type,
+                sizeBytes: file.size,
+                idempotencyKey: form.get("idempotencyKey"),
+              })
+            : uploadDocumentAction(form);
+        void submit.run(
+          action,
+          identityMode
+            ? "Test document reference recorded. File bytes were not sent or stored."
+            : "Document uploaded"
+        );
       }}
     >
       {submit.error && (
@@ -384,7 +421,11 @@ function UploadForm({
         name="file"
         errors={errors}
         required
-        hint="PDF, JPEG or PNG, up to 10 MB."
+        hint={
+          identityMode
+            ? "PDF, JPEG or PNG, up to 10 MB. Only file type and size will be recorded."
+            : "PDF, JPEG or PNG, up to 10 MB."
+        }
       >
         <input
           {...fieldProps(errors, "file")}
@@ -398,7 +439,7 @@ function UploadForm({
           Cancel
         </Button>
         <Button type="submit" disabled={submit.busy}>
-          {submit.busy ? "Uploading…" : "Upload document"}
+          {submit.busy ? "Saving…" : identityMode ? "Record test reference" : "Upload document"}
         </Button>
       </div>
     </form>

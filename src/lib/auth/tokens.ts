@@ -8,10 +8,14 @@ import { parseApiTime } from "./token-time";
 export const REFRESH_AHEAD_MS = 60_000;
 
 const tokenPairData = z.object({
-  token: z.string().min(1),
-  expireAt: z.string(),
-  refreshToken: z.string().min(1),
-  refreshExpireAt: z.string(),
+  token: z.string().min(1).optional(),
+  expireAt: z.string().optional(),
+  access_token: z.string().min(1).optional(),
+  access_expire_at: z.string().optional(),
+  refreshToken: z.string().min(1).optional(),
+  refreshExpireAt: z.string().optional(),
+  refresh_token: z.string().min(1).optional(),
+  refresh_expire_at: z.string().optional(),
 });
 
 /** The token pair the API returns on sign-in and refresh, with expiry as epoch milliseconds. */
@@ -26,13 +30,17 @@ export interface TokenPair {
 export function parseTokenPair(data: unknown): TokenPair | null {
   const parsed = tokenPairData.safeParse(data);
   if (!parsed.success) return null;
-  const expiresAt = parseApiTime(parsed.data.expireAt);
-  const refreshExpiresAt = parseApiTime(parsed.data.refreshExpireAt);
-  if (expiresAt === null || refreshExpiresAt === null) return null;
+  const token = parsed.data.token ?? parsed.data.access_token;
+  const refreshToken = parsed.data.refreshToken ?? parsed.data.refresh_token;
+  const expiresAt = parseApiTime(parsed.data.expireAt ?? parsed.data.access_expire_at ?? "");
+  const refreshExpiresAt = parseApiTime(
+    parsed.data.refreshExpireAt ?? parsed.data.refresh_expire_at ?? ""
+  );
+  if (!token || !refreshToken || expiresAt === null || refreshExpiresAt === null) return null;
   return {
-    token: parsed.data.token,
+    token,
     expiresAt,
-    refreshToken: parsed.data.refreshToken,
+    refreshToken,
     refreshExpiresAt,
   };
 }

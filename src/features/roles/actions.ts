@@ -37,7 +37,7 @@ const createInput = z.object({
   code,
   name,
   description,
-  audience: z.enum(["STAFF", "MERCHANT"], { error: "Choose staff or merchant" }),
+  audience: z.enum(["STAFF", "MERCHANT"], { error: "Choose back office or merchant" }),
   permissions: z.array(permissionCode).max(100),
   idempotencyKey: key,
 });

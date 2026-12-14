@@ -3,7 +3,9 @@
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { postAuth, SERVICE_UNREACHABLE, type AuthActionResult } from "./auth-request";
+import { IDENTITY_PASSWORD_MAX, IDENTITY_PASSWORD_MIN } from "./password-rules";
 import { createPortalApiClient } from "../api/portal-client";
+import { identityMode } from "../api/identity-routes";
 import {
   LOGIN_CHALLENGE_COOKIE_NAME,
   REFRESH_COOKIE_NAME,
@@ -30,6 +32,7 @@ export interface OtpChannels {
 }
 export interface LoginActionResult extends AuthActionResult {
   challenge?: OtpChannels;
+  passwordChangeRequired?: boolean;
   /** The account is locked after too many failed attempts. */
   locked?: boolean;
 }
@@ -65,6 +68,7 @@ const currentUser = z.object({
       user: z.object({
         id: z.number(),
         first_name: z.string(),
+        user_type: z.string().optional(),
         last_name: z.string(),
         email: z.string().nullable(),
       }),
@@ -108,6 +112,29 @@ export async function loginAction(
         success: false,
         error: response.message,
         ...(response.resultCode === RESULT_LOCKED ? { locked: true } : {}),
+      };
+    }
+    // identity-service signs staff in with a password only: it has no second factor yet (an open
+    // gap on its side). Only STAFF accounts may use the back office.
+    if (identityMode()) {
+      const pair = parseTokenPair(response.data);
+      if (!pair) return SIGN_IN_FAILED;
+      const me = await createPortalApiClient().request(
+        { method: "GET", path: "/auth/me", routeTemplate: "/auth/me", token: pair.token },
+        currentUser
+      );
+      if (!me.success || !me.data || me.data.user.user_type !== "STAFF") {
+        await postAuth("/auth/logout", { refreshToken: pair.refreshToken }, pair.token).catch(
+          () => {}
+        );
+        return { success: false, error: "This account cannot use the back office." };
+      }
+      writeSessionCookies(await cookies(), pair, remember);
+      return {
+        success: true,
+        passwordChangeRequired: Boolean(
+          (response.data as { password_change_required?: boolean }).password_change_required
+        ),
       };
     }
     // A response without a challenge (for example a bare token) is refused:
@@ -238,4 +265,32 @@ export async function logoutAction(allDevices = false): Promise<void> {
     }
   }
   clearSessionCookies(cookieStore);
+}
+
+/**
+ * Changes an identity-issued initial password. Identity ends every session of the account on
+ * success, so the cookies go too and the user signs in again with the new password.
+ */
+export async function changeInitialPasswordAction(
+  currentPassword: string,
+  newPassword: string
+): Promise<AuthActionResult> {
+  const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
+  if (!token) return { success: false, error: "Your session has ended. Sign in again." };
+  if (newPassword.length < IDENTITY_PASSWORD_MIN || newPassword.length > IDENTITY_PASSWORD_MAX)
+    return {
+      success: false,
+      error: `Use a password of ${IDENTITY_PASSWORD_MIN} to ${IDENTITY_PASSWORD_MAX} characters.`,
+    };
+  if (newPassword === currentPassword)
+    return { success: false, error: "Choose a password different from your current one." };
+  try {
+    const reply = await postAuth("/auth/change-password", { currentPassword, newPassword }, token);
+    if (!reply.success)
+      return { success: false, error: reply.errors?.[0]?.message ?? reply.message };
+    clearSessionCookies(await cookies());
+    return { success: true };
+  } catch {
+    return SERVICE_UNREACHABLE;
+  }
 }

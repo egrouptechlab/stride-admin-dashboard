@@ -132,9 +132,7 @@ export function AccountsRegister({
   const [currency, setCurrency] = useTypedFilter(query.currency, (value) =>
     list.update({ currency: value.toUpperCase() })
   );
-  const filtered = Boolean(
-    query.accountType || query.ownerType || query.currency || query.status
-  );
+  const filtered = Boolean(query.accountType || query.ownerType || query.currency || query.status);
   const rows = data?.records;
   const active = rows?.filter((row) => row.status === "ACTIVE").length;
   const frozen = rows?.filter((row) => row.status === "FROZEN").length;

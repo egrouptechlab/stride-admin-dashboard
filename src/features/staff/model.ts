@@ -23,6 +23,14 @@ export interface StaffView {
   /** `ACTIVE` unless a `BACK_OFFICE` row blocks it. */
   backOffice: string;
   backOfficeNote: string | null;
+  /** Locked out after too many failed sign-ins; null where the source doesn't say. */
+  locked: boolean | null;
+  /** Must choose a new password at next sign-in; null where the source doesn't say. */
+  passwordChangeRequired: boolean | null;
+  /** What the account's roles let it do. */
+  permissions: string[];
+  /** Who created the account, and when. */
+  createdBy: { id: number; name: string; at: string } | null;
   createdAt: string;
   /** The version an edit sends back (contract → Versions). */
   updatedAt: string;
@@ -46,8 +54,16 @@ export interface StaffPage {
   totals: Record<string, number>;
 }
 
-/** Table column → the API field it sorts by (contract → Staff). */
-export const STAFF_SORT_FIELDS = { name: "name", status: "status", updated: "updated_at" } as const;
+/**
+ * Table column → the API field it sorts by (contract → Staff). The User column sorts by username:
+ * identity sorts only on indexed columns, and there is no index on the person's name.
+ */
+export const STAFF_SORT_FIELDS = {
+  name: "username",
+  status: "status",
+  created: "created_at",
+  updated: "updated_at",
+} as const;
 
 export interface StaffListQuery {
   page?: number;
@@ -55,11 +71,14 @@ export interface StaffListQuery {
   sort?: SortState;
   search?: string;
   status?: string;
-  roleCode?: string;
+  /** Created on, EAT days, inclusive. */
+  fromDay?: string;
+  toDay?: string;
 }
 
 export const STAFF_STATUS_LOOKS: StatusLooks = {
   ACTIVE: { label: "Active", tone: "success" },
+  // The PSP BFF's invitation flow only; identity activates accounts straight away.
   PENDING: { label: "Invited", tone: "info" },
   SUSPENDED: { label: "Suspended", tone: "danger" },
 };

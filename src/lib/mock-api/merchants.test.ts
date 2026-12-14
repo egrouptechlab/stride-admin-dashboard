@@ -126,6 +126,36 @@ describe("merchant list and board (ONB-01)", () => {
     expect(board.stages.find((column) => column.stage === "LIVE")!.total).toBe(4);
   });
 
+  it("filters by feature, and counts each merchant's people, users and documents to review", async () => {
+    type Row = {
+      id: number;
+      features: { feature: string }[];
+      documents_awaiting_review: number;
+      people_count: number;
+      user_count: number;
+      created_by: { id: number } | null;
+    };
+    const payout = (
+      await call("brian.otieno", "GET", "/merchants", "/merchants", {
+        query: { feature: "PAYOUT", pageSize: "100" },
+      })
+    ).data as { items: Row[] };
+    expect(payout.items.length).toBeGreaterThan(0);
+    expect(payout.items.every((row) => row.features.some((f) => f.feature === "PAYOUT"))).toBe(
+      true
+    );
+    const all = (
+      await call("brian.otieno", "GET", "/merchants", "/merchants", {
+        query: { pageSize: "100" },
+      })
+    ).data as { items: Row[] };
+    const zawadi = all.items.find((row) => row.id === ZAWADI)!;
+    expect(zawadi.people_count).toBeGreaterThan(0);
+    expect(all.items.some((row) => row.documents_awaiting_review > 0)).toBe(true);
+    expect(typeof zawadi.user_count).toBe("number");
+    expect(zawadi.created_by).toMatchObject({ id: idOf("achieng.odera") });
+  });
+
   it("is for holders of psp.merchant.view only", async () => {
     expect((await call("john.doe", "GET", "/merchants", "/merchants")).resultCode).toBe(403);
     expect((await call("samuel.kariuki", "GET", "/merchants", "/merchants")).resultCode).toBe(200);

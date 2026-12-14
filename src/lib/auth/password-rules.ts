@@ -18,3 +18,17 @@ export function passwordScore(password: string): number {
 export function isStrongPassword(password: string): boolean {
   return passwordScore(password) === PASSWORD_RULES.length;
 }
+
+/** identity-service's rule for a new password (PasswordChangeService): its length only. */
+export const IDENTITY_PASSWORD_MIN = 12;
+export const IDENTITY_PASSWORD_MAX = 128;
+export const IDENTITY_PASSWORD_RULES: ReadonlyArray<{
+  label: string;
+  test: (password: string) => boolean;
+}> = [
+  {
+    label: `${IDENTITY_PASSWORD_MIN} to ${IDENTITY_PASSWORD_MAX} characters`,
+    test: (password) =>
+      password.length >= IDENTITY_PASSWORD_MIN && password.length <= IDENTITY_PASSWORD_MAX,
+  },
+];

@@ -57,16 +57,35 @@ describe("staff list and detail", () => {
     expect(text).toContain("••••••0101");
   });
 
-  it("filters by status and role, newest first", async () => {
+  it("filters by status and username prefix, and refuses identity's unsupported filters", async () => {
     const suspended = await call("GET", "/users", "/users", { query: { status: "SUSPENDED" } });
     expect(
       (suspended.data as { items: { username: string }[] }).items.map((row) => row.username)
     ).toEqual(["tom.ochieng"]);
-    const coos = await call("GET", "/users", "/users", {
-      query: { role_code: "PSP_COO" },
+    const found = await call("GET", "/users", "/users", { query: { search: "tom" } });
+    expect(
+      (found.data as { items: { username: string }[] }).items.map((row) => row.username)
+    ).toEqual(["tom.ochieng"]);
+    const role = await call("GET", "/users", "/users", { query: { role_code: "PSP_COO" } });
+    expect(role.resultCode).toBe(422);
+    const byName = await call("GET", "/users", "/users", { query: { sort: "name:asc" } });
+    expect(byName.resultCode).toBe(422);
+  });
+
+  it("filters by the day an account was created, as identity's from/to do", async () => {
+    const all = (await call("GET", "/users", "/users", { query: { pageSize: "100" } })).data as {
+      items: { username: string; created_at: string }[];
+    };
+    const newest = all.items.reduce((a, b) => (a.created_at > b.created_at ? a : b));
+    const after = new Date(Date.parse(newest.created_at) + 1).toISOString();
+    const none = await call("GET", "/users", "/users", { query: { from: after } });
+    expect((none.data as { items: unknown[] }).items).toEqual([]);
+    const upTo = await call("GET", "/users", "/users", {
+      query: { pageSize: "100", to: after },
     });
-    // faith.njeri, daniel.kiprop, mercy.wambui, nancy.atieno and the suspended tom.ochieng.
-    expect((coos.data as { totalItems: number }).totalItems).toBe(5);
+    expect((upTo.data as { items: unknown[] }).items).toHaveLength(all.items.length);
+    const bad = await call("GET", "/users", "/users", { query: { from: "yesterday" } });
+    expect(bad.resultCode).toBe(422);
   });
 
   it("is refused without psp.staff.manage, and 404s for a merchant's user", async () => {
@@ -315,12 +334,12 @@ describe("roles", () => {
 });
 
 describe("sorting and totals for the stat tiles (CREAW lists)", () => {
-  it("sorts staff by name and refuses a field it doesn't sort by", async () => {
+  it("sorts staff by username and refuses a field it doesn't sort by", async () => {
     const reply = await call("GET", "/users", "/users", {
-      query: { sort: "name:asc", pageSize: "100" },
+      query: { sort: "username:asc", pageSize: "100" },
     });
-    const names = (reply.data as { items: { last_name: string; first_name: string }[] }).items.map(
-      (row) => `${row.last_name} ${row.first_name}`.toLowerCase()
+    const names = (reply.data as { items: { username: string }[] }).items.map(
+      (row) => row.username
     );
     expect(names).toEqual([...names].sort());
     expect(

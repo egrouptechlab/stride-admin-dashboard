@@ -15,7 +15,10 @@ const refresh = vi.hoisted(() => vi.fn());
 const loadAccounts = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh }) }));
 vi.mock("../actions", () => ({ loadEntriesAction: vi.fn(), loadAccountsAction: loadAccounts }));
-vi.mock("../export-actions", () => ({ exportAccountsAction: vi.fn(), exportEntriesAction: vi.fn() }));
+vi.mock("../export-actions", () => ({
+  exportAccountsAction: vi.fn(),
+  exportEntriesAction: vi.fn(),
+}));
 
 afterEach(() => {
   cleanup();

@@ -4,6 +4,7 @@ import { toE164Digits } from "../../phone";
 import { type MockContext } from "../context";
 import { envelope, invalid, isCurrentVersion, nowIso, refused, type FieldProblem } from "../core";
 import { featureRows } from "../merchant-state";
+import { revokeMockTokensFor } from "../store";
 import { personOf } from "./accounts";
 import { audit, nextId, problems, reason } from "./merchant-common";
 import {
@@ -111,7 +112,7 @@ function roleProblems(
     return invalid(
       [{ field: "roles", message: "Merchant roles only" }],
       "MERCHANT_ROLE_ONLY",
-      "Staff roles can never be given to a merchant's users or apps"
+      "Back office roles can never be given to a merchant's users or apps"
     );
   if (codes.some((code) => !allowed.includes(code)))
     return invalid([{ field: "roles", message: outside }]);
@@ -402,6 +403,26 @@ function forcePasswordChange(
   return envelope(200, null, "They'll set a new password at their next sign-in");
 }
 
+/**
+ * `POST .../users/:userId/resend-credentials` (identity MerchantUserController): a new initial
+ * password for an active user, every session ended, and a password change due at sign-in.
+ */
+function resendCredentials(
+  ctx: MockContext,
+  organisation: Organisation,
+  link: OrganisationUser
+): ApiEnvelope<unknown> {
+  const account = ctx.store.user_account.find((row) => row.id === link.user_account_id)!;
+  if (account.status !== "ACTIVE" || link.status !== "ACTIVE")
+    return envelope(422, null, "Only an active user can get new credentials");
+  Object.assign(account, { password_change_required: true, updated_at: nowIso() });
+  revokeMockTokensFor(account.id);
+  audit(ctx, organisation.id, "MERCHANT_USER_CREDENTIALS_RESENT", {
+    organisation_user_id: link.id,
+  });
+  return envelope(200, null, "New initial credentials sent");
+}
+
 // ---------- API keys (ONB-10) ----------
 
 function clientView(store: MockStore, client: ApiClientRow) {
@@ -451,7 +472,7 @@ const withoutSecret = (reply: ApiEnvelope<unknown>): ApiEnvelope<unknown> => ({
 
 const clientFields = {
   name: z.string().trim().min(1, "Required").max(100, "At most 100 characters"),
-  allowed_ips: z.array(z.string().trim()).max(20, "At most 20 ranges"),
+  allowed_ips: z.array(z.string().trim()).max(20, "At most 20 ranges").optional(),
   access_token_ttl_seconds: z.number().int("Whole seconds"),
   roles: z.array(z.string()).max(2),
 };
@@ -520,7 +541,7 @@ function createClient(ctx: MockContext, organisation: Organisation): ApiEnvelope
     client_secret_hash: hash,
     previous_secret_hash: null,
     previous_secret_expires_at: null,
-    allowed_ips: [...new Set(input.allowed_ips)],
+    allowed_ips: [...new Set(input.allowed_ips ?? [])],
     access_token_ttl_seconds: input.access_token_ttl_seconds,
     last_used_at: null,
     status: "ACTIVE",
@@ -701,6 +722,8 @@ export function handleMerchantAccess(
       if (leaf === "unlock") return edit(() => unlock(ctx, organisation, link));
       if (leaf === "password-change")
         return edit(() => forcePasswordChange(ctx, organisation, link));
+      if (leaf === "resend-credentials")
+        return edit(() => resendCredentials(ctx, organisation, link));
     }
     return envelope(422);
   }

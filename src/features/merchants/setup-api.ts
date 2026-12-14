@@ -5,12 +5,12 @@ import { createEnvelopeSchema } from "@/lib/api/contracts";
 import type { ApiRouteTemplate } from "@/lib/api/transport";
 import { withSessionApi } from "@/lib/api/session-api";
 import type {
+  AccessList,
   ApiClientView,
   CollectionSetup,
   FeeWindowView,
   MerchantUserView,
   PayoutSetup,
-  RoleOption,
 } from "./setup-model";
 
 // Typed client for collection and payout setup, merchant users and API keys
@@ -164,6 +164,7 @@ const usersSchema = z.object({
     z.object({
       id: z.number(),
       user_account_id: z.number(),
+      username: z.string().nullable().optional(),
       first_name: z.string(),
       middle_name: nullable,
       last_name: z.string(),
@@ -173,16 +174,26 @@ const usersSchema = z.object({
       status: z.string(),
       status_description: nullable,
       account_status: z.string(),
+      account_status_description: nullable.optional(),
       locked: z.boolean(),
       password_change_required: z.boolean(),
       owner: z.boolean(),
       roles: z.array(z.string()),
-      invited_by: z.object({ id: z.number(), name: z.string(), at: z.string() }).nullable(),
+      permissions: z.array(z.string()).optional(),
+      invited_by: z
+        .object({ id: z.number(), name: z.string(), at: z.string() })
+        .nullable()
+        .optional(),
+      created_by: z
+        .object({ id: z.number(), name: z.string(), at: z.string() })
+        .nullable()
+        .optional(),
       created_at: z.string(),
       updated_at: z.string(),
     })
   ),
   roles: z.array(roleSchema),
+  totalItems: z.number().optional(),
 });
 
 const clientSchema = z.object({
@@ -190,7 +201,7 @@ const clientSchema = z.object({
   name: z.string(),
   environment: z.string(),
   client_id: z.string(),
-  allowed_ips: z.array(z.string()),
+  allowed_ips: z.array(z.string()).optional(),
   access_token_ttl_seconds: z.number(),
   roles: z.array(z.string()),
   status: z.string(),
@@ -200,7 +211,16 @@ const clientSchema = z.object({
   created_at: z.string(),
   updated_at: z.string(),
 });
-const clientsSchema = z.object({ items: z.array(clientSchema), roles: z.array(roleSchema) });
+const clientsSchema = z.object({
+  items: z.array(clientSchema),
+  roles: z.array(roleSchema),
+  totalItems: z.number().optional(),
+});
+/**
+ * Identity pages these lists (25 by default). The tabs show them whole, so they ask for its
+ * largest page; `total` says when a merchant has more than one page holds.
+ */
+const ACCESS_LIST = { page: 1, pageSize: 100 } as const;
 /** What creating or rotating a key returns: the secret, once (null on a replay). */
 export const secretReplySchema = z.object({
   client: clientSchema,
@@ -224,7 +244,7 @@ export const toApiClient = (row: z.infer<typeof clientSchema>): ApiClientView =>
   name: row.name,
   environment: row.environment,
   clientId: row.client_id,
-  allowedIps: row.allowed_ips,
+  allowedIps: row.allowed_ips ?? [],
   tokenTtlSeconds: row.access_token_ttl_seconds,
   roles: row.roles,
   status: row.status,
@@ -243,10 +263,11 @@ export function createMerchantSetupApi(client: ApiClient, token: string) {
   const get = async <T extends z.ZodType>(
     path: string,
     routeTemplate: ApiRouteTemplate,
-    schema: T
+    schema: T,
+    query?: Record<string, string | number>
   ): Promise<z.infer<T> | null> => {
     const reply = await client.request(
-      { method: "GET", path, routeTemplate, token },
+      { method: "GET", path, routeTemplate, token, query },
       createEnvelopeSchema(z.union([schema, z.null()]))
     );
     const data = (reply as unknown as { data: unknown }).data;
@@ -378,14 +399,16 @@ export function createMerchantSetupApi(client: ApiClient, token: string) {
         },
       };
     },
-    async users(id: number): Promise<{ items: MerchantUserView[]; roles: RoleOption[] } | null> {
-      const row = await get(`${at(id)}/users`, "/merchants/:id/users", usersSchema);
+    async users(id: number): Promise<AccessList<MerchantUserView> | null> {
+      const row = await get(`${at(id)}/users`, "/merchants/:id/users", usersSchema, ACCESS_LIST);
       if (!row) return null;
       return {
         roles: row.roles,
+        total: row.totalItems ?? row.items.length,
         items: row.items.map((user) => ({
           id: user.id,
           userAccountId: user.user_account_id,
+          username: user.username ?? null,
           name: [user.first_name, user.middle_name, user.last_name].filter(Boolean).join(" "),
           email: user.email,
           phone: user.phone_number,
@@ -393,20 +416,31 @@ export function createMerchantSetupApi(client: ApiClient, token: string) {
           status: user.status,
           statusDescription: user.status_description,
           accountStatus: user.account_status,
+          accountStatusDescription: user.account_status_description ?? null,
           locked: user.locked,
           passwordChangeRequired: user.password_change_required,
           owner: user.owner,
           roles: user.roles,
-          invitedBy: user.invited_by,
+          permissions: user.permissions ?? [],
+          createdBy: user.created_by ?? user.invited_by ?? null,
           createdAt: user.created_at,
           updatedAt: user.updated_at,
         })),
       };
     },
-    async apiClients(id: number): Promise<{ items: ApiClientView[]; roles: RoleOption[] } | null> {
-      const row = await get(`${at(id)}/api-clients`, "/merchants/:id/api-clients", clientsSchema);
+    async apiClients(id: number): Promise<AccessList<ApiClientView> | null> {
+      const row = await get(
+        `${at(id)}/api-clients`,
+        "/merchants/:id/api-clients",
+        clientsSchema,
+        ACCESS_LIST
+      );
       if (!row) return null;
-      return { roles: row.roles, items: row.items.map(toApiClient) };
+      return {
+        roles: row.roles,
+        total: row.totalItems ?? row.items.length,
+        items: row.items.map(toApiClient),
+      };
     },
 
     saveCollection: (id: number, body: Body, key: string) =>
@@ -510,7 +544,7 @@ export function createMerchantSetupApi(client: ApiClient, token: string) {
         key,
         body
       ),
-    inviteUser: (id: number, body: Body, key: string) =>
+    createUser: (id: number, body: Body, key: string) =>
       write("POST", `${at(id)}/users`, "/merchants/:id/users", key, body),
     updateUser: (id: number, userId: number, body: Body, key: string) =>
       write("PATCH", `${at(id)}/users/${userId}`, "/merchants/:id/users/:userId", key, body),
@@ -526,6 +560,13 @@ export function createMerchantSetupApi(client: ApiClient, token: string) {
       write("DELETE", `${at(id)}/users/${userId}`, "/merchants/:id/users/:userId", key),
     unlockUser: (id: number, userId: number, key: string) =>
       write("POST", `${at(id)}/users/${userId}/unlock`, "/merchants/:id/users/:userId/unlock", key),
+    resendCredentials: (id: number, userId: number, key: string) =>
+      write(
+        "POST",
+        `${at(id)}/users/${userId}/resend-credentials`,
+        "/merchants/:id/users/:userId/resend-credentials",
+        key
+      ),
     forcePasswordChange: (id: number, userId: number, key: string) =>
       write(
         "POST",

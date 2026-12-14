@@ -1067,7 +1067,9 @@ function switchAutoApproval(
   return envelope(
     200,
     payoutView(ctx, organisation),
-    input.enabled ? "Staff payouts go out without approval" : "Staff payouts need approval again"
+    input.enabled
+      ? "Back office payouts go out without approval"
+      : "Back office payouts need approval again"
   );
 }
 

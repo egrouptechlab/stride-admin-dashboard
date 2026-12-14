@@ -27,19 +27,12 @@ import type { MockStore, Person, UserAccount } from "@/types/db";
 
 const BACK_OFFICE = "BACK_OFFICE";
 const USERNAME = /^[a-z0-9][a-z0-9._-]{2,59}$/;
-const LIST_KEYS = new Set([
-  "sort",
-  "page",
-  "pageSize",
-  "search",
-  "status",
-  "role_code",
-  "channel_status",
-]);
+const LIST_KEYS = new Set(["sort", "page", "pageSize", "search", "status", "from", "to"]);
 type StaffRow = ReturnType<typeof staffView>;
 // Sort fields (contract → Staff); anything else is 422.
 const STAFF_SORTS = {
-  name: (row: StaffRow) => `${row.last_name} ${row.first_name}`.toLowerCase(),
+  username: (row: StaffRow) => row.username,
+  created_at: (row: StaffRow) => row.created_at,
   status: (row: StaffRow) => row.status,
   updated_at: (row: StaffRow) => row.updated_at,
 };
@@ -69,6 +62,7 @@ const statusBody = z.strictObject({
   reason,
   updated_at: z.string(),
 });
+const resetBody = z.strictObject({ reason, updated_at: z.string() });
 const channelBody = z.strictObject({
   channel: z.literal(BACK_OFFICE),
   status: z.enum(["ACTIVE", "BLOCKED"]),
@@ -190,34 +184,52 @@ export function handleStaff(ctx: MockContext): ApiEnvelope<unknown> | undefined 
       : once(() => removeRole(ctx, account, decodeURIComponent(parts[3])));
   if (parts[2] === "channel-access" && parts.length === 3 && request.method === "POST")
     return self ? refused(403, "SELF_ACCESS", SELF) : once(() => setChannel(ctx, account));
+  if (parts[2] === "reset-credentials" && parts.length === 3 && request.method === "POST")
+    return self ? refused(403, "SELF_ACCESS", SELF) : once(() => resetCredentials(ctx, account));
   return envelope(422);
+}
+
+/**
+ * `POST /users/:id/reset-credentials` (identity UserController): a new initial password goes to
+ * the person, every session ends and they must set their own password at the next sign-in.
+ */
+function resetCredentials(ctx: MockContext, account: UserAccount): ApiEnvelope<unknown> {
+  const { store, request } = ctx;
+  const parsed = resetBody.safeParse(request.body);
+  if (!parsed.success) return problems(parsed.error);
+  if (!isCurrentVersion(parsed.data.updated_at, account.updated_at))
+    return envelope(409, staffView(store, account), undefined, { errorCode: "STALE_VERSION" });
+  if (account.status !== "ACTIVE")
+    return invalid([{ field: "status", message: "Only an active account can be reset" }]);
+  account.password_change_required = true;
+  bump(account);
+  revokeMockTokensFor(account.id);
+  writeAudit(store, {
+    user_account_id: ctx.userId,
+    action: "STAFF_CREDENTIALS_RESET",
+    entity_type: "user_account",
+    entity_id: account.id,
+    old_values: null,
+    new_values: { reason: parsed.data.reason, password_change_required: true },
+  });
+  return envelope(200, staffView(store, account), "New initial credentials sent");
 }
 
 function list({ store, query }: MockContext): ApiEnvelope<unknown> {
   const paging = pageParams(query);
   if (!paging || [...query.keys()].some((key) => !LIST_KEYS.has(key))) return envelope(422);
   const search = query.get("search")?.trim().toLowerCase();
+  const from = query.get("from") ? Date.parse(query.get("from")!) : null;
+  const to = query.get("to") ? Date.parse(query.get("to")!) : null;
+  if (Number.isNaN(from) || Number.isNaN(to)) return envelope(422);
   const rows = store.user_account
     .filter((row) => row.user_type === "STAFF" && !row.is_deleted)
     .map((row) => staffView(store, row))
     .filter((row) => !query.get("status") || row.status === query.get("status"))
-    .filter(
-      (row) =>
-        !query.get("role_code") || row.roles.some((role) => role.code === query.get("role_code"))
-    )
-    .filter((row) => {
-      const wanted = query.get("channel_status");
-      if (!wanted) return true;
-      const backOffice = row.channel_access.find((access) => access.channel === BACK_OFFICE);
-      return (backOffice?.status ?? "ACTIVE") === wanted;
-    })
-    .filter(
-      (row) =>
-        !search ||
-        [row.username, row.first_name, row.last_name, row.email ?? ""].some((text) =>
-          text.toLowerCase().includes(search)
-        )
-    )
+    .filter((row) => from === null || Date.parse(row.created_at) >= from)
+    .filter((row) => to === null || Date.parse(row.created_at) < to)
+    // Identity's search: the username's start, nothing else.
+    .filter((row) => !search || row.username.toLowerCase().startsWith(search))
     .sort(newestFirst);
   const sorted = sortedBy(rows, query, STAFF_SORTS, newestFirst);
   if (!sorted) return envelope(422, null, "The list can't be sorted by that");
@@ -300,11 +312,7 @@ function create(ctx: MockContext): ApiEnvelope<unknown> {
         entity_id: account.id,
         new_values: { username, email, phone_number: phone, status: "PENDING" },
       });
-      return envelope(
-        201,
-        staffView(store, account),
-        "Staff account created; a set-password code was sent"
-      );
+      return envelope(201, staffView(store, account), "User created; a set-password code was sent");
     }
   );
 }
@@ -354,7 +362,7 @@ function update(ctx: MockContext, account: UserAccount): ApiEnvelope<unknown> {
     old_values: Object.fromEntries(changed.map((key) => [key, before[key]])),
     new_values: Object.fromEntries(changed.map((key) => [key, after[key]])),
   });
-  return envelope(200, after, "Staff details saved");
+  return envelope(200, after, "User details saved");
 }
 
 function setStatus(ctx: MockContext, account: UserAccount): ApiEnvelope<unknown> {

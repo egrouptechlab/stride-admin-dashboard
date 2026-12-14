@@ -107,7 +107,7 @@ function create(ctx: MockContext, body: Record<string, unknown>): ApiEnvelope<un
       : [{ field: "name", message: "Use 3 to 80 characters" }]),
     ...(audience === "STAFF" || audience === "MERCHANT"
       ? []
-      : [{ field: "audience", message: "Choose staff or merchant" }]),
+      : [{ field: "audience", message: "Choose back office or merchant" }]),
   ];
   if (problems.length) return invalid(problems);
   if (store.role.some((row) => !row.is_deleted && row.code === code))

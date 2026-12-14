@@ -52,6 +52,7 @@ const LIST_KEYS = new Set([
   "stage",
   "kyb_status",
   "country_code",
+  "feature",
   "from",
   "to",
   "search",
@@ -199,6 +200,17 @@ function summary(store: MockStore, organisation: Organisation, now: number) {
       status: row.status,
     })),
     document_count: documentsOf(store, organisation.id).length,
+    organisation_type: organisation.organisation_type,
+    documents_awaiting_review: documentsOf(store, organisation.id).filter(
+      (doc) => doc.status === "UPLOADED"
+    ).length,
+    people_count: store.organisation_person.filter(
+      (row) => row.organisation_id === organisation.id && !row.is_deleted
+    ).length,
+    user_count: store.organisation_user.filter(
+      (row) => row.organisation_id === organisation.id && !row.is_deleted
+    ).length,
+    created_by: auditActor(store, organisation.id, ["MERCHANT_CREATED"]),
     created_at: organisation.created_at,
     updated_at: organisation.updated_at,
   };
@@ -393,6 +405,11 @@ function filtered(ctx: MockContext, now: number) {
     .filter((row) => !query.get("stage") || row.stage === query.get("stage"))
     .filter((row) => !query.get("kyb_status") || row.kyb_status === query.get("kyb_status"))
     .filter((row) => !query.get("country_code") || row.country_code === query.get("country_code"))
+    .filter(
+      (row) =>
+        !query.get("feature") ||
+        row.features.some((feature) => feature.feature === query.get("feature"))
+    )
     .filter((row) => from === null || Date.parse(row.created_at) >= from)
     .filter((row) => to === null || Date.parse(row.created_at) < to)
     .filter(

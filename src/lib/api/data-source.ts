@@ -1,5 +1,6 @@
 import "server-only";
 import { parseLiveRoutes } from "./hybrid-transport";
+import { identityMode, identityOwns } from "./identity-routes";
 import type { ApiRouteTemplate } from "./transport";
 
 /**
@@ -11,6 +12,7 @@ export function servedByMock(
   route: ApiRouteTemplate,
   env: NodeJS.ProcessEnv = process.env
 ): boolean {
+  if (identityMode(env) && identityOwns(route)) return false;
   const mode = env.PORTAL_API_MODE ?? "mock";
   if (mode === "mock") return true;
   if (mode !== "hybrid") return false;

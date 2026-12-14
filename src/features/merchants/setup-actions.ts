@@ -24,7 +24,6 @@ import {
   MERCHANT_ROLE_CODES,
   TOKEN_TTL_MAX,
   TOKEN_TTL_MIN,
-  isCidr,
   isHttpsUrl,
   isMcc,
   isMerchantCode,
@@ -584,12 +583,12 @@ const merchantRoles = z
     }
   );
 
-const inviteInput = z.object({
+const createUserInput = z.object({
   merchantId: id,
   firstName: required(80),
   middleName: text(80).optional(),
   lastName: required(80),
-  email: z.email("Enter a valid email address: the invitation goes there"),
+  email: z.email("Enter a valid email address for initial credentials"),
   phoneNumber: text(20).optional(),
   jobTitle: text(80).optional(),
   roles: merchantRoles,
@@ -605,17 +604,17 @@ const userFields = {
   roles: "roles",
 };
 
-/** Invites a merchant user with merchant roles; a person known by phone or email is reused. */
-export async function inviteUserAction(input: unknown): Promise<ActionResult> {
-  const refused = await allowed(P.merchantEdit, "You can't invite merchant users");
+/** Creates a merchant user with merchant roles and sends initial credentials. */
+export async function createMerchantUserAction(input: unknown): Promise<ActionResult> {
+  const refused = await allowed(P.merchantEdit, "You can't create merchant users");
   if (refused) return refused;
-  const parsed = inviteInput.safeParse(input);
+  const parsed = createUserInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Check the user's details");
   const value = parsed.data;
   return send(
     value.merchantId,
     async () =>
-      (await api()).inviteUser(
+      (await api()).createUser(
         value.merchantId,
         {
           first_name: value.firstName,
@@ -628,7 +627,7 @@ export async function inviteUserAction(input: unknown): Promise<ActionResult> {
         },
         value.idempotencyKey
       ),
-    "Could not invite the user",
+    "Could not create the user",
     userFields
   );
 }
@@ -666,7 +665,14 @@ export async function updateUserAction(input: unknown): Promise<ActionResult> {
 const userActionInput = z.object({
   merchantId: id,
   userId: id,
-  action: z.enum(["SUSPEND", "REACTIVATE", "REMOVE", "UNLOCK", "PASSWORD_CHANGE"]),
+  action: z.enum([
+    "SUSPEND",
+    "REACTIVATE",
+    "REMOVE",
+    "UNLOCK",
+    "PASSWORD_CHANGE",
+    "RESEND_CREDENTIALS",
+  ]),
   reason: z.string().optional(),
   updatedAt: z.string().optional(),
   idempotencyKey: key,
@@ -703,6 +709,8 @@ export async function merchantUserAction(input: unknown): Promise<ActionResult> 
       const client = await api();
       if (value.action === "REMOVE") return client.removeUser(merchantId, userId, idempotencyKey);
       if (value.action === "UNLOCK") return client.unlockUser(merchantId, userId, idempotencyKey);
+      if (value.action === "RESEND_CREDENTIALS")
+        return client.resendCredentials(merchantId, userId, idempotencyKey);
       return client.forcePasswordChange(merchantId, userId, idempotencyKey);
     },
     "Could not change the user"
@@ -715,22 +723,6 @@ export async function merchantUserAction(input: unknown): Promise<ActionResult> 
 export type SecretResult = ActionResult & {
   secret: { clientId: string; clientSecret: string } | null;
 };
-
-/** IP ranges typed one per line or comma-separated, each a CIDR range, or the field's error. */
-function ranges(textValue: string | undefined): { list: string[] } | { error: string } {
-  const list = [
-    ...new Set(
-      (textValue ?? "")
-        .split(/[\s,]+/)
-        .map((item) => item.trim())
-        .filter(Boolean)
-    ),
-  ];
-  const bad = list.find((item) => !isCidr(item));
-  if (bad !== undefined) return { error: `"${bad}" isn't a range: write it like 196.201.214.0/24` };
-  if (list.length > 20) return { error: "At most 20 ranges" };
-  return { list };
-}
 
 const apiRoles = z
   .array(z.string().max(40))
@@ -749,7 +741,6 @@ const clientInput = z.object({
   merchantId: id,
   name: required(100),
   environment: z.enum(["SANDBOX", "LIVE"]),
-  allowedIps: z.string().max(2000, "At most 20 ranges").optional(),
   tokenTtlSeconds: ttl,
   roles: apiRoles,
   idempotencyKey: key,
@@ -757,7 +748,6 @@ const clientInput = z.object({
 const clientFields = {
   name: "name",
   environment: "environment",
-  allowed_ips: "allowedIps",
   access_token_ttl_seconds: "tokenTtlSeconds",
   roles: "roles",
 };
@@ -799,8 +789,6 @@ export async function createApiClientAction(input: unknown): Promise<SecretResul
   const parsed = clientInput.safeParse(input);
   if (!parsed.success) return { ...invalidInput(parsed.error, "Check the key"), secret: null };
   const value = parsed.data;
-  const ips = ranges(value.allowedIps);
-  if ("error" in ips) return { ...fieldsRefused({ allowedIps: ips.error }), secret: null };
   return sendForSecret(
     value.merchantId,
     async () =>
@@ -809,7 +797,6 @@ export async function createApiClientAction(input: unknown): Promise<SecretResul
         {
           name: value.name,
           environment: value.environment,
-          allowed_ips: ips.list,
           access_token_ttl_seconds: value.tokenTtlSeconds,
           roles: value.roles,
         },
@@ -824,22 +811,19 @@ const clientUpdateInput = z.object({
   merchantId: id,
   clientId: id,
   name: required(100),
-  allowedIps: z.string().max(2000, "At most 20 ranges").optional(),
   tokenTtlSeconds: ttl,
   roles: apiRoles,
   updatedAt: version,
   idempotencyKey: key,
 });
 
-/** Changes a key's name, IP ranges, token lifetime or roles. */
+/** Changes a key's name, token lifetime or roles. */
 export async function updateApiClientAction(input: unknown): Promise<ActionResult> {
   const refused = await allowed(P.merchantEdit, "You can't change API keys");
   if (refused) return refused;
   const parsed = clientUpdateInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, "Check the key");
   const value = parsed.data;
-  const ips = ranges(value.allowedIps);
-  if ("error" in ips) return fieldsRefused({ allowedIps: ips.error });
   return send(
     value.merchantId,
     async () =>
@@ -848,7 +832,6 @@ export async function updateApiClientAction(input: unknown): Promise<ActionResul
         value.clientId,
         {
           name: value.name,
-          allowed_ips: ips.list,
           access_token_ttl_seconds: value.tokenTtlSeconds,
           roles: value.roles,
           updated_at: value.updatedAt,

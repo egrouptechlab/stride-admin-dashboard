@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { identityMode } from "@/lib/api/identity-routes";
 import { PageHeading } from "@/components/portal/page-heading";
 import { AlertBanner } from "@/components/ui/alert-banner";
 import { PERMISSIONS } from "@/lib/auth/catalog";
@@ -13,14 +14,11 @@ export default async function StaffPage() {
   const session = await requireSession();
   if (!hasPermission(session.grants, PERMISSIONS.staffManage)) notFound();
   const initialQuery: StaffListQuery = { page: 1, pageSize: DEFAULT_PAGE_SIZE };
-  const [page, roles] = await Promise.all([
-    staffApi.list(initialQuery).catch(() => null),
-    staffApi.roles().catch(() => []),
-  ]);
+  const page = await staffApi.list(initialQuery).catch(() => null);
   return (
     <>
       <PageHeading
-        title="Staff accounts"
+        title="Users"
         section="Administration"
         description="Who can use the back office, with which roles"
       />
@@ -28,13 +26,13 @@ export default async function StaffPage() {
         <StaffRegister
           initial={page}
           initialQuery={initialQuery}
-          roles={roles}
           selfId={session.user.id}
           canExport={hasPermission(session.grants, PERMISSIONS.reportView)}
+          identityMode={identityMode()}
         />
       ) : (
         <AlertBanner tone="warning">
-          Staff accounts could not be loaded. Refresh the page to try again.
+          Users could not be loaded. Refresh the page to try again.
         </AlertBanner>
       )}
     </>

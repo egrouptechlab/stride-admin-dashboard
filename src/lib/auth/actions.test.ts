@@ -12,7 +12,13 @@ const cookieStore = {
 };
 vi.mock("next/headers", () => ({ cookies: vi.fn(async () => cookieStore) }));
 
-import { loginAction, logoutAction, resendOtpAction, verifyOtpAction } from "./actions";
+import {
+  changeInitialPasswordAction,
+  loginAction,
+  logoutAction,
+  resendOtpAction,
+  verifyOtpAction,
+} from "./actions";
 import {
   confirmPasswordResetAction,
   requestPasswordResetAction,
@@ -439,6 +445,27 @@ describe("password reset", () => {
     expect(await verifyPasswordResetAction("john.doe@onwards.example", OTP)).toEqual({
       success: false,
       error: "The reset code is not valid.",
+    });
+  });
+});
+
+describe("changeInitialPasswordAction", () => {
+  it("checks identity's length rule and a changed password before calling it", async () => {
+    cookieStore.get.mockReturnValue({ name: "psp_session", value: "token" });
+    expect(await changeInitialPasswordAction("initial-password", "short")).toMatchObject({
+      success: false,
+      error: "Use a password of 12 to 128 characters.",
+    });
+    expect(
+      await changeInitialPasswordAction("same-long-password", "same-long-password")
+    ).toMatchObject({ success: false, error: expect.stringContaining("different") });
+  });
+
+  it("asks for a new sign-in when the session has gone", async () => {
+    cookieStore.get.mockReturnValue(undefined);
+    expect(await changeInitialPasswordAction("initial-password", "a-long-new-password")).toEqual({
+      success: false,
+      error: "Your session has ended. Sign in again.",
     });
   });
 });

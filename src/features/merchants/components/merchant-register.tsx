@@ -1,17 +1,14 @@
 "use client";
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Building2,
   ExternalLink,
   FileCheck2,
-  KanbanSquare,
   Plus,
   Rocket,
   Settings2,
   ShieldQuestion,
-  Table2,
 } from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
@@ -19,7 +16,6 @@ import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { RegisterLayout } from "@/components/data-table/register-layout";
 import { RowActions } from "@/components/data-table/row-actions";
 import { serverSortable } from "@/components/data-table/sorting";
-import { TableState } from "@/components/data-table/table-state";
 import { usePagedList } from "@/components/data-table/use-paged-list";
 import { DateRangePicker } from "@/components/portal/date-range-picker";
 import { buttonVariants } from "@/components/ui/button";
@@ -28,16 +24,16 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDate } from "@/lib/format";
 import { statusLook } from "@/lib/status";
 import { cn } from "@/lib/utils";
-import { loadBoardAction, loadMerchantsPageAction } from "../actions";
+import { loadMerchantsPageAction } from "../actions";
 import { exportMerchantsAction } from "../export-actions";
 import {
+  EFFECTIVE_LOOKS,
   FEATURE_NAMES,
   KYB_LOOKS,
   MERCHANT_SORT_FIELDS,
   STAGE_LOOKS,
   STAGE_ORDER,
   optionName,
-  type BoardColumn,
   type MerchantListQuery,
   type MerchantOptions,
   type MerchantPage,
@@ -50,6 +46,9 @@ function Stage({ stage }: { stage: string }) {
   const look = statusLook(STAGE_LOOKS, stage);
   return <StatusBadge tone={look.tone}>{look.label}</StatusBadge>;
 }
+
+const count = (value: number | null, one: string, many: string) =>
+  value === null ? null : `${value} ${value === 1 ? one : many}`;
 
 const columns = (options: MerchantOptions): DataColumn<MerchantSummary>[] => [
   {
@@ -65,6 +64,29 @@ const columns = (options: MerchantOptions): DataColumn<MerchantSummary>[] => [
       </span>
     ),
   },
+  {
+    id: "code",
+    header: "Code · type",
+    cell: (row) => (
+      <span className="flex flex-col">
+        {row.merchantCode ? (
+          <span className="font-mono text-note whitespace-nowrap">{row.merchantCode}</span>
+        ) : (
+          <span className="text-note text-psp-faint">No code yet</span>
+        )}
+        <span className="text-note whitespace-nowrap text-psp-body">
+          {optionName(options.organisationTypes, row.organisationType)}
+        </span>
+      </span>
+    ),
+  },
+  {
+    id: "country",
+    header: "Country",
+    cell: (row) => (
+      <span className="whitespace-nowrap">{optionName(options.countries, row.countryCode)}</span>
+    ),
+  },
   { id: "stage", header: "Stage", cell: (row) => <Stage stage={row.stage} /> },
   {
     id: "kyb",
@@ -72,6 +94,18 @@ const columns = (options: MerchantOptions): DataColumn<MerchantSummary>[] => [
     cell: (row) => {
       const look = statusLook(KYB_LOOKS, row.kybStatus);
       return <StatusBadge tone={look.tone}>{look.label}</StatusBadge>;
+    },
+  },
+  {
+    id: "account",
+    header: "Account",
+    cell: (row) => {
+      const look = statusLook(EFFECTIVE_LOOKS, row.effectiveStatus);
+      return (
+        <StatusBadge tone={look.tone} dot>
+          {look.label}
+        </StatusBadge>
+      );
     },
   },
   {
@@ -99,21 +133,49 @@ const columns = (options: MerchantOptions): DataColumn<MerchantSummary>[] => [
       ),
   },
   {
-    id: "country",
-    header: "Country",
-    cell: (row) => optionName(options.countries, row.countryCode),
+    id: "documents",
+    header: "Documents",
+    cell: (row) => (
+      <span className="flex flex-col whitespace-nowrap">
+        <span className="tabular-nums">{count(row.documentCount, "file", "files")}</span>
+        {row.documentsAwaitingReview ? (
+          <span className="text-note font-semibold text-psp-warning">
+            {row.documentsAwaitingReview} to review
+          </span>
+        ) : null}
+      </span>
+    ),
   },
-  { id: "documents", header: "Documents", cell: (row) => row.documentCount },
+  {
+    id: "people",
+    header: "People · users",
+    cell: (row) =>
+      row.peopleCount === null && row.userCount === null ? (
+        <span className="text-psp-faint">—</span>
+      ) : (
+        <span className="flex flex-col whitespace-nowrap tabular-nums">
+          <span>{count(row.peopleCount, "person", "people") ?? "—"}</span>
+          <span className="text-note text-psp-body">
+            {count(row.userCount, "portal user", "portal users") ?? "—"}
+          </span>
+        </span>
+      ),
+  },
   {
     id: "created",
     header: "Captured",
-    cell: (row) => <span className="whitespace-nowrap">{formatDate(row.createdAt)}</span>,
+    cell: (row) => (
+      <span className="flex flex-col whitespace-nowrap">
+        <span>{formatDate(row.createdAt)}</span>
+        {row.createdBy && <span className="text-note text-psp-body">by {row.createdBy.name}</span>}
+      </span>
+    ),
   },
 ];
 
 /**
- * Merchants (spec ONB-01): every merchant as a table, filtered and paged by the BFF, or as a board
- * of onboarding stages. The stage is derived by the BFF, never stored.
+ * Merchants (spec ONB-01): every merchant as a table, filtered and paged by the BFF
+ * (the stage is derived by the BFF, never stored).
  */
 export function MerchantRegister({
   initial,
@@ -131,42 +193,16 @@ export function MerchantRegister({
 }) {
   const router = useRouter();
   const list = usePagedList(initial, initialQuery, loadMerchantsPageAction);
-  const [view, setView] = useState<"table" | "board">("table");
   const { query } = list;
   const filtered = Boolean(
-    query.search || query.stage || query.kybStatus || query.countryCode || query.fromDay
+    query.search ||
+    query.stage ||
+    query.kybStatus ||
+    query.countryCode ||
+    query.feature ||
+    query.fromDay
   );
 
-  const viewSwitch = (
-    <div
-      role="group"
-      aria-label="View"
-      className="flex rounded-[10px] border border-psp-line-strong bg-white p-0.5"
-    >
-      {(
-        [
-          ["table", "Table", Table2],
-          ["board", "Board", KanbanSquare],
-        ] as const
-      ).map(([value, label, Icon]) => (
-        <button
-          key={value}
-          type="button"
-          aria-pressed={view === value}
-          onClick={() => setView(value)}
-          className={cn(
-            "flex h-9 items-center gap-1.5 rounded-[8px] px-3 text-note font-semibold",
-            view === value
-              ? "bg-psp-accent-soft text-psp-accent-strong"
-              : "text-psp-body hover:bg-psp-canvas"
-          )}
-        >
-          <Icon size={15} aria-hidden="true" />
-          {label}
-        </button>
-      ))}
-    </div>
-  );
   const capture = canCapture ? (
     <Link href="/onboarding/merchants/new" className={buttonVariants()}>
       <Plus aria-hidden="true" />
@@ -234,23 +270,27 @@ export function MerchantRegister({
         },
         filters: (
           <>
-            {viewSwitch}
-            {view === "table" &&
-              select(
-                "Stage",
-                query.stage,
-                (stage) => list.filter({ stage }),
-                "All stages",
-                STAGE_ORDER.map((stage) => [stage, statusLook(STAGE_LOOKS, stage).label] as const)
-              )}
-            {view === "table" &&
-              select(
-                "KYB status",
-                query.kybStatus,
-                (kybStatus) => list.filter({ kybStatus }),
-                "Any KYB status",
-                Object.entries(KYB_LOOKS).map(([code, look]) => [code, look.label] as const)
-              )}
+            {select(
+              "Stage",
+              query.stage,
+              (stage) => list.filter({ stage }),
+              "All stages",
+              STAGE_ORDER.map((stage) => [stage, statusLook(STAGE_LOOKS, stage).label] as const)
+            )}
+            {select(
+              "KYB status",
+              query.kybStatus,
+              (kybStatus) => list.filter({ kybStatus }),
+              "Any KYB status",
+              Object.entries(KYB_LOOKS).map(([code, look]) => [code, look.label] as const)
+            )}
+            {select(
+              "Feature",
+              query.feature,
+              (feature) => list.filter({ feature }),
+              "Any feature",
+              Object.entries(FEATURE_NAMES)
+            )}
             {select(
               "Country",
               query.countryCode,
@@ -258,170 +298,75 @@ export function MerchantRegister({
               "All countries",
               options.countries.map((country) => [country.code, country.name] as const)
             )}
-            {view === "table" && (
-              <DateRangePicker
-                compact
-                clearable
-                value={{ from: query.fromDay ?? "", to: query.toDay ?? "" }}
-                hint="captured on, East Africa Time"
-                busy={list.loading}
-                onChange={(range) =>
-                  list.filter({ fromDay: range.from || undefined, toDay: range.to || undefined })
-                }
-              />
-            )}
+            <DateRangePicker
+              compact
+              clearable
+              value={{ from: query.fromDay ?? "", to: query.toDay ?? "" }}
+              hint="captured on, East Africa Time"
+              busy={list.loading}
+              onChange={(range) =>
+                list.filter({ fromDay: range.from || undefined, toDay: range.to || undefined })
+              }
+            />
           </>
         ),
         actions: (
           <>
             {capture}
-            {view === "table" && (
-              <ExportButton
-                exportAction={() => exportMerchantsAction(query)}
-                disabled={!canExport}
-                iconOnly
-              />
-            )}
+            <ExportButton
+              exportAction={() => exportMerchantsAction(query)}
+              disabled={!canExport}
+              iconOnly
+            />
           </>
         ),
       }}
       table={
-        view === "table" ? (
-          <DataTable
-            framed={false}
-            look="modern"
-            label="Merchants"
-            columns={serverSortable(columns(options), Object.keys(MERCHANT_SORT_FIELDS))}
-            sort={query.sort}
-            onSortChange={(sort) => list.filter({ sort })}
-            rows={page.items}
-            getRowId={(row) => row.id}
-            loading={list.loading}
-            error={list.error || undefined}
-            filtered={filtered}
-            onRetry={list.refresh}
-            onRowOpen={(row) => router.push(profileHref(row.id))}
-            openButton={false}
-            rowActions={(row) => (
-              <RowActions
-                label={row.tradingName}
-                actions={[
-                  {
-                    label: "Open profile",
-                    icon: ExternalLink,
-                    onSelect: () => router.push(profileHref(row.id)),
-                  },
-                  {
-                    label: "Documents and checks",
-                    icon: FileCheck2,
-                    onSelect: () => router.push(`${profileHref(row.id)}?tab=documents`),
-                  },
-                ]}
-              />
-            )}
-          />
-        ) : (
-          <div className="p-4">
-            <Board search={query.search} countryCode={query.countryCode} />
-          </div>
-        )
+        <DataTable
+          framed={false}
+          look="modern"
+          label="Merchants"
+          columns={serverSortable(columns(options), Object.keys(MERCHANT_SORT_FIELDS))}
+          sort={query.sort}
+          onSortChange={(sort) => list.filter({ sort })}
+          rows={page.items}
+          getRowId={(row) => row.id}
+          loading={list.loading}
+          error={list.error || undefined}
+          filtered={filtered}
+          onRetry={list.refresh}
+          onRowOpen={(row) => router.push(profileHref(row.id))}
+          openButton={false}
+          rowActions={(row) => (
+            <RowActions
+              label={row.tradingName}
+              actions={[
+                {
+                  label: "Open profile",
+                  icon: ExternalLink,
+                  onSelect: () => router.push(profileHref(row.id)),
+                },
+                {
+                  label: "Documents and checks",
+                  icon: FileCheck2,
+                  onSelect: () => router.push(`${profileHref(row.id)}?tab=documents`),
+                },
+              ]}
+            />
+          )}
+        />
       }
       pagination={
-        view === "table" ? (
-          <Pagination
-            layout="centered"
-            page={page.page}
-            pageSize={page.pageSize as PageSize}
-            totalItems={page.totalItems}
-            onPageChange={(next) => list.filter({ page: next }, false)}
-            onPageSizeChange={(pageSize) => list.filter({ pageSize })}
-            hint="Open a row to see the merchant's profile"
-          />
-        ) : undefined
+        <Pagination
+          layout="centered"
+          page={page.page}
+          pageSize={page.pageSize as PageSize}
+          totalItems={page.totalItems}
+          onPageChange={(next) => list.filter({ page: next }, false)}
+          onPageSizeChange={(pageSize) => list.filter({ pageSize })}
+          hint="Open a row to see the merchant's profile"
+        />
       }
     />
-  );
-}
-
-/** The onboarding board: a column per stage, newest first. Stages change only through actions. */
-function Board({ search, countryCode }: { search?: string; countryCode?: string }) {
-  const [state, setState] = useState<{ columns: BoardColumn[] | null; error: string }>({
-    columns: null,
-    error: "",
-  });
-  const [version, setVersion] = useState(0);
-  useEffect(() => {
-    let active = true;
-    const timer = setTimeout(
-      () =>
-        loadBoardAction({ search, countryCode })
-          .then((reply) => {
-            if (active)
-              setState({ columns: reply.data, error: reply.success ? "" : reply.message });
-          })
-          .catch(() => {
-            if (active) setState({ columns: null, error: "Could not load the board" });
-          }),
-      search ? 250 : 0
-    );
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [search, countryCode, version]);
-
-  if (!state.columns)
-    return (
-      <TableState
-        loading={!state.error}
-        error={state.error || undefined}
-        onRetry={() => setVersion((value) => value + 1)}
-      />
-    );
-  return (
-    <div className="overflow-x-auto p-4">
-      <ol className="grid min-w-[1080px] grid-cols-6 gap-3">
-        {state.columns.map((column) => {
-          const look = statusLook(STAGE_LOOKS, column.stage);
-          return (
-            <li
-              key={column.stage}
-              className="flex min-w-0 flex-col gap-2 rounded-xl bg-psp-canvas p-2.5"
-            >
-              <h3 className="flex items-center justify-between gap-2 px-1 text-note font-semibold text-psp-ink-soft">
-                <StatusBadge tone={look.tone}>{look.label}</StatusBadge>
-                <span className="tabular-nums text-psp-muted">{column.total}</span>
-              </h3>
-              <ul className="flex flex-col gap-2">
-                {column.items.map((merchant) => (
-                  <li key={merchant.id}>
-                    <Link
-                      href={profileHref(merchant.id)}
-                      className="flex flex-col gap-1 rounded-[10px] border border-psp-line bg-white p-3 hover:border-psp-brand-line focus-visible:outline-2 focus-visible:outline-primary"
-                    >
-                      <span className="text-body font-semibold text-psp-ink">
-                        {merchant.tradingName}
-                      </span>
-                      <span className="truncate text-caption text-psp-muted">
-                        {merchant.registrationNumber ?? "—"}
-                      </span>
-                      <span className="text-caption text-psp-faint">
-                        Captured {formatDate(merchant.createdAt)}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-                {column.total > column.items.length && (
-                  <li className="px-1 text-caption text-psp-muted">
-                    +{column.total - column.items.length} more: use the table to filter this stage
-                  </li>
-                )}
-                {column.total === 0 && <li className="px-1 text-caption text-psp-faint">None</li>}
-              </ul>
-            </li>
-          );
-        })}
-      </ol>
-    </div>
   );
 }

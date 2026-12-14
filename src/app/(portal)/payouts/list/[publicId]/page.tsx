@@ -24,7 +24,9 @@ export default async function PayoutPage({ params }: PageProps<"/payouts/list/[p
   return (
     <>
       <PageHeading
-        title={payout.ok ? (payout.data.row.merchantTransactionId ?? "Payout request") : "Payout request"}
+        title={
+          payout.ok ? (payout.data.row.merchantTransactionId ?? "Payout request") : "Payout request"
+        }
         section="Payouts / Payout requests"
         description={payout.ok ? `Payout ${payout.data.row.payoutId}` : undefined}
       />

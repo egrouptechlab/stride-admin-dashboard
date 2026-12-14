@@ -7,6 +7,7 @@
  */
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { testDocumentsAllowed } from "@/lib/api/identity-routes";
 import {
   actionResult,
   apiActionResult,
@@ -22,7 +23,6 @@ import { createMerchantsApi, type MerchantWriteReply } from "./api";
 import {
   DOCUMENT_FILE_TYPES,
   MAX_DOCUMENT_BYTES,
-  type BoardColumn,
   type MerchantListQuery,
   type MerchantSummary,
 } from "./model";
@@ -261,6 +261,47 @@ export async function uploadDocumentAction(form: FormData): Promise<ActionResult
   );
 }
 
+/** Records a development-only KYB reference without transmitting or storing file bytes. */
+export async function recordTestDocumentAction(input: unknown): Promise<ActionResult> {
+  const refused = await allowed(P.merchantEdit, "You can't record documents");
+  if (refused) return refused;
+  if (!testDocumentsAllowed()) return actionResult(503, "Document storage is not configured yet.");
+  const parsed = z
+    .object({
+      merchantId: id,
+      ownerType: z.enum(["ORGANISATION", "PERSON"]),
+      personId: id.nullable(),
+      documentType: required(40),
+      documentNumber: text(40),
+      mimeType: z.enum(DOCUMENT_FILE_TYPES),
+      sizeBytes: z.number().int().min(1).max(MAX_DOCUMENT_BYTES),
+      idempotencyKey: key,
+    })
+    .safeParse(input);
+  if (!parsed.success) return invalidInput(parsed.error, "Check the document details");
+  const value = parsed.data;
+  return send(
+    value.merchantId,
+    async () =>
+      (await api()).upload(
+        value.merchantId,
+        {
+          owner_type: value.ownerType,
+          person_id: value.ownerType === "PERSON" ? value.personId : null,
+          document_type: value.documentType,
+          document_number: value.documentNumber || null,
+          file: {
+            url: `https://documents.example.invalid/kyb/${crypto.randomUUID()}`,
+            mime_type: value.mimeType,
+            size_bytes: value.sizeBytes,
+          },
+        },
+        value.idempotencyKey
+      ),
+    "Could not record the test document"
+  );
+}
+
 /** A short-lived link to preview a document. */
 export async function documentLinkAction(
   merchantId: number,
@@ -449,19 +490,5 @@ export async function loadMerchantsPageAction(
       message: "Could not load merchants. Check the filters and try again.",
       data: null,
     };
-  }
-}
-
-/** The board's columns, for its search and country filters. */
-export async function loadBoardAction(
-  query: Pick<MerchantListQuery, "search" | "countryCode">
-): Promise<{ success: boolean; message: string; data: BoardColumn[] | null }> {
-  const session = await requireSession();
-  if (!hasPermission(session.grants, P.merchantView))
-    return { success: false, message: "You can't view merchants", data: null };
-  try {
-    return { success: true, message: "OK", data: await (await api()).board(query) };
-  } catch {
-    return { success: false, message: "Could not load the board", data: null };
   }
 }

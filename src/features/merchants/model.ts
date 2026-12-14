@@ -29,6 +29,16 @@ export interface MerchantSummary {
   effectiveStatus: string;
   features: { feature: string; status: string }[];
   documentCount: number;
+  /** null where the source doesn't send it. */
+  organisationType: string | null;
+  /** Documents still `UPLOADED`, waiting for a reviewer. */
+  documentsAwaitingReview: number | null;
+  /** Live people linked to the merchant (directors, owners, contacts). */
+  peopleCount: number | null;
+  /** Live merchant portal users. */
+  userCount: number | null;
+  /** Who captured the merchant. */
+  createdBy: Actor | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -145,6 +155,8 @@ export interface MerchantListQuery {
   stage?: string;
   kybStatus?: string;
   countryCode?: string;
+  /** `COLLECTION` or `PAYOUT`: merchants with that feature, whatever its status. */
+  feature?: string;
   /** EAT days, inclusive. */
   fromDay?: string;
   toDay?: string;

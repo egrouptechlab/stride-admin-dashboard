@@ -25,12 +25,14 @@ import type {
   CollectionSetup,
   MerchantUserView,
   PayoutSetup,
-  RoleOption,
+  AccessList,
 } from "../../setup-model";
 import { ApiKeysTab } from "./api-keys-tab";
 import { CollectionTab } from "./collection-tab";
 import { FeaturesTab } from "./features-tab";
 import { PayoutTab } from "./payout-tab";
+import { ServiceLinkTab } from "./service-link-tab";
+import type { ServiceLink } from "../../service-links";
 import { UsersTab } from "./users-tab";
 
 /** Refresh every 3 s while a feature waits for its service, for two minutes at most. */
@@ -48,6 +50,10 @@ export interface ProfileAccess {
   payoutFees: boolean;
   /** psp.payout.view: opens the beneficiary register from the merchant profile. */
   payoutView: boolean;
+  /** Identity mode: KYB documents may be recorded as test references (no storage yet). */
+  testDocuments?: boolean;
+  /** psp.collection.view: opens the merchant's collection setup screen. */
+  collectionView?: boolean;
   /** psp.payout.enable: switching payouts on or off (the CBO). */
   enablePayouts: boolean;
   /** The signed-in staff member, for the KYB maker-checker hint. */
@@ -58,8 +64,13 @@ export interface ProfileAccess {
 export interface ProfileSetup {
   collection: CollectionSetup | null;
   payout: PayoutSetup | null;
-  users: { items: MerchantUserView[]; roles: RoleOption[] } | null;
-  apiClients: { items: ApiClientView[]; roles: RoleOption[] } | null;
+  users: AccessList<MerchantUserView> | null;
+  apiClients: AccessList<ApiClientView> | null;
+  /**
+   * Identity mode only: the merchant's copy in each service, which owns its setup. null for a
+   * service the viewer may not read.
+   */
+  links?: { collection: ServiceLink | null; payout: ServiceLink | null };
 }
 
 /**
@@ -72,12 +83,14 @@ export function MerchantProfileView({
   options,
   setup,
   can,
+  identityMode = false,
   landing = { tab: "overview", notice: "" },
 }: {
   profile: MerchantProfile;
   options: MerchantOptions;
   setup: ProfileSetup;
   can: ProfileAccess;
+  identityMode?: boolean;
   /** The opening tab and notice; just after capture, Documents and checks (see landing.ts). */
   landing?: { tab: string; notice: string };
 }) {
@@ -97,7 +110,7 @@ export function MerchantProfileView({
   };
   // A feature just switched on waits for its service; refresh until it has synced (rule 4), for
   // two minutes at most, then say so instead of polling a page left open all day.
-  const waiting = profile.features.some((feature) => !feature.synced);
+  const waiting = !identityMode && profile.features.some((feature) => !feature.synced);
   const [syncSlow, setSyncSlow] = useState(false);
   useEffect(() => {
     if (!waiting) return;
@@ -139,8 +152,9 @@ export function MerchantProfileView({
         <DocumentsTab
           profile={profile}
           options={options}
-          canUpload={can.edit}
+          canUpload={can.edit && (!identityMode || Boolean(can.testDocuments))}
           canReview={can.review}
+          identityMode={identityMode}
           onDone={done}
         />
       ),
@@ -155,7 +169,13 @@ export function MerchantProfileView({
     {
       id: "collection",
       label: "Collection",
-      content: (
+      content: identityMode ? (
+        <ServiceLinkTab
+          profile={profile}
+          link={setup.links?.collection ?? null}
+          canOpen={Boolean(can.collectionView)}
+        />
+      ) : (
         <CollectionTab
           profile={profile}
           setup={setup.collection}
@@ -169,7 +189,13 @@ export function MerchantProfileView({
     {
       id: "payout",
       label: "Payout",
-      content: (
+      content: identityMode ? (
+        <ServiceLinkTab
+          profile={profile}
+          link={setup.links?.payout ?? null}
+          canOpen={can.payoutView}
+        />
+      ) : (
         <PayoutTab
           profile={profile}
           setup={setup.payout}
@@ -183,12 +209,20 @@ export function MerchantProfileView({
     },
     {
       id: "users",
-      label: setup.users ? `Users (${setup.users.items.length})` : "Users",
-      content: <UsersTab profile={profile} users={setup.users} canEdit={can.edit} onDone={done} />,
+      label: setup.users ? `Users (${setup.users.total})` : "Users",
+      content: (
+        <UsersTab
+          profile={profile}
+          users={setup.users}
+          canEdit={can.edit}
+          identityMode={identityMode}
+          onDone={done}
+        />
+      ),
     },
     {
       id: "api-keys",
-      label: setup.apiClients ? `API keys (${setup.apiClients.items.length})` : "API keys",
+      label: setup.apiClients ? `API keys (${setup.apiClients.total})` : "API keys",
       content: (
         <ApiKeysTab profile={profile} clients={setup.apiClients} canEdit={can.edit} onDone={done} />
       ),
@@ -200,7 +234,9 @@ export function MerchantProfileView({
         <HistoryTab key={profile.updatedAt} entityType="organisation" entityId={profile.id} />
       ),
     },
-  ];
+  ]
+    // Identity has no feature route (ONB-06) and no audit read route, so those tabs wait for them.
+    .filter((item) => !identityMode || !["features", "history"].includes(item.id));
 
   return (
     <div className="flex flex-col gap-5">

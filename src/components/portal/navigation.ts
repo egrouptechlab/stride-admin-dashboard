@@ -22,6 +22,7 @@ import {
   ScrollText,
   Settings2,
   ShieldUser,
+  Globe2,
   SmartphoneNfc,
   Store,
   Undo2,
@@ -328,8 +329,8 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
       label: "Administration",
       items: [
         {
-          label: "Staff accounts",
-          href: "/admin/staff",
+          label: "Users",
+          href: "/admin/users",
           permissions: [PERMISSIONS.staffManage],
           icon: UserCog,
         },
@@ -338,6 +339,13 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           href: "/admin/roles",
           permissions: [PERMISSIONS.roleManage, PERMISSIONS.staffManage, PERMISSIONS.auditView],
           icon: ShieldUser,
+        },
+        {
+          // identity-service only: nobody holds REFERENCE_SYNC with the PSP BFF.
+          label: "Reference data",
+          href: "/admin/reference-data",
+          permissions: [PERMISSIONS.referenceSync],
+          icon: Globe2,
         },
         {
           label: "Audit log",

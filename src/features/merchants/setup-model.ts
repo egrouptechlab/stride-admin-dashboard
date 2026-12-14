@@ -144,6 +144,8 @@ export interface RoleOption {
 export interface MerchantUserView {
   id: number;
   userAccountId: number;
+  /** The sign-in name; null where the source doesn't send it. */
+  username: string | null;
   name: string;
   email: string | null;
   phone: string | null;
@@ -151,13 +153,23 @@ export interface MerchantUserView {
   status: string;
   statusDescription: string | null;
   accountStatus: string;
+  accountStatusDescription: string | null;
   locked: boolean;
   passwordChangeRequired: boolean;
   owner: boolean;
   roles: string[];
-  invitedBy: { id: number; name: string; at: string } | null;
+  /** What the user's merchant roles let them do. */
+  permissions: string[];
+  createdBy: { id: number; name: string; at: string } | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** A merchant's users or API keys, with how many it has in all (the list may hold fewer). */
+export interface AccessList<T> {
+  items: T[];
+  roles: RoleOption[];
+  total: number;
 }
 
 export interface ApiClientView {

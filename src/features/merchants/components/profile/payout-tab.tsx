@@ -177,13 +177,13 @@ function PayoutSetupView({
       <SetupCard
         title={
           setup.autoApproveStaffPayouts
-            ? "Staff payouts go out without approval"
-            : "Staff payouts need a second person"
+            ? "Back office payouts go out without approval"
+            : "Back office payouts need a second person"
         }
         description={
           setup.autoApproveStaffPayouts
-            ? `Payouts and bulk files that staff or platform jobs make for ${profile.tradingName} are sent without a second approver. The merchant's own payouts still follow its approval settings.`
-            : `Payouts and bulk files that staff or platform jobs make for ${profile.tradingName} wait in the approval queue for a second person.`
+            ? `Payouts and bulk files that back office users or platform jobs make for ${profile.tradingName} are sent without a second approver. The merchant's own payouts still follow its approval settings.`
+            : `Payouts and bulk files that back office users or platform jobs make for ${profile.tradingName} wait in the approval queue for a second person.`
         }
         actions={
           canEnable ? (
@@ -383,20 +383,20 @@ function PayoutSetupView({
         onClose={() => setSwitchingAuto(false)}
         question={
           setup.autoApproveStaffPayouts
-            ? "Require approval for staff payouts?"
-            : "Allow automatic payouts for staff-made payouts?"
+            ? "Require approval for back office payouts?"
+            : "Allow automatic payouts for back office payouts?"
         }
         effect={
           setup.autoApproveStaffPayouts
-            ? `Payouts and bulk files that staff or platform jobs make for ${profile.tradingName} go back to the approval queue.`
-            : `Payouts and bulk files that staff or platform jobs make for ${profile.tradingName} are sent without a second person checking them. Approvals of the merchant's own payouts don't change.`
+            ? `Payouts and bulk files that back office users or platform jobs make for ${profile.tradingName} go back to the approval queue.`
+            : `Payouts and bulk files that back office users or platform jobs make for ${profile.tradingName} are sent without a second person checking them. Approvals of the merchant's own payouts don't change.`
         }
         confirmLabel={
           setup.autoApproveStaffPayouts ? "Require approval" : "Allow automatic payouts"
         }
         successMessage={
           setup.autoApproveStaffPayouts
-            ? "Staff payouts need approval again"
+            ? "Back office payouts need approval again"
             : "Automatic payouts allowed"
         }
         tone={setup.autoApproveStaffPayouts ? "default" : "danger"}
