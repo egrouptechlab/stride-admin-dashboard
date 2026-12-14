@@ -5,8 +5,12 @@ import { titleCase } from "@/lib/format";
 export interface AuditEntryView {
   id: number;
   userId: number | null;
-  /** The staff member who acted, or null for a system or API-client change. */
+  /** Who acted: a signed-in user, a merchant's API client, or the system itself. */
+  actorType: "USER" | "API_CLIENT" | "SYSTEM" | null;
+  /** The person who acted, or null for a system or API-client change. */
   userName: string | null;
+  apiClientId: number | null;
+  apiClientName: string | null;
   organisationId: number | null;
   organisationName: string | null;
   channel: string | null;
@@ -27,7 +31,13 @@ export interface AuditPage {
   totalItems: number;
   totalPages: number;
   /** Over the whole log, for the stat tiles. */
-  totals: { all: number; today: number; last7Days: number; failedLogins7Days: number };
+  totals: { all: number; today: number; last7Days: number };
+}
+
+/** The filter choices the log can offer (`GET /audit-logs/options`). */
+export interface AuditOptions {
+  actions: string[];
+  entityTypes: string[];
 }
 
 /** Table column → the API field it sorts by (contract → Audit log). */
@@ -46,7 +56,7 @@ export interface AuditListQuery {
   toDay?: string;
 }
 
-/** The actions the back office records today, for the filter. The BFF may add more. */
+/** The action filter's choices when `/audit-logs/options` can't be read. */
 export const AUDIT_ACTIONS = [
   "LOGIN_SUCCESS",
   "LOGIN_FAILED",
@@ -59,9 +69,13 @@ export const AUDIT_ACTIONS = [
   "CHANNEL_UNBLOCKED",
 ] as const;
 
-/** "STAFF_ROLE_ASSIGNED" → "Staff role assigned". */
-export const actionLabel = (action: string) => titleCase(action);
+/** Who a row names as its actor: the person, else the API client, else the system. */
+export const actorLabel = (row: Pick<AuditEntryView, "userName" | "apiClientName">) =>
+  row.userName ?? (row.apiClientName ? `API client ${row.apiClientName}` : "System");
 
-/** "user_account" → "Staff account"; other entity types read as words. */
+/** "STAFF_ROLE_ASSIGNED" → "User role assigned": the screens say "user", never "staff". */
+export const actionLabel = (action: string) => titleCase(action).replace(/\bStaff\b/g, "User");
+
+/** "user_account" → "User"; other entity types read as words. */
 export const entityLabel = (type: string | null) =>
-  type === "user_account" ? "Staff account" : type ? titleCase(type) : "—";
+  type === "user_account" ? "User" : type ? titleCase(type) : "—";

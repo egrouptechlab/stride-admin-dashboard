@@ -20,7 +20,7 @@ import { requireSession } from "@/lib/auth/session-server";
 import { createStaffApi, type StaffWriteReply } from "./api";
 import type { RoleOption, StaffListQuery, StaffView } from "./model";
 
-const NO_ACCESS = "You can't manage staff accounts";
+const NO_ACCESS = "You can't manage users";
 const api = () => withSessionApi(createStaffApi);
 /** BFF field names → the form's. */
 const FIELDS = {
@@ -102,7 +102,7 @@ async function allowed(): Promise<ActionResult | null> {
 async function send(call: () => Promise<StaffWriteReply>, failure: string): Promise<ActionResult> {
   try {
     const reply = await call();
-    if (reply.success) revalidatePath("/admin/staff");
+    if (reply.success) revalidatePath("/admin/users");
     return apiActionResult(reply, FIELDS);
   } catch {
     return actionResult(500, failure);
@@ -113,7 +113,7 @@ export async function createStaffAction(input: unknown): Promise<ActionResult> {
   const refused = await allowed();
   if (refused) return refused;
   const parsed = createInput.safeParse(input);
-  if (!parsed.success) return invalidInput(parsed.error, "Check the staff details");
+  if (!parsed.success) return invalidInput(parsed.error, "Check the user's details");
   const value = parsed.data;
   return send(
     async () =>
@@ -128,7 +128,7 @@ export async function createStaffAction(input: unknown): Promise<ActionResult> {
         },
         value.idempotencyKey
       ),
-    "Could not create the staff account"
+    "Could not create the user"
   );
 }
 
@@ -136,11 +136,12 @@ export async function updateStaffAction(input: unknown): Promise<ActionResult> {
   const refused = await allowed();
   if (refused) return refused;
   const parsed = updateInput.safeParse(input);
-  if (!parsed.success) return invalidInput(parsed.error, "Check the staff details");
+  if (!parsed.success) return invalidInput(parsed.error, "Check the user's details");
   const value = parsed.data;
   const body: Record<string, unknown> = {
     first_name: value.firstName,
-    middle_name: value.middleName || null,
+    // "" clears the middle name; identity reads null as "leave it unchanged".
+    middle_name: value.middleName,
     last_name: value.lastName,
     updated_at: value.updatedAt,
   };
@@ -148,7 +149,7 @@ export async function updateStaffAction(input: unknown): Promise<ActionResult> {
   if (value.phone) body.phone_number = value.phone;
   return send(
     async () => (await api()).update(value.id, body, value.idempotencyKey),
-    "Could not save the staff details"
+    "Could not save the user's details"
   );
 }
 
@@ -216,7 +217,7 @@ export async function loadStaffPageAction(query: StaffListQuery): Promise<ListRe
   try {
     return { success: true, message: "OK", data: await (await api()).list(query) };
   } catch {
-    return { success: false, message: "Could not load staff accounts", data: null };
+    return { success: false, message: "Could not load users", data: null };
   }
 }
 
@@ -249,4 +250,24 @@ export async function loadRolesAction(): Promise<{
   } catch {
     return { success: false, message: "Could not load the roles", data: null };
   }
+}
+
+/** Replaces another staff user's password with temporary credentials sent by email. */
+export async function resetStaffCredentialsAction(input: unknown): Promise<ActionResult> {
+  const refused = await allowed();
+  if (refused) return refused;
+  const parsed = z
+    .object({ id, reason, updatedAt: z.string().min(1), idempotencyKey: key })
+    .safeParse(input);
+  if (!parsed.success) return invalidInput(parsed.error, "Give a reason for the reset");
+  const value = parsed.data;
+  return send(
+    async () =>
+      (await api()).resetCredentials(
+        value.id,
+        { reason: value.reason, updated_at: value.updatedAt },
+        value.idempotencyKey
+      ),
+    "Could not reset the user's credentials"
+  );
 }

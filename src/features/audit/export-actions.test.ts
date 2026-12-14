@@ -29,7 +29,7 @@ const pageOf = (first: number, count: number, total: number, page: number) => ({
   pageSize: 100,
   totalItems: total,
   totalPages: Math.ceil(total / 100),
-  totals: { all: total, today: 0, last7Days: 0, failedLogins7Days: 0 },
+  totals: { all: total, today: 0, last7Days: 0 },
 });
 
 beforeEach(() => {
@@ -55,7 +55,7 @@ describe("audit export action", () => {
     const lines = result.content.split("\r\n");
     expect(lines[0]).toMatch(/^"When","Who","Action","Record","Merchant"/);
     expect(lines).toHaveLength(102);
-    expect(lines[1]).toContain('"Staff account #7"');
+    expect(lines[1]).toContain('"User #7"');
     expect(fakeList.mock.calls[0][0]).toMatchObject({
       action: "STAFF_CREATED",
       fromDay: "2026-12-01",

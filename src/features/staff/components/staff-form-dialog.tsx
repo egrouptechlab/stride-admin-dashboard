@@ -9,7 +9,7 @@ import { useSubmissionKey } from "@/components/ui/use-submission-key";
 import { createStaffAction, updateStaffAction } from "../actions";
 import type { StaffView } from "../model";
 
-/** Creates a staff account (invited, no roles yet), or edits one's details. */
+/** Creates a staff account with initial credentials and no roles yet, or edits one's details. */
 export function StaffFormDialog({
   open,
   staff,
@@ -28,11 +28,11 @@ export function StaffFormDialog({
       open={open}
       busy={submit.busy}
       onClose={onClose}
-      title={staff ? `Edit ${staff.name}` : "New staff account"}
+      title={staff ? `Edit ${staff.name}` : "New user"}
       description={
         staff
           ? "Names and contacts. Roles, status and back office access have their own actions."
-          : "The person gets a code to set their password; the account stays invited until then. Add roles once it exists."
+          : "The person receives a username and initial password by email. They must change it at first sign-in. Add roles once the account exists."
       }
       error={submit.error}
       size="wide"
@@ -73,7 +73,7 @@ function StaffForm({
                 idempotencyKey,
               })
             : createStaffAction({ ...data, idempotencyKey }),
-          staff ? "Details saved" : "Staff account created. They'll get a code to set a password."
+          staff ? "Details saved" : "User created. Initial credentials will be emailed."
         );
       }}
     >

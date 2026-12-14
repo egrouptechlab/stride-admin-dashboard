@@ -41,7 +41,8 @@ const columns: { label: string; value: (row: PayoutChargeRow) => unknown }[] = [
   { label: "Charge", value: (row) => amount(row.amount) },
   {
     label: "Payout status",
-    value: (row) => (row.payoutStatus ? statusLook(PAYOUT_STATUS_LOOKS, row.payoutStatus).label : null),
+    value: (row) =>
+      row.payoutStatus ? statusLook(PAYOUT_STATUS_LOOKS, row.payoutStatus).label : null,
   },
   { label: "Created", value: (row) => (row.createdAt ? showPayoutTime(row.createdAt) : null) },
 ];

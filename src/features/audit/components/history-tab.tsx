@@ -3,7 +3,7 @@ import { TableState } from "@/components/data-table/table-state";
 import { useRecordDetail } from "@/components/ui/use-record-detail";
 import { formatDateTime } from "@/lib/time";
 import { loadHistoryAction } from "../actions";
-import { actionLabel, type AuditEntryView } from "../model";
+import { actionLabel, actorLabel, type AuditEntryView } from "../model";
 import { ChangeList } from "./change-list";
 
 /**
@@ -29,7 +29,7 @@ export function HistoryTab({ entityType, entityId }: { entityType: string; entit
             </time>
           </div>
           <p className="text-note text-psp-body">
-            {entry.userName ? `By ${entry.userName}` : "By the system"}
+            {entry.userName || entry.apiClientName ? `By ${actorLabel(entry)}` : "By the system"}
             {entry.channel ? ` · ${entry.channel.replace("_", " ").toLowerCase()}` : ""}
           </p>
           <ChangeList before={entry.oldValues} after={entry.newValues} />

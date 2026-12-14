@@ -109,13 +109,13 @@ export const WORKSPACES: readonly Workspace[] = [
   },
   {
     id: "admin",
-    tagline: "Staff, roles and the audit log",
+    tagline: "Users, roles, reference data and the audit log",
     name: "Administration",
     team: "Admins, with the CEO reading",
-    description: "Staff accounts, roles and channel access, and the audit log of every change.",
+    description: "Users, roles and channel access, and the audit log of every change.",
     href: "/admin",
-    opensWith: [P.staffManage, P.auditView, P.roleManage],
-    actsWith: [P.staffManage, P.roleManage],
+    opensWith: [P.staffManage, P.auditView, P.roleManage, P.referenceSync],
+    actsWith: [P.staffManage, P.roleManage, P.referenceSync],
     icon: ShieldCheck,
     accent: "var(--psp-workspace-admin)",
   },
@@ -355,10 +355,10 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
   admin: [
     {
       id: "STAFF",
-      name: "Staff accounts",
-      summary: "Create staff, assign platform roles, block channels",
+      name: "Users",
+      summary: "Create users, assign platform roles, block channels",
       opensWith: [P.staffManage],
-      href: "/admin/staff",
+      href: "/admin/users",
     },
     {
       id: "ROLES",
@@ -366,6 +366,13 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       summary: "Roles, the permission catalogue and the role × permission matrix",
       opensWith: [P.roleManage, P.staffManage, P.auditView],
       href: "/admin/roles",
+    },
+    {
+      id: "REFERENCE",
+      name: "Reference data",
+      summary: "Deliver identity's countries and currencies to Collection, Payout and Finance",
+      opensWith: [P.referenceSync],
+      href: "/admin/reference-data",
     },
     {
       id: "X-05",

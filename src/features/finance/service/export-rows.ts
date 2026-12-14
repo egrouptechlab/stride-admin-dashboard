@@ -12,8 +12,7 @@ export const MAX_EXPORT_ROWS = 10_000;
 export type ExportColumn<T> = { label: string; value: (row: T) => unknown };
 
 export type PageRead<T> =
-  | { success: true; records: T[]; totalRecords: number }
-  | { success: false; message: string };
+  { success: true; records: T[]; totalRecords: number } | { success: false; message: string };
 
 export type Gathered<T> = { success: true; rows: T[] } | { success: false; error: string };
 
@@ -45,7 +44,8 @@ export async function everyRow<T>(
         error: `${read.totalRecords} ${noun} match. Narrow the filters to ${MAX_EXPORT_ROWS} or fewer to export.`,
       };
     rows.push(...read.records);
-    if (read.records.length === 0 || rows.length >= read.totalRecords) return { success: true, rows };
+    if (read.records.length === 0 || rows.length >= read.totalRecords)
+      return { success: true, rows };
   }
 }
 

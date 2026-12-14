@@ -143,7 +143,7 @@ describe("navigation", () => {
         .filter((section) => section.id === id)
         .flatMap((section) => section.items.map((item) => item.href));
     };
-    expect(hrefs("/admin", grantsOf("PSP_ADMIN"))).toContain("/admin/staff");
+    expect(hrefs("/admin", grantsOf("PSP_ADMIN"))).toContain("/admin/users");
     expect(hrefs("/admin", grantsOf("PSP_CEO"))).toContain("/audit");
     expect(hrefs("/admin", grantsOf("PSP_COO"))).toEqual([]);
     expect(hrefs("/payouts", grantsOf("PSP_FINANCE"))).toContain("/payouts/accounts");

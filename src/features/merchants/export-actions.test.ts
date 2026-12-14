@@ -27,6 +27,11 @@ const merchant = (id: number): MerchantSummary => ({
   effectiveStatus: "ACTIVE",
   features: [{ feature: "COLLECTION", status: "ACTIVE" }],
   documentCount: 2,
+  organisationType: null,
+  documentsAwaitingReview: 0,
+  peopleCount: 1,
+  userCount: 0,
+  createdBy: null,
   createdAt: "2024-05-01T08:00:00Z",
   updatedAt: "2024-05-01T08:00:00Z",
 });
@@ -64,7 +69,9 @@ describe("merchants export action", () => {
     if (!result.success) throw new Error(result.error);
     expect(result.filename).toMatch(/^merchants-\d{4}-\d{2}-\d{2}\.csv$/);
     const lines = result.content.split("\r\n");
-    expect(lines[0]).toMatch(/^"Merchant","Legal name","Registration number","Stage"/);
+    expect(lines[0]).toMatch(
+      /^"Merchant","Legal name","Registration number","Merchant code","Organisation type","Country","Stage"/
+    );
     expect(lines).toHaveLength(102);
     expect(lines[1]).toContain('"Kenya"');
     expect(fakes.list.mock.calls[0][0]).toMatchObject({ stage: "LIVE", page: 1, pageSize: 100 });

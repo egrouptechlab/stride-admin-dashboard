@@ -17,6 +17,7 @@ import {
   type StaffView,
 } from "./model";
 
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const EXPORT_PAGE_SIZE = 100;
 const MAX_EXPORT_ROWS = 10_000;
 
@@ -26,17 +27,20 @@ function readStaffQuery(input: StaffListQuery): StaffListQuery {
     {
       sort: input.sort,
       search: input.search,
-      filters: { status: input.status, roleCode: input.roleCode },
+      filters: { status: input.status, fromDay: input.fromDay, toDay: input.toDay },
     },
-    { sort: Object.keys(STAFF_SORT_FIELDS), filters: ["status", "roleCode"] }
+    { sort: Object.keys(STAFF_SORT_FIELDS), filters: ["status", "fromDay", "toDay"] }
   );
   const filters = clean.filters ?? {};
   const text = (value: unknown) => (typeof value === "string" && value ? value : undefined);
+  const day = (value: unknown) =>
+    typeof value === "string" && DAY.test(value) ? value : undefined;
   return {
     sort: clean.sort,
     search: clean.search,
     status: text(filters.status),
-    roleCode: text(filters.roleCode),
+    fromDay: day(filters.fromDay),
+    toDay: day(filters.toDay),
   };
 }
 
@@ -44,9 +48,18 @@ const columns: { label: string; value: (row: StaffView) => unknown }[] = [
   { label: "Name", value: (row) => row.name },
   { label: "Username", value: (row) => row.username },
   { label: "Email", value: (row) => row.email ?? "" },
+  { label: "Phone", value: (row) => row.phoneMasked ?? "" },
   { label: "Roles", value: (row) => row.roles.map((role) => role.name).join(", ") },
   { label: "Back office", value: (row) => statusLook(CHANNEL_LOOKS, row.backOffice).label },
   { label: "Account", value: (row) => statusLook(STAFF_STATUS_LOOKS, row.status).label },
+  { label: "Locked", value: (row) => (row.locked === null ? "" : row.locked ? "Yes" : "No") },
+  {
+    label: "Password change due",
+    value: (row) =>
+      row.passwordChangeRequired === null ? "" : row.passwordChangeRequired ? "Yes" : "No",
+  },
+  { label: "Created", value: (row) => formatDateTime(row.createdAt) },
+  { label: "Created by", value: (row) => row.createdBy?.name ?? "" },
   { label: "Last changed", value: (row) => formatDateTime(row.updatedAt) },
 ];
 
@@ -56,7 +69,7 @@ export async function exportStaffAction(query: StaffListQuery): Promise<ExportRe
     !hasPermission(session.grants, PERMISSIONS.staffManage) ||
     !hasPermission(session.grants, PERMISSIONS.reportView)
   )
-    return { success: false, error: "You can't export staff accounts" };
+    return { success: false, error: "You can't export users" };
 
   const filters = readStaffQuery(query);
   const rows: StaffView[] = [];
@@ -66,18 +79,18 @@ export async function exportStaffAction(query: StaffListQuery): Promise<ExportRe
       if (read.totalItems > MAX_EXPORT_ROWS)
         return {
           success: false,
-          error: `${read.totalItems} staff accounts match. Narrow the filters to ${MAX_EXPORT_ROWS} or fewer to export.`,
+          error: `${read.totalItems} users match. Narrow the filters to ${MAX_EXPORT_ROWS} or fewer to export.`,
         };
       rows.push(...read.items);
       if (read.items.length === 0 || rows.length >= read.totalItems) break;
     }
   } catch {
-    return { success: false, error: "Could not export staff accounts. Try again." };
+    return { success: false, error: "Could not export users. Try again." };
   }
 
   return {
     success: true,
-    filename: `staff-${eatToday()}.csv`,
+    filename: `users-${eatToday()}.csv`,
     content: toCsv(columns, rows),
   };
 }

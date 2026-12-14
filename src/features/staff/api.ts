@@ -4,6 +4,7 @@ import type { ApiClient } from "@/lib/api/client";
 import { createEnvelopeSchema, createPaginatedSchema } from "@/lib/api/contracts";
 import { sortParam, DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 import { withSessionApi } from "@/lib/api/session-api";
+import { eatDayToUtcRange } from "@/lib/time";
 import {
   type RoleOption,
   type StaffListQuery,
@@ -26,6 +27,10 @@ const staffRow = z.object({
   channel_access: z.array(
     z.object({ channel: z.string(), status: z.string(), status_description: z.string().nullable() })
   ),
+  locked: z.boolean().optional(),
+  password_change_required: z.boolean().optional(),
+  permissions: z.array(z.string()).optional(),
+  created_by: z.object({ id: z.number(), name: z.string(), at: z.string() }).nullable().optional(),
   created_at: z.string(),
   updated_at: z.string(),
 });
@@ -57,6 +62,10 @@ export function toStaffView(row: StaffRow): StaffView {
     roles: row.roles,
     backOffice: backOffice?.status ?? "ACTIVE",
     backOfficeNote: backOffice?.status_description ?? null,
+    locked: row.locked ?? null,
+    passwordChangeRequired: row.password_change_required ?? null,
+    permissions: row.permissions ?? [],
+    createdBy: row.created_by ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -64,7 +73,7 @@ export function toStaffView(row: StaffRow): StaffView {
 
 type Body = Record<string, unknown>;
 
-/** Typed client for `/users` and `/roles` (contract → Staff and roles; UserController). */
+/** Typed client for `/users` and `/roles` (contract → Staff and roles). */
 export function createStaffApi(client: ApiClient, token: string) {
   const write = (
     method: "POST" | "PATCH" | "DELETE",
@@ -75,13 +84,18 @@ export function createStaffApi(client: ApiClient, token: string) {
       | "/users/:id/status"
       | "/users/:id/roles"
       | "/users/:id/roles/:roleCode"
-      | "/users/:id/channel-access",
+      | "/users/:id/channel-access"
+      | "/users/:id/reset-credentials",
     idempotencyKey: string,
     body?: Body
   ) => client.request({ method, path, routeTemplate, token, body, idempotencyKey }, writeReply);
 
   return {
     async list(query: StaffListQuery): Promise<StaffPage> {
+      const range =
+        query.fromDay || query.toDay
+          ? eatDayToUtcRange(query.fromDay ?? query.toDay!, query.toDay ?? query.fromDay)
+          : undefined;
       const reply = await client.request(
         {
           method: "GET",
@@ -93,7 +107,8 @@ export function createStaffApi(client: ApiClient, token: string) {
             pageSize: query.pageSize ?? DEFAULT_PAGE_SIZE,
             search: query.search?.trim() || undefined,
             status: query.status || undefined,
-            role_code: query.roleCode || undefined,
+            from: range?.from,
+            to: range?.to,
             sort: sortParam(query.sort, STAFF_SORT_FIELDS),
           },
         },
@@ -138,6 +153,8 @@ export function createStaffApi(client: ApiClient, token: string) {
       ),
     setChannel: (id: number, body: Body, key: string) =>
       write("POST", `/users/${id}/channel-access`, "/users/:id/channel-access", key, body),
+    resetCredentials: (id: number, body: Body, key: string) =>
+      write("POST", `/users/${id}/reset-credentials`, "/users/:id/reset-credentials", key, body),
   };
 }
 

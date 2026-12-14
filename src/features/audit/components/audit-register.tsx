@@ -2,15 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  CalendarDays,
-  CalendarRange,
-  ListTree,
-  ScrollText,
-  ShieldAlert,
-  UserSearch,
-  X,
-} from "lucide-react";
+import { CalendarDays, CalendarRange, ListTree, ScrollText, UserSearch, X } from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { FilterSelect } from "@/components/data-table/list-toolbar";
@@ -24,9 +16,9 @@ import { formatDateTime } from "@/lib/time";
 import { loadAuditPageAction } from "../actions";
 import { exportAuditAction } from "../export-actions";
 import {
-  AUDIT_ACTIONS,
   AUDIT_SORT_FIELDS,
   actionLabel,
+  actorLabel,
   entityLabel,
   type AuditEntryView,
   type AuditListQuery,
@@ -40,7 +32,7 @@ const columns: DataColumn<AuditEntryView>[] = [
     header: "When",
     cell: (row) => <span className="whitespace-nowrap">{formatDateTime(row.createdAt)}</span>,
   },
-  { id: "who", header: "Who", cell: (row) => row.userName ?? "System" },
+  { id: "who", header: "Who", cell: (row) => actorLabel(row) },
   {
     id: "action",
     header: "Action",
@@ -69,12 +61,15 @@ export function AuditRegister({
   initial,
   initialQuery,
   actorName,
+  actions,
   canExport,
 }: {
   initial: AuditPage;
   initialQuery: AuditListQuery;
   /** The person `initialQuery.userId` filters by, for its chip. */
   actorName: string | null;
+  /** The action filter's choices. */
+  actions: readonly string[];
   /** Whether the viewer may export the log (psp.report.view). */
   canExport: boolean;
 }) {
@@ -90,12 +85,6 @@ export function AuditRegister({
         { icon: ScrollText, value: page.totals?.all ?? 0, label: "Entries" },
         { icon: CalendarDays, value: page.totals?.today ?? 0, label: "Today" },
         { icon: CalendarRange, value: page.totals?.last7Days ?? 0, label: "Last 7 days" },
-        {
-          icon: ShieldAlert,
-          value: page.totals?.failedLogins7Days ?? 0,
-          label: "Failed sign-ins (7 days)",
-          tone: "danger",
-        },
       ]}
       toolbar={{
         filters: (
@@ -115,7 +104,7 @@ export function AuditRegister({
               onChange={(value) => list.filter({ action: value || undefined })}
             >
               <option value="">All actions</option>
-              {AUDIT_ACTIONS.map((action) => (
+              {actions.map((action) => (
                 <option key={action} value={action}>
                   {actionLabel(action)}
                 </option>

@@ -17,29 +17,42 @@ import { useSubmissionKey } from "@/components/ui/use-submission-key";
 import { statusLook } from "@/lib/status";
 import { formatEatDate } from "@/lib/time";
 import type { MerchantProfile } from "../../model";
-import { inviteUserAction, merchantUserAction, updateUserAction } from "../../setup-actions";
-import { ROLE_NAMES, USER_LOOKS, type MerchantUserView, type RoleOption } from "../../setup-model";
+import {
+  createMerchantUserAction,
+  merchantUserAction,
+  updateUserAction,
+} from "../../setup-actions";
+import {
+  ROLE_NAMES,
+  USER_LOOKS,
+  type AccessList,
+  type MerchantUserView,
+  type RoleOption,
+} from "../../setup-model";
 import { formValues, type Done } from "./setup-parts";
 
-type UserAction = "SUSPEND" | "REACTIVATE" | "REMOVE" | "UNLOCK" | "PASSWORD_CHANGE";
+type UserAction =
+  "SUSPEND" | "REACTIVATE" | "REMOVE" | "UNLOCK" | "PASSWORD_CHANGE" | "RESEND_CREDENTIALS";
 
 /**
- * The merchant's users (spec ONB-09): invite (a known person is reused), merchant roles only and
+ * The merchant's users (spec ONB-09): create (a known person is reused), merchant roles only and
  * per merchant, suspend or remove from this merchant, unlock, force a password change.
  */
 export function UsersTab({
   profile,
   users,
   canEdit,
+  identityMode = false,
   onDone,
 }: {
   profile: MerchantProfile;
-  users: { items: MerchantUserView[]; roles: RoleOption[] } | null;
+  users: AccessList<MerchantUserView> | null;
   canEdit: boolean;
+  identityMode?: boolean;
   onDone: Done;
 }) {
   const router = useRouter();
-  const [inviting, setInviting] = useState(false);
+  const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<MerchantUserView | null>(null);
   const [acting, setActing] = useState<{ user: MerchantUserView; action: UserAction } | null>(null);
   if (users === null)
@@ -59,22 +72,27 @@ export function UsersTab({
       <SectionTitle
         note={
           canEdit ? (
-            <Button variant="outline" size="sm" onClick={() => setInviting(true)}>
+            <Button variant="outline" size="sm" onClick={() => setCreating(true)}>
               <UserPlus aria-hidden="true" />
-              Invite user
+              Add user
             </Button>
           ) : undefined
         }
       >
-        Users ({users.items.length})
+        Users ({users.total})
       </SectionTitle>
+      {users.total > users.items.length && (
+        <AlertBanner tone="info">
+          Showing the first {users.items.length} of {users.total} users.
+        </AlertBanner>
+      )}
       <p className="text-note text-psp-muted">
         People who sign in to Stride Pay for merchants for {profile.tradingName}. Roles apply at
-        this merchant only; a merchant admin invites the rest of the team once the merchant is live.
+        this merchant only; a merchant admin adds the rest of the team once the merchant is live.
       </p>
       {users.items.length === 0 ? (
         <div className="rounded-xl border border-dashed border-psp-line-strong px-4 py-6 text-center text-body text-psp-body">
-          No users yet. Invite the merchant&apos;s first admin.
+          No users yet. Add the merchant&apos;s first admin.
         </div>
       ) : (
         <ul className="grid gap-3 md:grid-cols-2">
@@ -92,9 +110,12 @@ export function UsersTab({
                     {user.owner && <StatusBadge tone="info">Owner</StatusBadge>}
                     {user.locked && <StatusBadge tone="danger">Locked</StatusBadge>}
                     {user.passwordChangeRequired && (
-                      <StatusBadge tone="warning">New password due</StatusBadge>
+                      <StatusBadge tone="warning">Awaiting password change</StatusBadge>
                     )}
                   </p>
+                  {user.username && (
+                    <p className="font-mono text-note text-psp-muted">@{user.username}</p>
+                  )}
                   {user.jobTitle && (
                     <p className="font-semibold text-psp-ink-soft">{user.jobTitle}</p>
                   )}
@@ -110,8 +131,8 @@ export function UsersTab({
                     <p className="text-note text-psp-muted">Reason: {user.statusDescription}</p>
                   )}
                   <p className="text-note text-psp-faint">
-                    {user.invitedBy
-                      ? `Invited by ${user.invitedBy.name} on ${formatEatDate(user.invitedBy.at)}`
+                    {user.createdBy
+                      ? `Created by ${user.createdBy.name} on ${formatEatDate(user.createdBy.at)}`
                       : `Added ${formatEatDate(user.createdAt)}`}
                   </p>
                 </div>
@@ -140,6 +161,16 @@ export function UsersTab({
                             },
                           ]
                         : []),
+                      ...(identityMode && user.status === "ACTIVE"
+                        ? [
+                            {
+                              label: "Reset and resend credentials",
+                              icon: KeyRound,
+                              onSelect: () =>
+                                setActing({ user, action: "RESEND_CREDENTIALS" as const }),
+                            },
+                          ]
+                        : []),
                       ...(user.passwordChangeRequired
                         ? []
                         : [
@@ -165,19 +196,19 @@ export function UsersTab({
       )}
 
       <ActionDialog
-        open={inviting}
-        onClose={() => setInviting(false)}
-        title="Invite a user"
-        description="They get an email to set a password. Someone already known by phone or email is linked, not duplicated."
+        open={creating}
+        onClose={() => setCreating(false)}
+        title="Create a user"
+        description="They receive their username and a temporary password by email, then change it at sign-in. An existing person is linked, not duplicated."
         size="wide"
       >
-        {inviting && (
+        {creating && (
           <UserForm
             merchantId={profile.id}
             roles={users.roles}
             user={null}
-            onClose={() => setInviting(false)}
-            onDone={close(() => setInviting(false))}
+            onClose={() => setCreating(false)}
+            onDone={close(() => setCreating(false))}
           />
         )}
       </ActionDialog>
@@ -256,6 +287,14 @@ function confirmCopy(user: MerchantUserView, action: UserAction, merchant: strin
         effect: `Clears the lock after repeated failed sign-ins, so ${user.name} can try again now.`,
         label: "Unlock",
         done: `${user.name} unlocked`,
+      };
+    case "RESEND_CREDENTIALS":
+      return {
+        title: `Reset ${user.name}'s credentials?`,
+        effect:
+          "Their current password and sessions stop working. A new temporary password is emailed, and they must change it at sign-in.",
+        label: "Reset and resend",
+        done: `New credentials sent to ${user.name}`,
       };
     default:
       return {
@@ -353,12 +392,12 @@ function UserForm({
                 updatedAt: user.updatedAt,
                 idempotencyKey: submission.keyFor(values),
               })
-            : inviteUserAction({
+            : createMerchantUserAction({
                 ...values,
                 merchantId,
                 idempotencyKey: submission.keyFor(values),
               }),
-          user ? "Roles saved" : `${fields.firstName} ${fields.lastName} invited`
+          user ? "Roles saved" : `${fields.firstName} ${fields.lastName} created`
         );
       }}
     >
@@ -383,7 +422,7 @@ function UserForm({
             name="email"
             errors={errors}
             required
-            hint="The invitation goes here"
+            hint="Initial credentials are sent here"
           >
             <input {...fieldProps(errors, "email")} type="email" required maxLength={254} />
           </FormField>
@@ -405,7 +444,7 @@ function UserForm({
           Cancel
         </Button>
         <Button type="submit" disabled={submit.busy}>
-          {submit.busy ? "Saving…" : user ? "Save roles" : "Send invitation"}
+          {submit.busy ? "Saving…" : user ? "Save roles" : "Create user"}
         </Button>
       </div>
     </form>

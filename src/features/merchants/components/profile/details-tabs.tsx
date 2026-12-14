@@ -96,7 +96,7 @@ export function OverviewTab({
         open={editing}
         onClose={() => setEditing(false)}
         title={`Edit ${profile.tradingName}`}
-        description="Changes apply to every service once identity publishes them."
+        description="Changes are delivered to connected services after you save."
         size="wide"
       >
         {editing && (

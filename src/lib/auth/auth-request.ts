@@ -13,6 +13,10 @@ const authEnvelope = z.object({
   success: z.boolean(),
   message: z.string(),
   data: z.unknown(),
+  /** Field problems on a 422, e.g. identity's `{ field: "new_password", message }`. */
+  errors: z
+    .array(z.object({ field: z.string().optional(), message: z.string().optional() }))
+    .nullish(),
 });
 export type AuthEnvelope = z.infer<typeof authEnvelope>;
 

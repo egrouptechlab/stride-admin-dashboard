@@ -28,6 +28,7 @@ const optionsSchema = z.object({
   id_types: z.array(option),
   document_types: z.object({ organisation: z.array(option), person: z.array(option) }),
 });
+const actor = z.object({ id: z.number(), name: z.string(), at: z.string() }).nullable();
 const summarySchema = z.object({
   id: z.number(),
   legal_name: z.string(),
@@ -41,10 +42,15 @@ const summarySchema = z.object({
   effective_status: z.string(),
   features: z.array(z.object({ feature: z.string(), status: z.string() })),
   document_count: z.number(),
+  // identity sends these on every row; older BFF builds may not, so the table shows "—".
+  organisation_type: nullable.optional(),
+  documents_awaiting_review: z.number().optional(),
+  people_count: z.number().optional(),
+  user_count: z.number().optional(),
+  created_by: actor.optional(),
   created_at: z.string(),
   updated_at: z.string(),
 });
-const actor = z.object({ id: z.number(), name: z.string(), at: z.string() }).nullable();
 const documentSchema = z.object({
   id: z.number(),
   owner_type: z.enum(["ORGANISATION", "PERSON"]),
@@ -138,6 +144,11 @@ const toSummary = (row: z.infer<typeof summarySchema>): MerchantSummary => ({
   effectiveStatus: row.effective_status,
   features: row.features,
   documentCount: row.document_count,
+  organisationType: row.organisation_type ?? null,
+  documentsAwaitingReview: row.documents_awaiting_review ?? null,
+  peopleCount: row.people_count ?? null,
+  userCount: row.user_count ?? null,
+  createdBy: row.created_by ?? null,
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
@@ -252,6 +263,7 @@ export function createMerchantsApi(client: ApiClient, token: string) {
       stage: query.stage || undefined,
       kyb_status: query.kybStatus || undefined,
       country_code: query.countryCode || undefined,
+      feature: query.feature || undefined,
       from: range?.from,
       to: range?.to,
       sort: sortParam(query.sort, MERCHANT_SORT_FIELDS),
@@ -304,7 +316,7 @@ export function createMerchantsApi(client: ApiClient, token: string) {
       const reply = await get(
         `${at(id)}/documents/${documentId}/file`,
         "/merchants/:id/documents/:docId/file",
-        z.object({ url: z.string(), expires_at: z.string() })
+        z.object({ url: z.string() })
       );
       return reply.success && reply.data ? reply.data.url : null;
     },

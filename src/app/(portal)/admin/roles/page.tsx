@@ -5,6 +5,9 @@ import { PERMISSIONS } from "@/lib/auth/catalog";
 import { hasAnyPermission, hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
 import { rolesApi } from "@/features/roles/api";
+import { staffApi } from "@/features/staff/api";
+import { identityMode } from "@/lib/api/identity-routes";
+import { IdentityRoleCatalogue } from "@/features/roles/components/identity-role-catalogue";
 import { RolesPage } from "@/features/roles/components/roles-page";
 
 export default async function RolesAndPermissionsPage() {
@@ -17,6 +20,25 @@ export default async function RolesAndPermissionsPage() {
     ])
   )
     notFound();
+  if (identityMode()) {
+    const catalogue = await staffApi.roles().catch(() => null);
+    return (
+      <>
+        <PageHeading
+          title="Roles & permissions"
+          section="Administration"
+          description="Access available to users and merchants"
+        />
+        {catalogue ? (
+          <IdentityRoleCatalogue roles={catalogue} />
+        ) : (
+          <AlertBanner tone="warning">
+            Roles could not be loaded. Refresh the page to try again.
+          </AlertBanner>
+        )}
+      </>
+    );
+  }
   const [roles, permissions] = await Promise.all([
     rolesApi.roles().catch(() => null),
     rolesApi.permissions().catch(() => null),

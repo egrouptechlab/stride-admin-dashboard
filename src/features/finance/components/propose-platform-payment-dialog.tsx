@@ -184,7 +184,9 @@ function ProposePlatformPaymentForm({
   // Only surface a bank code the user has actually typed being wrong, and the PesaLink ceiling:
   // every other field's "Required" stays silent until submit, as elsewhere in this form.
   const errors = {
-    ...(destinationErrors.bankCode && bankCode.trim() ? { bankCode: destinationErrors.bankCode } : {}),
+    ...(destinationErrors.bankCode && bankCode.trim()
+      ? { bankCode: destinationErrors.bankCode }
+      : {}),
     ...(destinationErrors.amount ? { amount: destinationErrors.amount } : {}),
     ...submit.fieldErrors,
   };

@@ -41,6 +41,8 @@ export const PERMISSIONS = {
   staffManage: "psp.staff.manage",
   // Decided 2026-11-12: redefining what roles can do is separate from assigning them.
   roleManage: "psp.role.manage",
+  // identity-service's own code (not psp.*): deliver countries and currencies to the services.
+  referenceSync: "REFERENCE_SYNC",
   // Merchant portal (spec MER-*): held only by merchant users, per organisation.
   merchantDashboardView: "merchant.dashboard.view",
   merchantCollectionView: "merchant.collection.view",
@@ -162,8 +164,7 @@ export const ROLES: readonly RoleDefinition[] = [
     code: "PSP_ADMIN",
     name: "Admin",
     audience: "STAFF",
-    description:
-      "Manages staff accounts and roles and reads the audit log; never changes their own access",
+    description: "Manages users and roles and reads the audit log; never changes their own access",
     permissions: administration,
   },
   {
@@ -264,8 +265,9 @@ export const PERMISSION_NAMES: Readonly<Record<PermissionCode, string>> = {
   "psp.platform.propose": "Propose platform payments",
   "psp.platform.approve": "Approve platform payments",
   "psp.audit.view": "View the audit log",
-  "psp.staff.manage": "Manage staff accounts",
+  "psp.staff.manage": "Manage users",
   "psp.role.manage": "Create roles and change their permissions",
+  REFERENCE_SYNC: "Deliver countries and currencies to the services",
   "merchant.dashboard.view": "View the merchant dashboard",
   "merchant.collection.view": "View the merchant's collections",
   "merchant.payout.view": "View the merchant's payouts",

@@ -41,6 +41,7 @@ import {
   ROLE_NAMES,
   type ApiClientView,
   type RoleOption,
+  type AccessList,
 } from "../../setup-model";
 import { formValues, type Done } from "./setup-parts";
 
@@ -48,8 +49,7 @@ type ClientAction = "ROTATE" | "SUSPEND" | "REACTIVATE" | "REVOKE";
 type Secret = NonNullable<SecretResult["secret"]> & { name: string; rotated: boolean };
 
 /**
- * The merchant's API keys (spec ONB-10): SANDBOX or LIVE (LIVE only with an active feature), IP
- * ranges, token lifetime and roles; rotate with a changeover; suspend or revoke. A secret is shown
+ * The merchant's API keys (spec ONB-10): SANDBOX or LIVE (LIVE only with an active feature), token lifetime and roles; rotate with a changeover; suspend or revoke. A secret is shown
  * once, in its own dialog, and never again.
  */
 export function ApiKeysTab({
@@ -59,7 +59,7 @@ export function ApiKeysTab({
   onDone,
 }: {
   profile: MerchantProfile;
-  clients: { items: ApiClientView[]; roles: RoleOption[] } | null;
+  clients: AccessList<ApiClientView> | null;
   canEdit: boolean;
   onDone: Done;
 }) {
@@ -91,8 +91,13 @@ export function ApiKeysTab({
           ) : undefined
         }
       >
-        API keys ({clients.items.length})
+        API keys ({clients.total})
       </SectionTitle>
+      {clients.total > clients.items.length && (
+        <AlertBanner tone="info">
+          Showing the first {clients.items.length} of {clients.total} keys.
+        </AlertBanner>
+      )}
       <p className="text-note text-psp-muted">
         For {profile.tradingName}&apos;s systems to call Stride Pay. Live keys need an active PSP
         feature; merchant admins create sandbox keys themselves once live.
@@ -222,13 +227,7 @@ function ClientCard({
         <p className="flex flex-wrap items-center gap-2">
           Client ID <Identifier value={client.clientId} keep={10} />
         </p>
-        <p>
-          {client.allowedIps.length
-            ? `From ${client.allowedIps.join(", ")}`
-            : "From any IP address"}
-          {" · "}
-          Tokens last {ttlText(client.tokenTtlSeconds)}
-        </p>
+        <p>Tokens last {ttlText(client.tokenTtlSeconds)}</p>
         <p className="flex flex-wrap gap-1.5">
           {client.roles.map((code) => (
             <StatusBadge key={code}>{ROLE_NAMES[code] ?? code}</StatusBadge>
@@ -418,21 +417,6 @@ function ClientForm({
           />
         </FormField>
       )}
-      <FormField
-        label="Allowed IP ranges"
-        name="allowedIps"
-        errors={errors}
-        className="sm:col-span-2"
-        hint="One CIDR range per line, e.g. 196.201.214.0/24. Empty allows any address."
-      >
-        <textarea
-          {...fieldProps(errors, "allowedIps")}
-          rows={3}
-          defaultValue={client?.allowedIps.join("\n") ?? ""}
-          spellCheck={false}
-          className={`${fieldProps(errors, "allowedIps").className} font-mono`}
-        />
-      </FormField>
       <FormField
         label="Token lifetime (seconds)"
         name="tokenTtlSeconds"

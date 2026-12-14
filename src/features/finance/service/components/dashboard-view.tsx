@@ -1,5 +1,14 @@
 "use client";
-import { Banknote, Landmark, Layers, PiggyBank, Receipt, Stamp, TriangleAlert, Wallet } from "lucide-react";
+import {
+  Banknote,
+  Landmark,
+  Layers,
+  PiggyBank,
+  Receipt,
+  Stamp,
+  TriangleAlert,
+  Wallet,
+} from "lucide-react";
 import { GroupedBarChart } from "@/components/dashboard/bar-chart";
 import { ChartCard } from "@/components/dashboard/chart-card";
 import { ColumnChart } from "@/components/dashboard/column-chart";
@@ -250,7 +259,9 @@ function figures(data: FinanceDashboard): StatementFigure[] {
       value: merchantMain ? formatMoney(merchantMain.amount, merchantMain.currency) : "None yet",
       note:
         [
-          frozenMerchants > 0 ? `${frozenMerchants} merchant${frozenMerchants === 1 ? "" : "s"} frozen` : "",
+          frozenMerchants > 0
+            ? `${frozenMerchants} merchant${frozenMerchants === 1 ? "" : "s"} frozen`
+            : "",
           merchantOthers.length ? `+${merchantOthers.length} currency` : "",
         ]
           .filter(Boolean)

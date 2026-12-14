@@ -85,9 +85,9 @@ export function UserMenu({
             My profile
           </button>
           {canManageUsers && (
-            <Link href="/admin/staff" className={itemClass} onClick={closeMenu}>
+            <Link href="/admin/users" className={itemClass} onClick={closeMenu}>
               <UserCog size={18} aria-hidden="true" className="text-psp-faint" />
-              Staff accounts
+              Users
             </Link>
           )}
           {canViewAudit && (
@@ -147,16 +147,16 @@ export function UserMenu({
           <span className="mr-auto flex items-center gap-1.5 text-note text-psp-faint">
             <History size={16} aria-hidden="true" />
             {canManageUsers
-              ? "Change account details in Staff accounts"
+              ? "Change account details in Users"
               : "Ask an Admin to change these details"}
           </span>
           {canManageUsers && (
             <Link
-              href="/admin/staff"
+              href="/admin/users"
               onClick={() => setDialog(null)}
               className={buttonVariants({ variant: "outline" })}
             >
-              Open Staff accounts
+              Open Users
             </Link>
           )}
           <Button onClick={() => setDialog(null)}>Close</Button>

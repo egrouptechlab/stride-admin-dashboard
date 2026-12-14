@@ -10,6 +10,7 @@ import { eatToday, formatDateTime } from "@/lib/time";
 import { auditApi } from "./api";
 import {
   actionLabel,
+  actorLabel,
   AUDIT_SORT_FIELDS,
   entityLabel,
   type AuditEntryView,
@@ -33,11 +34,15 @@ function readAuditQuery(input: AuditListQuery): AuditListQuery {
         toDay: input.toDay,
       },
     },
-    { sort: Object.keys(AUDIT_SORT_FIELDS), filters: ["userId", "action", "entityType", "fromDay", "toDay"] }
+    {
+      sort: Object.keys(AUDIT_SORT_FIELDS),
+      filters: ["userId", "action", "entityType", "fromDay", "toDay"],
+    }
   );
   const filters = clean.filters ?? {};
   const text = (value: unknown) => (typeof value === "string" && value ? value : undefined);
-  const day = (value: unknown) => (typeof value === "string" && DAY.test(value) ? value : undefined);
+  const day = (value: unknown) =>
+    typeof value === "string" && DAY.test(value) ? value : undefined;
   const userId = Number(filters.userId);
   return {
     sort: clean.sort,
@@ -51,7 +56,7 @@ function readAuditQuery(input: AuditListQuery): AuditListQuery {
 
 const columns: { label: string; value: (row: AuditEntryView) => unknown }[] = [
   { label: "When", value: (row) => formatDateTime(row.createdAt) },
-  { label: "Who", value: (row) => row.userName ?? "System" },
+  { label: "Who", value: (row) => actorLabel(row) },
   { label: "Action", value: (row) => actionLabel(row.action) },
   {
     label: "Record",
@@ -83,7 +88,10 @@ export async function exportAuditAction(query: AuditListQuery): Promise<ExportRe
       if (read.items.length === 0 || rows.length >= read.totalItems) break;
     }
   } catch {
-    return { success: false, error: "Could not export the audit log. Check the filters and try again." };
+    return {
+      success: false,
+      error: "Could not export the audit log. Check the filters and try again.",
+    };
   }
 
   return {

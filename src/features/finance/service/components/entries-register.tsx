@@ -234,7 +234,9 @@ export function EntriesRegister({
         },
       ]}
       banner={
-        list.error ? <ReportProblem error={list.error} onRetry={() => list.load(query)} /> : undefined
+        list.error ? (
+          <ReportProblem error={list.error} onRetry={() => list.load(query)} />
+        ) : undefined
       }
       toolbar={{
         search: {

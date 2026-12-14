@@ -8,8 +8,8 @@ import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { RegisterLayout } from "@/components/data-table/register-layout";
 import { RowActions } from "@/components/data-table/row-actions";
 import { serverSortable } from "@/components/data-table/sorting";
-import { SegmentedFilter } from "@/components/ui/segmented-filter";
 import { usePagedList } from "@/components/data-table/use-paged-list";
+import { DateRangePicker } from "@/components/portal/date-range-picker";
 import { Button } from "@/components/ui/button";
 import { FormBanner } from "@/components/ui/form-banner";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -22,7 +22,6 @@ import {
   CHANNEL_LOOKS,
   STAFF_SORT_FIELDS,
   STAFF_STATUS_LOOKS,
-  type RoleOption,
   type StaffPage,
   type StaffListQuery,
   type StaffView,
@@ -30,26 +29,37 @@ import {
 import { StaffDrawer } from "./staff-drawer";
 import { StaffFormDialog } from "./staff-form-dialog";
 
-const STATUS_CHIPS = [
-  { label: "All", value: undefined },
-  { label: "Active", value: "ACTIVE" },
-  { label: "Invited", value: "PENDING" },
-  { label: "Suspended", value: "SUSPENDED" },
-] as const;
+/** identity has no invitation step: its accounts are only active or suspended. */
+const statusChoices = (identityMode: boolean) =>
+  Object.entries(STAFF_STATUS_LOOKS).filter(([code]) => !identityMode || code !== "PENDING");
 
 const columns: DataColumn<StaffView>[] = [
   {
     id: "name",
-    header: "Staff member",
+    header: "User",
     cell: (row) => (
       <span className="flex flex-col">
         <span className="font-semibold text-psp-ink">{row.name}</span>
-        <span className="text-note text-psp-muted">
-          <span className="font-mono">@{row.username}</span>
-          {row.email ? ` · ${row.email}` : ""}
-        </span>
+        <span className="font-mono text-note text-psp-muted">@{row.username}</span>
       </span>
     ),
+  },
+  {
+    id: "contact",
+    header: "Contact",
+    cell: (row) =>
+      row.email || row.phoneMasked ? (
+        <span className="flex flex-col">
+          {row.email && <span className="text-note text-psp-ink">{row.email}</span>}
+          {row.phoneMasked && (
+            <span className="font-mono text-note whitespace-nowrap text-psp-body">
+              {row.phoneMasked}
+            </span>
+          )}
+        </span>
+      ) : (
+        <span className="text-psp-faint">—</span>
+      ),
   },
   {
     id: "roles",
@@ -84,11 +94,25 @@ const columns: DataColumn<StaffView>[] = [
     cell: (row) => {
       const look = statusLook(STAFF_STATUS_LOOKS, row.status);
       return (
-        <StatusBadge tone={look.tone} dot>
-          {look.label}
-        </StatusBadge>
+        <span className="flex flex-wrap items-center gap-1">
+          <StatusBadge tone={look.tone} dot>
+            {look.label}
+          </StatusBadge>
+          {row.locked && <StatusBadge tone="danger">Locked</StatusBadge>}
+          {row.passwordChangeRequired && <StatusBadge tone="info">New password due</StatusBadge>}
+        </span>
       );
     },
+  },
+  {
+    id: "created",
+    header: "Created",
+    cell: (row) => (
+      <span className="flex flex-col whitespace-nowrap">
+        <span>{formatDateTime(row.createdAt)}</span>
+        {row.createdBy && <span className="text-note text-psp-body">by {row.createdBy.name}</span>}
+      </span>
+    ),
   },
   {
     id: "updated",
@@ -106,16 +130,16 @@ const columns: DataColumn<StaffView>[] = [
 export function StaffRegister({
   initial,
   initialQuery,
-  roles,
   selfId,
   canExport,
+  identityMode = false,
 }: {
   initial: StaffPage;
   initialQuery: StaffListQuery;
-  roles: RoleOption[];
   selfId: number;
   /** Whether the viewer may export the list (psp.report.view). */
   canExport: boolean;
+  identityMode?: boolean;
 }) {
   const list = usePagedList(initial, initialQuery, loadStaffPageAction);
   const [opened, setOpened] = useState<number | null>(null);
@@ -135,7 +159,7 @@ export function StaffRegister({
           {
             icon: Users,
             value: Object.values(page.totals ?? {}).reduce((a, b) => a + b, 0),
-            label: "Staff accounts",
+            label: "Users",
           },
           {
             icon: UserCheck,
@@ -144,13 +168,17 @@ export function StaffRegister({
             tone: "success",
             active: query.status === "ACTIVE",
           },
-          {
-            icon: Mail,
-            value: page.totals?.PENDING ?? 0,
-            label: "Invited",
-            tone: "warning",
-            active: query.status === "PENDING",
-          },
+          ...(identityMode
+            ? []
+            : [
+                {
+                  icon: Mail,
+                  value: page.totals?.PENDING ?? 0,
+                  label: "Invited",
+                  tone: "warning" as const,
+                  active: query.status === "PENDING",
+                },
+              ]),
           {
             icon: UserX,
             value: page.totals?.SUSPENDED ?? 0,
@@ -160,42 +188,45 @@ export function StaffRegister({
           },
         ]}
         banner={<FormBanner tone="success">{notice}</FormBanner>}
-        tabs={
-          <SegmentedFilter
-            label="Account status"
-            value={query.status ?? ""}
-            onChange={(status) => list.filter({ status: status || undefined })}
-            options={STATUS_CHIPS.map((chip) => ({ value: chip.value ?? "", label: chip.label }))}
-          />
-        }
         toolbar={{
           search: {
             value: query.search ?? "",
             onChange: (search) => list.filter({ search }),
-            label: "Search staff",
-            placeholder: "Name, username or email",
+            label: "Search users",
+            // Identity matches the start of the username only (an indexed prefix search).
+            placeholder: identityMode ? "Username starts with…" : "Name, username or email",
           },
           filters: (
-            <FilterSelect
-              label="Role"
-              value={query.roleCode ?? ""}
-              onChange={(value) => list.filter({ roleCode: value || undefined })}
-            >
-              <option value="">All roles</option>
-              {roles
-                .filter((role) => role.audience === "STAFF")
-                .map((role) => (
-                  <option key={role.code} value={role.code}>
-                    {role.name}
+            <>
+              <FilterSelect
+                label="Status"
+                value={query.status ?? ""}
+                onChange={(status) => list.filter({ status: status || undefined })}
+              >
+                <option value="">Any status</option>
+                {statusChoices(identityMode).map(([code, look]) => (
+                  <option key={code} value={code}>
+                    {look.label}
                   </option>
                 ))}
-            </FilterSelect>
+              </FilterSelect>
+              <DateRangePicker
+                compact
+                clearable
+                value={{ from: query.fromDay ?? "", to: query.toDay ?? "" }}
+                hint="created on, East Africa Time"
+                busy={list.loading}
+                onChange={(range) =>
+                  list.filter({ fromDay: range.from || undefined, toDay: range.to || undefined })
+                }
+              />
+            </>
           ),
           actions: (
             <>
               <Button size="lg" className="h-11 px-4" onClick={() => setCreating(true)}>
                 <Plus aria-hidden="true" />
-                New staff account
+                New user
               </Button>
               <ExportButton
                 exportAction={() => exportStaffAction(query)}
@@ -209,7 +240,7 @@ export function StaffRegister({
           <DataTable
             framed={false}
             look="modern"
-            label="Staff accounts"
+            label="Users"
             columns={serverSortable(columns, Object.keys(STAFF_SORT_FIELDS))}
             sort={query.sort}
             onSortChange={(sort) => list.filter({ sort })}
@@ -217,7 +248,7 @@ export function StaffRegister({
             getRowId={(row) => row.id}
             loading={list.loading}
             error={list.error || undefined}
-            filtered={Boolean(query.search || query.status || query.roleCode)}
+            filtered={Boolean(query.search || query.status || query.fromDay)}
             onRetry={list.refresh}
             onRowOpen={(row) => setOpened(row.id)}
             openButton={false}
@@ -257,6 +288,7 @@ export function StaffRegister({
         }}
       />
       <StaffDrawer
+        identityMode={identityMode}
         staffId={opened}
         selfId={selfId}
         onClose={() => setOpened(null)}

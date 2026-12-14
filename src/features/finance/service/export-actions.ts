@@ -58,10 +58,7 @@ import {
 type Counted<T> = { records: T[]; totalRecords: number };
 
 /** A loader's page as the paging step reads it; `pick` finds the page inside the loader's data. */
-function recordsOf<T, D>(
-  reply: ReportReply<D>,
-  pick: (data: D) => Counted<T>
-): PageRead<T> {
+function recordsOf<T, D>(reply: ReportReply<D>, pick: (data: D) => Counted<T>): PageRead<T> {
   if (!reply.success) return { success: false, message: reply.message };
   const { records, totalRecords } = pick(reply.data);
   return { success: true, records, totalRecords };
@@ -75,8 +72,10 @@ const time = (value: string | null | undefined) => (value ? formatDateTime(value
 const refOf = (reference: string | number | null | undefined) =>
   reference === null || reference === undefined || reference === "" ? null : `#${reference}`;
 /** A name with its reference in brackets, as the table shows the pair. */
-const nameWithRef = (name: string | null | undefined, reference: string | number | null | undefined) =>
-  name ? [name, refOf(reference)].filter(Boolean).join(" ") : refOf(reference);
+const nameWithRef = (
+  name: string | null | undefined,
+  reference: string | number | null | undefined
+) => (name ? [name, refOf(reference)].filter(Boolean).join(" ") : refOf(reference));
 
 const ACCOUNT_COLUMNS: ExportColumn<AccountRow>[] = [
   { label: "Account", value: (row) => row.accountName },
@@ -109,7 +108,10 @@ function statementColumns(currency: string): ExportColumn<StatementLine>[] {
   const side = (amount: string) => (isZeroAmount(amount) ? null : money(amount, currency));
   return [
     { label: "Posted", value: (row) => time(row.postedAt) },
-    { label: "Business date", value: (row) => (row.businessDate ? formatEatDate(row.businessDate) : null) },
+    {
+      label: "Business date",
+      value: (row) => (row.businessDate ? formatEatDate(row.businessDate) : null),
+    },
     { label: "Entry", value: (row) => refOf(row.journalEntryId && `JE-${row.journalEntryId}`) },
     { label: "Type", value: (row) => labelOf(ENTRY_TYPE_LABELS, row.entryType) },
     { label: "Source system", value: (row) => row.sourceSystem },
@@ -134,7 +136,10 @@ export async function exportStatementAction(query: StatementQuery): Promise<Expo
 }
 
 const ENTRY_COLUMNS: ExportColumn<EntryRow>[] = [
-  { label: "Journal entry", value: (row) => refOf(row.journalEntryId && `JE-${row.journalEntryId}`) },
+  {
+    label: "Journal entry",
+    value: (row) => refOf(row.journalEntryId && `JE-${row.journalEntryId}`),
+  },
   { label: "Entry type", value: (row) => labelOf(ENTRY_TYPE_LABELS, row.entryType) },
   { label: "Reverses", value: (row) => refOf(row.reversesEntryId && `JE-${row.reversesEntryId}`) },
   { label: "Source system", value: (row) => row.sourceSystem },
@@ -179,8 +184,7 @@ const HOLD_COLUMNS: ExportColumn<HoldRow>[] = [
 ];
 
 export async function exportHoldsAction(query: HoldsQuery): Promise<ExportResult> {
-  if (!(await mayExport([PERMISSIONS.ledgerView, PERMISSIONS.payoutView])))
-    return refusal("holds");
+  if (!(await mayExport([PERMISSIONS.ledgerView, PERMISSIONS.payoutView]))) return refusal("holds");
   const gathered = await everyRow("holds", (page) =>
     loadHoldsAction({ ...query, page, pageSize: EXPORT_PAGE_SIZE }).then((reply) =>
       recordsOf(reply, (data) => data.page)
@@ -221,7 +225,8 @@ export async function exportBalancesAction(query: BalancesQuery): Promise<Export
 async function heldAccounts() {
   try {
     const read = await (await financeReportsApi()).float();
-    if (!read.ok) return new Map<number, { accountName: string; accountType: string; currency: string }>();
+    if (!read.ok)
+      return new Map<number, { accountName: string; accountType: string; currency: string }>();
     return new Map(
       [...read.data.floatAccounts, ...read.data.clearingAccounts].map(({ account }) => [
         account.accountId,
@@ -261,9 +266,7 @@ export async function exportFindingsAction(query: FindingsQuery): Promise<Export
     {
       label: "Provider says",
       value: (row) =>
-        row.providerBalance === null
-          ? "Not reported"
-          : money(row.providerBalance, currencyOf(row)),
+        row.providerBalance === null ? "Not reported" : money(row.providerBalance, currencyOf(row)),
     },
     { label: "Ledger says", value: (row) => money(row.ledgerBalance, currencyOf(row)) },
     { label: "Difference", value: (row) => money(row.difference, currencyOf(row)) },

@@ -43,9 +43,7 @@ describe("staff export action", () => {
 
   it("walks every page into one CSV", async () => {
     signInAs("super.admin");
-    fakeList
-      .mockResolvedValueOnce(pageOf(1, 100, 150))
-      .mockResolvedValueOnce(pageOf(101, 50, 150));
+    fakeList.mockResolvedValueOnce(pageOf(1, 100, 150)).mockResolvedValueOnce(pageOf(101, 50, 150));
 
     const result = await exportStaffAction({ page: 1, pageSize: 25, status: "ACTIVE" });
 
@@ -53,7 +51,7 @@ describe("staff export action", () => {
     expect(fakeList.mock.calls[0][0]).toMatchObject({ status: "ACTIVE", page: 1, pageSize: 100 });
     expect(result.success).toBe(true);
     if (!result.success) return;
-    expect(result.filename).toMatch(/^staff-\d{4}-\d{2}-\d{2}\.csv$/);
+    expect(result.filename).toMatch(/^users-\d{4}-\d{2}-\d{2}\.csv$/);
     expect(result.content.split("\r\n")).toHaveLength(1 + 150);
   });
 

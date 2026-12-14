@@ -44,7 +44,8 @@ export function financeAttention(data: FinanceDashboard): AttentionItem[] {
     .sort()[0];
   const holds = waiting.oldActiveHolds;
   const frozenMerchants = data.merchantBalances.totalsByStatus.FROZEN ?? 0;
-  const staleAccounts = data.floatPosition.staleFloatAccounts + data.floatPosition.staleClearingAccounts;
+  const staleAccounts =
+    data.floatPosition.staleFloatAccounts + data.floatPosition.staleClearingAccounts;
   return [
     {
       id: "ledger",
@@ -176,8 +177,16 @@ export function ledgerBreaksColumns(data: Pick<FinanceDashboard, "waiting">): Co
   const { ledgerBreaksByCheck } = data.waiting;
   return [
     { key: "trialBalance", label: "Trial balance", value: ledgerBreaksByCheck.trialBalanceBreaks },
-    { key: "unbalancedEntries", label: "Unbalanced entries", value: ledgerBreaksByCheck.unbalancedEntries },
-    { key: "balanceMismatches", label: "Balance mismatches", value: ledgerBreaksByCheck.balanceMismatches },
+    {
+      key: "unbalancedEntries",
+      label: "Unbalanced entries",
+      value: ledgerBreaksByCheck.unbalancedEntries,
+    },
+    {
+      key: "balanceMismatches",
+      label: "Balance mismatches",
+      value: ledgerBreaksByCheck.balanceMismatches,
+    },
   ];
 }
 
@@ -202,7 +211,9 @@ export function revenueCurrencies(data: Pick<FinanceDashboard, "revenue" | "prev
 /** The currency holding the most money (compared on exact cents), or none held at all. */
 function leadingCurrency(amounts: readonly CurrencyAmount[]) {
   const cents = (row: CurrencyAmount) => toCents(row.amount) ?? BigInt(0);
-  const sorted = [...amounts].sort((a, b) => (cents(b) > cents(a) ? 1 : cents(b) < cents(a) ? -1 : 0));
+  const sorted = [...amounts].sort((a, b) =>
+    cents(b) > cents(a) ? 1 : cents(b) < cents(a) ? -1 : 0
+  );
   const main = sorted[0] ?? null;
   return { main, others: sorted.filter((row) => row !== main).map((row) => row.currency) };
 }

@@ -9,6 +9,7 @@ import {
   AUDIT_SORT_FIELDS,
   type AuditEntryView,
   type AuditListQuery,
+  type AuditOptions,
   type AuditPage,
 } from "./model";
 
@@ -17,6 +18,9 @@ const auditRow = z.object({
   id: z.number(),
   user_account_id: z.number().nullable(),
   user_name: z.string().nullable(),
+  actor_type: z.enum(["USER", "API_CLIENT", "SYSTEM"]).nullable().optional(),
+  api_client_id: z.number().nullable().optional(),
+  api_client_name: z.string().nullable().optional(),
   organisation_id: z.number().nullable(),
   organisation_name: z.string().nullable(),
   channel: z.string().nullable(),
@@ -31,21 +35,23 @@ const auditRow = z.object({
 const pageSchema = createEnvelopeSchema(
   z.union([
     createPaginatedSchema(auditRow).extend({
-      totals: z.object({
-        all: z.number(),
-        today: z.number(),
-        last_7_days: z.number(),
-        failed_logins_7_days: z.number(),
-      }),
+      // Keys arrive as identity sends them: a totals map is data, not field names.
+      totals: z.object({ all: z.number(), today: z.number(), last7Days: z.number() }),
     }),
     z.null(),
   ])
+);
+const optionsSchema = createEnvelopeSchema(
+  z.union([z.object({ actions: z.array(z.string()), entity_types: z.array(z.string()) }), z.null()])
 );
 
 const toView = (row: z.infer<typeof auditRow>): AuditEntryView => ({
   id: row.id,
   userId: row.user_account_id,
+  actorType: row.actor_type ?? null,
   userName: row.user_name,
+  apiClientId: row.api_client_id ?? null,
+  apiClientName: row.api_client_name ?? null,
   organisationId: row.organisation_id,
   organisationName: row.organisation_name,
   channel: row.channel,
@@ -66,17 +72,7 @@ export function createAuditApi(client: ApiClient, token: string) {
       pageSchema
     );
     if (!reply.success || !reply.data) throw new Error(reply.message);
-    const { totals } = reply.data;
-    return {
-      ...reply.data,
-      items: reply.data.items.map(toView),
-      totals: {
-        all: totals.all,
-        today: totals.today,
-        last7Days: totals.last_7_days,
-        failedLogins7Days: totals.failed_logins_7_days,
-      },
-    };
+    return { ...reply.data, items: reply.data.items.map(toView) };
   };
   return {
     /** A page of the log. Day filters are EAT days, sent as UTC instants (spec rule 8). */
@@ -97,6 +93,15 @@ export function createAuditApi(client: ApiClient, token: string) {
         sort: sortParam(query.sort, AUDIT_SORT_FIELDS),
       });
     },
+    /** The action and entity-type values the filters offer. */
+    async options(): Promise<AuditOptions> {
+      const reply = await client.request(
+        { method: "GET", path: "/audit-logs/options", routeTemplate: "/audit-logs/options", token },
+        optionsSchema
+      );
+      if (!reply.success || !reply.data) throw new Error(reply.message);
+      return { actions: reply.data.actions, entityTypes: reply.data.entity_types };
+    },
     /** One record's History tab: its rows, newest first. */
     async history(entityType: string, entityId: number): Promise<AuditEntryView[]> {
       return (await read({ entity_type: entityType, entity_id: entityId, pageSize: 100 })).items;
@@ -106,4 +111,5 @@ export function createAuditApi(client: ApiClient, token: string) {
 
 export const auditApi = {
   list: async (query: AuditListQuery) => (await withSessionApi(createAuditApi)).list(query),
+  options: async () => (await withSessionApi(createAuditApi)).options(),
 };

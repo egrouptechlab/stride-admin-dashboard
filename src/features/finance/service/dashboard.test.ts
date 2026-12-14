@@ -164,7 +164,9 @@ describe("finance dashboard: what waits", () => {
 describe("finance dashboard: breaks by check", () => {
   it("names each of the ledger's own checks with its count", () => {
     const columns = ledgerBreaksColumns(
-      dashboard({ ledgerBreaksByCheck: { trialBalanceBreaks: 1, unbalancedEntries: 2, balanceMismatches: 3 } })
+      dashboard({
+        ledgerBreaksByCheck: { trialBalanceBreaks: 1, unbalancedEntries: 2, balanceMismatches: 3 },
+      })
     );
     expect(columns).toEqual([
       { key: "trialBalance", label: "Trial balance", value: 1 },
@@ -200,7 +202,15 @@ const chargeTypeRevenue = (
   ledgerAccountCode: string,
   count: number,
   amount: string
-): ChargeTypeRevenue => ({ currency, sourceSystem, chargeTypeId, chargeTypeName, ledgerAccountCode, count, amount });
+): ChargeTypeRevenue => ({
+  currency,
+  sourceSystem,
+  chargeTypeId,
+  chargeTypeName,
+  ledgerAccountCode,
+  count,
+  amount,
+});
 
 describe("finance dashboard: which charge types lead revenue", () => {
   it("ranks fee revenue by charge type in the leading currency, combining source systems", () => {

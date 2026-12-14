@@ -11,6 +11,7 @@ import { statusLook } from "@/lib/status";
 import { eatToday } from "@/lib/time";
 import { merchantsApi } from "./api";
 import {
+  EFFECTIVE_LOOKS,
   FEATURE_NAMES,
   KYB_LOOKS,
   MERCHANT_SORT_FIELDS,
@@ -35,24 +36,27 @@ function readMerchantQuery(input: MerchantListQuery): MerchantListQuery {
         stage: input.stage,
         kybStatus: input.kybStatus,
         countryCode: input.countryCode,
+        feature: input.feature,
         fromDay: input.fromDay,
         toDay: input.toDay,
       },
     },
     {
       sort: Object.keys(MERCHANT_SORT_FIELDS),
-      filters: ["stage", "kybStatus", "countryCode", "fromDay", "toDay"],
+      filters: ["stage", "kybStatus", "countryCode", "feature", "fromDay", "toDay"],
     }
   );
   const filters = clean.filters ?? {};
   const text = (value: unknown) => (typeof value === "string" && value ? value : undefined);
-  const day = (value: unknown) => (typeof value === "string" && DAY.test(value) ? value : undefined);
+  const day = (value: unknown) =>
+    typeof value === "string" && DAY.test(value) ? value : undefined;
   return {
     sort: clean.sort,
     search: clean.search,
     stage: text(filters.stage),
     kybStatus: text(filters.kybStatus),
     countryCode: text(filters.countryCode),
+    feature: text(filters.feature),
     fromDay: day(filters.fromDay),
     toDay: day(filters.toDay),
   };
@@ -76,9 +80,9 @@ export async function exportMerchantsAction(query: MerchantListQuery): Promise<E
 
   const filters = readMerchantQuery(query);
   const rows: MerchantSummary[] = [];
-  let countries: MerchantOptions["countries"];
+  let options: MerchantOptions;
   try {
-    countries = (await merchantsApi.options()).countries;
+    options = await merchantsApi.options();
     for (let page = 1; ; page++) {
       const read = await merchantsApi.list({ ...filters, page, pageSize: EXPORT_PAGE_SIZE });
       if (read.totalItems > MAX_EXPORT_ROWS)
@@ -90,19 +94,34 @@ export async function exportMerchantsAction(query: MerchantListQuery): Promise<E
       if (read.items.length === 0 || rows.length >= read.totalItems) break;
     }
   } catch {
-    return { success: false, error: "Could not export merchants. Check the filters and try again." };
+    return {
+      success: false,
+      error: "Could not export merchants. Check the filters and try again.",
+    };
   }
 
   const columns: { label: string; value: (row: MerchantSummary) => unknown }[] = [
     { label: "Merchant", value: (row) => row.tradingName },
     { label: "Legal name", value: (row) => row.legalName },
     { label: "Registration number", value: (row) => row.registrationNumber },
+    { label: "Merchant code", value: (row) => row.merchantCode },
+    {
+      label: "Organisation type",
+      value: (row) =>
+        row.organisationType && optionName(options.organisationTypes, row.organisationType),
+    },
+    { label: "Country", value: (row) => optionName(options.countries, row.countryCode) },
     { label: "Stage", value: (row) => statusLook(STAGE_LOOKS, row.stage).label },
     { label: "KYB", value: (row) => statusLook(KYB_LOOKS, row.kybStatus).label },
+    { label: "Account", value: (row) => statusLook(EFFECTIVE_LOOKS, row.effectiveStatus).label },
     { label: "Features", value: features },
-    { label: "Country", value: (row) => optionName(countries, row.countryCode) },
     { label: "Documents", value: (row) => row.documentCount },
+    { label: "Documents to review", value: (row) => row.documentsAwaitingReview },
+    { label: "People", value: (row) => row.peopleCount },
+    { label: "Merchant users", value: (row) => row.userCount },
     { label: "Captured", value: (row) => formatDate(row.createdAt) },
+    { label: "Captured by", value: (row) => row.createdBy?.name },
+    { label: "Last changed", value: (row) => formatDate(row.updatedAt) },
   ];
 
   return {

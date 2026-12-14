@@ -28,7 +28,10 @@ type Tab = "roles" | "permissions" | "matrix";
 type Modal =
   { kind: "create" } | { kind: "edit"; role: RoleView } | { kind: "delete"; role: RoleView } | null;
 
-const AUDIENCE_LABEL: Record<Audience, string> = { STAFF: "Staff", MERCHANT: "Merchant users" };
+const AUDIENCE_LABEL: Record<Audience, string> = {
+  STAFF: "Back office users",
+  MERCHANT: "Merchant users",
+};
 
 /**
  * Roles & permissions (contract → Roles), after CREAW's page: the roles, the permission catalogue,
@@ -257,8 +260,8 @@ function RolesTab({
         }}
         filters={
           <FilterSelect label="Audience" value={audience} onChange={(value) => setAudience(value)}>
-            <option value="">Staff and merchant roles</option>
-            <option value="STAFF">Staff roles</option>
+            <option value="">Back office and merchant roles</option>
+            <option value="STAFF">Back office roles</option>
             <option value="MERCHANT">Merchant roles</option>
           </FilterSelect>
         }
@@ -440,7 +443,7 @@ function MatrixTab({
           value={audience}
           onChange={(value) => onAudience(value as Audience)}
           options={[
-            { value: "STAFF", label: "Staff roles" },
+            { value: "STAFF", label: "Back office roles" },
             { value: "MERCHANT", label: "Merchant roles" },
           ]}
         />
@@ -768,7 +771,7 @@ function RoleForm({
                 setStartFrom("");
               }}
               options={[
-                { value: "STAFF", label: "Staff (back office)" },
+                { value: "STAFF", label: "Back office users" },
                 { value: "MERCHANT", label: "Merchant users" },
               ]}
               emptyLabel="Choose who this is for"

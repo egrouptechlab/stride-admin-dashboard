@@ -10,7 +10,8 @@ import {
   addSettlementAccountAction,
   assignFeePlanAction,
   createApiClientAction,
-  inviteUserAction,
+  createMerchantUserAction,
+  merchantUserAction,
   saveCollectionAction,
   savePayoutAction,
   saveServiceAction,
@@ -181,7 +182,7 @@ describe("payout setup actions (ONB-08)", () => {
 
 describe("user and API key actions (ONB-09, ONB-10)", () => {
   it("offers merchant users merchant roles only", async () => {
-    const result = await inviteUserAction({
+    const result = await createMerchantUserAction({
       merchantId: ACME,
       firstName: "Amani",
       middleName: "",
@@ -194,7 +195,7 @@ describe("user and API key actions (ONB-09, ONB-10)", () => {
     });
     expect(result.resultCode).toBe(422);
     expect(result.fieldErrors?.roles).toBeTruthy();
-    const none = await inviteUserAction({
+    const none = await createMerchantUserAction({
       merchantId: ACME,
       firstName: "Amani",
       lastName: "Juma",
@@ -205,19 +206,17 @@ describe("user and API key actions (ONB-09, ONB-10)", () => {
     expect(none.fieldErrors?.roles).toBeTruthy();
   });
 
-  it("refuses an IP that isn't a CIDR range before asking the BFF", async () => {
-    const clients = getMockStore().api_client.length;
+  it("creates a key without an identity IP allowlist", async () => {
     const result = await createApiClientAction({
       merchantId: ACME,
       name: "Shop",
       environment: "SANDBOX",
-      allowedIps: "196.201.214.0/24\n196.201.214.7",
       tokenTtlSeconds: "3600",
       roles: ["MERCHANT_MAKER"],
       idempotencyKey: key(),
     });
-    expect(result.fieldErrors?.allowedIps).toMatch(/196\.201\.214\.7/);
-    expect(getMockStore().api_client.length).toBe(clients);
+    expect(result.success).toBe(true);
+    expect(getMockStore().api_client.at(-1)?.allowed_ips).toEqual([]);
   });
 
   it("returns a new key's secret once; retrying the same submission doesn't show it again", async () => {
@@ -225,7 +224,6 @@ describe("user and API key actions (ONB-09, ONB-10)", () => {
       merchantId: ACME,
       name: "Shop",
       environment: "SANDBOX",
-      allowedIps: "",
       tokenTtlSeconds: "3600",
       roles: ["MERCHANT_VIEWER"],
       idempotencyKey: key(),
@@ -243,7 +241,6 @@ describe("user and API key actions (ONB-09, ONB-10)", () => {
       merchantId: TAUSI,
       name: "Pharmacy POS",
       environment: "LIVE",
-      allowedIps: "",
       tokenTtlSeconds: "3600",
       roles: ["MERCHANT_MAKER"],
       idempotencyKey: key(),
@@ -267,5 +264,20 @@ describe("user and API key actions (ONB-09, ONB-10)", () => {
       updatedAt: updatedAt(getMockStore().payout_merchant),
     });
     expect(unsigned.resultCode).toBe(422);
+  });
+
+  it("resends credentials to an active merchant user and makes a new password due", async () => {
+    const link = getMockStore().organisation_user.find(
+      (row) => row.organisation_id === ACME && row.status === "ACTIVE"
+    )!;
+    const result = await merchantUserAction({
+      merchantId: ACME,
+      userId: link.id,
+      action: "RESEND_CREDENTIALS",
+      idempotencyKey: key(),
+    });
+    expect(result.success).toBe(true);
+    const account = getMockStore().user_account.find((row) => row.id === link.user_account_id)!;
+    expect(account.password_change_required).toBe(true);
   });
 });

@@ -64,8 +64,8 @@ function auditTotals(store: MockStore) {
   return {
     all: store.audit_log.length,
     today: since(eatMidnight(now)).length,
-    last_7_days: week.length,
-    failed_logins_7_days: week.filter((row) => row.action === "LOGIN_FAILED").length,
+    // Keyed as identity sends them: a totals map keeps its keys as written.
+    last7Days: week.length,
   };
 }
 
@@ -76,6 +76,16 @@ export function handleAuditLogs(ctx: MockContext): ApiEnvelope<unknown> | undefi
   const { parts, request, store, query, grants } = ctx;
   if (parts[0] !== "audit-logs") return undefined;
   if (request.method !== "GET") return envelope(422, null, "The audit log is read-only");
+
+  if (parts.length === 2 && parts[1] === "options") {
+    if (!hasPermission(grants, P.auditView)) return envelope(403);
+    const distinct = (values: (string | null)[]) =>
+      [...new Set(values.filter((value): value is string => Boolean(value)))].sort();
+    return envelope(200, {
+      actions: distinct(store.audit_log.map((row) => row.action)),
+      entity_types: distinct(store.audit_log.map((row) => row.entity_type)),
+    });
+  }
 
   if (parts.length === 2) {
     if (!hasPermission(grants, P.auditView)) return envelope(403);

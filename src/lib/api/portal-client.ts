@@ -7,6 +7,8 @@ import {
 } from "./collection-service-transport";
 import { HybridApiTransport, parseLiveRoutes } from "./hybrid-transport";
 import { LiveApiTransport } from "./live-transport";
+import { IdentityRoutedTransport, identityTransport } from "./identity-transport";
+import { identityMode } from "./identity-routes";
 import { MockApiTransport } from "./mock-transport";
 import type { ApiTransport } from "./transport";
 import { handleMockRequest } from "../mock-api/handlers";
@@ -44,7 +46,9 @@ function portalTransport(): ApiTransport {
 export function createPortalApiClient() {
   return createApiClient(
     new RoutedTransport(
-      portalTransport(),
+      identityMode()
+        ? new IdentityRoutedTransport(identityTransport(), portalTransport())
+        : portalTransport(),
       new CollectionServiceTransport(collectionServiceSettings())
     )
   );

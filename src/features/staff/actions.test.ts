@@ -8,6 +8,7 @@ import { getMockStore, issueMockToken, resetMockStore } from "@/lib/mock-api/sto
 import {
   createStaffAction,
   loadStaffAction,
+  resetStaffCredentialsAction,
   setStaffStatusAction,
   updateStaffAction,
 } from "./actions";
@@ -107,5 +108,38 @@ describe("staff actions", () => {
       idempotencyKey: crypto.randomUUID(),
     });
     expect(result.message).toMatch(/\(SELF_ACCESS\)$/);
+  });
+
+  it("reset another person's credentials once, with a reason, so they set a new password", async () => {
+    const id = idOf("faith.njeri");
+    const staff = (await loadStaffAction(id)).data!;
+    const input = {
+      id,
+      reason: "Lost access to their mailbox",
+      updatedAt: staff.updatedAt,
+      idempotencyKey: crypto.randomUUID(),
+    };
+    expect((await resetStaffCredentialsAction({ ...input, reason: " " })).resultCode).toBe(422);
+    expect((await resetStaffCredentialsAction(input)).success).toBe(true);
+    expect((await resetStaffCredentialsAction(input)).success).toBe(true);
+    const account = getMockStore().user_account.find((row) => row.id === id)!;
+    expect(account.password_change_required).toBe(true);
+    const resets = getMockStore().audit_log.filter(
+      (row) => row.action === "STAFF_CREDENTIALS_RESET" && row.entity_id === id
+    );
+    expect(resets).toHaveLength(1);
+  });
+
+  it("refuse a credentials reset without psp.staff.manage", async () => {
+    signInAs("samuel.kariuki");
+    const id = idOf("faith.njeri");
+    expect(
+      await resetStaffCredentialsAction({
+        id,
+        reason: "Lost access",
+        updatedAt: "2026-01-01T00:00:00Z",
+        idempotencyKey: crypto.randomUUID(),
+      })
+    ).toMatchObject({ success: false, resultCode: 403 });
   });
 });

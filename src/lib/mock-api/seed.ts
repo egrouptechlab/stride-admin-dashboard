@@ -19,7 +19,7 @@ export const MOCK_DEMO_USERNAME = "super.admin";
 /** The accounts the sign-in page lists in mock mode, one per workspace a tester needs. */
 export const MOCK_TEST_ACCOUNTS: readonly { username: string; role: string }[] = [
   { username: "super.admin", role: "Super admin: every workspace and action" },
-  { username: "john.doe", role: "Admin: staff, roles and audit log" },
+  { username: "john.doe", role: "Admin: users, roles and audit log" },
   { username: "faith.njeri", role: "COO: operations and preparing payouts" },
   { username: "brian.otieno", role: "CBO: merchants, KYB and features" },
   { username: "joseph.mwangi", role: "Finance: approves payouts and platform payments" },

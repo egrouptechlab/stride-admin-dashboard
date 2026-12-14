@@ -58,7 +58,11 @@ export class LiveApiTransport implements ApiTransport {
 
       let payload: unknown;
       try {
-        payload = await response.json();
+        // A 204 has no body: read it as the envelope of a write with nothing to return.
+        payload =
+          response.status === 204
+            ? { resultCode: 204, success: true, message: "OK", data: null }
+            : await response.json();
       } catch (error) {
         throw new ApiTransportError(
           response.ok ? "invalid-response" : "http",
