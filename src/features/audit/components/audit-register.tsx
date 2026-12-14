@@ -2,7 +2,15 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarDays, CalendarRange, ListTree, ScrollText, UserSearch, X } from "lucide-react";
+import {
+  Building2,
+  KeyRound,
+  ListTree,
+  ScrollText,
+  ShieldAlert,
+  UserSearch,
+  X,
+} from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { FilterSelect } from "@/components/data-table/list-toolbar";
@@ -97,9 +105,33 @@ export function AuditRegister({
   return (
     <RegisterLayout
       stats={[
-        { icon: ScrollText, value: page.totals?.all ?? 0, label: "Entries" },
-        { icon: CalendarDays, value: page.totals?.today ?? 0, label: "Today" },
-        { icon: CalendarRange, value: page.totals?.last7Days ?? 0, label: "Last 7 days" },
+        {
+          icon: ScrollText,
+          value: page.totals?.all ?? 0,
+          label: "Entries",
+          note: `${page.totals?.today ?? 0} today · ${page.totals?.last7Days ?? 0} in 7 days`,
+        },
+        {
+          icon: ShieldAlert,
+          value: page.totals?.accessChanges ?? 0,
+          label: "Access changes",
+          tone: "warning",
+          note: "Users and roles, last 7 days",
+        },
+        {
+          icon: KeyRound,
+          value: page.totals?.apiClientEvents ?? 0,
+          label: "API client events",
+          tone: "info",
+          note: "Keys created, rotated or revoked, last 7 days",
+        },
+        {
+          icon: Building2,
+          value: page.totals?.merchantChanges ?? 0,
+          label: "Merchant changes",
+          tone: "success",
+          note: "Created, updated or KYB decided, last 7 days",
+        },
       ]}
       toolbar={{
         filters: (
@@ -184,13 +216,11 @@ export function AuditRegister({
       }
       pagination={
         <Pagination
-          layout="centered"
           page={page.page}
           pageSize={page.pageSize as PageSize}
           totalItems={page.totalItems}
           onPageChange={(next) => list.filter({ page: next }, false)}
           onPageSizeChange={(pageSize) => list.filter({ pageSize })}
-          hint="Open a row to see what changed"
         />
       }
     />

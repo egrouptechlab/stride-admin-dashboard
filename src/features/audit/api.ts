@@ -36,7 +36,14 @@ const pageSchema = createEnvelopeSchema(
   z.union([
     createPaginatedSchema(auditRow).extend({
       // Keys arrive as identity sends them: a totals map is data, not field names.
-      totals: z.object({ all: z.number(), today: z.number(), last7Days: z.number() }),
+      totals: z.object({
+        all: z.number(),
+        today: z.number(),
+        last7Days: z.number(),
+        accessChanges: z.number().optional(),
+        apiClientEvents: z.number().optional(),
+        merchantChanges: z.number().optional(),
+      }),
     }),
     z.null(),
   ])

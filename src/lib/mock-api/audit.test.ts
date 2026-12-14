@@ -103,15 +103,20 @@ describe("sorting and totals for the stat tiles (CREAW lists)", () => {
     expect((await list("samuel.kariuki", { sort: "ip_address:asc" })).resultCode).toBe(422);
   });
 
-  it("counts entries for today, the last 7 days and failed sign-ins over the whole log", async () => {
+  it("counts entries for today, the last 7 days and the attention groups over the whole log", async () => {
     const reply = await list("samuel.kariuki", { action: "STAFF_CREATED" });
     const data = reply.data as { totals: Record<string, number>; totalItems: number };
     expect(data.totals).toEqual({
       all: expect.any(Number),
       today: expect.any(Number),
       last7Days: expect.any(Number),
+      accessChanges: expect.any(Number),
+      apiClientEvents: expect.any(Number),
+      merchantChanges: expect.any(Number),
     });
     expect(data.totals.all).toBeGreaterThan(data.totalItems);
     expect(data.totals.last7Days).toBeLessThanOrEqual(data.totals.all);
+    for (const key of ["accessChanges", "apiClientEvents", "merchantChanges"])
+      expect(data.totals[key]).toBeLessThanOrEqual(data.totals.last7Days);
   });
 });

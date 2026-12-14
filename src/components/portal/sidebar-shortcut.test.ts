@@ -17,6 +17,12 @@ describe("sidebar shortcut", () => {
     expect(isSidebarShortcut(press({ key: "k", ctrlKey: true }))).toBe(false);
   });
 
+  it("ignores key events that carry no key, as browsers send on autofill", () => {
+    const autofill = press({ ctrlKey: true });
+    Object.defineProperty(autofill, "key", { value: undefined });
+    expect(isSidebarShortcut(autofill)).toBe(false);
+  });
+
   it("leaves the keys alone while the user is typing", () => {
     for (const tag of ["input", "textarea", "select"]) {
       const field = document.createElement(tag);

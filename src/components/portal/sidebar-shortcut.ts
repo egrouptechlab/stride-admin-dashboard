@@ -3,7 +3,7 @@
  * ignored while the user is typing in a field, where the keys belong to the field.
  */
 export function isSidebarShortcut(event: KeyboardEvent): boolean {
-  if (event.key.toLowerCase() !== "b" || event.shiftKey || event.altKey) return false;
+  if (event.key?.toLowerCase() !== "b" || event.shiftKey || event.altKey) return false;
   if (!(event.ctrlKey || event.metaKey)) return false;
   const target = event.target as HTMLElement | null;
   return !target?.closest?.("input, textarea, select, [contenteditable]");
