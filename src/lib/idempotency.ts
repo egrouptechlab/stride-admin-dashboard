@@ -1,3 +1,5 @@
+import { randomId } from "@/lib/random-id";
+
 /**
  * One `Idempotency-Key` per submission (spec rule 12, contract → Idempotency): a retried
  * submission reuses its key so the BFF applies it once; a changed form is a new submission with
@@ -22,5 +24,5 @@ function stable(value: unknown): string {
 export function submissionKey(previous: Submission | null, body: unknown): Submission {
   const text = stable(body);
   if (previous && previous.body === text) return previous;
-  return { key: crypto.randomUUID(), body: text };
+  return { key: randomId(), body: text };
 }
