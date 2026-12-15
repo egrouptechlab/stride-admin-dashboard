@@ -9,6 +9,7 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { useActionSubmit } from "@/components/ui/use-action-submit";
 import { formatMoney, parseWholeAmount } from "@/lib/money";
+import { randomId } from "@/lib/random-id";
 import { cn } from "@/lib/utils";
 import { proposePlatformPaymentAction } from "../platform-payment-actions";
 import {
@@ -123,7 +124,7 @@ function ProposePlatformPaymentForm({
   onClose: () => void;
 }) {
   const router = useRouter();
-  const [reference] = useState(() => crypto.randomUUID());
+  const [reference] = useState(() => randomId());
   const [payeeName, setPayeeName] = useState("");
   const [type, setType] = useState<PlatformDestinationType>("MPESA");
   const [phoneNumber, setPhoneNumber] = useState("");
