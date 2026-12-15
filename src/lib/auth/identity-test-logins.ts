@@ -16,11 +16,14 @@ export interface TestLoginGroup {
 }
 export interface TestLogins {
   password: string;
+  /** The fixed sign-in code identity accepts where `stride.auth.fixed-code` is set. */
+  code: string;
   groups: readonly TestLoginGroup[];
 }
 
 export const IDENTITY_TEST_LOGINS: TestLogins = {
   password: "Stride#Local2026",
+  code: "123456",
   groups: [
     {
       title: "Back office",

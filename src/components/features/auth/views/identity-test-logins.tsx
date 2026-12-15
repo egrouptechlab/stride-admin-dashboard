@@ -26,6 +26,8 @@ export function IdentityTestLogins({
         <p className="text-note text-psp-muted">
           Password for every account:{" "}
           <code className="font-mono text-psp-body">{logins.password}</code>
+          <br />
+          Sign-in code: <code className="font-mono text-psp-body">{logins.code}</code>
         </p>
         {logins.groups.map((group) => (
           <section key={group.title} className="flex flex-col gap-1">
