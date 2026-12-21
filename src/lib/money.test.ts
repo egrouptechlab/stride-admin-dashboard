@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatMoney, parseWholeAmount } from "./money";
+import { formatMoney, parseCentsAmount, parseWholeAmount } from "./money";
 
 describe("parseWholeAmount", () => {
   it("reads whole amounts, with or without thousands separators", () => {
@@ -26,6 +26,20 @@ describe("parseWholeAmount", () => {
   it("applies the minimum when one is given", () => {
     expect(parseWholeAmount("0", { min: BigInt(1) })).toBeNull();
     expect(parseWholeAmount("1", { min: BigInt(1) })).toBe("1");
+  });
+});
+
+describe("parseCentsAmount", () => {
+  it("reads whole amounts and up to two decimals, exactly", () => {
+    expect(parseCentsAmount("79,980.5")).toBe("79980.50");
+    expect(parseCentsAmount("0.01")).toBe("0.01");
+    expect(parseCentsAmount(" 12,500 ")).toBe("12500");
+    expect(parseCentsAmount("12500.00")).toBe("12500");
+  });
+
+  it("refuses zero, a third decimal, signs, exponents and misplaced separators", () => {
+    for (const input of ["0", "0.00", "1.005", "-5", "1e3", "12,50.5", "5.", ".5", "", "1.2.3"])
+      expect(parseCentsAmount(input)).toBeNull();
   });
 });
 

@@ -1,10 +1,9 @@
 "use client";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { PAGE_SIZES, type PageSize } from "./page-sizes";
 
-/** The page sizes a list offers. */
-export const PAGE_SIZES = [10, 15, 25, 30, 50, 100] as const;
-export type PageSize = (typeof PAGE_SIZES)[number];
+export { PAGE_SIZES, type PageSize };
 
 const pageButton =
   "flex size-[34px] pointer-coarse:size-11 items-center justify-center rounded-lg border border-psp-field-line bg-white text-psp-ink-soft disabled:opacity-40";

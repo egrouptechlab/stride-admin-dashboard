@@ -21,6 +21,24 @@ export function parseWholeAmount(input: string, options: { min?: bigint } = {}):
   return value.toString();
 }
 
+/** Up to two decimals after a whole amount: `79,980.5`, `12500.25`. */
+const WITH_CENTS = /^([\d, ]+)(?:\.(\d{1,2}))?$/;
+
+/**
+ * Reads a typed amount that may carry cents into a canonical decimal string (`"79,980.5"` →
+ * `"79980.50"`, `"12,500"` → `"12500"`), or `null` when it isn't an amount above zero. Only for
+ * money that can already hold cents, such as a wallet's unspent budget after provider fees; an
+ * amount someone chooses to pay stays whole (`parseWholeAmount`).
+ */
+export function parseCentsAmount(input: string): string | null {
+  const match = WITH_CENTS.exec(input.trim());
+  const whole = match && parseWholeAmount(match[1]);
+  if (!match || whole === null) return null;
+  const cents = (match[2] ?? "").padEnd(2, "0");
+  if (/^0+$/.test(whole + cents)) return null;
+  return cents === "00" ? whole : `${whole}.${cents}`;
+}
+
 /** An amount as the API sends it: a decimal string, possibly `"12500.00"` from a DECIMAL column. */
 const API_AMOUNT = /^(-?)(\d+)(?:\.(\d{1,2}))?$/;
 

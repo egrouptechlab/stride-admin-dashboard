@@ -1,5 +1,5 @@
 "use client";
-import { parseWholeAmount } from "@/lib/money";
+import { parseCentsAmount, parseWholeAmount } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { FieldError, fieldId } from "./field-error";
 
@@ -7,7 +7,8 @@ import { FieldError, fieldId } from "./field-error";
  * A whole-number money field: the currency code as a prefix, a numeric keyboard on phones, and the
  * typed text kept as is so nothing is silently rounded. On blur a valid amount is regrouped
  * (`12500` → `12,500`). The action reads the value with `parseWholeAmount`, which refuses
- * fractions; its error shows under the field like any other (`errors[name]`).
+ * fractions; its error shows under the field like any other (`errors[name]`). With `cents` the
+ * field also takes up to two decimals, read with `parseCentsAmount`.
  */
 export function MoneyInput({
   label,
@@ -19,6 +20,7 @@ export function MoneyInput({
   hint,
   required,
   disabled,
+  cents = false,
 }: {
   label: string;
   name: string;
@@ -30,6 +32,8 @@ export function MoneyInput({
   hint?: string;
   required?: boolean;
   disabled?: boolean;
+  /** Accepts cents, for money that can already hold them. */
+  cents?: boolean;
 }) {
   const id = fieldId(name);
   const hintId = `${name}-hint`;
@@ -53,7 +57,7 @@ export function MoneyInput({
         <input
           id={id}
           name={name}
-          inputMode="numeric"
+          inputMode={cents ? "decimal" : "numeric"}
           autoComplete="off"
           value={value}
           disabled={disabled}
@@ -64,8 +68,10 @@ export function MoneyInput({
           }
           onChange={(event) => onChange(event.target.value)}
           onBlur={() => {
-            const amount = parseWholeAmount(value);
-            if (amount !== null) onChange(BigInt(amount).toLocaleString("en-US"));
+            const amount = cents ? parseCentsAmount(value) : parseWholeAmount(value);
+            if (amount === null) return;
+            const [whole, fraction] = amount.split(".");
+            onChange(BigInt(whole).toLocaleString("en-US") + (fraction ? `.${fraction}` : ""));
           }}
           className="min-w-0 flex-1 bg-transparent px-3 py-2 text-body tabular-nums text-psp-ink outline-none"
         />

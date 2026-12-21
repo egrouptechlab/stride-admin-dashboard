@@ -15,6 +15,8 @@ import {
   loadHoldsAction,
   loadMerchantBalancesAction,
   loadStatementAction,
+  loadWalletPaymentsAction,
+  loadWalletSummaryAction,
   type ReportReply,
 } from "./actions";
 import { financeReportsApi } from "./api";
@@ -44,7 +46,13 @@ import {
   type ReportPage,
   type StatementLine,
   type StatementQuery,
+  type WalletPaymentRow,
+  type WalletPaymentsQuery,
+  type WalletSummaryQuery,
+  type WalletSummaryRow,
 } from "./model";
+import { DESTINATION_TYPE_LABELS, PLATFORM_STATUS_LABELS } from "../platform-payments";
+import { WALLET_STATUS } from "../wallets/model";
 import {
   csvReply,
   EXPORT_PAGE_SIZE,
@@ -276,4 +284,66 @@ export async function exportFindingsAction(query: FindingsQuery): Promise<Export
     { label: "Resolved", value: (row) => time(row.resolvedAt) },
   ];
   return csvReply("reconcile-findings", columns, gathered);
+}
+
+const WALLET_SUMMARY_COLUMNS: ExportColumn<WalletSummaryRow>[] = [
+  { label: "Wallet", value: (row) => row.displayName },
+  { label: "Wallet ID", value: (row) => row.walletId },
+  { label: "Department", value: (row) => row.ownerId },
+  { label: "Purpose", value: (row) => row.purposeCode },
+  { label: "Currency", value: (row) => row.currency },
+  { label: "Status", value: (row) => WALLET_STATUS[row.status]?.label ?? row.status },
+  { label: "Available now", value: (row) => money(row.available, row.currency) },
+  { label: "Reserved now", value: (row) => money(row.reserved, row.currency) },
+  { label: "Allocated", value: (row) => money(row.allocated, row.currency) },
+  { label: "Returned", value: (row) => money(row.returned, row.currency) },
+  { label: "Spent", value: (row) => money(row.captured, row.currency) },
+  { label: "Provider fees", value: (row) => money(row.fees, row.currency) },
+  { label: "Released", value: (row) => money(row.released, row.currency) },
+  {
+    label: "Balance check",
+    value: (row) => (row.balanceMatchesMovements ? "Agrees" : "Doesn't agree"),
+  },
+];
+
+export async function exportWalletSummaryAction(query: WalletSummaryQuery): Promise<ExportResult> {
+  if (!(await mayExport([PERMISSIONS.ledgerView]))) return refusal("wallet reports");
+  const gathered = await everyRow("wallets", (page) =>
+    loadWalletSummaryAction({ ...query, page, pageSize: EXPORT_PAGE_SIZE }).then((reply) =>
+      recordsOf(reply, (data) => data.wallets)
+    )
+  );
+  return csvReply("wallet-summary", WALLET_SUMMARY_COLUMNS, gathered);
+}
+
+const WALLET_PAYMENT_COLUMNS: ExportColumn<WalletPaymentRow>[] = [
+  { label: "Proposed", value: (row) => time(row.proposedAt) },
+  { label: "Payment ID", value: (row) => row.paymentId },
+  { label: "Wallet", value: (row) => row.displayName },
+  { label: "Wallet ID", value: (row) => row.walletId },
+  { label: "Department", value: (row) => row.ownerId },
+  { label: "Payee", value: (row) => row.payeeName },
+  { label: "Paid to", value: (row) => labelOf(DESTINATION_TYPE_LABELS, row.destinationType) },
+  { label: "Reference", value: (row) => row.reference },
+  { label: "Currency", value: (row) => row.currency },
+  { label: "Amount", value: (row) => money(row.amount, row.currency) },
+  { label: "Provider fee", value: (row) => money(row.fee, row.currency) },
+  { label: "Total from budget", value: (row) => money(row.totalDebit, row.currency) },
+  { label: "Status", value: (row) => labelOf(PLATFORM_STATUS_LABELS, row.status) },
+  { label: "Failure code", value: (row) => row.failureCode },
+  { label: "Proposed by", value: (row) => refOf(row.proposedBy) },
+  { label: "Approved by", value: (row) => refOf(row.approvedBy) },
+  { label: "Payout ID", value: (row) => row.payoutId },
+];
+
+export async function exportWalletPaymentsAction(
+  query: WalletPaymentsQuery
+): Promise<ExportResult> {
+  if (!(await mayExport([PERMISSIONS.ledgerView]))) return refusal("wallet reports");
+  const gathered = await everyRow("wallet payments", (page) =>
+    loadWalletPaymentsAction({ ...query, page, pageSize: EXPORT_PAGE_SIZE }).then((reply) =>
+      recordsOf(reply, (data) => data.payments)
+    )
+  );
+  return csvReply("wallet-payments", WALLET_PAYMENT_COLUMNS, gathered);
 }

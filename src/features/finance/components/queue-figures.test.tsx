@@ -5,10 +5,15 @@ import { RefundQueue } from "./refund-queue";
 import type { PlatformPayment } from "../platform-payments";
 import type { OpsRefund } from "../refunds";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+const push = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
 vi.mock("../platform-payment-actions", () => ({
   approvePlatformPaymentAction: vi.fn(),
   rejectPlatformPaymentAction: vi.fn(),
+}));
+vi.mock("../wallets/actions", () => ({
+  approveWalletPaymentAction: vi.fn(),
+  rejectWalletPaymentAction: vi.fn(),
 }));
 vi.mock("../refund-actions", () => ({ approveRefundAction: vi.fn(), rejectRefundAction: vi.fn() }));
 vi.mock("./propose-platform-payment-dialog", () => ({ ProposePlatformPaymentButton: () => null }));
@@ -60,6 +65,27 @@ it("labels platform payment figures as limited to loaded results", () => {
     figures.getByText("Source accounts").parentElement?.nextElementSibling?.textContent
   ).toContain("1");
   expect(figures.getByText("Selected status · up to 200")).toBeTruthy();
+});
+
+it("counts and pages a wallet's payments over the whole status, not the page shown", () => {
+  render(
+    <PlatformPaymentQueue
+      initial={[]}
+      status="PENDING_APPROVAL"
+      floats={[]}
+      selfId={7}
+      can={{ approve: false, reject: false, propose: false }}
+      wallet={{ walletId: "w-1", currency: "KES", name: "Events" }}
+      paging={{ page: 3, pageSize: 25, totalItems: 50 }}
+    />
+  );
+  const figures = within(screen.getByRole("region", { name: "Wallet payment figures" }));
+  expect(figures.getByText("Payments").parentElement?.nextElementSibling?.textContent).toContain(
+    "50"
+  );
+  // Past the last page (its payments were just decided): the pages are still there to go back to.
+  screen.getByRole("button", { name: "Previous page" }).click();
+  expect(push).toHaveBeenCalledWith("/finance/wallets/w-1?tab=payments&page=2");
 });
 
 it("labels refund figures as limited to loaded results", () => {
