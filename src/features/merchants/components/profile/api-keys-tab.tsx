@@ -225,7 +225,7 @@ function ClientCard({
           <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
         </p>
         <p className="flex flex-wrap items-center gap-2">
-          Client ID <Identifier value={client.clientId} keep={10} />
+          Client key <Identifier value={client.clientKey} keep={10} />
         </p>
         <p>Tokens last {ttlText(client.tokenTtlSeconds)}</p>
         <p className="flex flex-wrap gap-1.5">
@@ -499,8 +499,8 @@ function SecretDialog({ secret, onClose }: { secret: Secret | null; onClose: () 
         <div className="flex flex-col gap-4">
           <dl className="grid gap-3 text-body">
             <div className="flex flex-col gap-1">
-              <dt className="font-medium text-psp-muted">Client ID</dt>
-              <dd className="break-all font-mono text-psp-ink">{secret.clientId}</dd>
+              <dt className="font-medium text-psp-muted">Client key</dt>
+              <dd className="break-all font-mono text-psp-ink">{secret.clientKey}</dd>
             </div>
             <div className="flex flex-col gap-1">
               <dt className="font-medium text-psp-muted">Client secret</dt>

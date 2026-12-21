@@ -430,7 +430,7 @@ function clientView(store: MockStore, client: ApiClientRow) {
     id: client.id,
     name: client.name,
     environment: client.environment,
-    client_id: client.client_id,
+    client_key: client.client_key,
     allowed_ips: client.allowed_ips,
     access_token_ttl_seconds: client.access_token_ttl_seconds,
     roles: rolesAt(store, client.organisation_id, { api_client_id: client.id }),
@@ -537,7 +537,7 @@ function createClient(ctx: MockContext, organisation: Organisation): ApiEnvelope
     organisation_id: organisation.id,
     name: input.name,
     environment: input.environment,
-    client_id: `${prefix}_${organisation.id}_${crypto.randomUUID().slice(0, 6)}`,
+    client_key: `${prefix}_${organisation.id}_${crypto.randomUUID().slice(0, 6)}`,
     client_secret_hash: hash,
     previous_secret_hash: null,
     previous_secret_expires_at: null,
@@ -554,7 +554,7 @@ function createClient(ctx: MockContext, organisation: Organisation): ApiEnvelope
   setRoles(store, organisation.id, { api_client_id: client.id }, codes);
   audit(ctx, organisation.id, "API_CLIENT_CREATED", {
     api_client_id: client.id,
-    client_id: client.client_id,
+    client_key: client.client_key,
     environment: client.environment,
     roles: codes,
   });

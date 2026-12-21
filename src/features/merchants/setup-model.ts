@@ -176,7 +176,7 @@ export interface ApiClientView {
   id: number;
   name: string;
   environment: string;
-  clientId: string;
+  clientKey: string;
   allowedIps: string[];
   tokenTtlSeconds: number;
   roles: string[];

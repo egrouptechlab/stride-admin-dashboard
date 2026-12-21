@@ -145,7 +145,8 @@ export interface ApiClientRow extends Tracked {
   name: string;
   /** `SANDBOX` or `LIVE`. */
   environment: string;
-  client_id: string;
+  /** The public identifier the app sends with its secret; `id` is the row. */
+  client_key: string;
   /** Stand-ins for the argon2id hashes; never returned. */
   client_secret_hash: string;
   previous_secret_hash: string | null;

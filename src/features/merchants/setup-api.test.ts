@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import type { ApiClient } from "@/lib/api/client";
-import { createMerchantSetupApi } from "./setup-api";
+import { dashboardReply } from "@/lib/api/identity-transport";
+import { createMerchantSetupApi, secretReplySchema, toApiClient } from "./setup-api";
 
 const reply = (data: unknown) => ({ resultCode: 200, success: true, message: "OK", data });
 
@@ -62,5 +63,37 @@ describe("merchant setup API: users and API keys", () => {
       expect.anything()
     );
     expect(clients).toEqual({ items: [], roles: [], total: 0 });
+  });
+});
+
+describe("API keys from identity", () => {
+  it("reads the client key from identity's camelCase reply", () => {
+    const reply = dashboardReply({
+      resultCode: 201,
+      success: true,
+      message: "Created",
+      data: {
+        client: {
+          id: 4,
+          name: "Shop integration",
+          environment: "SANDBOX",
+          clientKey: "sandbox_m12_9f2c4a1b0d3e5f67",
+          accessTokenTtlSeconds: 3600,
+          roles: ["MERCHANT_MAKER"],
+          status: "ACTIVE",
+          statusDescription: null,
+          previousSecretExpiresAt: null,
+          lastUsedAt: null,
+          createdAt: "2026-12-21T09:00:00Z",
+          updatedAt: "2026-12-21T09:00:00Z",
+        },
+        clientSecret: "shown-once",
+      },
+    }) as { data: unknown };
+
+    const { client, client_secret } = secretReplySchema.parse(reply.data);
+
+    expect(toApiClient(client).clientKey).toBe("sandbox_m12_9f2c4a1b0d3e5f67");
+    expect(client_secret).toBe("shown-once");
   });
 });

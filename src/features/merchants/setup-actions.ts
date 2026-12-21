@@ -722,7 +722,7 @@ export async function merchantUserAction(input: unknown): Promise<ActionResult> 
 
 /** A key's one-time secret, for the dialog that shows it once. */
 export type SecretResult = ActionResult & {
-  secret: { clientId: string; clientSecret: string } | null;
+  secret: { clientKey: string; clientSecret: string } | null;
 };
 
 const apiRoles = z
@@ -758,7 +758,7 @@ function withSecret(result: ActionResult, reply: SetupWriteReply | null): Secret
   const parsed = reply?.success ? secretReplySchema.safeParse(reply.data) : null;
   const secret =
     parsed?.success && parsed.data.client_secret
-      ? { clientId: parsed.data.client.client_id, clientSecret: parsed.data.client_secret }
+      ? { clientKey: parsed.data.client.client_key, clientSecret: parsed.data.client_secret }
       : null;
   return { ...result, secret };
 }
