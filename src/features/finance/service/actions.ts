@@ -28,11 +28,7 @@ import {
   type ReportPage,
   type RevenueReport,
   type ServiceError,
-  type WalletPaymentsReport,
-  type WalletSummaryReport,
 } from "./model";
-import { PLATFORM_PAYMENT_STATUSES } from "../platform-payments";
-import { WALLET_STATUSES } from "../wallets/model";
 
 export type ReportReply<T> =
   { success: true; data: T } | { success: false; message: string; error?: ServiceError };
@@ -127,27 +123,6 @@ const findingsSchema = z.object({
   accountId: digits,
 });
 
-const walletSummarySchema = z
-  .object({
-    ...paged,
-    ...range,
-    ownerId: filter(100),
-    purposeCode: filter(64),
-    currency: filter(3),
-    status: z.enum(["", ...WALLET_STATUSES]),
-  })
-  .superRefine(requiredRange);
-const walletPaymentsSchema = z
-  .object({
-    ...paged,
-    ...range,
-    walletId: filter(64),
-    ownerId: filter(100),
-    currency: filter(3),
-    status: z.enum(["", ...PLATFORM_PAYMENT_STATUSES]),
-  })
-  .superRefine(requiredRange);
-
 const reply = <T>(result: ServiceRead<T>): ReportReply<T> =>
   result.ok
     ? { success: true, data: result.data }
@@ -239,21 +214,5 @@ export async function loadFindingsAction(
 ): Promise<ReportReply<ReportPage<FindingRow>>> {
   return run(LEDGER, "You can't view reconcile findings", findingsSchema, input, (api, value) =>
     api.findings(value)
-  );
-}
-
-export async function loadWalletSummaryAction(
-  input: unknown
-): Promise<ReportReply<WalletSummaryReport>> {
-  return run(LEDGER, "You can't view wallet reports", walletSummarySchema, input, (api, value) =>
-    api.walletSummary(value)
-  );
-}
-
-export async function loadWalletPaymentsAction(
-  input: unknown
-): Promise<ReportReply<WalletPaymentsReport>> {
-  return run(LEDGER, "You can't view wallet reports", walletPaymentsSchema, input, (api, value) =>
-    api.walletPayments(value)
   );
 }

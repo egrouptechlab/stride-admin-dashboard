@@ -162,8 +162,6 @@ The Finance workspace reads stride-finance-service (the ledger) directly, not th
 | Float                      | `GET /reports/float`                                        |
 | Revenue and costs          | `GET /reports/revenue?from=&to=`                            |
 | Holds                      | `GET /reports/holds`                                        |
-| Wallet summary             | `GET /reports/wallets/summary?from=&to=`                    |
-| Wallet payments            | `GET /reports/wallets/payments?from=&to=`                   |
 
 Periods are East Africa days sent as UTC instants (`from` included, `to` excluded, at most 366 days); pages count from 0 on the wire and hold 1–100 rows. Adjustments still read the in-process mock until the service has routes for them. The client is `src/lib/api/finance-service.ts`; the feature is in `src/features/finance/service/`.
 
@@ -173,20 +171,6 @@ Periods are East Africa days sent as UTC instants (`from` included, `to` exclude
 | `FINANCE_SERVICE_TIMEOUT_MS`        | `10000` | Per-request timeout (the header light uses 3 s)                                  |
 | `FINANCE_SERVICE_DASHBOARD_API_KEY` | none    | Sent as `X-Dashboard-Api-Key` on `/reports/**`; without it nothing is called     |
 | `FINANCE_SERVICE_OPS_TOKEN`         | none    | Sent as `X-Finance-Ops-Token` on `/ops/refunds/**`; without it no refund is sent |
-
-#### Department wallets (`/finance/wallets`)
-
-Wallets are budgets of Stride's own money that Finance allocates to a department; allocations post nothing to the ledger. The screens: the register (`GET /wallets` plus each wallet's `/balance`), and a wallet's page with its allocations (propose, approve or reject by a second person, return unspent budget) and its payments (the platform-payment queue and propose dialog, drawn from the wallet's budget). Opening, suspending, reactivating and closing a wallet are on the register and the wallet's page.
-
-A wallet's **Statement** tab (`GET /wallets/{id}/statement`) shows its budget movements for a period of East Africa Time days (the last 30 by default, at most 366; sent as UTC instants): the budget available and reserved before the period and at its end, then each movement (budget added or returned, reserved, released, spent) with the position it left and who moved it. The two positions are the service's, whatever page is shown. Anyone who can view reports can export the period as CSV. A merchant wallet's statement is the ledger account statement, not this one.
-
-The register filters by status, department, purpose and currency; the allocations tab by type and status; the payments tab by status. All three page through every match, with filters and page in the address. A budget return takes cents, because a provider's fee can leave them in a wallet and Finance closes a wallet only once it is empty; allocations and payments stay whole amounts.
-
-Two reports read `/reports/wallets/**` with the dashboard key, like the other Finance reports. **Wallet summary** (`/finance/wallet-summary`) shows each wallet's budget now and its movements and fees in the period, and calls out a budget that doesn't agree with its movements. **Wallet payments** (`/finance/wallet-payments`) lists payments proposed in the period with their fees. Both total per currency over every match, default to the last 30 days, export as CSV, and take `psp.ledger.view` (export also `psp.report.view`).
-
-Unlike every other Finance route, `/wallets/**` accepts **only Identity's signed grants** for audience `psp.finance`: no ops token, no dashboard key. The portal exchanges the signed-in user's session token at Identity (`POST /identity/auth/validate?audience=psp.finance`, signed grants live 60 s, reads reuse one for 20 s, writes always take a fresh one) and forwards `X-User-Id`, `X-User-Roles` and `X-User-Grants-Signed`. So wallets need **identity mode** (`IDENTITY_API_BASE_URL`); in mock mode the wallet pages say so. Finance then requires the `FINANCE_TEAM` role at global scope in Identity, which is separate from the portal's own `PSP_FINANCE` role and must be assigned to each Finance user who works on wallets. Finance answers `404` on every wallet route until its `app.wallets.enabled` is on.
-
-In the portal, reading wallets takes `psp.ledger.view`, proposing allocations and payments `psp.platform.propose`, and deciding them, returning budget and managing wallets `psp.platform.approve`. Finance enforces its own Finance-team check regardless.
 
 ## Scripts
 

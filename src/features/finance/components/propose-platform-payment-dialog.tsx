@@ -12,9 +12,7 @@ import { formatMoney, parseWholeAmount } from "@/lib/money";
 import { randomId } from "@/lib/random-id";
 import { cn } from "@/lib/utils";
 import { proposePlatformPaymentAction } from "../platform-payment-actions";
-import { proposeWalletPaymentAction } from "../wallets/actions";
 import {
-  DESTINATION_TYPE_LABELS,
   MAX_ACCOUNT_REFERENCE,
   MAX_BANK_ACCOUNT_NAME,
   MAX_BANK_ACCOUNT_NUMBER,
@@ -32,28 +30,23 @@ import {
 const HINT =
   "Finance keeps no payee list: type who is being paid and where. Another person must approve before any money moves. Payments are never edited; to change one, reject it and propose again.";
 
-/** A department wallet the payment is drawn from; absent for a platform payment. */
-export type PaymentWallet = { walletId: string; currency: string; name: string };
-
-const WALLET_HINT =
-  "Finance keeps no payee list: type who is being paid and where. The payment is drawn from this wallet's budget once another person approves it; nothing moves before that. Payments are never edited; to change one, reject it and propose again.";
-
-const DESTINATION_OPTIONS: { value: PlatformDestinationType; label: string }[] = (
-  Object.keys(DESTINATION_TYPE_LABELS) as PlatformDestinationType[]
-).map((value) => ({ value, label: DESTINATION_TYPE_LABELS[value] }));
+const DESTINATION_OPTIONS: { value: PlatformDestinationType; label: string }[] = [
+  { value: "MPESA", label: "M-Pesa number" },
+  { value: "BANK", label: "Bank" },
+  { value: "IM_ACCOUNT", label: "I&M account" },
+  { value: "PAYBILL", label: "Paybill" },
+  { value: "TILL", label: "Till" },
+];
 
 /** "Propose platform payment" and its dialog; `floats` are the payout floats a payment can be drawn from. */
 export function ProposePlatformPaymentButton({
   floats,
   disabledReason,
   availabilityMessageId,
-  wallet,
 }: {
   floats: PlatformFloat[];
   disabledReason?: string;
   availabilityMessageId?: string;
-  /** Draws the payment from this wallet's budget instead of paying as the platform. */
-  wallet?: PaymentWallet;
 }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -64,21 +57,19 @@ export function ProposePlatformPaymentButton({
         disabled={Boolean(disabledReason)}
         aria-describedby={availabilityMessageId}
       >
-        {wallet ? "Pay from wallet" : "Initiate payment"}
+        Initiate payment
       </Button>
       <ActionDialog
         open={open}
         busy={busy}
         onClose={() => setOpen(false)}
-        title={wallet ? "Pay from wallet" : "Initiate payment"}
-        summary={wallet ? wallet.name : undefined}
-        description={wallet ? WALLET_HINT : HINT}
+        title="Initiate payment"
+        description={HINT}
         size="wide"
       >
         {open && (
           <ProposePlatformPaymentForm
             floats={floats}
-            wallet={wallet}
             onBusy={setBusy}
             onClose={() => setOpen(false)}
           />
@@ -125,12 +116,10 @@ function Field({
  */
 function ProposePlatformPaymentForm({
   floats,
-  wallet,
   onBusy,
   onClose,
 }: {
   floats: PlatformFloat[];
-  wallet?: PaymentWallet;
   onBusy: (busy: boolean) => void;
   onClose: () => void;
 }) {
@@ -156,13 +145,8 @@ function ProposePlatformPaymentForm({
     onClose();
     toast.success(message, {
       action: {
-        label: wallet ? "Open wallet payments" : "Open platform payments",
-        onClick: () =>
-          router.push(
-            wallet
-              ? `/finance/wallets/${wallet.walletId}?tab=payments`
-              : "/finance/platform-payments"
-          ),
+        label: "Open platform payments",
+        onClick: () => router.push("/finance/platform-payments"),
       },
     });
     router.refresh();
@@ -230,8 +214,7 @@ function ProposePlatformPaymentForm({
         event.preventDefault();
         if (!ready || submit.busy) return;
         void submit.run(
-          (wallet ? proposeWalletPaymentAction : proposePlatformPaymentAction)({
-            ...(wallet ? { walletId: wallet.walletId } : {}),
+          proposePlatformPaymentAction({
             reference,
             payeeName: payee,
             destinationType: type,
@@ -254,7 +237,7 @@ function ProposePlatformPaymentForm({
             payoutAccountId: Number(floatId),
             payoutAccountIdentifier: selected?.identifier ?? "",
             amount: value,
-            currency: wallet?.currency ?? "KES",
+            currency: "KES",
             narration: note,
             ...(invoiceReference.trim() ? { invoiceReference: invoiceReference.trim() } : {}),
           }),
@@ -355,7 +338,7 @@ function ProposePlatformPaymentForm({
         <MoneyInput
           label="Amount"
           name="amount"
-          currency={wallet?.currency ?? "KES"}
+          currency="KES"
           value={value}
           onChange={setValue}
           errors={errors}
@@ -395,10 +378,8 @@ function ProposePlatformPaymentForm({
           {submit.busy
             ? "Proposing…"
             : whole !== null && payee
-              ? `Propose ${formatMoney(whole, wallet?.currency ?? "KES")} to ${payee}`
-              : wallet
-                ? "Propose wallet payment"
-                : "Propose platform payment"}
+              ? `Propose ${formatMoney(whole, "KES")} to ${payee}`
+              : "Propose platform payment"}
         </Button>
       </div>
     </form>

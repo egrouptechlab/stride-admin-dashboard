@@ -20,10 +20,6 @@ import type {
   MerchantBalancesReport,
   ReportPage,
   RevenueReport,
-  WalletPaymentRow,
-  WalletPaymentsReport,
-  WalletSummaryReport,
-  WalletSummaryRow,
 } from "./model";
 
 /** An exact amount as the service writes it: a decimal string, never rounded on the way. */
@@ -184,70 +180,6 @@ export const holdsSchema: z.ZodType<HoldsReport> = z.object({
   page: page(holdRowSchema),
   totalsByStatus: counts,
   amountByCurrency: z.array(currencyAmount),
-});
-
-/** The budget figures a wallet row and a currency's totals share. */
-const walletFigures = {
-  currency: z.string(),
-  available: amount,
-  reserved: amount,
-  allocated: amount,
-  returned: amount,
-  captured: amount,
-  released: amount,
-  fees: amount,
-};
-
-const walletSummaryRowSchema: z.ZodType<WalletSummaryRow> = z.object({
-  walletId: z.string(),
-  displayName: z.string(),
-  purposeCode: z.string(),
-  ownerId: z.string(),
-  status: z.string(),
-  ...walletFigures,
-  balanceMatchesMovements: z.boolean(),
-});
-
-export const walletSummarySchema: z.ZodType<WalletSummaryReport> = z.object({
-  from: z.string(),
-  to: z.string(),
-  wallets: page(walletSummaryRowSchema),
-  totals: z.array(z.object(walletFigures)),
-});
-
-const walletPaymentRowSchema: z.ZodType<WalletPaymentRow> = z.object({
-  paymentId: z.string(),
-  walletId: z.string(),
-  displayName: z.string(),
-  ownerId: z.string(),
-  reference: z.string(),
-  payeeName: z.string(),
-  destinationType: z.string(),
-  amount,
-  totalDebit: nullableAmount,
-  fee: nullableAmount,
-  currency: z.string(),
-  status: z.string(),
-  proposedBy: nullableId,
-  approvedBy: nullableId,
-  payoutId: text,
-  failureCode: text,
-  proposedAt: z.string(),
-});
-
-export const walletPaymentsSchema: z.ZodType<WalletPaymentsReport> = z.object({
-  from: z.string(),
-  to: z.string(),
-  payments: page(walletPaymentRowSchema),
-  totals: z.array(
-    z.object({
-      currency: z.string(),
-      status: z.string(),
-      count: z.number().int(),
-      amount,
-      fees: amount,
-    })
-  ),
 });
 
 const merchantBalanceRowSchema: z.ZodType<MerchantBalanceRow> = z.object({

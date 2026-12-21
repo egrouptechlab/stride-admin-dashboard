@@ -5,7 +5,6 @@ import {
   BanknoteArrowUp,
   BookOpen,
   ChartColumn,
-  ClipboardList,
   Coins,
   FilePenLine,
   GitCompareArrows,
@@ -29,7 +28,6 @@ import {
   Undo2,
   UserCog,
   Wallet,
-  WalletCards,
   type LucideIcon,
 } from "lucide-react";
 import { PERMISSIONS } from "@/lib/auth/catalog";
@@ -304,24 +302,6 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           href: "/finance/platform-payments",
           permissions: [PERMISSIONS.platformPropose, PERMISSIONS.platformApprove],
           icon: HandCoins,
-        },
-        {
-          label: "Wallets",
-          href: "/finance/wallets",
-          permissions: [PERMISSIONS.ledgerView],
-          icon: WalletCards,
-        },
-        {
-          label: "Wallet summary",
-          href: "/finance/wallet-summary",
-          permissions: [PERMISSIONS.ledgerView],
-          icon: ClipboardList,
-        },
-        {
-          label: "Wallet payments",
-          href: "/finance/wallet-payments",
-          permissions: [PERMISSIONS.ledgerView],
-          icon: ReceiptText,
         },
         {
           label: "Revenue and costs",

@@ -111,9 +111,6 @@ describe("featuresFor", () => {
       "FIN-02": "/finance/accounts",
       "FIN-04": "/finance/reconciliation",
       "FIN-05": "/finance/holds",
-      "FIN-WAL": "/finance/wallets",
-      "FIN-WAL-SUM": "/finance/wallet-summary",
-      "FIN-WAL-PAY": "/finance/wallet-payments",
       "FIN-08": "/finance/revenue",
     });
     expect(

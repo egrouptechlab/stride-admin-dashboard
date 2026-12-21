@@ -3,7 +3,6 @@
  * destinations and refusals. Client-safe: nothing here reads the session or calls a service.
  */
 import { payoutAccountIdOf } from "./float";
-import type { StatusTone } from "@/components/ui/status-badge";
 import { REFUND_STATUS_LABELS } from "./refunds";
 
 export type PlatformDestinationType = "MPESA" | "BANK" | "PAYBILL" | "TILL" | "IM_ACCOUNT";
@@ -49,24 +48,6 @@ export const PLATFORM_PAYMENT_STATUSES = [
 export const PLATFORM_STATUS_LABELS: Readonly<Record<string, string>> = {
   ...REFUND_STATUS_LABELS,
   SUCCEEDED: "Paid",
-};
-
-export const PLATFORM_STATUS_TONES: Readonly<Record<string, StatusTone>> = {
-  PENDING_APPROVAL: "warning",
-  REJECTED: "neutral",
-  REQUESTED: "info",
-  HELD: "info",
-  REFUSED: "danger",
-  FAILED: "danger",
-  SUCCEEDED: "success",
-};
-
-export const DESTINATION_TYPE_LABELS: Record<PlatformDestinationType, string> = {
-  MPESA: "M-Pesa number",
-  BANK: "Bank",
-  IM_ACCOUNT: "I&M account",
-  PAYBILL: "Paybill",
-  TILL: "Till",
 };
 
 export const MAX_PLATFORM_REFERENCE = 150;
