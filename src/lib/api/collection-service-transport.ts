@@ -96,6 +96,20 @@ export interface DirectServiceSettings {
    * dashboard key nor the gateway's identity headers. They take reads and writes alike.
    */
   ops?: { prefixes: readonly string[]; tokenHeader: string; token: string; tokenEnv: string };
+  /**
+   * Routes the service authenticates from Identity's signed grants for its own audience (finance
+   * wallets): the signed-in user's session token is exchanged at Identity for a short-lived signed
+   * token, and that, with the user and roles Identity names, is all the request carries. They take
+   * reads and writes alike.
+   */
+  signed?: {
+    prefixes: readonly string[];
+    /** Identity's audience for this service, e.g. `psp.finance`. */
+    audience: string;
+    /** Identity's base URL including `/api/v1`; empty when identity mode is off. */
+    identityBaseUrl: string;
+    identityTimeoutMs: number;
+  };
   baseUrl: string;
   timeoutMs: number;
   userId: string;
@@ -144,6 +158,78 @@ function refusal(label: string, status: number, body: unknown): string {
   return typeof envelope.errorCode === "string" ? `${message} (${envelope.errorCode})` : message;
 }
 
+/** What Identity vouches for about a user, for one audience: forwarded as the service's identity headers. */
+export interface SignedIdentity {
+  userId: string;
+  roles: string;
+  signedGrants: string;
+}
+
+/** A signed token lives 60 s at Identity; reads reuse one for this long, writes always take a fresh one. */
+const SIGNED_READ_REUSE_MS = 20_000;
+const SIGNED_CACHE_LIMIT = 200;
+const signedReads = new Map<string, { identity: SignedIdentity; expires: number }>();
+
+/**
+ * Exchanges the user's session token for Identity's signed grants (`POST /identity/auth/validate`).
+ * Identity refusing the session is a 401 the screen can show; anything else (Identity down, no
+ * signing key) is a failure to reach it, never a service answer.
+ */
+async function signedIdentity(
+  signed: NonNullable<DirectServiceSettings["signed"]>,
+  token: string,
+  correlationId: string,
+  fresh: boolean
+): Promise<SignedIdentity> {
+  const key = `${signed.audience}|${token}`;
+  const now = Date.now();
+  const kept = signedReads.get(key);
+  if (!fresh && kept && kept.expires > now) return kept.identity;
+
+  const url = new URL(`${signed.identityBaseUrl}/identity/auth/validate`);
+  url.searchParams.set("audience", signed.audience);
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${token}`,
+        "x-correlation-id": correlationId,
+      },
+      cache: "no-store",
+      signal: AbortSignal.timeout(signed.identityTimeoutMs),
+    });
+  } catch (error) {
+    throw new ApiTransportError(
+      "network",
+      "Could not reach the identity service to sign you in to Finance",
+      undefined,
+      {
+        cause: error,
+      }
+    );
+  }
+  if (response.status === 401 || response.status === 403)
+    throw new ApiTransportError("http", "Your sign-in was refused. Sign in again.", 401);
+  const userId = response.headers.get("X-User-Id");
+  const grants = response.headers.get("X-User-Grants-Signed");
+  if (!response.ok || !userId || !grants)
+    throw new ApiTransportError(
+      "network",
+      `The identity service could not sign your Finance access (${response.status})`,
+      response.status
+    );
+  const identity = {
+    userId,
+    roles: response.headers.get("X-User-Roles") ?? "",
+    signedGrants: grants,
+  };
+  if (signedReads.size >= SIGNED_CACHE_LIMIT) signedReads.clear();
+  signedReads.set(key, { identity, expires: now + SIGNED_READ_REUSE_MS });
+  return identity;
+}
+
 /**
  * A backend service called directly rather than through the BFF: collection-service, and
  * payout-service (lib/api/payout-service.ts). Dashboard routes carry the dashboard key; the rest
@@ -181,7 +267,11 @@ export class DirectServiceTransport implements ApiTransport {
     if (!baseUrl) fail(new ApiTransportError("network", `${envPrefix}_BASE_URL is not set`));
     // Only the dashboard's configuration routes take writes: a POST to `/charge` would start a
     // real payment request (and to `/payout`, a real payout), so lookups stay read-only.
-    if (request.method !== "GET" && !ops && !under(writablePrefixes))
+    const signed =
+      this.settings.signed && under(this.settings.signed.prefixes)
+        ? this.settings.signed
+        : undefined;
+    if (request.method !== "GET" && !ops && !signed && !under(writablePrefixes))
       fail(new ApiTransportError("network", `Lookups against ${label} are read-only`));
     if (config && !dashboardApiKey)
       fail(new ApiTransportError("network", `${envPrefix}_DASHBOARD_API_KEY is not set`));
@@ -189,6 +279,27 @@ export class DirectServiceTransport implements ApiTransport {
     if (ops && !ops.token) fail(new ApiTransportError("network", `${ops.tokenEnv} is not set`));
     if (ops && request.actorId === undefined)
       fail(new ApiTransportError("network", `An acting user is required for ${label} operations`));
+    if (signed && !signed.identityBaseUrl)
+      fail(new ApiTransportError("network", "IDENTITY_API_BASE_URL is not set"));
+    if (signed && !request.token)
+      fail(new ApiTransportError("network", `A signed-in user is required for ${label} wallets`));
+    let identity: SignedIdentity | undefined;
+    if (signed) {
+      try {
+        identity = await signedIdentity(
+          signed,
+          request.token!,
+          request.correlationId,
+          request.method !== "GET"
+        );
+      } catch (error) {
+        return fail(
+          error instanceof ApiTransportError
+            ? error
+            : new ApiTransportError("network", String(error))
+        );
+      }
+    }
 
     const url = new URL(`${baseUrl}/${request.path.replace(/^\//, "")}`);
     for (const [key, value] of Object.entries(request.query ?? {}))
@@ -205,18 +316,24 @@ export class DirectServiceTransport implements ApiTransport {
           Accept: "application/json",
           ...(hasBody ? { "Content-Type": "application/json" } : {}),
           "x-correlation-id": request.correlationId,
-          ...(ops
-            ? { [ops.tokenHeader]: ops.token, "X-User-Id": String(request.actorId) }
-            : config
-              ? { "X-Dashboard-Api-Key": dashboardApiKey }
-              : {
-                  "X-User-Id": userId,
-                  "X-User-Roles": roles,
-                  "X-User-Grants": JSON.stringify({
-                    organisationId: Number(organisationId),
-                    ...this.settings.grants,
+          ...(identity
+            ? {
+                "X-User-Id": identity.userId,
+                "X-User-Roles": identity.roles,
+                "X-User-Grants-Signed": identity.signedGrants,
+              }
+            : ops
+              ? { [ops.tokenHeader]: ops.token, "X-User-Id": String(request.actorId) }
+              : config
+                ? { "X-Dashboard-Api-Key": dashboardApiKey }
+                : {
+                    "X-User-Id": userId,
+                    "X-User-Roles": roles,
+                    "X-User-Grants": JSON.stringify({
+                      organisationId: Number(organisationId),
+                      ...this.settings.grants,
+                    }),
                   }),
-                }),
         },
         cache: "no-store",
         signal: AbortSignal.timeout(timeoutMs),

@@ -344,6 +344,28 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       href: "/finance/platform-payments",
     },
     {
+      id: "FIN-WAL",
+      name: "Wallets",
+      summary:
+        "Department budgets of Stride's own money: allocations and payments, each approved by a second person",
+      opensWith: [P.ledgerView],
+      href: "/finance/wallets",
+    },
+    {
+      id: "FIN-WAL-SUM",
+      name: "Wallet summary",
+      summary: "Each department wallet's budget, movements and fees for a period, per currency",
+      opensWith: [P.ledgerView],
+      href: "/finance/wallet-summary",
+    },
+    {
+      id: "FIN-WAL-PAY",
+      name: "Wallet payments",
+      summary: "Payments proposed from department wallets, totalled by currency and status",
+      opensWith: [P.ledgerView],
+      href: "/finance/wallet-payments",
+    },
+    {
       id: "FIN-08",
       name: "Revenue and costs",
       summary: "Fee revenue, provider fees, excise duty and commission for a period",

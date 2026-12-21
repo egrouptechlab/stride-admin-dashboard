@@ -215,8 +215,11 @@ export function ChargeReport({
   const [error, setError] = useState<ServiceError | string | null>(initialError);
   const [pending, startTransition] = useTransition();
   const latest = useRef(0);
+  /** The newest query asked for, ahead of the render that shows it. */
+  const asked = useRef(initialQuery);
 
   const load = useCallback((next: ChargeReportQuery) => {
+    asked.current = next;
     setQuery(next);
     const ticket = ++latest.current;
     startTransition(async () => {
@@ -228,7 +231,8 @@ export function ChargeReport({
       } else setError(reply.error ?? reply.message);
     });
   }, []);
-  const update = (change: Partial<ChargeReportQuery>) => load({ ...query, page: 1, ...change });
+  const update = (change: Partial<ChargeReportQuery>) =>
+    load({ ...asked.current, page: 1, ...change });
 
   const rows = useMemo(() => data?.records ?? [], [data]);
   const sorted = useClientSort(rows, columns);
@@ -369,7 +373,8 @@ export function ChargeReport({
                   : 25
               }
               totalItems={data.totalRecords}
-              onPageChange={(page) => load({ ...query, page })}
+              // A size change also asks for page 1: the newest query already has the new size.
+              onPageChange={(page) => load({ ...asked.current, page })}
               onPageSizeChange={(size) => update({ pageSize: size })}
             />
           </div>

@@ -10,7 +10,6 @@ import { z } from "zod";
 import { actionResult, invalidInput, type ActionResult } from "@/lib/api/action-result";
 import { PERMISSIONS } from "@/lib/auth/catalog";
 import { requireSession, sessionCan } from "@/lib/auth/session-server";
-import { parseWholeAmount } from "@/lib/money";
 import { COULD_NOT_SAVE, type RefundWrite } from "./refunds-api";
 import {
   approvePlatformPayment,
@@ -20,68 +19,18 @@ import {
   type ProposePlatformPaymentBody,
 } from "./platform-payments-api";
 import {
-  MAX_INVOICE_REFERENCE,
-  MAX_NARRATION,
-  MAX_PAYEE_NAME,
-  MAX_PLATFORM_REFERENCE,
   PLATFORM_PROPOSED_MESSAGE,
   PLATFORM_STATUS_LABELS,
-  validateDestination,
-  type DestinationInput,
   platformRefusalMessage,
 } from "./platform-payments";
+import { buildProposalBody, proposalShape } from "./platform-payment-proposal";
 
-const text = (max: number) => z.string().trim().min(1).max(max);
-const optionalText = z.string().trim().max(100).optional();
-
-const proposeInput = z.strictObject({
-  reference: z.string().min(1).max(MAX_PLATFORM_REFERENCE),
-  payeeName: text(MAX_PAYEE_NAME),
-  destinationType: z.enum(["MPESA", "BANK", "PAYBILL", "TILL", "IM_ACCOUNT"]),
-  phoneNumber: optionalText,
-  bankCode: optionalText,
-  bankAccountNumber: optionalText,
-  bankAccountName: optionalText,
-  shortCode: optionalText,
-  accountReference: optionalText,
-  payoutAccountId: z.number().int().positive(),
-  payoutAccountIdentifier: text(40),
-  amount: z.string(),
-  currency: z.literal("KES"),
-  narration: text(MAX_NARRATION),
-  invoiceReference: z.string().trim().max(MAX_INVOICE_REFERENCE).optional(),
-});
+const proposeInput = z.strictObject({ ...proposalShape, currency: z.literal("KES") });
 const approveInput = z.strictObject({ paymentId: z.uuid() });
 const rejectInput = z.strictObject({
   paymentId: z.uuid(),
   reason: z.string().trim().min(3).max(200),
 });
-
-/** The body fields that name where the money goes, for the destination's own type only. */
-function destinationFields(destination: DestinationInput): Partial<ProposePlatformPaymentBody> {
-  switch (destination.type) {
-    case "MPESA":
-      return { phoneNumber: destination.phoneNumber };
-    case "BANK":
-      return {
-        bankCode: destination.bankCode,
-        bankAccountNumber: destination.bankAccountNumber,
-        bankAccountName: destination.bankAccountName,
-      };
-    case "IM_ACCOUNT":
-      return {
-        bankAccountNumber: destination.bankAccountNumber,
-        bankAccountName: destination.bankAccountName,
-      };
-    case "TILL":
-      return { shortCode: destination.shortCode };
-    case "PAYBILL":
-      return {
-        shortCode: destination.shortCode,
-        accountReference: destination.accountReference.trim(),
-      };
-  }
-}
 
 function reply<T>(result: RefundWrite<T>, success: (data: T) => string): ActionResult {
   if (result.ok) return actionResult(200, success(result.data));
@@ -113,9 +62,6 @@ async function guarded<S extends z.ZodType>(
   }
 }
 
-const invalid = (fieldErrors: Record<string, string>) =>
-  actionResult(422, "Check the highlighted fields", undefined, fieldErrors);
-
 export async function proposePlatformPaymentAction(input: unknown): Promise<ActionResult> {
   return guarded(
     [PERMISSIONS.platformPropose],
@@ -123,56 +69,14 @@ export async function proposePlatformPaymentAction(input: unknown): Promise<Acti
     proposeInput,
     input,
     async (value, actorId) => {
-      const typed = value.amount.trim();
-      // A payment moves money: zero is refused here, as fractions are, before any call.
-      const whole = parseWholeAmount(typed, { min: BigInt(1) });
-      const problem = !typed
-        ? "Required"
-        : whole === null
-          ? parseWholeAmount(typed) === "0"
-            ? "Enter an amount of at least 1"
-            : "Whole amounts only, e.g. 1,500"
-          : whole.length > 15
-            ? "Too large"
-            : null;
-      if (problem || whole === null) return invalid({ amount: problem ?? "Check this field" });
-
-      const bankFields = {
-        bankCode: value.bankCode ?? "",
-        bankAccountNumber: value.bankAccountNumber ?? "",
-        bankAccountName: value.bankAccountName ?? "",
-      };
-      const destination = {
-        MPESA: { type: "MPESA", phoneNumber: value.phoneNumber ?? "" },
-        BANK: { type: "BANK", ...bankFields },
-        IM_ACCOUNT: {
-          type: "IM_ACCOUNT",
-          bankAccountNumber: bankFields.bankAccountNumber,
-          bankAccountName: bankFields.bankAccountName,
-        },
-        TILL: { type: "TILL", shortCode: value.shortCode ?? "" },
-        PAYBILL: {
-          type: "PAYBILL",
-          shortCode: value.shortCode ?? "",
-          accountReference: value.accountReference ?? "",
-        },
-      }[value.destinationType] as DestinationInput;
-      const checked = validateDestination(destination, whole);
-      if (!checked.ok) return invalid(checked.fieldErrors);
-
-      const body: ProposePlatformPaymentBody = {
-        reference: value.reference,
-        payeeName: value.payeeName,
-        destinationType: value.destinationType,
-        ...destinationFields(destination),
-        payoutAccountId: value.payoutAccountId,
-        payoutAccountIdentifier: value.payoutAccountIdentifier,
-        amount: Number(whole),
-        currency: value.currency,
-        narration: value.narration,
-        ...(value.invoiceReference ? { invoiceReference: value.invoiceReference } : {}),
-      };
-      const result = await proposePlatformPayment(platformPaymentsClient(), actorId, body);
+      const proposal = buildProposalBody(value, value.currency);
+      if (!proposal.ok)
+        return actionResult(422, "Check the highlighted fields", undefined, proposal.fieldErrors);
+      const result = await proposePlatformPayment(
+        platformPaymentsClient(),
+        actorId,
+        proposal.body as ProposePlatformPaymentBody
+      );
       if (result.ok) revalidatePath("/finance/platform-payments");
       return reply(result, () => PLATFORM_PROPOSED_MESSAGE);
     }

@@ -305,7 +305,7 @@ export function HoldsRegister({
             page={query.page}
             pageSize={query.pageSize as PageSize}
             totalItems={data.page.totalRecords}
-            onPageChange={(page) => list.load({ ...query, page })}
+            onPageChange={list.toPage}
             onPageSizeChange={(pageSize) => list.update({ pageSize })}
             hint={query.status === "ACTIVE" ? "Oldest held first" : "Newest first"}
           />

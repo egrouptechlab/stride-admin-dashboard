@@ -92,8 +92,11 @@ export function useReportList<Q extends { page: number }, D>(
   const [pending, startTransition] = useTransition();
   const latest = useRef(0);
   const loader = useRef(load);
+  /** The newest query asked for, ahead of the render that shows it. */
+  const asked = useRef(initialQuery);
 
   const fetchPage = useCallback((next: Q) => {
+    asked.current = next;
     setQuery(next);
     const ticket = ++latest.current;
     startTransition(async () => {
@@ -107,8 +110,13 @@ export function useReportList<Q extends { page: number }, D>(
   }, []);
 
   /** Changes filters and goes back to the first page. */
-  const update = (change: Partial<Q>) => fetchPage({ ...query, page: 1, ...change });
-  return { query, data, error, pending, load: fetchPage, update };
+  const update = (change: Partial<Q>) => fetchPage({ ...asked.current, page: 1, ...change });
+  /**
+   * Turns the page. Works from the newest query, not the rendered one: a page size change also
+   * asks for page 1 in the same breath, and must not be undone by it.
+   */
+  const toPage = (page: number) => fetchPage({ ...asked.current, page });
+  return { query, data, error, pending, load: fetchPage, update, toPage };
 }
 
 /** Text typed into a filter, applied once typing pauses. */

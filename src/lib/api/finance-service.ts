@@ -14,7 +14,9 @@ import { readSessionToken } from "./session-api";
  * (`/ops/adjustments/**`, `/ops/entries/:id/reversal`) and float funding, withdrawal and
  * collection settlement (`/holds/*`) are the only writes: they carry the ops token
  * and the signed-in user as the actor (`X-User-Id`), and finance-service holds each refund for a
- * second person to decide.
+ * second person to decide. Department wallets (`/wallets/**`) are different: Finance accepts only
+ * Identity's signed grants for the `psp.finance` audience, so the transport exchanges the user's
+ * session for one (`signed` below) and sends no ops token or dashboard key.
  */
 
 /** Money fields in finance-service reports: kept as exact decimal strings. */
@@ -73,6 +75,14 @@ export function financeServiceSettings(
       tokenHeader: "X-Finance-Ops-Token",
       token: env.FINANCE_SERVICE_OPS_TOKEN ?? "",
       tokenEnv: "FINANCE_SERVICE_OPS_TOKEN",
+    },
+    // Wallet routes take no ops token: Finance verifies Identity's signed grants for `psp.finance`.
+    signed: {
+      prefixes: ["/wallets"],
+      audience: "psp.finance",
+      identityBaseUrl: serviceBaseUrl(env.IDENTITY_API_BASE_URL),
+      identityTimeoutMs:
+        Number(env.IDENTITY_API_TIMEOUT_MS) > 0 ? Number(env.IDENTITY_API_TIMEOUT_MS) : 10_000,
     },
     exactKeys: FINANCE_EXACT_KEYS,
     baseUrl: serviceBaseUrl(env.FINANCE_SERVICE_BASE_URL),
