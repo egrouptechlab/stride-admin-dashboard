@@ -15,7 +15,8 @@ import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { RegisterLayout } from "@/components/data-table/register-layout";
 import { RowActions } from "@/components/data-table/row-actions";
-import { serverSortable } from "@/components/data-table/sorting";
+import { dateSortValue, withSortValues, type SortValues } from "@/components/data-table/sorting";
+import { useClientSort } from "@/components/data-table/use-client-sort";
 import { usePagedList } from "@/components/data-table/use-paged-list";
 import { DateRangePicker } from "@/components/portal/date-range-picker";
 import { buttonVariants } from "@/components/ui/button";
@@ -30,7 +31,6 @@ import {
   EFFECTIVE_LOOKS,
   FEATURE_NAMES,
   KYB_LOOKS,
-  MERCHANT_SORT_FIELDS,
   STAGE_LOOKS,
   STAGE_ORDER,
   optionName,
@@ -173,6 +173,17 @@ const columns = (options: MerchantOptions): DataColumn<MerchantSummary>[] => [
   },
 ];
 
+/** Sorts the rows on screen; the API pages the list in its own order and takes no sort. */
+const SORT_VALUES: SortValues<MerchantSummary> = {
+  merchant: (row) => row.tradingName,
+  // Pipeline order, not alphabetical; a stage the portal does not know sorts last.
+  stage: (row) => {
+    const position = STAGE_ORDER.findIndex((stage) => stage === row.stage);
+    return position < 0 ? null : position;
+  },
+  created: (row) => dateSortValue(row.createdAt),
+};
+
 /**
  * Merchants (spec ONB-01): every merchant as a table, filtered and paged by the BFF
  * (the stage is derived by the BFF, never stored).
@@ -211,6 +222,8 @@ export function MerchantRegister({
   ) : null;
 
   const page = list.data as MerchantPage;
+  const sortable = withSortValues(SORT_VALUES, columns(options));
+  const { rows, sorting } = useClientSort(page.items, sortable);
   const totals = page.totals ?? {};
   const select = (
     label: string,
@@ -326,10 +339,9 @@ export function MerchantRegister({
           framed={false}
           look="modern"
           label="Merchants"
-          columns={serverSortable(columns(options), Object.keys(MERCHANT_SORT_FIELDS))}
-          sort={query.sort}
-          onSortChange={(sort) => list.filter({ sort })}
-          rows={page.items}
+          columns={sortable}
+          {...sorting}
+          rows={rows}
           getRowId={(row) => row.id}
           loading={list.loading}
           error={list.error || undefined}

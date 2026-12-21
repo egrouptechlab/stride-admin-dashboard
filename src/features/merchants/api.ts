@@ -4,9 +4,8 @@ import type { ApiClient } from "@/lib/api/client";
 import { createEnvelopeSchema, createPaginatedSchema } from "@/lib/api/contracts";
 import type { ApiRouteTemplate } from "@/lib/api/transport";
 import { withSessionApi } from "@/lib/api/session-api";
-import { sortParam, DEFAULT_PAGE_SIZE } from "@/lib/api/list";
+import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 import { eatDayToUtcRange } from "@/lib/time";
-import { MERCHANT_SORT_FIELDS } from "./model";
 import type {
   BoardColumn,
   CheckView,
@@ -266,7 +265,6 @@ export function createMerchantsApi(client: ApiClient, token: string) {
       feature: query.feature || undefined,
       from: range?.from,
       to: range?.to,
-      sort: sortParam(query.sort, MERCHANT_SORT_FIELDS),
     };
   };
 

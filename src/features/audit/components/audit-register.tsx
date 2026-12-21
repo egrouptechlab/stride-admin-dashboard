@@ -16,7 +16,8 @@ import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { RegisterLayout } from "@/components/data-table/register-layout";
 import { RowActions } from "@/components/data-table/row-actions";
-import { serverSortable } from "@/components/data-table/sorting";
+import { dateSortValue, withSortValues, type SortValues } from "@/components/data-table/sorting";
+import { useClientSort } from "@/components/data-table/use-client-sort";
 import { usePagedList } from "@/components/data-table/use-paged-list";
 import { DateRangePicker } from "@/components/portal/date-range-picker";
 import { ExportButton } from "@/components/ui/export-button";
@@ -24,7 +25,6 @@ import { formatDateTime } from "@/lib/time";
 import { loadAuditPageAction } from "../actions";
 import { exportAuditAction } from "../export-actions";
 import {
-  AUDIT_SORT_FIELDS,
   actionLabel,
   actorLabel,
   entityLabel,
@@ -76,6 +76,13 @@ const columns: DataColumn<AuditEntryView>[] = [
   },
 ];
 
+/** Sorts the rows on screen; the API pages the list in its own order and takes no sort. */
+const SORT_VALUES: SortValues<AuditEntryView> = {
+  when: (row) => dateSortValue(row.createdAt),
+  action: (row) => actionLabel(row.action),
+};
+const sortable = withSortValues(SORT_VALUES, columns);
+
 /**
  * The audit log (spec X-05): every back office write, newest first, filtered by person, action,
  * record and EAT days. Read-only; an opened row shows what changed.
@@ -102,6 +109,7 @@ export function AuditRegister({
   const router = useRouter();
   const filtered = Boolean(query.action || query.fromDay || query.userId || query.entityType);
   const page = list.data as AuditPage;
+  const { rows, sorting } = useClientSort(page.items, sortable);
   return (
     <RegisterLayout
       stats={[
@@ -182,10 +190,9 @@ export function AuditRegister({
           framed={false}
           look="modern"
           label="Audit log"
-          columns={serverSortable(columns, Object.keys(AUDIT_SORT_FIELDS))}
-          sort={query.sort}
-          onSortChange={(sort) => list.filter({ sort })}
-          rows={page.items}
+          columns={sortable}
+          {...sorting}
+          rows={rows}
           getRowId={(row) => row.id}
           loading={list.loading}
           error={list.error || undefined}

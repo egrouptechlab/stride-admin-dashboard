@@ -14,7 +14,6 @@ import {
   EFFECTIVE_LOOKS,
   FEATURE_NAMES,
   KYB_LOOKS,
-  MERCHANT_SORT_FIELDS,
   STAGE_LOOKS,
   optionName,
   type MerchantListQuery,
@@ -30,7 +29,6 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 function readMerchantQuery(input: MerchantListQuery): MerchantListQuery {
   const clean = cleanListQuery(
     {
-      sort: input.sort,
       search: input.search,
       filters: {
         stage: input.stage,
@@ -42,7 +40,7 @@ function readMerchantQuery(input: MerchantListQuery): MerchantListQuery {
       },
     },
     {
-      sort: Object.keys(MERCHANT_SORT_FIELDS),
+      sort: [],
       filters: ["stage", "kybStatus", "countryCode", "feature", "fromDay", "toDay"],
     }
   );
@@ -51,7 +49,6 @@ function readMerchantQuery(input: MerchantListQuery): MerchantListQuery {
   const day = (value: unknown) =>
     typeof value === "string" && DAY.test(value) ? value : undefined;
   return {
-    sort: clean.sort,
     search: clean.search,
     stage: text(filters.stage),
     kybStatus: text(filters.kybStatus),

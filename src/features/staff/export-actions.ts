@@ -9,13 +9,7 @@ import { requireSession } from "@/lib/auth/session-server";
 import { statusLook } from "@/lib/status";
 import { eatToday, formatDateTime } from "@/lib/time";
 import { staffApi } from "./api";
-import {
-  CHANNEL_LOOKS,
-  STAFF_SORT_FIELDS,
-  STAFF_STATUS_LOOKS,
-  type StaffListQuery,
-  type StaffView,
-} from "./model";
+import { CHANNEL_LOOKS, STAFF_STATUS_LOOKS, type StaffListQuery, type StaffView } from "./model";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const EXPORT_PAGE_SIZE = 100;
@@ -25,18 +19,16 @@ const MAX_EXPORT_ROWS = 10_000;
 function readStaffQuery(input: StaffListQuery): StaffListQuery {
   const clean = cleanListQuery(
     {
-      sort: input.sort,
       search: input.search,
       filters: { status: input.status, fromDay: input.fromDay, toDay: input.toDay },
     },
-    { sort: Object.keys(STAFF_SORT_FIELDS), filters: ["status", "fromDay", "toDay"] }
+    { sort: [], filters: ["status", "fromDay", "toDay"] }
   );
   const filters = clean.filters ?? {};
   const text = (value: unknown) => (typeof value === "string" && value ? value : undefined);
   const day = (value: unknown) =>
     typeof value === "string" && DAY.test(value) ? value : undefined;
   return {
-    sort: clean.sort,
     search: clean.search,
     status: text(filters.status),
     fromDay: day(filters.fromDay),

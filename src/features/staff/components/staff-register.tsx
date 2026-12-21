@@ -7,7 +7,8 @@ import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { RegisterLayout } from "@/components/data-table/register-layout";
 import { RowActions } from "@/components/data-table/row-actions";
-import { serverSortable } from "@/components/data-table/sorting";
+import { dateSortValue, withSortValues, type SortValues } from "@/components/data-table/sorting";
+import { useClientSort } from "@/components/data-table/use-client-sort";
 import { usePagedList } from "@/components/data-table/use-paged-list";
 import { DateRangePicker } from "@/components/portal/date-range-picker";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,6 @@ import { loadStaffPageAction } from "../actions";
 import { exportStaffAction } from "../export-actions";
 import {
   CHANNEL_LOOKS,
-  STAFF_SORT_FIELDS,
   STAFF_STATUS_LOOKS,
   type StaffPage,
   type StaffListQuery,
@@ -123,6 +123,15 @@ const columns: DataColumn<StaffView>[] = [
   },
 ];
 
+/** Sorts the rows on screen; the API pages the list in its own order and takes no sort. */
+const SORT_VALUES: SortValues<StaffView> = {
+  name: (row) => row.name,
+  status: (row) => statusLook(STAFF_STATUS_LOOKS, row.status).label,
+  created: (row) => dateSortValue(row.createdAt),
+  updated: (row) => dateSortValue(row.updatedAt),
+};
+const sortable = withSortValues(SORT_VALUES, columns);
+
 /**
  * Staff accounts (`psp.staff.manage`): who can use the back office, with which platform roles, and
  * whether their access is suspended or blocked. Opening a row shows its details and actions.
@@ -150,6 +159,7 @@ export function StaffRegister({
   const [notice, setNotice] = useState("");
   const { query } = list;
   const page = list.data as StaffPage;
+  const { rows, sorting } = useClientSort(page.items, sortable);
   const router = useRouter();
   const changed = (message: string) => {
     setNotice(message);
@@ -244,10 +254,9 @@ export function StaffRegister({
             framed={false}
             look="modern"
             label="Users"
-            columns={serverSortable(columns, Object.keys(STAFF_SORT_FIELDS))}
-            sort={query.sort}
-            onSortChange={(sort) => list.filter({ sort })}
-            rows={page.items}
+            columns={sortable}
+            {...sorting}
+            rows={rows}
             getRowId={(row) => row.id}
             loading={list.loading}
             error={list.error || undefined}

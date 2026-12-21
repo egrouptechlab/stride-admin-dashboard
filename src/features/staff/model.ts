@@ -1,4 +1,3 @@
-import type { SortState } from "@/components/data-table/sorting";
 /** View models and labels for staff administration, shared by server and client code. */
 import type { StatusLooks } from "@/lib/status";
 
@@ -54,21 +53,9 @@ export interface StaffPage {
   totals: Record<string, number>;
 }
 
-/**
- * Table column → the API field it sorts by (contract → Staff). The User column sorts by username:
- * identity sorts only on indexed columns, and there is no index on the person's name.
- */
-export const STAFF_SORT_FIELDS = {
-  name: "username",
-  status: "status",
-  created: "created_at",
-  updated: "updated_at",
-} as const;
-
 export interface StaffListQuery {
   page?: number;
   pageSize?: number;
-  sort?: SortState;
   search?: string;
   status?: string;
   /** Created on, EAT days, inclusive. */

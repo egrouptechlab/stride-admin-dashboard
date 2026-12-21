@@ -4,9 +4,8 @@ import type { ApiClient } from "@/lib/api/client";
 import { createEnvelopeSchema, createPaginatedSchema } from "@/lib/api/contracts";
 import { withSessionApi } from "@/lib/api/session-api";
 import { eatDayToUtcRange } from "@/lib/time";
-import { sortParam, DEFAULT_PAGE_SIZE } from "@/lib/api/list";
+import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 import {
-  AUDIT_SORT_FIELDS,
   type AuditEntryView,
   type AuditListQuery,
   type AuditOptions,
@@ -97,7 +96,6 @@ export function createAuditApi(client: ApiClient, token: string) {
         entity_id: query.entityId,
         from: range?.from,
         to: range?.to,
-        sort: sortParam(query.sort, AUDIT_SORT_FIELDS),
       });
     },
     /** The action and entity-type values the filters offer. */

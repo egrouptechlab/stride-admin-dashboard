@@ -11,7 +11,6 @@ import { auditApi } from "./api";
 import {
   actionLabel,
   actorLabel,
-  AUDIT_SORT_FIELDS,
   entityLabel,
   type AuditEntryView,
   type AuditListQuery,
@@ -25,7 +24,6 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 function readAuditQuery(input: AuditListQuery): AuditListQuery {
   const clean = cleanListQuery(
     {
-      sort: input.sort,
       filters: {
         userId: input.userId,
         action: input.action,
@@ -35,7 +33,7 @@ function readAuditQuery(input: AuditListQuery): AuditListQuery {
       },
     },
     {
-      sort: Object.keys(AUDIT_SORT_FIELDS),
+      sort: [],
       filters: ["userId", "action", "entityType", "fromDay", "toDay"],
     }
   );
@@ -45,7 +43,6 @@ function readAuditQuery(input: AuditListQuery): AuditListQuery {
     typeof value === "string" && DAY.test(value) ? value : undefined;
   const userId = Number(filters.userId);
   return {
-    sort: clean.sort,
     userId: Number.isSafeInteger(userId) && userId > 0 ? userId : undefined,
     action: text(filters.action),
     entityType: text(filters.entityType),

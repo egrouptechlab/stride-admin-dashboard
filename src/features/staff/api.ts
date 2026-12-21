@@ -2,16 +2,10 @@ import "server-only";
 import { z } from "zod";
 import type { ApiClient } from "@/lib/api/client";
 import { createEnvelopeSchema, createPaginatedSchema } from "@/lib/api/contracts";
-import { sortParam, DEFAULT_PAGE_SIZE } from "@/lib/api/list";
+import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 import { withSessionApi } from "@/lib/api/session-api";
 import { eatDayToUtcRange } from "@/lib/time";
-import {
-  type RoleOption,
-  type StaffListQuery,
-  type StaffPage,
-  type StaffView,
-  STAFF_SORT_FIELDS,
-} from "./model";
+import { type RoleOption, type StaffListQuery, type StaffPage, type StaffView } from "./model";
 
 const staffRow = z.object({
   id: z.number(),
@@ -109,7 +103,6 @@ export function createStaffApi(client: ApiClient, token: string) {
             status: query.status || undefined,
             from: range?.from,
             to: range?.to,
-            sort: sortParam(query.sort, STAFF_SORT_FIELDS),
           },
         },
         createEnvelopeSchema(
