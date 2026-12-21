@@ -4,6 +4,7 @@ import { BookOpen, CircleCheck, Coins, Landmark, Snowflake } from "lucide-react"
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { FilterSelect, ToolbarInput } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
+import { useClientSort } from "@/components/data-table/use-client-sort";
 import { formatCount } from "@/features/collections/service/model";
 import { RowActions } from "@/components/data-table/row-actions";
 import { ExportButton } from "@/components/ui/export-button";
@@ -29,6 +30,7 @@ const columns: DataColumn<AccountRow>[] = [
   {
     id: "account",
     header: "Account",
+    sortValue: (row) => row.accountName,
     pinned: true,
     cell: (row) => <span className="truncate font-semibold text-psp-ink">{row.accountName}</span>,
   },
@@ -78,6 +80,7 @@ const columns: DataColumn<AccountRow>[] = [
   {
     id: "balance",
     header: "Balance",
+    sortValue: (row) => Number(row.balance),
     className: "text-right",
     // Below zero is a problem only where the account may not go there.
     cell: (row) => (
@@ -134,6 +137,8 @@ export function AccountsRegister({
   );
   const filtered = Boolean(query.accountType || query.ownerType || query.currency || query.status);
   const rows = data?.records;
+  // Sorts only the rows on this page: the service always returns them by name.
+  const sorted = useClientSort(rows ?? [], columns);
   const active = rows?.filter((row) => row.status === "ACTIVE").length;
   const frozen = rows?.filter((row) => row.status === "FROZEN").length;
   const currencies = rows ? new Set(rows.map((row) => row.currency)).size : undefined;
@@ -229,16 +234,6 @@ export function AccountsRegister({
               mono
               className="w-32"
             />
-            <FilterSelect
-              label="Sort by"
-              value={query.sort}
-              onChange={(value) =>
-                list.update({ sort: (value || "accountName") as AccountsQuery["sort"] })
-              }
-            >
-              <option value="accountName">Name</option>
-              <option value="balance">Largest balance</option>
-            </FilterSelect>
           </>
         ),
         actions: (
@@ -258,7 +253,8 @@ export function AccountsRegister({
           look="modern"
           label="Ledger accounts"
           columns={columns}
-          rows={data?.records ?? []}
+          rows={sorted.rows}
+          {...sorted.sorting}
           getRowId={(row) => row.accountId}
           loading={list.pending && !data}
           error={!data && list.error ? "Ledger accounts could not be loaded." : undefined}
@@ -289,7 +285,6 @@ export function AccountsRegister({
             totalItems={data.totalRecords}
             onPageChange={list.toPage}
             onPageSizeChange={(pageSize) => list.update({ pageSize })}
-            hint={query.sort === "balance" ? "Largest balance first" : "By name"}
           />
         )
       }

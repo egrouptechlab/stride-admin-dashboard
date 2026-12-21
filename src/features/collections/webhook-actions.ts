@@ -15,7 +15,6 @@ import {
 import { withSessionApi } from "@/lib/api/session-api";
 import { PERMISSIONS } from "@/lib/auth/catalog";
 import { sessionCan } from "@/lib/auth/session-server";
-import { WEBHOOK_SORT_FIELDS } from "./model";
 import { createCollectionsApi } from "./api";
 import type { WebhookListQuery, WebhookPage } from "./model";
 
@@ -25,12 +24,6 @@ const listQuery = z
   .object({
     page: z.number().int().min(1).optional(),
     pageSize: z.number().int().min(1).max(100).optional(),
-    sort: z
-      .object({
-        by: z.enum(Object.keys(WEBHOOK_SORT_FIELDS) as [keyof typeof WEBHOOK_SORT_FIELDS]),
-        order: z.enum(["asc", "desc"]),
-      })
-      .optional(),
     status: z
       .string()
       .regex(/^[A-Z_]{0,40}$/)

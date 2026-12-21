@@ -36,7 +36,7 @@ describe("paybill message actions (COL-03)", () => {
       false
     );
     expect(
-      (await loadMessagesPageAction({ sort: { by: "payer", order: "asc" } } as never)).success
+      (await loadMessagesPageAction({ sort: { by: "amount", order: "asc" } } as never)).success
     ).toBe(false);
     expect(sessionApi.calls).toBe(0);
   });

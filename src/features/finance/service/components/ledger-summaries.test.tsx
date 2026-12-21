@@ -138,7 +138,7 @@ describe("ledger account filters", () => {
     expect(screen.getAllByText("Credit").length).toBeGreaterThan(0);
   });
 
-  it("keeps owner, currency and sort filters inline and preserves them when changing a filter", async () => {
+  it("keeps owner and currency filters inline and preserves them when changing a filter", async () => {
     const page = { records: [], pageNumber: 0, pageSize: 10, totalRecords: 0, totalPages: 0 };
     loadAccounts.mockResolvedValue({ success: true, data: page });
     render(
@@ -150,7 +150,6 @@ describe("ledger account filters", () => {
           page: 3,
           ownerType: "ORGANISATION",
           currency: "KES",
-          sort: "balance",
         }}
         canExport={false}
       />
@@ -165,7 +164,6 @@ describe("ledger account filters", () => {
           page: 1,
           ownerType: "ORGANISATION",
           currency: "USD",
-          sort: "balance",
         })
       )
     );

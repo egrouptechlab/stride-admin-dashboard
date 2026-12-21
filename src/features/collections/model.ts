@@ -1,7 +1,6 @@
 /** View models for collections (spec COL-01, COL-02), shared by server and client. */
 import type { MoneyCount } from "@/lib/dashboard-series";
 import type { MoneySum } from "@/lib/money-cards";
-import type { SortState } from "@/components/data-table/sorting";
 import type { StatusLooks } from "@/lib/status";
 
 export interface PaybillRef {
@@ -196,8 +195,6 @@ export interface CollectionPage<T> {
 interface CommonQuery {
   page?: number;
   pageSize?: number;
-  /** A table column's sort; the API sorts (contract → Collections). */
-  sort?: SortState;
   status?: string;
   paybillId?: number;
   search?: string;
@@ -207,25 +204,6 @@ interface CommonQuery {
 }
 
 export type RequestListQuery = CommonQuery;
-
-// Table column → the API field it sorts by. Only these columns are sortable.
-export const REQUEST_SORT_FIELDS = {
-  txn: "merchant_transaction_id",
-  amount: "amount",
-  status: "status",
-  created: "created_at",
-} as const;
-export const PAYMENT_SORT_FIELDS = {
-  amount: "amount",
-  status: "status",
-  received: "received_at",
-} as const;
-export const SUSPENSE_SORT_FIELDS = {
-  amount: "amount",
-  sla: "sla_deadline_at",
-  created: "created_at",
-} as const;
-export const WEBHOOK_SORT_FIELDS = { attempts: "attempt_count", when: "created_at" } as const;
 
 /** Lists that feed stat tiles carry the BFF's counts over the whole list. */
 export interface RequestPage extends CollectionPage<RequestSummary> {
@@ -348,7 +326,6 @@ export interface SuspensePage extends CollectionPage<SuspenseCase> {
 export interface SuspenseListQuery {
   page?: number;
   pageSize?: number;
-  sort?: SortState;
   status?: string;
   reasonCode?: string;
   paybillId?: number;
@@ -427,7 +404,6 @@ export interface WebhookPage extends CollectionPage<WebhookRow> {
 export interface WebhookListQuery {
   page?: number;
   pageSize?: number;
-  sort?: SortState;
   status?: string;
   eventType?: string;
   merchantId?: number;
@@ -483,7 +459,6 @@ export interface MessagePage extends CollectionPage<PaybillMessage> {
 export interface MessageListQuery {
   page?: number;
   pageSize?: number;
-  sort?: SortState;
   paybillId?: number;
   stage?: "" | "VALIDATION" | "CONFIRMATION";
   decision?: string;
@@ -492,8 +467,6 @@ export interface MessageListQuery {
   fromDay?: string;
   toDay?: string;
 }
-
-export const MESSAGE_SORT_FIELDS = { amount: "raw_amount", received: "created_at" } as const;
 
 // Providers and paybills (COL-06).
 
@@ -572,13 +545,10 @@ export interface FeePlanPage extends CollectionPage<FeePlanView> {
 export interface FeePlanListQuery {
   page?: number;
   pageSize?: number;
-  sort?: SortState;
   status?: string;
   currency?: string;
   search?: string;
 }
-
-export const FEE_PLAN_SORT_FIELDS = { plan: "code", created: "created_at" } as const;
 
 export interface FeePreview {
   amount: string;
@@ -662,12 +632,9 @@ export type { MoneyCount } from "@/lib/dashboard-series";
 
 // STK pushes (contract → STK pushes): every push attempt, read-only.
 
-export const PUSH_SORT_FIELDS = { sent: "sent_at", amount: "amount" } as const;
-
 export interface PushListQuery {
   page?: number;
   pageSize?: number;
-  sort?: SortState;
   status?: string;
   merchantId?: number;
   paybillId?: number;

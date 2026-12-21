@@ -366,7 +366,6 @@ export async function loadAdjustmentAccountsAction(query: {
         currency: parsed.data.currency,
         status: "ACTIVE",
         search: parsed.data.search?.trim() ?? "",
-        sort: "accountName",
       });
       if (!result.ok)
         return {

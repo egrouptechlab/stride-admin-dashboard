@@ -5,6 +5,7 @@ import { BookOpen, CircleCheck, Lock, Snowflake, Wallet } from "lucide-react";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
+import { useClientSort } from "@/components/data-table/use-client-sort";
 import { formatCount } from "@/features/collections/service/model";
 import { RowActions, type RowAction } from "@/components/data-table/row-actions";
 import { ExportButton } from "@/components/ui/export-button";
@@ -29,6 +30,7 @@ const columns: DataColumn<MerchantBalanceRow>[] = [
   {
     id: "organisation",
     header: "Merchant",
+    sortValue: (row) => row.merchantName,
     pinned: true,
     cell: (row) => <span className="font-semibold text-psp-ink">{merchantOf(row)}</span>,
   },
@@ -40,6 +42,7 @@ const columns: DataColumn<MerchantBalanceRow>[] = [
   {
     id: "available",
     header: "Available",
+    sortValue: (row) => Number(row.available),
     className: "text-right",
     cell: (row) => <Amount amount={row.available} currency={row.currency} strong problem />,
   },
@@ -52,6 +55,7 @@ const columns: DataColumn<MerchantBalanceRow>[] = [
   {
     id: "total",
     header: "Total",
+    sortValue: (row) => Number(row.total),
     className: "text-right",
     cell: (row) => <Amount amount={row.total} currency={row.currency} />,
   },
@@ -108,6 +112,8 @@ export function BalancesRegister({
   const rows = term
     ? pageRows.filter((row) => row.merchantName?.toLowerCase().includes(term))
     : pageRows;
+  // Sorts only the rows on this page: the service always returns the largest available first.
+  const sorted = useClientSort(rows, columns);
   const totals = data?.totalsByStatus ?? {};
   const filtered = Boolean(query.organisationId || query.currency || query.status);
   const available = amountsTile(data?.availableByCurrency, filtered);
@@ -205,7 +211,8 @@ export function BalancesRegister({
           look="modern"
           label="Merchant balances"
           columns={columns}
-          rows={rows}
+          rows={sorted.rows}
+          {...sorted.sorting}
           getRowId={(row) => `${row.organisationId}-${row.currency}`}
           loading={list.pending && !data}
           error={!data && list.error ? "Merchant balances could not be loaded." : undefined}

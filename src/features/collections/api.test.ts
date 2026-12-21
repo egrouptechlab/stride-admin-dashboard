@@ -182,13 +182,7 @@ describe("collections API (contract → Collections)", () => {
   });
 });
 
-describe("server sorting and totals (CREAW lists)", () => {
-  it("sends a column's sort as the API's field and direction", async () => {
-    const { client, request } = clientReplying({ ...emptyPage, totals: {}, unposted: 0 });
-    await createCollectionsApi(client, "t").payments({ sort: { by: "amount", order: "asc" } });
-    expect(sentQuery(request)).toMatchObject({ sort: "amount:asc" });
-  });
-
+describe("list totals (CREAW lists)", () => {
   it("passes the BFF's totals through for the stat tiles", async () => {
     const { client } = clientReplying({
       ...emptyPage,

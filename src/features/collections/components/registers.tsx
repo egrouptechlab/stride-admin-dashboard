@@ -6,13 +6,15 @@ import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { RegisterLayout } from "@/components/data-table/register-layout";
 import { RowActions } from "@/components/data-table/row-actions";
-import { serverSortable } from "@/components/data-table/sorting";
+import { dateSortValue, withSortValues, type SortValues } from "@/components/data-table/sorting";
+import { useClientSort } from "@/components/data-table/use-client-sort";
 import { usePagedList } from "@/components/data-table/use-paged-list";
 import { DateRangePicker } from "@/components/portal/date-range-picker";
 import { Identifier } from "@/components/ui/identifier";
 import { Money } from "@/components/ui/money";
 import { titleCase } from "@/lib/format";
 import { DEFAULT_PHONE_COUNTRY, formatPhoneInput } from "@/lib/phone";
+import { statusLook } from "@/lib/status";
 import { formatDateTime } from "@/lib/time";
 import {
   ArrowDownToLine,
@@ -34,14 +36,11 @@ import { loadPaymentsPageAction, loadPushesPageAction, loadRequestsPageAction } 
 import { formatSeconds } from "@/lib/dashboard-series";
 import {
   ATTEMPT_LOOKS,
-  PUSH_SORT_FIELDS,
   type PushListQuery,
   type PushPage,
   type PushRow,
   PAYMENT_LOOKS,
-  PAYMENT_SORT_FIELDS,
   REQUEST_LOOKS,
-  REQUEST_SORT_FIELDS,
   SOURCE_LABELS,
   paymentModeLabel,
   type Paybill,
@@ -154,6 +153,14 @@ const requestColumns: DataColumn<RequestSummary>[] = [
   },
 ];
 
+/** Sorts the rows on screen; the API pages the list in its own order and takes no sort. */
+const REQUEST_SORT_VALUES: SortValues<RequestSummary> = {
+  txn: (row) => row.merchantTransactionId,
+  amount: (row) => Number(row.amount),
+  status: (row) => statusLook(REQUEST_LOOKS, row.status).label,
+  created: (row) => dateSortValue(row.createdAt),
+};
+
 const paymentColumns = (now: Date): DataColumn<PaymentSummary>[] => [
   { id: "receipt", header: "Receipt", cell: (row) => <Identifier value={row.receipt} keep={12} /> },
   {
@@ -228,6 +235,13 @@ const paymentColumns = (now: Date): DataColumn<PaymentSummary>[] => [
     cell: (row) => <span className="whitespace-nowrap">{formatDateTime(row.receivedAt)}</span>,
   },
 ];
+
+/** Sorts the rows on screen; the API pages the list in its own order and takes no sort. */
+const PAYMENT_SORT_VALUES: SortValues<PaymentSummary> = {
+  amount: (row) => Number(row.amount),
+  status: (row) => statusLook(PAYMENT_LOOKS, row.status).label,
+  received: (row) => dateSortValue(row.receivedAt),
+};
 
 function PaybillFilter({
   paybills,
@@ -318,6 +332,8 @@ export function RequestRegister({
   const list = usePagedList(initial, initialQuery, loadRequestsPageAction);
   const { query } = list;
   const page = list.data as RequestPage;
+  const sortable = withSortValues(REQUEST_SORT_VALUES, requestColumns);
+  const { rows, sorting } = useClientSort(page.items, sortable);
   const totals = page.totals ?? {};
   return (
     <RegisterLayout
@@ -395,10 +411,9 @@ export function RequestRegister({
           framed={false}
           look="modern"
           label="Payment requests"
-          columns={serverSortable(requestColumns, Object.keys(REQUEST_SORT_FIELDS))}
-          sort={query.sort}
-          onSortChange={(sort) => list.filter({ sort })}
-          rows={page.items}
+          columns={sortable}
+          {...sorting}
+          rows={rows}
           getRowId={(row) => row.publicId}
           loading={list.loading}
           error={list.error || undefined}
@@ -456,6 +471,8 @@ export function PaymentRegister({
   const page = list.data as PaymentPage;
   const totals = page.totals ?? {};
   const now = new Date();
+  const sortable = withSortValues(PAYMENT_SORT_VALUES, paymentColumns(now));
+  const { rows, sorting } = useClientSort(page.items, sortable);
   return (
     <RegisterLayout
       stats={[
@@ -585,10 +602,9 @@ export function PaymentRegister({
           framed={false}
           look="modern"
           label="Received payments"
-          columns={serverSortable(paymentColumns(now), Object.keys(PAYMENT_SORT_FIELDS))}
-          sort={query.sort}
-          onSortChange={(sort) => list.filter({ sort })}
-          rows={page.items}
+          columns={sortable}
+          {...sorting}
+          rows={rows}
           getRowId={(row) => row.publicId}
           loading={list.loading}
           error={list.error || undefined}
@@ -728,6 +744,12 @@ const pushColumns: DataColumn<PushRow>[] = [
   },
 ];
 
+/** Sorts the rows on screen; the API pages the list in its own order and takes no sort. */
+const PUSH_SORT_VALUES: SortValues<PushRow> = {
+  sent: (row) => dateSortValue(row.sentAt),
+  amount: (row) => Number(row.amount),
+};
+
 /**
  * STK pushes (contract → STK pushes): every prompt sent to a customer's phone, newest first, with
  * the provider's answer verbatim. Read-only; a row opens its payment request and the timeline.
@@ -747,6 +769,8 @@ export function PushRegister({
   const list = usePagedList(initial, initialQuery, loadPushesPageAction);
   const { query } = list;
   const page = list.data as PushPage;
+  const sortable = withSortValues(PUSH_SORT_VALUES, pushColumns);
+  const { rows, sorting } = useClientSort(page.items, sortable);
   const totals = page.totals ?? {};
   const ended = sum(totals, ["SUCCESS", "FAILED", "TIMED_OUT", "CANCELLED_BY_USER"]);
   return (
@@ -853,10 +877,9 @@ export function PushRegister({
           framed={false}
           look="modern"
           label="STK pushes"
-          columns={serverSortable(pushColumns, Object.keys(PUSH_SORT_FIELDS))}
-          sort={query.sort}
-          onSortChange={(sort) => list.filter({ sort })}
-          rows={page.items}
+          columns={sortable}
+          {...sorting}
+          rows={rows}
           getRowId={(row) => String(row.id)}
           loading={list.loading}
           error={list.error || undefined}

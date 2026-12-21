@@ -14,7 +14,8 @@ import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { RegisterLayout } from "@/components/data-table/register-layout";
 import { RowActions } from "@/components/data-table/row-actions";
-import { serverSortable } from "@/components/data-table/sorting";
+import { dateSortValue, withSortValues, type SortValues } from "@/components/data-table/sorting";
+import { useClientSort } from "@/components/data-table/use-client-sort";
 import { usePagedList } from "@/components/data-table/use-paged-list";
 import { DateRangePicker } from "@/components/portal/date-range-picker";
 import { Money } from "@/components/ui/money";
@@ -23,7 +24,6 @@ import { SlaBadge } from "@/components/ui/sla-badge";
 import { formatDateTime } from "@/lib/time";
 import { loadSuspensePageAction } from "../suspense-actions";
 import {
-  SUSPENSE_SORT_FIELDS,
   SUSPENSE_STATUS_LOOKS,
   type Paybill,
   type SuspenseCase,
@@ -102,6 +102,14 @@ const columns: DataColumn<SuspenseCase>[] = [
   },
 ];
 
+/** Sorts the rows on screen; the API pages the list in its own order and takes no sort. */
+const SORT_VALUES: SortValues<SuspenseCase> = {
+  amount: (row) => Number(row.amount),
+  // A closed case shows no deadline, so it sorts last.
+  sla: (row) => (RESOLVABLE.has(row.status) ? dateSortValue(row.slaDeadlineAt) : null),
+  created: (row) => dateSortValue(row.createdAt),
+};
+
 const TABS = ["OPEN", "IN_REVIEW", "REFUND_PENDING", "CLOSED"] as const;
 
 /**
@@ -121,6 +129,8 @@ export function SuspenseQueue({
   const list = usePagedList(initial, initialQuery, loadSuspensePageAction);
   const { query } = list;
   const page = list.data as SuspensePage;
+  const sortable = withSortValues(SORT_VALUES, columns);
+  const { rows, sorting } = useClientSort(page.items, sortable);
   const totals = page.totals ?? {};
   return (
     <RegisterLayout
@@ -252,10 +262,9 @@ export function SuspenseQueue({
           framed={false}
           look="modern"
           label="Suspense cases"
-          columns={serverSortable(columns, Object.keys(SUSPENSE_SORT_FIELDS))}
-          sort={query.sort}
-          onSortChange={(sort) => list.filter({ sort })}
-          rows={page.items}
+          columns={sortable}
+          {...sorting}
+          rows={rows}
           getRowId={(row) => row.id}
           loading={list.loading}
           error={list.error || undefined}

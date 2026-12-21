@@ -40,7 +40,6 @@ function readMerchantQuery(input: MerchantListQuery): MerchantListQuery {
       },
     },
     {
-      sort: [],
       filters: ["stage", "kybStatus", "countryCode", "feature", "fromDay", "toDay"],
     }
   );

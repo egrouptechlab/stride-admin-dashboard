@@ -33,7 +33,6 @@ function readAuditQuery(input: AuditListQuery): AuditListQuery {
       },
     },
     {
-      sort: [],
       filters: ["userId", "action", "entityType", "fromDay", "toDay"],
     }
   );

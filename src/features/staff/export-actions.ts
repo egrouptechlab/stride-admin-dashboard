@@ -22,7 +22,7 @@ function readStaffQuery(input: StaffListQuery): StaffListQuery {
       search: input.search,
       filters: { status: input.status, fromDay: input.fromDay, toDay: input.toDay },
     },
-    { sort: [], filters: ["status", "fromDay", "toDay"] }
+    { filters: ["status", "fromDay", "toDay"] }
   );
   const filters = clean.filters ?? {};
   const text = (value: unknown) => (typeof value === "string" && value ? value : undefined);

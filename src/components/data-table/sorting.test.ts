@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   dateSortValue,
   nextSort,
-  parseSort,
   sortRows,
   textSortValue,
   withSortValues,
@@ -73,22 +72,6 @@ describe("nextSort", () => {
 
   it("starts ascending when another column is chosen", () => {
     expect(nextSort({ by: "name", order: "desc" }, "age")).toEqual({ by: "age", order: "asc" });
-  });
-});
-
-describe("parseSort", () => {
-  it("accepts only a known column and direction", () => {
-    expect(parseSort({ by: "age", order: "desc" }, values)).toEqual({ by: "age", order: "desc" });
-    for (const input of [
-      undefined,
-      null,
-      "age",
-      { by: "age" },
-      { by: "age", order: "sideways" },
-      { by: "salary", order: "asc" },
-      { by: "toString", order: "asc" },
-    ])
-      expect(parseSort(input, values)).toBeUndefined();
   });
 });
 

@@ -1,5 +1,4 @@
-// Sorting shared by the tables in the browser and by the server when it sorts
-// an API-paged list. No React or server-only imports, so both sides can use it.
+// Sorting for the tables: always over rows already in the browser, never sent to an API.
 
 export type SortOrder = "asc" | "desc";
 
@@ -52,14 +51,6 @@ export function nextSort(current: SortState | undefined, by: string): SortState 
   return current.order === "asc" ? { by, order: "desc" } : undefined;
 }
 
-/** Validates a sort that came from the browser; anything unknown means "unsorted". */
-export function parseSort<T>(input: unknown, values: SortValues<T>): SortState | undefined {
-  if (input === null || typeof input !== "object") return undefined;
-  const { by, order } = input as Partial<SortState>;
-  if (typeof by !== "string" || !Object.hasOwn(values, by)) return undefined;
-  return order === "asc" || order === "desc" ? { by, order } : undefined;
-}
-
 /** Adds `sortValue` to each column that has an entry in `values`. */
 export function withSortValues<T, C extends { id: string }>(
   values: SortValues<T>,
@@ -84,17 +75,4 @@ const formattedNumber = /^(?:[A-Z]{3} )?\d[\d,]*(?:\.\d+)?$/;
  */
 export function textSortValue(value: string | null | undefined): SortValue {
   return value && formattedNumber.test(value) ? Number(value.replace(/[^\d.]/g, "")) : value;
-}
-
-/**
- * Marks the columns a server-sorted list can sort by (contract → Lists): their headers become
- * sortable, and the rows arrive already in that order, so no value is read here.
- */
-export function serverSortable<C extends { id: string }>(
-  columns: readonly C[],
-  ids: readonly string[]
-): (C & { sortValue?: () => null })[] {
-  return columns.map((column) =>
-    ids.includes(column.id) ? { ...column, sortValue: () => null } : column
-  );
 }

@@ -9,8 +9,6 @@ import { PERMISSIONS } from "@/lib/auth/catalog";
 import { sessionCan } from "@/lib/auth/session-server";
 import { createCollectionsApi } from "./api";
 import {
-  PAYMENT_SORT_FIELDS,
-  REQUEST_SORT_FIELDS,
   type PaymentListQuery,
   type ReferenceDetail,
   type RequestListQuery,
@@ -18,12 +16,9 @@ import {
   type PaymentPage,
   type PushListQuery,
   type PushPage,
-  PUSH_SORT_FIELDS,
 } from "./model";
 import { groupReference, parseReference } from "./reference";
 
-const sortOf = <K extends string>(keys: readonly [K, ...K[]]) =>
-  z.object({ by: z.enum(keys), order: z.enum(["asc", "desc"]) }).optional();
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const common = {
   page: z.number().int().min(1).optional(),
@@ -40,7 +35,6 @@ const common = {
 const pushQuery = z
   .object({
     ...common,
-    sort: sortOf(Object.keys(PUSH_SORT_FIELDS) as [keyof typeof PUSH_SORT_FIELDS]),
     merchantId: z.number().int().positive().optional(),
     resultCode: z
       .string()
@@ -51,13 +45,11 @@ const pushQuery = z
 const requestQuery = z
   .object({
     ...common,
-    sort: sortOf(Object.keys(REQUEST_SORT_FIELDS) as [keyof typeof REQUEST_SORT_FIELDS]),
   })
   .strict();
 const paymentQuery = z
   .object({
     ...common,
-    sort: sortOf(Object.keys(PAYMENT_SORT_FIELDS) as [keyof typeof PAYMENT_SORT_FIELDS]),
     merchantId: z.number().int().positive().optional(),
     currency: z
       .string()

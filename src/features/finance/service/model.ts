@@ -371,7 +371,6 @@ interface Paged {
   pageSize: number;
 }
 
-export const ACCOUNT_SORTS = ["accountName", "balance"] as const;
 export interface AccountsQuery extends Paged {
   accountType: string;
   ownerType: string;
@@ -380,7 +379,6 @@ export interface AccountsQuery extends Paged {
   status: string;
   /** Part of the account's or its merchant owner's name. */
   search?: string;
-  sort: (typeof ACCOUNT_SORTS)[number];
 }
 
 export interface StatementQuery extends Paged, DayRange {
@@ -412,12 +410,10 @@ export interface HoldsQuery extends Paged, DayRange {
   forwardStatus: string;
 }
 
-export const BALANCE_SORTS = ["available", "total"] as const;
 export interface BalancesQuery extends Paged {
   organisationId: string;
   currency: string;
   status: string;
-  sort: (typeof BALANCE_SORTS)[number];
 }
 
 export const FINDING_STATUSES = ["OPEN", "RESOLVED"] as const;
@@ -491,7 +487,6 @@ export const accountsParams = (query: AccountsQuery) =>
     currency: query.currency,
     status: query.status,
     search: query.search,
-    sort: query.sort,
   });
 
 export const statementParams = (query: StatementQuery) =>
@@ -523,7 +518,6 @@ export const balancesParams = (query: BalancesQuery) =>
     organisationId: query.organisationId,
     currency: query.currency,
     status: query.status,
-    sort: query.sort,
   });
 
 export const findingsParams = (query: FindingsQuery) =>
@@ -542,7 +536,6 @@ export const defaultAccountsQuery = (): AccountsQuery => ({
   ownerRef: "",
   currency: "",
   status: "",
-  sort: "accountName",
 });
 
 export const defaultEntriesQuery = (): EntriesQuery => ({
@@ -573,7 +566,6 @@ export const defaultBalancesQuery = (): BalancesQuery => ({
   organisationId: "",
   currency: "",
   status: "",
-  sort: "available",
 });
 
 export const defaultFindingsQuery = (): FindingsQuery => ({

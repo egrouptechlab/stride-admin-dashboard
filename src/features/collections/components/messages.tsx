@@ -6,7 +6,8 @@ import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { RegisterLayout } from "@/components/data-table/register-layout";
 import { RowActions } from "@/components/data-table/row-actions";
-import { serverSortable } from "@/components/data-table/sorting";
+import { dateSortValue, withSortValues, type SortValues } from "@/components/data-table/sorting";
+import { useClientSort } from "@/components/data-table/use-client-sort";
 import { usePagedList } from "@/components/data-table/use-paged-list";
 import { DateRangePicker } from "@/components/portal/date-range-picker";
 import { Identifier } from "@/components/ui/identifier";
@@ -19,7 +20,6 @@ import { formatDateTime } from "@/lib/time";
 import { loadMessagesPageAction } from "../message-actions";
 import {
   DECISION_LOOKS,
-  MESSAGE_SORT_FIELDS,
   PAYMENT_LOOKS,
   SUSPENSE_STATUS_LOOKS,
   type MessageListQuery,
@@ -120,6 +120,12 @@ const columns: DataColumn<PaybillMessage>[] = [
   },
 ];
 
+/** Sorts the rows on screen; the API pages the list in its own order and takes no sort. */
+const SORT_VALUES: SortValues<PaybillMessage> = {
+  amount: (row) => Number(row.rawAmount),
+  received: (row) => dateSortValue(row.createdAt),
+};
+
 /**
  * COL-03: every C2B validation and confirmation message from the paybills, newest first, as the
  * provider sent it. Read-only; nothing here is ever edited or deleted.
@@ -137,6 +143,8 @@ export function MessageRegister({
   const list = usePagedList(initial, initialQuery, loadMessagesPageAction);
   const { query } = list;
   const page = list.data as MessagePage;
+  const sortable = withSortValues(SORT_VALUES, columns);
+  const { rows, sorting } = useClientSort(page.items, sortable);
   const totals = page.totals ?? {};
   const select = (
     label: string,
@@ -244,10 +252,9 @@ export function MessageRegister({
           framed={false}
           look="modern"
           label="Provider callbacks"
-          columns={serverSortable(columns, Object.keys(MESSAGE_SORT_FIELDS))}
-          sort={query.sort}
-          onSortChange={(sort) => list.filter({ sort })}
-          rows={page.items}
+          columns={sortable}
+          {...sorting}
+          rows={rows}
           getRowId={(row) => row.id}
           loading={list.loading}
           error={list.error || undefined}

@@ -6,7 +6,7 @@ import { PERMISSIONS } from "@/lib/auth/catalog";
 import { hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
 import { createCollectionsApi } from "./api";
-import { MESSAGE_SORT_FIELDS, type MessageListQuery, type MessagePage } from "./model";
+import { type MessageListQuery, type MessagePage } from "./model";
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const code = z.string().regex(/^[A-Z_]{0,40}$/);
@@ -14,12 +14,6 @@ const listQuery = z
   .object({
     page: z.number().int().min(1).optional(),
     pageSize: z.number().int().min(1).max(100).optional(),
-    sort: z
-      .object({
-        by: z.enum(Object.keys(MESSAGE_SORT_FIELDS) as [keyof typeof MESSAGE_SORT_FIELDS]),
-        order: z.enum(["asc", "desc"]),
-      })
-      .optional(),
     paybillId: z.number().int().positive().optional(),
     stage: z.enum(["", "VALIDATION", "CONFIRMATION"]).optional(),
     decision: code.optional(),

@@ -10,8 +10,6 @@ import { hasAnyPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
 import { financeReportsApi, type ServiceRead } from "./api";
 import {
-  ACCOUNT_SORTS,
-  BALANCE_SORTS,
   FINDING_STATUSES,
   HOLD_STATUSES,
   MAX_PAGE_SIZE,
@@ -76,7 +74,6 @@ const accountsSchema = z.object({
   ownerRef: filter(40),
   currency: filter(3),
   status: filter(20),
-  sort: z.enum(ACCOUNT_SORTS),
 });
 const statementSchema = z
   .object({ ...paged, ...range, accountId: z.number().int().positive() })
@@ -114,7 +111,6 @@ const balancesSchema = z.object({
   organisationId: digits,
   currency: filter(3),
   status: filter(20),
-  sort: z.enum(BALANCE_SORTS),
 });
 const findingsSchema = z.object({
   ...paged,

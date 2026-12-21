@@ -8,7 +8,8 @@ import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { RegisterLayout } from "@/components/data-table/register-layout";
 import { RowActions } from "@/components/data-table/row-actions";
-import { serverSortable } from "@/components/data-table/sorting";
+import { dateSortValue, withSortValues, type SortValues } from "@/components/data-table/sorting";
+import { useClientSort } from "@/components/data-table/use-client-sort";
 import { usePagedList } from "@/components/data-table/use-paged-list";
 import { DateRangePicker } from "@/components/portal/date-range-picker";
 import { Button } from "@/components/ui/button";
@@ -28,7 +29,6 @@ import {
 import {
   WEBHOOK_EVENTS,
   WEBHOOK_LOOKS,
-  WEBHOOK_SORT_FIELDS,
   type WebhookAttempt,
   type WebhookDetail,
   type WebhookListQuery,
@@ -116,6 +116,12 @@ const columns: DataColumn<WebhookRow>[] = [
   },
 ];
 
+/** Sorts the rows on screen; the API pages the list in its own order and takes no sort. */
+const SORT_VALUES: SortValues<WebhookRow> = {
+  attempts: (row) => row.attemptCount,
+  when: (row) => dateSortValue(row.createdAt),
+};
+
 /** COL-05 list: every merchant webhook, newest first, by status. */
 export function WebhookRegister({
   initial,
@@ -134,6 +140,8 @@ export function WebhookRegister({
   const list = usePagedList(initial, initialQuery, loadWebhooksPageAction);
   const { query } = list;
   const page = list.data as WebhookPage;
+  const sortable = withSortValues(SORT_VALUES, columns);
+  const { rows, sorting } = useClientSort(page.items, sortable);
   const totals = page.totals ?? {};
   const [resending, setResending] = useState<WebhookRow | null>(null);
   const [notice, setNotice] = useState("");
@@ -210,10 +218,9 @@ export function WebhookRegister({
             framed={false}
             look="modern"
             label="Merchant webhooks"
-            columns={serverSortable(columns, Object.keys(WEBHOOK_SORT_FIELDS))}
-            sort={query.sort}
-            onSortChange={(sort) => list.filter({ sort })}
-            rows={page.items}
+            columns={sortable}
+            {...sorting}
+            rows={rows}
             getRowId={(row) => row.id}
             loading={list.loading}
             error={list.error || undefined}
