@@ -13,8 +13,6 @@ import {
   periodParams,
   statementParams,
   sumEntriesByCurrency,
-  walletPaymentsParams,
-  walletSummaryParams,
   MAX_PAGE_SIZE,
   type AccountsQuery,
   type BalancesQuery,
@@ -27,8 +25,6 @@ import {
   type HoldsQuery,
   type ReportPage,
   type StatementQuery,
-  type WalletPaymentsQuery,
-  type WalletSummaryQuery,
 } from "./model";
 import {
   accountPageSchema,
@@ -43,8 +39,6 @@ import {
   merchantBalancesSchema,
   revenueSchema,
   statementSchema,
-  walletPaymentsSchema,
-  walletSummarySchema,
 } from "./schemas";
 
 export type { ServiceRead };
@@ -147,24 +141,6 @@ export function createFinanceReportsApi(client: ApiClient, token: string) {
         "/reports/reconcile-findings",
         findingPageSchema,
         findingsParams(query)
-      ),
-
-    /** Department wallets: each budget now and its movements in the period, totalled by currency. */
-    walletSummary: (query: WalletSummaryQuery) =>
-      get(
-        "/reports/wallets/summary",
-        "/reports/wallets/summary",
-        walletSummarySchema,
-        walletSummaryParams(query)
-      ),
-
-    /** Wallet payments proposed in the period, totalled by currency and status. */
-    walletPayments: (query: WalletPaymentsQuery) =>
-      get(
-        "/reports/wallets/payments",
-        "/reports/wallets/payments",
-        walletPaymentsSchema,
-        walletPaymentsParams(query)
       ),
 
     controls: () => get("/reports/controls", "/reports/controls", controlsSchema),

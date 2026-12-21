@@ -85,7 +85,6 @@ describe("ops platform payments api", () => {
       amount: "1500",
       providerFee: null,
       totalDebit: null,
-      failureCode: "QUOTE_REFUSED",
     };
     const { client, request } = fakeClient(result);
     expect(await approvePlatformPayment(client, 9, view.paymentId)).toEqual({

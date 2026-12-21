@@ -26,84 +26,6 @@ export interface ReportPage<T> {
   totalPages: number;
 }
 
-/** One department wallet: its budget now, and what moved it in the period. */
-export interface WalletSummaryRow {
-  walletId: string;
-  displayName: string;
-  purposeCode: string;
-  ownerId: string;
-  currency: string;
-  status: string;
-  available: string;
-  reserved: string;
-  allocated: string;
-  returned: string;
-  /** Spent in the period, provider fees included; `fees` is that fee alone. */
-  captured: string;
-  /** Reservations of payments that failed or were refused, given back. */
-  released: string;
-  fees: string;
-  /** Whether the budget agrees with every movement the wallet ever had. */
-  balanceMatchesMovements: boolean;
-}
-
-/** The summary's figures for one currency, over every wallet the filters match. */
-export interface WalletCurrencyTotals {
-  currency: string;
-  available: string;
-  reserved: string;
-  allocated: string;
-  returned: string;
-  captured: string;
-  released: string;
-  fees: string;
-}
-
-export interface WalletSummaryReport {
-  from: string;
-  to: string;
-  wallets: ReportPage<WalletSummaryRow>;
-  totals: WalletCurrencyTotals[];
-}
-
-/** A wallet payment as reported: the payee and the kind of destination, never its numbers. */
-export interface WalletPaymentRow {
-  paymentId: string;
-  walletId: string;
-  displayName: string;
-  ownerId: string;
-  reference: string;
-  payeeName: string;
-  destinationType: string;
-  amount: string;
-  /** The amount plus the provider's fee, once held; null before. */
-  totalDebit: string | null;
-  fee: string | null;
-  currency: string;
-  status: string;
-  proposedBy: number | null;
-  approvedBy: number | null;
-  payoutId: string | null;
-  failureCode: string | null;
-  proposedAt: string;
-}
-
-/** The matching payments in one currency and status. */
-export interface WalletPaymentTotal {
-  currency: string;
-  status: string;
-  count: number;
-  amount: string;
-  fees: string;
-}
-
-export interface WalletPaymentsReport {
-  from: string;
-  to: string;
-  payments: ReportPage<WalletPaymentRow>;
-  totals: WalletPaymentTotal[];
-}
-
 export interface AccountRow {
   accountId: number;
   accountName: string;
@@ -505,23 +427,6 @@ export interface FindingsQuery extends Paged {
   accountId: string;
 }
 
-/** The department wallets' budgets, one row per wallet, for a period of movements. */
-export interface WalletSummaryQuery extends Paged, DayRange {
-  /** The department's reference. */
-  ownerId: string;
-  purposeCode: string;
-  currency: string;
-  status: string;
-}
-
-/** Wallet payments proposed in a period. */
-export interface WalletPaymentsQuery extends Paged, DayRange {
-  walletId: string;
-  ownerId: string;
-  currency: string;
-  status: string;
-}
-
 /** `day` moved by `days` (negative for earlier), on the calendar. */
 export function addDays(day: string, days: number): string {
   const [year, month, date] = day.split("-").map(Number);
@@ -629,26 +534,6 @@ export const findingsParams = (query: FindingsQuery) =>
     accountId: query.accountId,
   });
 
-export const walletSummaryParams = (query: WalletSummaryQuery) =>
-  clean({
-    ...pageParams(query),
-    ...periodParams(query),
-    ownerId: query.ownerId,
-    purposeCode: query.purposeCode,
-    currency: query.currency,
-    status: query.status,
-  });
-
-export const walletPaymentsParams = (query: WalletPaymentsQuery) =>
-  clean({
-    ...pageParams(query),
-    ...periodParams(query),
-    walletId: query.walletId,
-    ownerId: query.ownerId,
-    currency: query.currency,
-    status: query.status,
-  });
-
 export const defaultAccountsQuery = (): AccountsQuery => ({
   page: 1,
   pageSize: DEFAULT_PAGE_SIZE,
@@ -697,32 +582,6 @@ export const defaultFindingsQuery = (): FindingsQuery => ({
   status: "OPEN",
   rule: "",
   accountId: "",
-});
-
-/** The last 30 EAT days: the wallet reports always need a period. */
-const lastThirtyDays = (today: string): DayRange => ({
-  fromDay: addDays(today, -29),
-  toDay: today,
-});
-
-export const defaultWalletSummaryQuery = (today: string): WalletSummaryQuery => ({
-  page: 1,
-  pageSize: DEFAULT_PAGE_SIZE,
-  ...lastThirtyDays(today),
-  ownerId: "",
-  purposeCode: "",
-  currency: "",
-  status: "",
-});
-
-export const defaultWalletPaymentsQuery = (today: string): WalletPaymentsQuery => ({
-  page: 1,
-  pageSize: DEFAULT_PAGE_SIZE,
-  ...lastThirtyDays(today),
-  walletId: "",
-  ownerId: "",
-  currency: "",
-  status: "",
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -918,9 +777,6 @@ export const isCurrencyCode = (value: string) => /^[A-Z]{3}$/.test(value);
 // Where things open
 
 export const entryHref = (id: number) => `/finance/entries/${id}`;
-/** The wallet payments report for one wallet and the period on screen. */
-export const walletPaymentsHref = (walletId: string, range: DayRange) =>
-  `/finance/wallet-payments?${new URLSearchParams({ wallet: walletId, from: range.fromDay, to: range.toDay })}`;
 export const statementHref = (accountId: number) => `/finance/accounts/${accountId}`;
 export const holdsHref = (params: Record<string, string> = {}) => {
   const search = new URLSearchParams(params).toString();

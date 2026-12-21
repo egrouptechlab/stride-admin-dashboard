@@ -83,10 +83,6 @@ const screenRoutes: Record<string, string[]> = {
     "(portal)/finance/refunds/page.tsx",
     "(portal)/finance/revenue/page.tsx",
     "(portal)/finance/platform-payments/page.tsx",
-    "(portal)/finance/wallet-payments/page.tsx",
-    "(portal)/finance/wallet-summary/page.tsx",
-    "(portal)/finance/wallets/page.tsx",
-    "(portal)/finance/wallets/[walletId]/page.tsx",
   ],
   admin: [
     "(portal)/admin/page.tsx",

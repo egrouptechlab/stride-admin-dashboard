@@ -16,7 +16,7 @@ import type { PlatformPayment } from "./platform-payments";
 const LABEL = "platform-payments";
 
 /** PlatformPaymentView: the list's rows, and what propose and reject answer. */
-export const platformPaymentSchema = z.object({
+const platformPaymentSchema = z.object({
   paymentId: z.string(),
   reference: z.string(),
   payeeName: z.string(),
@@ -43,17 +43,12 @@ export const platformPaymentSchema = z.object({
 }) satisfies z.ZodType<PlatformPayment>;
 
 /** What approve answers (HTTP 202): the fee and total debit only once something is held. */
-export const approveResultSchema = z.object({
+const approveResultSchema = z.object({
   paymentId: z.string(),
   status: z.string(),
   amount: z.string(),
   providerFee: z.string().nullable(),
   totalDebit: z.string().nullable(),
-  /** Why, for a REFUSED or FAILED payment. */
-  failureCode: z
-    .string()
-    .nullish()
-    .transform((value) => value ?? null),
 });
 
 export type PlatformApproveResult = z.infer<typeof approveResultSchema>;

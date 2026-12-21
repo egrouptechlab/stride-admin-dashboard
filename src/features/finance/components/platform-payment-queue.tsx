@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Landmark, Receipt, UserRound, X } from "lucide-react";
 import { toast } from "sonner";
@@ -7,11 +7,10 @@ import { PeriodStatement } from "@/components/dashboard/period-statement";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import { DataTable, type DataColumn } from "@/components/data-table/data-table";
 import { RowActions, type RowAction } from "@/components/data-table/row-actions";
-import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { toolbarSelectClass } from "@/components/data-table/list-toolbar";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { StateMessage } from "@/components/ui/state-message";
-import { StatusBadge } from "@/components/ui/status-badge";
+import { StatusBadge, type StatusTone } from "@/components/ui/status-badge";
 import { showTime } from "@/features/collections/service/components/parts";
 import { formatCount } from "@/features/collections/service/model";
 import { formatMoney } from "@/lib/money";
@@ -22,7 +21,6 @@ import {
 import {
   PLATFORM_PAYMENT_STATUSES,
   PLATFORM_STATUS_LABELS,
-  PLATFORM_STATUS_TONES,
   destinationLines,
   destinationText,
   platformDecision,
@@ -30,15 +28,17 @@ import {
   type PlatformFloat,
   type PlatformPayment,
 } from "../platform-payments";
-import { approveWalletPaymentAction, rejectWalletPaymentAction } from "../wallets/actions";
-import { walletTabHref } from "../wallets/model";
-import {
-  ProposePlatformPaymentButton,
-  type PaymentWallet,
-} from "./propose-platform-payment-dialog";
+import { ProposePlatformPaymentButton } from "./propose-platform-payment-dialog";
 
-/** Where a server-paged list stands: the page shown and how many payments match in all. */
-export type QueuePaging = { page: number; pageSize: PageSize; totalItems: number };
+const TONES: Record<string, StatusTone> = {
+  PENDING_APPROVAL: "warning",
+  REJECTED: "neutral",
+  REQUESTED: "info",
+  HELD: "info",
+  REFUSED: "danger",
+  FAILED: "danger",
+  SUCCEEDED: "success",
+};
 
 /**
  * Platform payments in one status: those waiting for approval by default, any other as history.
@@ -52,8 +52,6 @@ export function PlatformPaymentQueue({
   selfId,
   can,
   proposalUnavailableReason,
-  wallet,
-  paging,
 }: {
   initial: PlatformPayment[];
   /** The status the list shows. */
@@ -64,10 +62,6 @@ export function PlatformPaymentQueue({
   selfId: number;
   can: { approve: boolean; reject: boolean; propose: boolean };
   proposalUnavailableReason?: string;
-  /** Shows one wallet's payments: decisions and proposals go through the wallet's routes. */
-  wallet?: PaymentWallet;
-  /** A wallet's payments come a page at a time; platform payments load as one list. */
-  paging?: QueuePaging;
 }) {
   const router = useRouter();
   const [deciding, setDeciding] = useState<{
@@ -76,30 +70,6 @@ export function PlatformPaymentQueue({
   } | null>(null);
   const payment = deciding?.payment;
   const pending = status === "PENDING_APPROVAL";
-  const noun = wallet ? "wallet payment" : "platform payment";
-  const listPath = (next: string) =>
-    wallet
-      ? walletTabHref(wallet.walletId, "payments", {
-          status: next === "PENDING_APPROVAL" ? undefined : next,
-          pageSize: paging?.pageSize,
-        })
-      : next === "PENDING_APPROVAL"
-        ? "/finance/platform-payments"
-        : `/finance/platform-payments?status=${next}`;
-  // A size change also asks for page 1: carry the new size into that navigation.
-  const nextSize = useRef<PageSize | null>(null);
-  const toPage = (page: number) => {
-    const pageSize = nextSize.current ?? paging?.pageSize;
-    nextSize.current = null;
-    if (wallet)
-      router.push(
-        walletTabHref(wallet.walletId, "payments", {
-          status: pending ? undefined : status,
-          page,
-          pageSize,
-        })
-      );
-  };
   const floatName = (id: number) =>
     floats.find((float) => float.payoutAccountId === id)?.name ?? `Payout float #${id}`;
   const done = (message: string) => {
@@ -114,7 +84,7 @@ export function PlatformPaymentQueue({
       cell: (row) => (
         <span className="flex flex-col items-start gap-1">
           <span className="whitespace-nowrap">{showTime(row.createdAt)}</span>
-          <StatusBadge tone={PLATFORM_STATUS_TONES[row.status] ?? "neutral"}>
+          <StatusBadge tone={TONES[row.status] ?? "neutral"}>
             {PLATFORM_STATUS_LABELS[row.status] ?? row.status}
           </StatusBadge>
         </span>
@@ -225,15 +195,15 @@ export function PlatformPaymentQueue({
       <div className="mb-5">
         <PeriodStatement
           compact
-          label={wallet ? "Wallet payment figures" : "Platform payment figures"}
+          label="Platform payment figures"
           figures={[
             {
               id: "loaded",
               icon: Receipt,
               hue: "blue",
-              label: paging ? "Payments" : "Payments loaded",
-              value: formatCount(paging ? paging.totalItems : initial.length),
-              note: paging ? "In the selected status" : "Selected status · up to 200",
+              label: "Payments loaded",
+              value: formatCount(initial.length),
+              note: "Selected status · up to 200",
             },
             {
               id: "mine",
@@ -241,7 +211,7 @@ export function PlatformPaymentQueue({
               hue: "violet",
               label: "Proposed by you",
               value: formatCount(initial.filter((row) => row.proposedBy === selfId).length),
-              note: paging ? "On this page" : "In loaded list",
+              note: "In loaded list",
             },
             {
               id: "sources",
@@ -249,7 +219,7 @@ export function PlatformPaymentQueue({
               hue: "teal",
               label: "Source accounts",
               value: formatCount(new Set(initial.map((row) => row.payoutAccountId)).size),
-              note: paging ? "On this page" : "In loaded list",
+              note: "In loaded list",
             },
           ]}
         />
@@ -258,7 +228,7 @@ export function PlatformPaymentQueue({
         <SearchableSelect
           compact
           required
-          label={`Filter ${noun}s by status`}
+          label="Filter platform payments by status"
           emptyLabel="Search statuses"
           value={status}
           options={PLATFORM_PAYMENT_STATUSES.map((value) => ({
@@ -268,7 +238,11 @@ export function PlatformPaymentQueue({
           onChange={(value) => {
             const next = PLATFORM_PAYMENT_STATUSES.find((candidate) => candidate === value);
             if (!next) return;
-            router.push(listPath(next));
+            router.push(
+              next === "PENDING_APPROVAL"
+                ? "/finance/platform-payments"
+                : `/finance/platform-payments?status=${next}`
+            );
           }}
           className="w-56 min-w-0 max-w-56 flex-1"
           inputClassName={toolbarSelectClass}
@@ -277,7 +251,6 @@ export function PlatformPaymentQueue({
           <div className="ml-auto shrink-0">
             <ProposePlatformPaymentButton
               floats={floats}
-              wallet={wallet}
               disabledReason={proposalUnavailableReason}
               availabilityMessageId={
                 proposalUnavailableReason ? "platform-payment-proposal-availability" : undefined
@@ -286,45 +259,30 @@ export function PlatformPaymentQueue({
           </div>
         )}
       </div>
-      {initial.length === 0 && !paging?.totalItems ? (
+      {initial.length === 0 ? (
         <section className="rounded-xl border border-psp-line surface-card">
           <StateMessage
             title={
               pending
                 ? "No payments awaiting approval."
-                : `No ${noun}s are ${PLATFORM_STATUS_LABELS[status]?.toLowerCase() ?? status.toLowerCase()}.`
+                : `No platform payments are ${PLATFORM_STATUS_LABELS[status]?.toLowerCase() ?? status.toLowerCase()}.`
             }
             body={pending ? "New proposals appear here for approval." : undefined}
           />
         </section>
       ) : (
         <section
-          aria-label={`${wallet ? "Wallet" : "Platform"} payments: ${PLATFORM_STATUS_LABELS[status] ?? status}`}
+          aria-label={`Platform payments: ${PLATFORM_STATUS_LABELS[status] ?? status}`}
           className="overflow-hidden rounded-xl border border-psp-line surface-card"
         >
           <DataTable
             columns={columns}
             rows={initial}
             getRowId={(row) => row.paymentId}
-            label={`${wallet ? "Wallet" : "Platform"} payments: ${PLATFORM_STATUS_LABELS[status] ?? status}`}
+            label={`Platform payments: ${PLATFORM_STATUS_LABELS[status] ?? status}`}
             framed={false}
             look="modern"
           />
-          {paging && (
-            <div className="border-t border-psp-divider px-5">
-              <Pagination
-                layout="centered"
-                page={paging.page}
-                pageSize={paging.pageSize}
-                totalItems={paging.totalItems}
-                onPageChange={toPage}
-                onPageSizeChange={(pageSize) => {
-                  nextSize.current = pageSize;
-                }}
-                hint="Newest first"
-              />
-            </div>
-          )}
         </section>
       )}
 
@@ -333,7 +291,7 @@ export function PlatformPaymentQueue({
       <ConfirmActionDialog
         open={deciding?.kind === "approve"}
         onClose={() => setDeciding(null)}
-        question={`Approve this ${noun}?`}
+        question="Approve this platform payment?"
         effect={
           payment && (
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-left">
@@ -349,12 +307,6 @@ export function PlatformPaymentQueue({
               <dd>{floatName(payment.payoutAccountId)}</dd>
               <dt className="font-semibold">Amount</dt>
               <dd>{formatMoney(payment.amount, payment.currency)}, plus the provider&apos;s fee</dd>
-              {wallet && (
-                <>
-                  <dt className="font-semibold">Budget</dt>
-                  <dd>Reserved from {wallet.name} on approval</dd>
-                </>
-              )}
               <dt className="font-semibold">Narration</dt>
               <dd>{payment.narration}</dd>
             </dl>
@@ -362,23 +314,15 @@ export function PlatformPaymentQueue({
         }
         confirmLabel="Approve payment"
         tone="danger"
-        onConfirm={() =>
-          wallet
-            ? approveWalletPaymentAction({ walletId: wallet.walletId, id: payment!.paymentId })
-            : approvePlatformPaymentAction({ paymentId: payment!.paymentId })
-        }
+        onConfirm={() => approvePlatformPaymentAction({ paymentId: payment!.paymentId })}
         onDone={done}
         onStale={() => router.refresh()}
       />
       <ConfirmActionDialog
         open={deciding?.kind === "reject"}
         onClose={() => setDeciding(null)}
-        question={`Reject this ${noun}?`}
-        effect={
-          wallet
-            ? "Nothing is reserved from the wallet's budget. The payment can't be edited; propose it again if it is still due."
-            : "Nothing is taken from the float. The payment can't be edited; propose it again if it is still due."
-        }
+        question="Reject this platform payment?"
+        effect="Nothing is taken from the float. The payment can't be edited; propose it again if it is still due."
         confirmLabel="Reject payment"
         tone="danger"
         reason={{
@@ -387,13 +331,7 @@ export function PlatformPaymentQueue({
           maxLength: 200,
         }}
         onConfirm={({ reason }) =>
-          wallet
-            ? rejectWalletPaymentAction({
-                walletId: wallet.walletId,
-                id: payment!.paymentId,
-                reason: reason ?? "",
-              })
-            : rejectPlatformPaymentAction({ paymentId: payment!.paymentId, reason: reason ?? "" })
+          rejectPlatformPaymentAction({ paymentId: payment!.paymentId, reason: reason ?? "" })
         }
         onDone={done}
         onStale={() => router.refresh()}
