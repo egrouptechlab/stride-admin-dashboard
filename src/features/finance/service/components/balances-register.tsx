@@ -233,7 +233,7 @@ export function BalancesRegister({
             page={query.page}
             pageSize={query.pageSize as PageSize}
             totalItems={data.page.totalRecords}
-            onPageChange={(page) => list.load({ ...query, page })}
+            onPageChange={list.toPage}
             onPageSizeChange={(pageSize) => list.update({ pageSize })}
             hint={
               term ? "Pagination covers all results; name search applies to each page." : undefined

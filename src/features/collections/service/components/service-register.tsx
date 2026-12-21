@@ -162,9 +162,12 @@ export function ServiceRegister({
   const [pending, startTransition] = useTransition();
   const [draft, setDraft] = useState({ search: "", msisdn: "" });
   const latest = useRef(0);
+  /** The newest query asked for, ahead of the render that shows it. */
+  const asked = useRef(initialQuery);
   const source = query.source;
 
   const load = useCallback((next: LookupQuery) => {
+    asked.current = next;
     setQuery(next);
     const ticket = ++latest.current;
     startTransition(async () => {
@@ -181,7 +184,7 @@ export function ServiceRegister({
       setCountsFailed(!tally.success);
     });
   }, []);
-  const update = (change: Partial<LookupQuery>) => load({ ...query, page: 1, ...change });
+  const update = (change: Partial<LookupQuery>) => load({ ...asked.current, page: 1, ...change });
 
   // Text filters apply when typing pauses.
   useEffect(() => {
@@ -356,7 +359,8 @@ export function ServiceRegister({
                   : 10
               }
               totalItems={data.total}
-              onPageChange={(page) => load({ ...query, page })}
+              // A size change also asks for page 1: the newest query already has the new size.
+              onPageChange={(page) => load({ ...asked.current, page })}
               onPageSizeChange={(size) => update({ pageSize: size })}
             />
           </div>
