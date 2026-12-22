@@ -133,8 +133,8 @@ const columns: DataColumn<EntryRow>[] = [
   {
     id: "posted",
     header: "Posted",
-    sortValue: (row) => dateSortValue(row.postedAt),
-    cell: (row) => <TimeCell value={row.postedAt} />,
+    sortValue: (row) => dateSortValue(row.createdAt),
+    cell: (row) => <TimeCell value={row.createdAt} />,
   },
 ];
 

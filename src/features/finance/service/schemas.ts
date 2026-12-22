@@ -75,7 +75,7 @@ export const statementSchema: z.ZodType<AccountStatement> = z.object({
       journalLineId: id,
       journalEntryId: id,
       entryType: z.string(),
-      postedAt: time,
+      createdAt: time,
       businessDate: text,
       sourceSystem: text,
       sourceReference: text,
@@ -94,7 +94,7 @@ const entryRowSchema: z.ZodType<EntryRow> = z.object({
   sourceReference: text,
   currency: z.string(),
   totalAmount: amount,
-  postedAt: time,
+  createdAt: time,
   createdBy: text,
   reversesEntryId: nullableId,
   description: text,
@@ -255,7 +255,7 @@ export const controlsSchema: z.ZodType<LedgerControls> = z.object({
       currency: z.string(),
       totalDebit: amount,
       totalCredit: amount,
-      postedAt: time,
+      createdAt: time,
     })
   ),
   balanceMismatches: z.array(
