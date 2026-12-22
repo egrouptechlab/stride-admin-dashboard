@@ -106,7 +106,7 @@ export async function exportAccountsAction(query: AccountsQuery): Promise<Export
 function statementColumns(currency: string): ExportColumn<StatementLine>[] {
   const side = (amount: string) => (isZeroAmount(amount) ? null : money(amount, currency));
   return [
-    { label: "Posted", value: (row) => time(row.postedAt) },
+    { label: "Posted", value: (row) => time(row.createdAt) },
     {
       label: "Business date",
       value: (row) => (row.businessDate ? formatEatDate(row.businessDate) : null),
@@ -148,7 +148,7 @@ const ENTRY_COLUMNS: ExportColumn<EntryRow>[] = [
   { label: "Description", value: (row) => row.description },
   { label: "Posted by", value: (row) => (row.createdBy ? createdByText(row.createdBy) : null) },
   { label: "Posting key", value: (row) => row.postingKey },
-  { label: "Posted", value: (row) => time(row.postedAt) },
+  { label: "Posted", value: (row) => time(row.createdAt) },
 ];
 
 export async function exportEntriesAction(query: EntriesQuery): Promise<ExportResult> {

@@ -49,7 +49,7 @@ const REVERSAL_COLUMNS: ExportColumn<EntryRow>[] = [
   { label: "Amount", value: (row) => amount(row.totalAmount, row.currency) },
   { label: "Currency", value: (row) => row.currency },
   { label: "Posted by", value: (row) => createdByText(row.createdBy) },
-  { label: "Posted", value: (row) => (row.postedAt ? time(row.postedAt) : null) },
+  { label: "Posted", value: (row) => (row.createdAt ? time(row.createdAt) : null) },
 ];
 
 export async function exportAdjustmentsAction(query: AdjustmentQuery): Promise<ExportResult> {

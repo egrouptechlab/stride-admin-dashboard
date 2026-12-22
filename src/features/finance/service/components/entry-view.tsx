@@ -58,7 +58,7 @@ export function EntryView({ data, canAdjust = false }: { data: EntryDetail; canA
           )
         }
         facts={[
-          { label: "Posted", value: showTime(entry.postedAt) },
+          { label: "Posted", value: showTime(entry.createdAt) },
           {
             label: "Business date",
             value: data.businessDate ? formatEatDate(data.businessDate) : "—",

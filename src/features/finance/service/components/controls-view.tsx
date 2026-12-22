@@ -122,8 +122,8 @@ const unbalancedEntryColumns: DataColumn<LedgerControls["unbalancedEntries"][num
   {
     id: "posted",
     header: "Posted",
-    sortValue: (row) => dateSortValue(row.postedAt),
-    cell: (row) => <span className="whitespace-nowrap">{showTime(row.postedAt)}</span>,
+    sortValue: (row) => dateSortValue(row.createdAt),
+    cell: (row) => <span className="whitespace-nowrap">{showTime(row.createdAt)}</span>,
   },
 ];
 

@@ -284,7 +284,7 @@ const reversalColumns: DataColumn<EntryRow>[] = [
       <span className="flex flex-col whitespace-nowrap">
         <span>{createdByText(row.createdBy)}</span>
         <span className="text-note text-psp-body">
-          {row.postedAt ? formatDateTime(row.postedAt) : "—"}
+          {row.createdAt ? formatDateTime(row.createdAt) : "—"}
         </span>
       </span>
     ),

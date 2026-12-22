@@ -50,7 +50,7 @@ export interface StatementLine {
   journalLineId: number;
   journalEntryId: number;
   entryType: string;
-  postedAt: string | null;
+  createdAt: string | null;
   businessDate: string | null;
   sourceSystem: string | null;
   sourceReference: string | null;
@@ -77,7 +77,7 @@ export interface EntryRow {
   sourceReference: string | null;
   currency: string;
   totalAmount: string;
-  postedAt: string | null;
+  createdAt: string | null;
   /** The service, or `ops-user:<id>` for an ops entry. */
   createdBy: string | null;
   reversesEntryId: number | null;
@@ -240,7 +240,7 @@ export interface LedgerControls {
     currency: string;
     totalDebit: string;
     totalCredit: string;
-    postedAt: string | null;
+    createdAt: string | null;
   }[];
   balanceMismatches: {
     accountId: number;

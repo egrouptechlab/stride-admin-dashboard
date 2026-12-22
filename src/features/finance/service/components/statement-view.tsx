@@ -38,7 +38,7 @@ function columnsFor(currency: string): DataColumn<StatementLine>[] {
       <Amount amount={amount} currency={currency} />
     );
   return [
-    { id: "posted", header: "Posted", cell: (row) => <TimeCell value={row.postedAt} /> },
+    { id: "posted", header: "Posted", cell: (row) => <TimeCell value={row.createdAt} /> },
     {
       id: "businessDate",
       header: "Business date",
