@@ -89,7 +89,6 @@ const ACCOUNT_COLUMNS: ExportColumn<AccountRow>[] = [
   { label: "Balance", value: (row) => money(row.balance, row.currency) },
   { label: "Entries", value: (row) => row.entryCount },
   { label: "Last entry", value: (row) => time(row.lastEntryAt) },
-  { label: "May go negative", value: (row) => (row.allowNegative ? "Yes" : "No") },
   { label: "Status", value: (row) => statusLook(ACCOUNT_LOOKS, row.status).label },
   { label: "Last updated", value: (row) => time(row.updatedAt) },
 ];

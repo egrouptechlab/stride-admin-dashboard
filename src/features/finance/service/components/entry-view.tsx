@@ -100,7 +100,7 @@ export function EntryView({ data, canAdjust = false }: { data: EntryDetail; canA
                 <th className={cn(cell, "text-right")}>Debit</th>
                 <th className={cn(cell, "text-right")}>Credit</th>
                 <th className={cn(cell, "text-right")}>Balance after</th>
-                <th className={cn(cell, "text-right")}>Seq.</th>
+                <th className={cn(cell, "text-right")}>Line</th>
               </tr>
             </thead>
             <tbody>
@@ -129,9 +129,9 @@ export function EntryView({ data, canAdjust = false }: { data: EntryDetail; canA
                     <td className={cn(cell, "text-right")}>
                       <span
                         className="font-mono text-note text-psp-muted"
-                        title="The account's version after this line; matches a provider balance snapshot's ledger sequence"
+                        title="The journal line; a provider balance snapshot names the line it was compared against"
                       >
-                        #{line.accountSequence}
+                        #{line.journalLineId}
                       </span>
                     </td>
                   </tr>

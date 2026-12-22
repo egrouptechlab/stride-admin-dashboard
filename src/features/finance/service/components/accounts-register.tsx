@@ -82,10 +82,8 @@ const columns: DataColumn<AccountRow>[] = [
     header: "Balance",
     sortValue: (row) => Number(row.balance),
     className: "text-right",
-    // Below zero is a problem only where the account may not go there.
-    cell: (row) => (
-      <Amount amount={row.balance} currency={row.currency} strong problem={!row.allowNegative} />
-    ),
+    // No account may go below zero, so a negative balance is always a problem.
+    cell: (row) => <Amount amount={row.balance} currency={row.currency} strong problem />,
   },
   {
     id: "entries",
@@ -99,11 +97,6 @@ const columns: DataColumn<AccountRow>[] = [
     id: "lastEntry",
     header: "Last entry",
     cell: (row) => <TimeCell value={row.lastEntryAt} />,
-  },
-  {
-    id: "negative",
-    header: "May go negative",
-    cell: (row) => <Plain value={row.allowNegative ? "Yes" : "No"} />,
   },
   {
     id: "status",
