@@ -307,7 +307,7 @@ export interface SuspenseCase {
   resolution: string | null;
   resolvedBy: StaffRef | null;
   resolvedAt: string | null;
-  refundPayoutReference: string | null;
+  reversalPayoutReference: string | null;
   createdAt: string;
   /** From the BFF (collection configuration); the portal never computes it. */
   slaDeadlineAt: string;
@@ -350,13 +350,13 @@ export interface AllocationOption {
 export const SUSPENSE_STATUS_LOOKS: StatusLooks = {
   OPEN: { label: "Open", tone: "warning" },
   IN_REVIEW: { label: "In review", tone: "info" },
-  REFUND_PENDING: { label: "Refund pending", tone: "info" },
+  REVERSAL_PENDING: { label: "Reversal pending", tone: "info" },
   CLOSED: { label: "Closed", tone: "neutral" },
 };
 
 export const RESOLUTION_LABELS: Record<string, string> = {
   ALLOCATED_TO_MERCHANT: "Allocated to the merchant",
-  REFUNDED_TO_CUSTOMER: "Refunded to the customer",
+  REVERSED_TO_CUSTOMER: "Reversed to the customer",
   WRITTEN_OFF: "Written off",
 };
 

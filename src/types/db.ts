@@ -563,7 +563,7 @@ export interface SuspenseCaseRow {
   resolution: string | null;
   resolved_by: number | null;
   resolved_at: string | null;
-  refund_payout_reference: string | null;
+  reversal_payout_reference: string | null;
   status: string;
   status_description: string | null;
   /** From collection configuration; the portal never computes it (decided 2026-11-12). */

@@ -396,7 +396,7 @@ const suspenseRow = z.object({
   resolution: z.string().nullable(),
   resolved_by: staffRef,
   resolved_at: z.string().nullable(),
-  refund_payout_reference: z.string().nullable(),
+  reversal_payout_reference: z.string().nullable(),
   created_at: z.string(),
   sla_deadline_at: z.string(),
   updated_at: z.string(),
@@ -444,13 +444,13 @@ const toCase = (row: z.infer<typeof suspenseRow>): SuspenseCase => ({
   resolution: row.resolution,
   resolvedBy: row.resolved_by,
   resolvedAt: row.resolved_at,
-  refundPayoutReference: row.refund_payout_reference,
+  reversalPayoutReference: row.reversal_payout_reference,
   createdAt: row.created_at,
   slaDeadlineAt: row.sla_deadline_at,
   updatedAt: row.updated_at,
 });
 
-export type SuspenseAction = "take" | "allocate" | "refund" | "write-off";
+export type SuspenseAction = "take" | "allocate" | "reverse" | "write-off";
 
 const feeBand = z.object({
   min_amount: money,

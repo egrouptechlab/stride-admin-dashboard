@@ -11,7 +11,7 @@ describe("what each role may do with a case (spec COL-04, decided 2026-11-12)", 
     expect(caseActions(withPayment, agent)).toEqual({
       take: true,
       allocate: false,
-      refund: false,
+      reverse: false,
       writeOff: false,
       waitingForSupervisor: false,
     });
@@ -21,7 +21,7 @@ describe("what each role may do with a case (spec COL-04, decided 2026-11-12)", 
     expect(caseActions({ ...withPayment, status: "IN_REVIEW" }, agent)).toEqual({
       take: false,
       allocate: false,
-      refund: false,
+      reverse: false,
       writeOff: false,
       waitingForSupervisor: true,
     });
@@ -33,26 +33,26 @@ describe("what each role may do with a case (spec COL-04, decided 2026-11-12)", 
         // Supervisors resolve directly; "Take" is how agents claim work.
         take: false,
         allocate: true,
-        refund: true,
+        reverse: true,
         writeOff: true,
         waitingForSupervisor: false,
       });
   });
 
-  it("offers no allocation for a case over a raw C2B message: refund or write off only", () => {
+  it("offers no allocation for a case over a raw C2B message: reverse or write off only", () => {
     expect(caseActions({ status: "OPEN", hasReceivedPayment: false }, supervisor)).toMatchObject({
       allocate: false,
-      refund: true,
+      reverse: true,
       writeOff: true,
     });
   });
 
-  it("treats closed and refund-pending cases as final for everyone", () => {
-    for (const status of ["CLOSED", "REFUND_PENDING"])
+  it("treats closed and reversal-pending cases as final for everyone", () => {
+    for (const status of ["CLOSED", "REVERSAL_PENDING"])
       expect(caseActions({ ...withPayment, status }, supervisor)).toEqual({
         take: false,
         allocate: false,
-        refund: false,
+        reverse: false,
         writeOff: false,
         waitingForSupervisor: false,
       });

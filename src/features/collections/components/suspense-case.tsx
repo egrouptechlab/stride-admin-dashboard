@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import {
   allocateCaseAction,
   loadAllocationOptionsAction,
-  refundCaseAction,
+  reverseCaseAction,
   takeCaseAction,
   writeOffCaseAction,
 } from "../suspense-actions";
@@ -32,11 +32,11 @@ import { caseActions, reasonLabel } from "../suspense";
 import { Card, RecordLink, Status, paymentHref } from "./parts";
 import { CaseSla } from "./suspense-queue";
 
-type Dialog = "take" | "allocate" | "refund" | "write-off" | null;
+type Dialog = "take" | "allocate" | "reverse" | "write-off" | null;
 
 /**
  * One suspense case (COL-04): the money, what the customer typed, the SLA, and the actions the
- * caller's role allows. Working a case (`psp.suspense.work`) takes it; resolving (`psp.suspense.resolve`) allocates, refunds or writes it off.
+ * caller's role allows. Working a case (`psp.suspense.work`) takes it; resolving (`psp.suspense.resolve`) allocates, reverses or writes it off.
  */
 export function SuspenseCaseView({
   subject,
@@ -89,15 +89,15 @@ export function SuspenseCaseView({
         </div>
       </section>
 
-      {(actions.take || actions.allocate || actions.refund || actions.writeOff) && (
+      {(actions.take || actions.allocate || actions.reverse || actions.writeOff) && (
         <section aria-label="Actions" className="flex flex-wrap gap-2">
           {actions.take && <Button onClick={() => setDialog("take")}>Take the case</Button>}
           {actions.allocate && (
             <Button onClick={() => setDialog("allocate")}>Allocate to a merchant</Button>
           )}
-          {actions.refund && (
-            <Button variant="outline" onClick={() => setDialog("refund")}>
-              Refund the customer
+          {actions.reverse && (
+            <Button variant="outline" onClick={() => setDialog("reverse")}>
+              Reverse to the customer
             </Button>
           )}
           {actions.writeOff && (
@@ -116,16 +116,16 @@ export function SuspenseCaseView({
           Waiting for the COO to resolve.
         </p>
       )}
-      {subject.status === "REFUND_PENDING" && (
+      {subject.status === "REVERSAL_PENDING" && (
         <p role="status" className="rounded-xl bg-psp-info-soft px-4 py-3 text-body text-psp-info">
-          A refund payout ({subject.refundPayoutReference ?? "reference pending"}) is under way. The
+          A reversal ({subject.reversalPayoutReference ?? "reference pending"}) is under way. The
           case closes when the payout succeeds.
         </p>
       )}
       {!subject.receivedPayment && subject.status !== "CLOSED" && (
         <p className="rounded-xl bg-psp-neutral-soft px-4 py-3 text-body text-psp-body">
           This money arrived as a provider callback that couldn&apos;t become a payment (for example
-          an amount with cents), so it can only be refunded or written off.
+          an amount with cents), so it can only be reversed or written off.
         </p>
       )}
 
@@ -205,20 +205,20 @@ export function SuspenseCaseView({
         onDone={done}
       />
       <ConfirmActionDialog
-        open={dialog === "refund"}
+        open={dialog === "reverse"}
         onClose={() => setDialog(null)}
         onStale={router.refresh}
-        question={`Refund ${money} to the customer?`}
-        effect={`A refund payout of ${money} is sent to the payer (${subject.payerMasked ?? "number on file"}). The case closes when it succeeds and can't be allocated meanwhile.`}
-        confirmLabel={`Refund ${money}`}
-        successMessage="Refund requested"
+        question={`Reverse ${money} to the customer?`}
+        effect={`A reversal of ${money} is sent to the payer (${subject.payerMasked ?? "number on file"}). The case closes when it succeeds and can't be allocated meanwhile.`}
+        confirmLabel={`Reverse ${money}`}
+        successMessage="Reversal requested"
         tone="danger"
         reason={{
           label: "Note",
           placeholder: "e.g. No merchant claims it; customer asked for the money back",
         }}
         onConfirm={({ reason, idempotencyKey }) =>
-          refundCaseAction({ ...common, note: reason, idempotencyKey })
+          reverseCaseAction({ ...common, note: reason, idempotencyKey })
         }
         onDone={done}
       />

@@ -110,7 +110,7 @@ const SORT_VALUES: SortValues<SuspenseCase> = {
   created: (row) => dateSortValue(row.createdAt),
 };
 
-const TABS = ["OPEN", "IN_REVIEW", "REFUND_PENDING", "CLOSED"] as const;
+const TABS = ["OPEN", "IN_REVIEW", "REVERSAL_PENDING", "CLOSED"] as const;
 
 /**
  * COL-04 suspense queue: money that couldn't be matched, oldest first, by status. Cases past their
@@ -151,10 +151,10 @@ export function SuspenseQueue({
         },
         {
           icon: Undo2,
-          value: totals.REFUND_PENDING ?? 0,
-          label: "Refund pending",
+          value: totals.REVERSAL_PENDING ?? 0,
+          label: "Reversal pending",
           tone: "warning",
-          active: query.status === "REFUND_PENDING",
+          active: query.status === "REVERSAL_PENDING",
         },
         {
           icon: AlertTriangle,

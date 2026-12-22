@@ -158,14 +158,14 @@ export async function allocateCaseAction(input: unknown) {
   );
 }
 
-/** psp.suspense.resolve: a refund payout to the customer; the case waits for it. */
-export async function refundCaseAction(input: unknown) {
+/** psp.suspense.resolve: a reversal back to the customer; the case waits for it. */
+export async function reverseCaseAction(input: unknown) {
   return act(
     P.suspenseResolve,
-    "Only the COO refunds",
+    "Only the COO reverses",
     noteInput,
     input,
-    "refund",
+    "reverse",
     (value: z.infer<typeof noteInput>) => ({ note: value.note }),
     { note: "note" }
   );

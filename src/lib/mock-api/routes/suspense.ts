@@ -33,7 +33,7 @@ const LIST_KEYS = new Set([
   "to",
   "search",
 ]);
-const STATUSES = ["OPEN", "IN_REVIEW", "REFUND_PENDING", "CLOSED"] as const;
+const STATUSES = ["OPEN", "IN_REVIEW", "REVERSAL_PENDING", "CLOSED"] as const;
 type CaseView = ReturnType<typeof caseView>;
 // Sort fields (contract → Suspense queue). Amounts may carry cents here, so they sort as numbers.
 const CASE_SORTS = {
@@ -110,7 +110,7 @@ export function handleSuspense(ctx: MockContext): ApiEnvelope<unknown> | undefin
   if (request.method !== "POST" || parts.length !== 4) return envelope(404);
 
   const needed = action === "take" ? P.suspenseWork : P.suspenseResolve;
-  if (!["take", "allocate", "refund", "write-off"].includes(action)) return envelope(404);
+  if (!["take", "allocate", "reverse", "write-off"].includes(action)) return envelope(404);
   if (!hasPermission(grants, needed)) return envelope(403);
   const body = (request.body ?? {}) as Record<string, unknown>;
 
@@ -134,11 +134,11 @@ export function handleSuspense(ctx: MockContext): ApiEnvelope<unknown> | undefin
       return envelope(409, caseView(store, row), "Changed by someone else", {
         errorCode: "STALE_VERSION",
       });
-    if (row.status === "CLOSED" || row.status === "REFUND_PENDING")
+    if (row.status === "CLOSED" || row.status === "REVERSAL_PENDING")
       return refused(
         422,
         "CASE_CLOSED",
-        row.status === "CLOSED" ? "This case is closed" : "A refund is under way for this case"
+        row.status === "CLOSED" ? "This case is closed" : "A reversal is under way for this case"
       );
 
     const now = nowIso();
@@ -166,7 +166,7 @@ export function handleSuspense(ctx: MockContext): ApiEnvelope<unknown> | undefin
         return refused(
           422,
           "NO_RECEIVED_PAYMENT",
-          "This money was never received as a payment: refund or write it off"
+          "This money was never received as a payment: reverse or write it off"
         );
       const service = store.merchant_service.find(
         (candidate) => candidate.id === Number(body.merchant_service_id)
@@ -210,15 +210,15 @@ export function handleSuspense(ctx: MockContext): ApiEnvelope<unknown> | undefin
       audit(store, userId, row, "SUSPENSE_ALLOCATED", before, service.organisation_id);
       return envelope(200, caseView(store, row), "Allocated to the merchant");
     }
-    if (action === "refund") {
+    if (action === "reverse") {
       Object.assign(row, {
-        status: "REFUND_PENDING",
+        status: "REVERSAL_PENDING",
         status_description: text,
-        refund_payout_reference: `po_${row.id.toString(36).toUpperCase()}${Date.now().toString(36).toUpperCase()}`,
+        reversal_payout_reference: `po_${row.id.toString(36).toUpperCase()}${Date.now().toString(36).toUpperCase()}`,
         updated_at: now,
       });
-      audit(store, userId, row, "SUSPENSE_REFUND_REQUESTED", before);
-      return envelope(200, caseView(store, row), "Refund requested");
+      audit(store, userId, row, "SUSPENSE_REVERSAL_REQUESTED", before);
+      return envelope(200, caseView(store, row), "Reversal requested");
     }
     resolve(row, userId, now, "WRITTEN_OFF", text);
     audit(store, userId, row, "SUSPENSE_WRITTEN_OFF", before);
@@ -361,7 +361,7 @@ function caseView(store: MockStore, row: SuspenseCaseRow) {
     resolution: row.resolution,
     resolved_by: staffRef(store, row.resolved_by),
     resolved_at: row.resolved_at,
-    refund_payout_reference: row.refund_payout_reference,
+    reversal_payout_reference: row.reversal_payout_reference,
     created_at: row.created_at,
     sla_deadline_at: row.sla_deadline_at,
     updated_at: row.updated_at,
