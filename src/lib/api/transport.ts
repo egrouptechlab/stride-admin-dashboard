@@ -100,7 +100,7 @@ export const API_ROUTE_TEMPLATES = [
   "/collections/suspense-cases/:id/allocation-options",
   "/collections/suspense-cases/:id/take",
   "/collections/suspense-cases/:id/allocate",
-  "/collections/suspense-cases/:id/refund",
+  "/collections/suspense-cases/:id/reverse",
   "/collections/suspense-cases/:id/write-off",
   // Merchant webhooks (contract → Merchant webhooks, COL-05).
   "/collections/webhooks",

@@ -24,7 +24,7 @@ const quiet: FinanceDashboard["waiting"] = {
   recentDrops: 0,
   parkedForwards: 0,
   oldActiveHolds: { count: 0, amountByCurrency: [], oldestCreatedAt: null },
-  unsentRefundResults: 0,
+  unsentReversalResults: 0,
   ledgerBreaks: 0,
   ledgerBreaksByCheck: { trialBalanceBreaks: 0, unbalancedEntries: 0, balanceMismatches: 0 },
   pendingRefunds: 0,

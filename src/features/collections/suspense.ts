@@ -7,7 +7,7 @@ import { titleCase } from "@/lib/format";
 export interface CaseActions {
   take: boolean;
   allocate: boolean;
-  refund: boolean;
+  reverse: boolean;
   writeOff: boolean;
   /** An agent looking at a case in review: say who acts next instead of showing nothing. */
   waitingForSupervisor: boolean;
@@ -16,7 +16,7 @@ export interface CaseActions {
 /**
  * What the caller may do with a case. Holders of `psp.suspense.work` take OPEN cases; holders of
  * `psp.suspense.resolve` (the COO) resolve OPEN or IN_REVIEW ones (decided 2026-11-12). Allocation needs a
- * received payment. CLOSED is final, and REFUND_PENDING closes only when the refund payout does.
+ * received payment. CLOSED is final, and REVERSAL_PENDING closes only when the reversal does.
  */
 export function caseActions(
   subject: { status: string; hasReceivedPayment: boolean },
@@ -28,7 +28,7 @@ export function caseActions(
   return {
     take: open && access.canWork && !access.canResolve,
     allocate: resolve && subject.hasReceivedPayment,
-    refund: resolve,
+    reverse: resolve,
     writeOff: resolve,
     waitingForSupervisor: subject.status === "IN_REVIEW" && access.canWork && !access.canResolve,
   };

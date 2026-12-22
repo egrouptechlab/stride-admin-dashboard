@@ -21,7 +21,7 @@ import {
   allocateCaseAction,
   loadAllocationOptionsAction,
   loadSuspensePageAction,
-  refundCaseAction,
+  reverseCaseAction,
   takeCaseAction,
   writeOffCaseAction,
 } from "./suspense-actions";
@@ -46,7 +46,7 @@ describe("suspense actions (COL-04)", () => {
     expect(
       await allocateCaseAction({ ...common, merchantServiceId: 1, note: "Acme invoice" })
     ).toMatchObject({ resultCode: 403 });
-    expect(await refundCaseAction({ ...common, note: "Refund it" })).toMatchObject({
+    expect(await reverseCaseAction({ ...common, note: "Refund it" })).toMatchObject({
       resultCode: 403,
     });
     expect(await writeOffCaseAction({ ...common, reason: "Too small" })).toMatchObject({
@@ -125,7 +125,7 @@ describe("suspense actions (COL-04)", () => {
     signInAs("daniel.kiprop");
     const page = await loadSuspensePageAction({ status: "OPEN" });
     expect(page.data).toMatchObject({
-      totals: { OPEN: 2, IN_REVIEW: 1, REFUND_PENDING: 1, CLOSED: 1 },
+      totals: { OPEN: 2, IN_REVIEW: 1, REVERSAL_PENDING: 1, CLOSED: 1 },
     });
     expect(page.data?.items.every((row) => row.status === "OPEN")).toBe(true);
     expect(page.data?.items.find((row) => row.id === 2)?.amount).toBe("1500.50");

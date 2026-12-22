@@ -146,13 +146,13 @@ export interface HoldRow {
   closedAt: string | null;
   reserveEntryId: number | null;
   closingEntryId: number | null;
-  /** Refund-only fields: null on a merchant payout's hold. */
+  /** Suspense reversal fields: null on any other hold. */
   receiptId: string | null;
   caseId: number | null;
   collectionAccountId: number | null;
   payoutType: string | null;
-  refundFailureCode: string | null;
-  refundResultSentAt: string | null;
+  reversalFailureCode: string | null;
+  reversalResultSentAt: string | null;
   /** The merchant `organisationId` names, once finance-service knows it. */
   merchantName?: string | null;
   /** The payout account the payout leaves from, as Payout named it when quoting. */
@@ -316,7 +316,7 @@ export interface FinanceDashboard {
       amountByCurrency: CurrencyAmount[];
       oldestCreatedAt: string | null;
     };
-    unsentRefundResults: number;
+    unsentReversalResults: number;
     ledgerBreaks: number;
     /** The same total, by which of the ledger's own checks is failing. */
     ledgerBreaksByCheck: {
@@ -651,7 +651,7 @@ export const ACCOUNT_TYPE_LABELS: Record<string, string> = {
   MERCHANT_RESERVED: "Merchant reserved",
   COLLECTION_CLEARING: "Collection clearing",
   SUSPENSE: "Suspense",
-  SUSPENSE_REFUND_HOLD: "Suspense refund hold",
+  SUSPENSE_REVERSAL_HOLD: "Suspense reversal hold",
   PAYOUT_FLOAT: "Payout float",
   FLOAT_FUNDING: "Float funding",
   FEE_REVENUE: "Fee revenue",
@@ -667,7 +667,7 @@ export const ACCOUNT_TYPE_PURPOSES: Record<string, string> = {
   MERCHANT_RESERVED: "Money held back from a merchant's balance",
   COLLECTION_CLEARING: "Collections received on a paybill, awaiting settlement",
   SUSPENSE: "Collections that could not be matched to a merchant",
-  SUSPENSE_REFUND_HOLD: "Suspense money held while a refund is decided",
+  SUSPENSE_REVERSAL_HOLD: "Suspense money held while a reversal is decided",
   PAYOUT_FLOAT: "Funds available to send payouts",
   FLOAT_FUNDING: "Platform money used to fund payout floats",
   FEE_REVENUE: "Fees the platform has earned",
@@ -700,16 +700,16 @@ export const ENTRY_TYPE_LABELS: Record<string, string> = {
   COLLECTION_RECEIPT: "Payment received",
   SUSPENSE_RECEIPT: "Into suspense",
   SUSPENSE_ALLOCATION: "Suspense allocated",
-  SUSPENSE_REFUND_HOLD: "Suspense refund held",
-  SUSPENSE_REFUND_RELEASE: "Suspense refund released",
-  SUSPENSE_REFUND_CAPTURE: "Suspense refunded",
+  SUSPENSE_REVERSAL_HOLD: "Suspense reversal held",
+  SUSPENSE_REVERSAL_RELEASE: "Suspense reversal released",
+  SUSPENSE_REVERSAL_CAPTURE: "Suspense reversed",
   REVERSAL: "Reversal",
   ADJUSTMENT: "Adjustment",
 };
 
 export const HOLD_KIND_LABELS: Record<string, string> = {
   MERCHANT_PAYOUT: "Merchant payout",
-  SUSPENSE_REFUND: "Suspense refund",
+  SUSPENSE_REVERSAL: "Suspense reversal",
   MERCHANT_REFUND: "Merchant refund",
 };
 

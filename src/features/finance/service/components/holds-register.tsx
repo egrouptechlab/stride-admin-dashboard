@@ -120,7 +120,7 @@ const columns: DataColumn<HoldRow>[] = [
 const STATUS_NAMES = { ACTIVE: "Held", CAPTURED: "Captured", RELEASED: "Released" } as const;
 
 /**
- * Holds on money for payouts and suspense refunds in flight, live from the ledger. Held ones
+ * Holds on money for payouts and suspense reversals in flight, live from the ledger. Held ones
  * show oldest first, so the ones waiting longest lead; closed ones newest first. A hold closes
  * when payout-service reports the outcome; this page never changes one.
  */
@@ -287,7 +287,7 @@ export function HoldsRegister({
           onRetry={() => list.load(query)}
           empty={{
             title: `No ${STATUS_NAMES[query.status].toLowerCase()} holds`,
-            body: "Holds appear when a payout or a suspense refund reserves money.",
+            body: "Holds appear when a payout or a suspense reversal reserves money.",
           }}
           onRowOpen={open}
           rowOpenLabel={(row) => `Open hold H-${row.payoutHoldId}`}

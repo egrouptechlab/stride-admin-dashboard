@@ -12,7 +12,7 @@ const CEO = "samuel.kariuki";
 const idOf = (username: string) => DEMO_STAFF.findIndex((staff) => staff.username === username) + 1;
 
 // Seeded cases (seed-collections.ts): 1 OPEN unknown reference on received payment 8813;
-// 2 OPEN fractional amount on a raw C2B message; 3 IN_REVIEW; 4 REFUND_PENDING; 5 CLOSED.
+// 2 OPEN fractional amount on a raw C2B message; 3 IN_REVIEW; 4 REVERSAL_PENDING; 5 CLOSED.
 
 type Row = Record<string, unknown>;
 
@@ -44,7 +44,7 @@ const version = async (id: number) => (await getCase(id)).updated_at as string;
 
 const write = async (
   id: number,
-  action: "take" | "allocate" | "refund" | "write-off",
+  action: "take" | "allocate" | "reverse" | "write-off",
   as: string,
   body: Row,
   key?: string
@@ -68,7 +68,7 @@ describe("GET /collections/suspense-cases (COL-04)", () => {
     };
     const times = reply.items.map((row) => Date.parse(row.created_at as string));
     expect(times).toEqual([...times].sort((a, b) => a - b));
-    expect(reply.totals).toEqual({ OPEN: 2, IN_REVIEW: 1, REFUND_PENDING: 1, CLOSED: 1 });
+    expect(reply.totals).toEqual({ OPEN: 2, IN_REVIEW: 1, REVERSAL_PENDING: 1, CLOSED: 1 });
     expect(reply.overdue_open).toBeGreaterThanOrEqual(1);
     expect(JSON.stringify(reply)).not.toMatch(/254711002233/);
   });
@@ -242,13 +242,13 @@ describe("resolving a case (COO)", () => {
     ).toMatchObject({ resultCode: 422, errorCode: "NO_RECEIVED_PAYMENT" });
   });
 
-  it("refunds: the case waits for the refund payout and can't be acted on meanwhile", async () => {
+  it("reversals: the case waits for the reversal and can't be acted on meanwhile", async () => {
     expect(
-      (await write(3, "refund", SUPERVISOR, { note: "No merchant claims it" })).resultCode
+      (await write(3, "reverse", SUPERVISOR, { note: "No merchant claims it" })).resultCode
     ).toBe(200);
     expect(await getCase(3)).toMatchObject({
-      status: "REFUND_PENDING",
-      refund_payout_reference: expect.stringMatching(/^po_/),
+      status: "REVERSAL_PENDING",
+      reversal_payout_reference: expect.stringMatching(/^po_/),
       resolution: null,
     });
     expect(await write(3, "write-off", SUPERVISOR, { reason: "Changed my mind" })).toMatchObject({
@@ -263,17 +263,17 @@ describe("resolving a case (COO)", () => {
       (await write(2, "write-off", SUPERVISOR, { reason: "Cents can't be paid out" })).resultCode
     ).toBe(200);
     expect(await getCase(2)).toMatchObject({ status: "CLOSED", resolution: "WRITTEN_OFF" });
-    expect(await write(5, "refund", SUPERVISOR, { note: "Reopen" })).toMatchObject({
+    expect(await write(5, "reverse", SUPERVISOR, { note: "Reopen" })).toMatchObject({
       resultCode: 422,
       errorCode: "CASE_CLOSED",
     });
   });
 
-  it("needs a note to allocate or refund (decided 2026-11-12)", async () => {
+  it("needs a note to allocate or reverse (decided 2026-11-12)", async () => {
     expect(
       (await write(1, "allocate", SUPERVISOR, { merchant_service_id: 1, note: "" })).resultCode
     ).toBe(422);
-    expect((await write(1, "refund", SUPERVISOR, {})).resultCode).toBe(422);
+    expect((await write(1, "reverse", SUPERVISOR, {})).resultCode).toBe(422);
   });
 });
 
