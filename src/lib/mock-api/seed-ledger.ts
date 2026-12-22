@@ -57,8 +57,6 @@ export function addLedgerSeed(tables: MockTables): void {
       currency,
       name: `${name} (${currency})`,
       balance: "0",
-      allow_negative: false,
-      version: 0,
       status: "ACTIVE",
       created_at: start,
       updated_at: start,
@@ -291,7 +289,6 @@ export function addLedgerSeed(tables: MockTables): void {
       const moved =
         normalSide(line.account.account_type) === "DEBIT" ? debit - credit : credit - debit;
       line.account.balance = String(BigInt(line.account.balance) + moved);
-      line.account.version += 1;
       line.account.updated_at = spec.created_at;
       lines.push({
         id: lines.length + 1,

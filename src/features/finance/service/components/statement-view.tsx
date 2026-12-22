@@ -109,7 +109,6 @@ export function StatementView({
           { label: "Owner", value: label(OWNER_TYPE_LABELS, account.ownerType) },
           { label: "Owner ref", value: account.ownerRef ?? "—", mono: true },
           { label: "Grows by", value: account.balanceIncreasesOn === "DEBIT" ? "Debit" : "Credit" },
-          { label: "May go negative", value: account.allowNegative ? "Yes" : "No" },
           { label: "Last updated", value: showTime(account.updatedAt) },
         ]}
       />

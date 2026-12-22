@@ -38,9 +38,7 @@ export interface AccountRow {
   currency: string;
   balanceIncreasesOn: string;
   balance: string;
-  allowNegative: boolean;
   status: string;
-  version: number;
   updatedAt: string | null;
   /** When the latest entry posted to the account, once finance-service sends it. */
   lastEntryAt?: string | null;
@@ -111,8 +109,6 @@ export interface EntryLine {
   debit: string;
   credit: string;
   balanceAfter: string;
-  /** The account's version after this line; matches a provider balance snapshot's ledger sequence. */
-  accountSequence: number;
   chargeAllocations: ChargeAllocation[];
 }
 
@@ -176,9 +172,7 @@ export interface MerchantBalanceRow {
   reserved: string;
   total: string;
   availableAccountId: number | null;
-  availableVersion: number | null;
   reservedAccountId: number | null;
-  reservedVersion: number | null;
   status: string;
   activeHoldCount: number;
   activeHoldAmount: string;

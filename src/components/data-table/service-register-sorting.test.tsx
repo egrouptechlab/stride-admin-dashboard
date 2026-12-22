@@ -150,9 +150,7 @@ it("sorts the ledger accounts on screen", async () => {
     ownerRef: null,
     currency: "KES",
     balanceIncreasesOn: "DEBIT",
-    allowNegative: true,
     status: "ACTIVE",
-    version: 1,
     updatedAt: null,
   });
   const names = ["Float A", "Float B", "Float C"];
@@ -194,9 +192,7 @@ it("sorts the merchant balances on screen", async () => {
     total: available,
     currency: "KES",
     availableAccountId: null,
-    availableVersion: null,
     reservedAccountId: null,
-    reservedVersion: null,
     status: "ACTIVE",
     activeHoldCount: 0,
     activeHoldAmount: "0.00",

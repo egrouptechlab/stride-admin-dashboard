@@ -55,9 +55,7 @@ describe("ledger account filters", () => {
       currency: "KES",
       balanceIncreasesOn: "DEBIT",
       balance: "1.00",
-      allowNegative: false,
       status: "ACTIVE",
-      version: 1,
       updatedAt: null,
     };
     render(
@@ -101,9 +99,7 @@ describe("ledger account filters", () => {
       currency: "KES",
       balanceIncreasesOn: "Debit",
       balance: "1.00",
-      allowNegative: false,
       status: "ACTIVE",
-      version: 1,
       updatedAt: null,
       lastEntryAt: null,
       entryCount: null,

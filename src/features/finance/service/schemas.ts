@@ -56,9 +56,7 @@ export const accountRowSchema: z.ZodType<AccountRow> = z.object({
   currency: z.string(),
   balanceIncreasesOn: z.string(),
   balance: amount,
-  allowNegative: z.boolean(),
   status: z.string(),
-  version: z.number().int(),
   updatedAt: time,
   lastEntryAt: time,
   entryCount: nullableId,
@@ -127,7 +125,6 @@ export const entryDetailSchema: z.ZodType<EntryDetail> = z.object({
       debit: amount,
       credit: amount,
       balanceAfter: amount,
-      accountSequence: id,
       chargeAllocations: z
         .array(
           z.object({
@@ -189,9 +186,7 @@ const merchantBalanceRowSchema: z.ZodType<MerchantBalanceRow> = z.object({
   reserved: amount,
   total: amount,
   availableAccountId: nullableId,
-  availableVersion: nullableId,
   reservedAccountId: nullableId,
-  reservedVersion: nullableId,
   status: z.string(),
   activeHoldCount: z
     .number()

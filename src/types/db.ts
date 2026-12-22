@@ -824,8 +824,6 @@ export interface LedgerAccountRow {
   currency: string;
   name: string;
   balance: string;
-  allow_negative: boolean;
-  version: number;
   status: "ACTIVE" | "FROZEN" | "CLOSED";
   created_at: string;
   updated_at: string;
