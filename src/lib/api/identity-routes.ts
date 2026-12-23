@@ -32,6 +32,7 @@ export const IDENTITY_ROUTE_TEMPLATES = new Set<string>([
   "/merchants/:id/documents/:docId/review",
   "/merchants/:id/checks",
   "/merchants/:id/kyb",
+  "/merchants/:id/resync",
   "/merchants/:id/users",
   "/merchants/:id/users/:userId",
   "/merchants/:id/users/:userId/status",

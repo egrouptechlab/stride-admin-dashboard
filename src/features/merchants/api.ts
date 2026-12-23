@@ -130,6 +130,11 @@ const profileSchema = summarySchema.extend({
 const writeSchema = createEnvelopeSchema(z.unknown());
 export type MerchantWriteReply = z.infer<typeof writeSchema>;
 
+const syncResultSchema = z.object({
+  organisation_id: z.number(),
+  results: z.record(z.string(), z.string()),
+});
+
 const toSummary = (row: z.infer<typeof summarySchema>): MerchantSummary => ({
   id: row.id,
   legalName: row.legal_name,
@@ -341,6 +346,17 @@ export function createMerchantsApi(client: ApiClient, token: string) {
       write("POST", `${at(id)}/checks`, "/merchants/:id/checks", key, body),
     decideKyb: (id: number, body: Body, key: string) =>
       write("POST", `${at(id)}/kyb`, "/merchants/:id/kyb", key, body),
+    resync: (id: number, key: string) =>
+      client.request(
+        {
+          method: "POST",
+          path: `${at(id)}/resync`,
+          routeTemplate: "/merchants/:id/resync",
+          token,
+          idempotencyKey: key,
+        },
+        createEnvelopeSchema(z.union([syncResultSchema, z.null()]))
+      ),
     feature: (id: number, body: Body, key: string) =>
       write("POST", `${at(id)}/features`, "/merchants/:id/features", key, body),
   };

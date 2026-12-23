@@ -4,8 +4,15 @@ import type {
   MerchantQuery,
 } from "@/features/collections/config/model";
 import type { ServiceRead } from "@/features/collections/service/api";
+import type { DeliveryTarget } from "@/features/reference/model";
 
 export type LinkedService = "collection" | "payout";
+
+/** One on-demand resync's outcome per service (identity MerchantSyncService), for that visit only. */
+export interface MerchantSyncResult {
+  organisationId: number;
+  results: Partial<Record<DeliveryTarget, string>>;
+}
 
 /**
  * Where an identity merchant stands in a service that copies it: found (with the service's own

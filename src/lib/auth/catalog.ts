@@ -7,6 +7,7 @@
 export const PERMISSIONS = {
   merchantView: "psp.merchant.view",
   merchantEdit: "psp.merchant.edit",
+  merchantSync: "psp.merchant.sync",
   kybReview: "psp.kyb.review",
   kybApprove: "psp.kyb.approve",
   featureManage: "psp.feature.manage",
@@ -78,6 +79,7 @@ const P = PERMISSIONS;
 const views = [P.merchantView, P.collectionView, P.payoutView, P.ledgerView, P.reportView] as const;
 const businessOps = [
   P.merchantEdit,
+  P.merchantSync,
   P.kybReview,
   P.kybApprove,
   P.featureManage,
@@ -187,7 +189,7 @@ export const ROLES: readonly RoleDefinition[] = [
     name: "Onboarding",
     audience: "STAFF",
     description: "Captures merchants and reviews their KYB; approval stays with the CBO",
-    permissions: [...views, P.merchantEdit, P.kybReview],
+    permissions: [...views, P.merchantEdit, P.merchantSync, P.kybReview],
   },
   {
     code: "MERCHANT_VIEWER",
@@ -235,6 +237,7 @@ export const ROLES: readonly RoleDefinition[] = [
 export const PERMISSION_NAMES: Readonly<Record<PermissionCode, string>> = {
   "psp.merchant.view": "View merchants",
   "psp.merchant.edit": "Edit merchants",
+  "psp.merchant.sync": "Resend a merchant to the services",
   "psp.kyb.review": "Review KYB documents and checks",
   "psp.kyb.approve": "Approve or reject KYB",
   "psp.feature.manage": "Switch PSP features",
