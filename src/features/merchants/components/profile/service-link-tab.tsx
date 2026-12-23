@@ -56,9 +56,9 @@ export function ServiceLinkTab({
   if (link.state === "missing")
     return (
       <Notice icon="wait" title={`Not in ${service.owner} yet`}>
-        {profile.tradingName} hasn&apos;t been copied to {service.owner}, so its{" "}
-        {service.name.toLowerCase()} setup can&apos;t start. Identity doesn&apos;t send merchants to
-        the services yet; ask the platform team to provision it.
+        {profile.tradingName} hasn&apos;t been copied to {service.owner} yet. Identity sends new and
+        updated merchants automatically; if this doesn&apos;t change after a moment, try Resync
+        above, or ask the platform team if it still doesn&apos;t.
       </Notice>
     );
   const status = statusLook(IDENTITY_STATUS_LOOKS, link.identityStatus);

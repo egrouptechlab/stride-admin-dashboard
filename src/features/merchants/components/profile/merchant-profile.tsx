@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useId, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { BadgeCheck, CircleAlert, ShieldOff, XCircle } from "lucide-react";
+import { BadgeCheck, CircleAlert, RefreshCw, ShieldOff, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import { FormBanner } from "@/components/ui/form-banner";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { HistoryTab } from "@/features/audit/components/history-tab";
+import { DELIVERY_TARGETS, TARGET_NAMES, outcomeLook } from "@/features/reference/model";
 import { formatDate } from "@/lib/format";
 import { statusLook } from "@/lib/status";
 import { cn } from "@/lib/utils";
@@ -18,6 +19,7 @@ import {
   type MerchantOptions,
   type MerchantProfile,
 } from "../../model";
+import { resyncMerchantAction } from "../../resync-actions";
 import { AddressesTab, OverviewTab, PeopleTab } from "./details-tabs";
 import { DocumentsTab } from "./documents-tab";
 import type {
@@ -32,7 +34,7 @@ import { CollectionTab } from "./collection-tab";
 import { FeaturesTab } from "./features-tab";
 import { PayoutTab } from "./payout-tab";
 import { ServiceLinkTab } from "./service-link-tab";
-import type { ServiceLink } from "../../service-links";
+import type { MerchantSyncResult, ServiceLink } from "../../service-links";
 import { UsersTab } from "./users-tab";
 
 /** Refresh every 3 s while a feature waits for its service, for two minutes at most. */
@@ -58,6 +60,8 @@ export interface ProfileAccess {
   history?: boolean;
   /** psp.payout.enable: switching payouts on or off (the CBO). */
   enablePayouts: boolean;
+  /** psp.merchant.sync: an on-demand resync to Collection, Payout and Finance. */
+  resync: boolean;
   /** The signed-in staff member, for the KYB maker-checker hint. */
   selfId: number;
 }
@@ -100,6 +104,9 @@ export function MerchantProfileView({
   const pathname = usePathname();
   const [notice, setNotice] = useState(landing.notice);
   const [tab, setTab] = useState(landing.tab);
+  const [syncResult, setSyncResult] = useState<MerchantSyncResult | null>(null);
+  const [syncBusy, setSyncBusy] = useState(false);
+  const [syncError, setSyncError] = useState("");
   // Drop ?captured=1 once shown, so a refresh or a shared link opens the profile plainly.
   const justCaptured = Boolean(landing.notice);
   useEffect(() => {
@@ -110,6 +117,25 @@ export function MerchantProfileView({
     setNotice(message);
     router.refresh();
   };
+  async function resync() {
+    setSyncBusy(true);
+    setSyncError("");
+    try {
+      const reply = await resyncMerchantAction({
+        merchantId: profile.id,
+        idempotencyKey: crypto.randomUUID(),
+      });
+      if (!reply.success || !reply.result) {
+        setSyncError(reply.message);
+        return;
+      }
+      setSyncResult(reply.result);
+    } catch {
+      setSyncError("Couldn't reach the portal. Check your connection and try again.");
+    } finally {
+      setSyncBusy(false);
+    }
+  }
   // A feature just switched on waits for its service; refresh until it has synced (rule 4), for
   // two minutes at most, then say so instead of polling a page left open all day.
   const waiting = !identityMode && profile.features.some((feature) => !feature.synced);
@@ -275,8 +301,33 @@ export function MerchantProfileView({
             {effective.label}
           </StatusBadge>
           <StatusBadge tone={stage.tone}>{stage.label}</StatusBadge>
+          {identityMode && can.resync && (
+            <Button variant="outline" size="sm" disabled={syncBusy} onClick={() => void resync()}>
+              <RefreshCw aria-hidden="true" />
+              {syncBusy ? "Resyncing…" : "Resync"}
+            </Button>
+          )}
         </div>
       </section>
+
+      {syncError ? (
+        <FormBanner tone="error">{syncError}</FormBanner>
+      ) : (
+        syncResult && (
+          <div className="flex flex-wrap items-center gap-2">
+            {DELIVERY_TARGETS.map((target) => {
+              const outcome = syncResult.results[target];
+              if (outcome === undefined) return null;
+              const look = outcomeLook(outcome);
+              return (
+                <StatusBadge key={target} tone={look.tone}>
+                  {TARGET_NAMES[target]}: {look.label}
+                </StatusBadge>
+              );
+            })}
+          </div>
+        )
+      )}
 
       <KybPanel profile={profile} can={can} onDone={done} />
 
