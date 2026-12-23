@@ -15,6 +15,9 @@
 /.superpowers/
 /docs/superpowers/
 
+# worktrees for isolated agent work
+/.worktrees/
+
 # local documentation and Claude Code configuration
 /docs/
 /.claude/
