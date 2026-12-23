@@ -32,12 +32,15 @@ export function ServiceLinkTab({
   profile,
   link,
   canOpen,
+  canResync,
 }: {
   profile: MerchantProfile;
   /** null when the viewer may not read this service. */
   link: ServiceLink | null;
   /** Whether the viewer may open the service's merchant screen. */
   canOpen: boolean;
+  /** psp.merchant.sync: whether the Resync button above is there to point at. */
+  canResync: boolean;
 }) {
   if (!link)
     return (
@@ -56,9 +59,19 @@ export function ServiceLinkTab({
   if (link.state === "missing")
     return (
       <Notice icon="wait" title={`Not in ${service.owner} yet`}>
-        {profile.tradingName} hasn&apos;t been copied to {service.owner} yet. Identity sends new and
-        updated merchants automatically; if this doesn&apos;t change after a moment, try Resync
-        above, or ask the platform team if it still doesn&apos;t.
+        {canResync ? (
+          <>
+            {profile.tradingName} hasn&apos;t been copied to {service.owner} yet. Identity sends
+            new and updated merchants automatically; if this doesn&apos;t change after a moment,
+            try Resync above, or ask the platform team if it still doesn&apos;t.
+          </>
+        ) : (
+          <>
+            {profile.tradingName} hasn&apos;t been copied to {service.owner} yet, so its{" "}
+            {service.name.toLowerCase()} setup can&apos;t start. Ask the platform team to
+            provision it.
+          </>
+        )}
       </Notice>
     );
   const status = statusLook(IDENTITY_STATUS_LOOKS, link.identityStatus);

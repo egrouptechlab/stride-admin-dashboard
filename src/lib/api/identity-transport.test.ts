@@ -251,6 +251,40 @@ describe("IdentityTransport", () => {
     );
   });
 
+  it("routes a merchant resync to identity-service", async () => {
+    const fetchSpy = vi.fn().mockResolvedValue(envelope({ organisation_id: 42, results: {} }));
+    vi.stubGlobal("fetch", fetchSpy);
+    await new IdentityTransport("http://localhost:8080/api/v1").request(
+      {
+        method: "POST",
+        path: "/merchants/42/resync",
+        routeTemplate: "/merchants/:id/resync",
+        correlationId: "test",
+      },
+      z.object({ success: z.boolean() })
+    );
+    expect(String(fetchSpy.mock.calls[0][0])).toBe(
+      "http://localhost:8080/api/v1/merchants/42/resync"
+    );
+  });
+
+  it("sends a merchant resync to identity, not the other transport", async () => {
+    const identity: ApiTransport = { request: vi.fn().mockResolvedValue("identity") };
+    const fallback: ApiTransport = { request: vi.fn() };
+    const routed = new IdentityRoutedTransport(identity, fallback);
+    await routed.request(
+      {
+        method: "POST",
+        path: "/x",
+        routeTemplate: "/merchants/:id/resync",
+        correlationId: "t",
+      },
+      z.unknown()
+    );
+    expect(identity.request).toHaveBeenCalledTimes(1);
+    expect(fallback.request).not.toHaveBeenCalled();
+  });
+
   it("reports a non-JSON failure as an HTTP error with its status", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("<html>", { status: 502 })));
     const failure = await new IdentityTransport("http://localhost:8080/api/v1")

@@ -105,6 +105,7 @@ export function MerchantProfileView({
   const [notice, setNotice] = useState(landing.notice);
   const [tab, setTab] = useState(landing.tab);
   const [syncResult, setSyncResult] = useState<MerchantSyncResult | null>(null);
+  const [syncMessage, setSyncMessage] = useState("");
   const [syncBusy, setSyncBusy] = useState(false);
   const [syncError, setSyncError] = useState("");
   // Drop ?captured=1 once shown, so a refresh or a shared link opens the profile plainly.
@@ -130,6 +131,11 @@ export function MerchantProfileView({
         return;
       }
       setSyncResult(reply.result);
+      setSyncMessage(reply.message);
+      // collectionLink/payoutLink are computed server-side; refresh so the Service Link tabs
+      // below pick up the merchant this resync just sent. syncResult/syncBusy/syncError are
+      // client state and survive the refresh, so the badges above stay put.
+      router.refresh();
     } catch {
       setSyncError("Couldn't reach the portal. Check your connection and try again.");
     } finally {
@@ -202,6 +208,7 @@ export function MerchantProfileView({
           profile={profile}
           link={setup.links?.collection ?? null}
           canOpen={Boolean(can.collectionView)}
+          canResync={can.resync}
         />
       ) : (
         <CollectionTab
@@ -222,6 +229,7 @@ export function MerchantProfileView({
           profile={profile}
           link={setup.links?.payout ?? null}
           canOpen={can.payoutView}
+          canResync={can.resync}
         />
       ) : (
         <PayoutTab
@@ -310,23 +318,30 @@ export function MerchantProfileView({
         </div>
       </section>
 
-      {syncError ? (
-        <FormBanner tone="error">{syncError}</FormBanner>
-      ) : (
-        syncResult && (
-          <div className="flex flex-wrap items-center gap-2">
-            {DELIVERY_TARGETS.map((target) => {
-              const outcome = syncResult.results[target];
-              if (outcome === undefined) return null;
-              const look = outcomeLook(outcome);
-              return (
-                <StatusBadge key={target} tone={look.tone}>
-                  {TARGET_NAMES[target]}: {look.label}
-                </StatusBadge>
-              );
-            })}
-          </div>
-        )
+      {(syncError || syncResult) && (
+        <div aria-live="polite" aria-atomic="true" className="flex flex-col gap-2">
+          {syncError ? (
+            <FormBanner tone="error">{syncError}</FormBanner>
+          ) : (
+            syncResult && (
+              <>
+                <FormBanner tone="success">{syncMessage}</FormBanner>
+                <div className="flex flex-wrap items-center gap-2">
+                  {DELIVERY_TARGETS.map((target) => {
+                    const outcome = syncResult.results[target];
+                    if (outcome === undefined) return null;
+                    const look = outcomeLook(outcome);
+                    return (
+                      <StatusBadge key={target} tone={look.tone}>
+                        {TARGET_NAMES[target]}: {look.label}
+                      </StatusBadge>
+                    );
+                  })}
+                </div>
+              </>
+            )
+          )}
+        </div>
       )}
 
       <KybPanel profile={profile} can={can} onDone={done} />
