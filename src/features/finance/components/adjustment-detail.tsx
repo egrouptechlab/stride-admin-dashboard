@@ -72,6 +72,7 @@ export function AdjustmentDetail({
     ],
     ["Prepared", `${adjustment.requestedBy.name} · ${formatDateTime(adjustment.createdAt)}`],
   ];
+  if (adjustment.payoutReturn) facts.push(["Kind", "Payout return"]);
   if (adjustment.reversesEntryId)
     facts.push([
       "Reverses",

@@ -78,6 +78,7 @@ const adjustmentColumns: DataColumn<AdjustmentRow>[] = [
         <span className="font-mono text-note font-semibold">{adjustmentLabel(row.id)}</span>
         <span className="text-note text-psp-body">
           {row.reversesEntryId ? `Reverses LE-${row.reversesEntryId}: ` : ""}
+          {row.payoutReturn ? "Payout return: " : ""}
           {row.description}
         </span>
       </span>

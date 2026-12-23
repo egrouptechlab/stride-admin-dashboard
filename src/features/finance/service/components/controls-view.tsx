@@ -7,6 +7,7 @@ import {
   ArrowRight,
   BookText,
   Layers3,
+  LockKeyhole,
   RefreshCw,
   Scale,
   ShieldCheck,
@@ -161,19 +162,55 @@ const balanceMismatchColumns: DataColumn<LedgerControls["balanceMismatches"][num
   },
 ];
 
-/** How many checks fail: each unbalanced currency, entry and mismatched account. */
+const reservedMismatchColumns: DataColumn<LedgerControls["reservedMismatches"][number]>[] = [
+  {
+    id: "account",
+    header: "Account",
+    pinned: true,
+    sortValue: (row) => row.accountName,
+    cell: (row) => <AccountLink accountId={row.accountId} accountName={row.accountName} />,
+  },
+  {
+    id: "accountType",
+    header: "Account type",
+    sortValue: (row) => label(ACCOUNT_TYPE_LABELS, row.accountType),
+    cell: (row) => <Plain value={label(ACCOUNT_TYPE_LABELS, row.accountType)} />,
+  },
+  {
+    id: "stored",
+    header: "Stored",
+    className: "text-right",
+    cell: (row) => <Amount amount={row.storedBalance} currency={row.currency} />,
+  },
+  {
+    id: "activeHolds",
+    header: "Active holds",
+    className: "text-right",
+    cell: (row) => <Amount amount={row.activeHolds} currency={row.currency} />,
+  },
+  {
+    id: "difference",
+    header: "Difference",
+    className: "text-right font-semibold text-psp-danger",
+    cell: (row) => <Amount amount={row.difference} currency={row.currency} />,
+  },
+];
+
+/** How many checks fail: each unbalanced currency and entry, and each mismatched account. */
 export function controlBreaks(data: LedgerControls): number {
   return (
     data.trialBalance.filter((row) => !isZeroAmount(row.difference)).length +
     data.unbalancedEntries.length +
-    data.balanceMismatches.length
+    data.balanceMismatches.length +
+    data.reservedMismatches.length
   );
 }
 
 /**
  * The ledger's own checks, always fresh: per currency the debit-side accounts equal the
- * credit-side ones, every entry's lines balance, and every stored balance equals its newest
- * line's running balance. Read-only: a break is fixed at its source.
+ * credit-side ones, every entry's lines balance, every stored balance equals its newest line's
+ * running balance, and every reserved account holds exactly its active holds. Read-only: a break
+ * is fixed at its source.
  */
 export function ControlsView({ data }: { data: LedgerControls }) {
   const router = useRouter();
@@ -206,6 +243,13 @@ export function ControlsView({ data }: { data: LedgerControls }) {
       icon: Layers3,
       count: data.balanceMismatches.length,
       detail: "Stored balances against lines",
+    },
+    {
+      id: "reserved-checks",
+      name: "Reserved money",
+      icon: LockKeyhole,
+      count: data.reservedMismatches.length,
+      detail: "Reserved balances against active holds",
     },
   ];
   const sections = [
@@ -270,6 +314,25 @@ export function ControlsView({ data }: { data: LedgerControls }) {
           searchPlaceholder="Search accounts"
           emptyTitle="No account balance mismatches"
           emptyBody="Every account matches its lines."
+        />
+      ),
+    },
+    {
+      id: "reserved-checks",
+      problem: data.reservedMismatches.length > 0,
+      content: (
+        <ControlTable
+          title="Reserved money that doesn't match its holds"
+          note="Reserved balance against the sum of its active holds"
+          columns={reservedMismatchColumns}
+          rows={data.reservedMismatches}
+          getRowId={(row) => row.accountId}
+          searchText={(row) =>
+            `${row.accountId} ${row.accountName} ${label(ACCOUNT_TYPE_LABELS, row.accountType)} ${row.accountType} ${row.currency}`
+          }
+          searchPlaceholder="Search accounts"
+          emptyTitle="No reserved mismatches"
+          emptyBody="Every reserved balance matches its active holds."
         />
       ),
     },
@@ -350,7 +413,7 @@ export function ControlsView({ data }: { data: LedgerControls }) {
           </h2>
           <p className="text-note text-psp-muted">Select a check to see its details.</p>
         </div>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {checks.map((check) => (
             <ControlCard key={check.id} {...check} />
           ))}

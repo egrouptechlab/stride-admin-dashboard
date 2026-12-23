@@ -251,6 +251,16 @@ export interface LedgerControls {
     newestLineBalance: string;
     difference: string;
   }[];
+  /** Accounts holding reserved money whose balance differs from the sum of their active holds. */
+  reservedMismatches: {
+    accountId: number;
+    accountName: string;
+    accountType: string;
+    currency: string;
+    storedBalance: string;
+    activeHolds: string;
+    difference: string;
+  }[];
 }
 
 export interface LedgerHealth {
@@ -317,6 +327,7 @@ export interface FinanceDashboard {
       trialBalanceBreaks: number;
       unbalancedEntries: number;
       balanceMismatches: number;
+      reservedMismatches: number;
     };
     /** Ops proposals awaiting a second user's approval, each a different queue. */
     pendingRefunds: number;
@@ -688,6 +699,7 @@ export const ENTRY_TYPE_LABELS: Record<string, string> = {
   PAYOUT_RESERVE: "Payout reserved",
   PAYOUT_RELEASE: "Payout released",
   PAYOUT_CAPTURE: "Payout paid",
+  PAYOUT_RETURNED: "Payout returned",
   FLOAT_FUNDING: "Float funded",
   FLOAT_WITHDRAWAL: "Float withdrawn",
   COLLECTION_SETTLEMENT: "Collection settled",

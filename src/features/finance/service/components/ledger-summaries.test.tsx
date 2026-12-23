@@ -186,6 +186,7 @@ describe("ledger control figures", () => {
         },
       ],
       balanceMismatches: [],
+      reservedMismatches: [],
     };
 
     render(<ControlsView data={data} />);
@@ -228,6 +229,7 @@ describe("ledger control figures", () => {
           ],
           unbalancedEntries: [],
           balanceMismatches: [],
+          reservedMismatches: [],
         }}
       />
     );
@@ -235,7 +237,7 @@ describe("ledger control figures", () => {
     expect(screen.getByRole("link", { name: /Trial balance/ }).textContent).toContain(
       "1 currency checked"
     );
-    expect(screen.getAllByText("0 exceptions")).toHaveLength(3);
+    expect(screen.getAllByText("0 exceptions")).toHaveLength(4);
     fireEvent.click(screen.getByRole("button", { name: "Refresh checks" }));
     expect(refresh).toHaveBeenCalledOnce();
   });
@@ -249,6 +251,7 @@ describe("ledger control figures", () => {
           trialBalance: [],
           unbalancedEntries: [],
           balanceMismatches: [],
+          reservedMismatches: [],
         }}
       />
     );
@@ -300,9 +303,24 @@ describe("ledger control figures", () => {
           difference: "0.01",
         },
       ],
+      reservedMismatches: [
+        {
+          accountId: 9,
+          accountName: "Reserved account",
+          accountType: "MERCHANT_RESERVED",
+          currency: "KES",
+          storedBalance: "75.00",
+          activeHolds: "50.00",
+          difference: "25.00",
+        },
+      ],
     };
 
     render(<ControlsView data={data} />);
+    const reserved = within(
+      screen.getByRole("region", { name: "Reserved money that doesn't match its holds" })
+    );
+    expect(reserved.getByText("Reserved account")).toBeTruthy();
     const entries = within(screen.getByRole("region", { name: "Entries that don't balance" }));
     expect(entries.getByText("1–10 of 11")).toBeTruthy();
     expect(entries.queryByRole("link", { name: "JE-11" })).toBeNull();
@@ -320,7 +338,7 @@ describe("ledger control figures", () => {
     );
     fireEvent.change(accounts.getByRole("searchbox"), { target: { value: "missing" } });
     expect(accounts.getByText("No matching records")).toBeTruthy();
-    expect(screen.getByText("Action required: 13 breaks")).toBeTruthy();
+    expect(screen.getByText("Action required: 14 breaks")).toBeTruthy();
   });
 });
 

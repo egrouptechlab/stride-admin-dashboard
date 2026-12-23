@@ -26,7 +26,12 @@ const quiet: FinanceDashboard["waiting"] = {
   oldActiveHolds: { count: 0, amountByCurrency: [], oldestCreatedAt: null },
   unsentReversalResults: 0,
   ledgerBreaks: 0,
-  ledgerBreaksByCheck: { trialBalanceBreaks: 0, unbalancedEntries: 0, balanceMismatches: 0 },
+  ledgerBreaksByCheck: {
+    trialBalanceBreaks: 0,
+    unbalancedEntries: 0,
+    balanceMismatches: 0,
+    reservedMismatches: 0,
+  },
   pendingRefunds: 0,
   pendingPlatformPayments: 0,
   pendingAdjustments: 0,
@@ -165,13 +170,19 @@ describe("finance dashboard: breaks by check", () => {
   it("names each of the ledger's own checks with its count", () => {
     const columns = ledgerBreaksColumns(
       dashboard({
-        ledgerBreaksByCheck: { trialBalanceBreaks: 1, unbalancedEntries: 2, balanceMismatches: 3 },
+        ledgerBreaksByCheck: {
+          trialBalanceBreaks: 1,
+          unbalancedEntries: 2,
+          balanceMismatches: 3,
+          reservedMismatches: 4,
+        },
       })
     );
     expect(columns).toEqual([
       { key: "trialBalance", label: "Trial balance", value: 1 },
       { key: "unbalancedEntries", label: "Unbalanced entries", value: 2 },
       { key: "balanceMismatches", label: "Balance mismatches", value: 3 },
+      { key: "reservedMismatches", label: "Reserved vs holds", value: 4 },
     ]);
   });
 });
