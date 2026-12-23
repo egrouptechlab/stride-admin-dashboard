@@ -187,6 +187,11 @@ export function ledgerBreaksColumns(data: Pick<FinanceDashboard, "waiting">): Co
       label: "Balance mismatches",
       value: ledgerBreaksByCheck.balanceMismatches,
     },
+    {
+      key: "reservedMismatches",
+      label: "Reserved vs holds",
+      value: ledgerBreaksByCheck.reservedMismatches,
+    },
   ];
 }
 

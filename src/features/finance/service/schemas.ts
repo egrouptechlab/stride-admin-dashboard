@@ -269,6 +269,20 @@ export const controlsSchema: z.ZodType<LedgerControls> = z.object({
       difference: amount,
     })
   ),
+  // Absent from a Finance older than the check: read as no mismatches.
+  reservedMismatches: z
+    .array(
+      z.object({
+        accountId: id,
+        accountName: z.string(),
+        accountType: z.string(),
+        currency: z.string(),
+        storedBalance: amount,
+        activeHolds: amount,
+        difference: amount,
+      })
+    )
+    .default([]),
 });
 
 export const healthSchema: z.ZodType<LedgerHealth> = z.object({
@@ -332,6 +346,7 @@ export const dashboardSchema: z.ZodType<FinanceDashboard> = z.object({
       trialBalanceBreaks: z.number().int(),
       unbalancedEntries: z.number().int(),
       balanceMismatches: z.number().int(),
+      reservedMismatches: z.number().int().default(0),
     }),
     pendingRefunds: z.number().int(),
     pendingPlatformPayments: z.number().int(),

@@ -257,6 +257,15 @@ describe("reading", () => {
     expect(reply.data!.lines[1].account).toMatchObject({ status: "FROZEN", balance: "0" });
   });
 
+  it("marks a payout return, and reads one without an entry type as an ordinary adjustment", async () => {
+    fetchMock.mockResolvedValueOnce(
+      ok(view("PENDING_APPROVAL", 8, { entryType: "PAYOUT_RETURNED" }))
+    );
+    expect((await loadAdjustmentAction(adjustmentId)).data).toMatchObject({ payoutReturn: true });
+    fetchMock.mockResolvedValueOnce(ok(view("PENDING_APPROVAL", 8)));
+    expect((await loadAdjustmentAction(adjustmentId)).data).toMatchObject({ payoutReturn: false });
+  });
+
   it("treats an unknown id as not found without calling Finance", async () => {
     expect(await loadAdjustmentAction("ADJ-1")).toMatchObject({ success: true, data: null });
     expect(fetchMock).not.toHaveBeenCalled();

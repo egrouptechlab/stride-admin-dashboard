@@ -156,6 +156,8 @@ export interface AdjustmentRow {
   sourceReference: string;
   /** Set when this adjustment reverses a posted entry. */
   reversesEntryId: number | null;
+  /** A provider returned a confirmed payout; {@link sourceReference} is the payout's id. */
+  payoutReturn: boolean;
   lineCount: number;
   requestedBy: StaffRef;
   createdAt: string;

@@ -146,6 +146,18 @@ describe("finance reports api", () => {
     });
   });
 
+  it("reads controls from a Finance without the reserved check as having no reserved mismatches", async () => {
+    const { client } = fakeClient({
+      healthy: true,
+      checkedAt: "x",
+      trialBalance: [],
+      unbalancedEntries: [],
+      balanceMismatches: [],
+    });
+    const result = await createFinanceReportsApi(client, "token").controls();
+    expect(result.ok && result.data.reservedMismatches).toEqual([]);
+  });
+
   it("refuses an amount sent as a rounded number rather than showing it", async () => {
     const { client } = fakeClient({
       healthy: true,

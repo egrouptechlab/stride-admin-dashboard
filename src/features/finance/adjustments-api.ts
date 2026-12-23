@@ -32,6 +32,8 @@ const adjustmentSchema = z.object({
   currency: z.string(),
   totalAmount: amount,
   reversesEntryId: z.number().nullable(),
+  /** PAYOUT_RETURNED for a payout return; null, or absent from an older Finance, otherwise. */
+  entryType: z.string().nullish(),
   status: z.string(),
   proposedBy: z.number(),
   decidedBy: z.number().nullable(),
@@ -74,6 +76,7 @@ export function toAdjustmentRow(view: AdjustmentView, selfId: number): Adjustmen
     description: view.description,
     sourceReference: view.sourceReference,
     reversesEntryId: view.reversesEntryId,
+    payoutReturn: view.entryType === "PAYOUT_RETURNED",
     requestedBy: staff(view.proposedBy, selfId),
     createdAt: utc(view.createdAt),
     decidedBy: view.decidedBy === null ? null : staff(view.decidedBy, selfId),
