@@ -59,7 +59,12 @@ export function ServiceLinkTab({
   if (link.state === "missing")
     return (
       <Notice icon="wait" title={`Not in ${service.owner} yet`}>
-        {canResync ? (
+        {profile.status === "PENDING" ? (
+          <>
+            {profile.tradingName} hasn&apos;t been copied to {service.owner} yet: Identity only
+            sends a merchant once its KYB is approved. Resync won&apos;t help until then.
+          </>
+        ) : canResync ? (
           <>
             {profile.tradingName} hasn&apos;t been copied to {service.owner} yet. Identity sends
             new and updated merchants automatically; if this doesn&apos;t change after a moment,
