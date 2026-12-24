@@ -51,7 +51,7 @@ export function RowActions({ label, actions }: { label: string; actions: readonl
                   className={
                     action.destructive
                       ? "size-4"
-                      : "size-4 text-psp-faint group-focus/item:text-primary"
+                      : "size-4 text-psp-ink-soft group-focus/item:text-primary"
                   }
                 />
               )}
