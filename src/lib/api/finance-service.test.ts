@@ -3,10 +3,10 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 import { z } from "zod";
 import { DirectServiceTransport } from "./collection-service-transport";
-import { financeServiceSettings } from "./finance-service";
+import { financeServiceSettings, type MerchantIdentity } from "./finance-service";
 
-const settings = (env: Record<string, string>) =>
-  financeServiceSettings(env as unknown as NodeJS.ProcessEnv);
+const settings = (env: Record<string, string>, identity?: MerchantIdentity) =>
+  financeServiceSettings(env as unknown as NodeJS.ProcessEnv, identity);
 const transport = new DirectServiceTransport(
   settings({
     FINANCE_SERVICE_BASE_URL: "https://finance.test/api/v1/",
@@ -54,6 +54,54 @@ describe("finance-service transport", () => {
     expect(headers["X-Dashboard-Api-Key"]).toBe("finance-key");
     expect(headers["X-User-Id"]).toBeUndefined();
     expect(headers["X-User-Grants"]).toBeUndefined();
+  });
+
+  it("sendsAMerchantsOwnPayoutRequestWithItsIdentity", async () => {
+    const merchantTransport = new DirectServiceTransport(
+      settings(
+        {
+          FINANCE_SERVICE_BASE_URL: "https://finance.test/api/v1/",
+          FINANCE_SERVICE_DASHBOARD_API_KEY: "finance-key",
+        },
+        { userId: 9, roles: "ROLE_MERCHANT", organisationId: 7 }
+      )
+    );
+    const fetchMock = vi.fn(async () => new Response('{"payload":{}}', { status: 202 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await merchantTransport.request(
+      {
+        method: "POST",
+        path: "/payouts",
+        routeTemplate: "/payouts",
+        body: { merchantTransactionId: "mt-1" },
+        correlationId: "c",
+      },
+      z.unknown()
+    );
+    const headers = headersOf(fetchMock);
+    expect(headers["X-User-Id"]).toBe("9");
+    expect(headers["X-User-Roles"]).toBe("ROLE_MERCHANT");
+    expect(JSON.parse(headers["X-User-Grants"])).toEqual({ organisationId: 7 });
+    expect(headers["X-Dashboard-Api-Key"]).toBeUndefined();
+  });
+
+  it("readsAMerchantsOwnBalanceWithItsIdentity", async () => {
+    const merchantTransport = new DirectServiceTransport(
+      settings(
+        {
+          FINANCE_SERVICE_BASE_URL: "https://finance.test/api/v1/",
+          FINANCE_SERVICE_DASHBOARD_API_KEY: "finance-key",
+        },
+        { userId: 9, roles: "ROLE_MERCHANT", organisationId: 7 }
+      )
+    );
+    const fetchMock = vi.fn(async () => new Response('{"payload":[]}', { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await merchantTransport.request(
+      { method: "GET", path: "/balance", routeTemplate: "/balance", correlationId: "c" },
+      z.unknown()
+    );
+    expect(JSON.parse(headersOf(fetchMock)["X-User-Grants"])).toEqual({ organisationId: 7 });
   });
 
   it("reportsStayReadOnly: a write to a report route is refused before a request is made", async () => {

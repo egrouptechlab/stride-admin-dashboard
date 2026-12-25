@@ -140,11 +140,20 @@ export const API_ROUTE_TEMPLATES = [
   "/config/collection-accounts",
   "/config/collection-accounts/:id",
   "/config/payment-providers",
+  // The merchant portal's own reads of its received payments (collections), from
+  // stride-collection-service's ReceivedPaymentLookupController.
+  "/payments/c2b",
+  "/payments/c2b/:publicId",
   // payout-service, called directly (lib/api/payout-service.ts). Its `/config/**` routes share the
   // templates above; the payout client sends them to payout-service instead.
-  // Never called: `/payout/**` answers only Finance. Listed so the read-only guard is tested
-  // against the route that would send money.
+  // `POST /payout` is never called: it answers only Finance, and is listed so the read-only guard
+  // is tested against the route that would send money. `GET /payout` and below are the merchant
+  // portal's own reads of its payouts, charges and attempts (stride-payout-service's
+  // PayoutRequestController).
   "/payout",
+  "/payout/:payoutId",
+  "/payout/:payoutId/charges",
+  "/payout/:payoutId/attempts",
   "/ops/payouts",
   "/ops/payouts/accounts",
   "/ops/payouts/accounts/system",
@@ -182,6 +191,10 @@ export const API_ROUTE_TEMPLATES = [
   "/ops/adjustments/:adjustmentId/approve",
   "/ops/adjustments/:adjustmentId/reject",
   "/ops/entries/:entryId/reversal",
+  // The merchant portal's own balance read and payout initiation (stride-finance-service's
+  // MerchantBalanceController and MerchantPayoutController).
+  "/balance",
+  "/payouts",
   "/dashboard",
   "/field-submissions",
   "/field-submissions/:id",

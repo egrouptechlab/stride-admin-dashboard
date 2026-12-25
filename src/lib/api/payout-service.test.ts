@@ -32,6 +32,28 @@ describe("payout-service transport", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("poses as the resolved merchant, overriding the configured identity", async () => {
+    const merchantTransport = new DirectServiceTransport(
+      payoutServiceSettings(
+        {
+          PAYOUT_SERVICE_BASE_URL: "http://payout.test/api/v1/",
+          PAYOUT_SERVICE_ORGANISATION_ID: "1001",
+          PAYOUT_SERVICE_DASHBOARD_API_KEY: "payout-key",
+        } as unknown as NodeJS.ProcessEnv,
+        { userId: 9, roles: "ROLE_MERCHANT", organisationId: 7 }
+      )
+    );
+    const fetchMock = vi.fn(async () => reply(200, { content: [], totalElements: 0 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await merchantTransport.request(
+      { method: "GET", path: "/payout", routeTemplate: "/payout", correlationId: "c" },
+      z.unknown()
+    );
+    const headers = headersOf(fetchMock);
+    expect(headers["X-User-Id"]).toBe("9");
+    expect(JSON.parse(headers["X-User-Grants"])).toEqual({ organisationId: 7, roleGrants: [] });
+  });
+
   it("reads payouts with the gateway's identity headers, roleGrants included", async () => {
     const fetchMock = vi.fn(async () => reply(200, { content: [], totalElements: 0 }));
     vi.stubGlobal("fetch", fetchMock);

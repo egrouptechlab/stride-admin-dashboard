@@ -52,6 +52,29 @@ describe("CollectionServiceTransport writes", () => {
     expect(headers["X-User-Id"]).toBeUndefined();
   });
 
+  it("reads a merchant's own collections with its resolved identity, not the dashboard key", async () => {
+    const merchantTransport = new CollectionServiceTransport(
+      collectionServiceSettings(
+        {
+          COLLECTION_SERVICE_BASE_URL: "http://collection.test/api/v1",
+          COLLECTION_SERVICE_DASHBOARD_API_KEY: "dash-key",
+        } as unknown as NodeJS.ProcessEnv,
+        { userId: 9, roles: "ROLE_MERCHANT", organisationId: 7 }
+      )
+    );
+    const fetchMock = vi.fn(async () => reply(200, { success: true, payload: { content: [] } }));
+    vi.stubGlobal("fetch", fetchMock);
+    await merchantTransport.request(
+      { method: "GET", path: "/payments/c2b", routeTemplate: "/payments/c2b", correlationId: "c" },
+      z.unknown()
+    );
+    const headers = (fetchMock.mock.calls[0] as unknown as [URL, RequestInit])[1]
+      .headers as Record<string, string>;
+    expect(headers["X-User-Id"]).toBe("9");
+    expect(JSON.parse(headers["X-User-Grants"])).toEqual({ organisationId: 7 });
+    expect(headers["X-Dashboard-Api-Key"]).toBeUndefined();
+  });
+
   it("never writes outside /config: a POST to /charge would start a payment", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);

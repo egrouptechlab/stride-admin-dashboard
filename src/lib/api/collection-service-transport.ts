@@ -1,8 +1,10 @@
 import "server-only";
 import { ZodError, type z } from "zod";
 import { parseExactJson, prettyExactJson } from "../exact-json";
+import { createApiClient, type ApiClient } from "./client";
 import { ApiTransportError } from "./live-transport";
 import { logApiOperation } from "./logger";
+import { readSessionToken } from "./session-api";
 import type { ApiRequest, ApiRouteTemplate, ApiTransport } from "./transport";
 
 /*
@@ -106,18 +108,39 @@ export interface DirectServiceSettings {
 
 export type CollectionServiceSettings = DirectServiceSettings;
 
+/**
+ * The signed-in merchant a direct-service call poses as, for a route that takes none of the
+ * dashboard key, the ops token, or no identity at all: its own `/balance`, `/payouts`, `/payout`
+ * and `/payments/c2b` reads and writes. Resolved from the session, never from a request parameter.
+ */
+export interface MerchantIdentity {
+  userId: number;
+  /** Sent as-is in `X-User-Roles`; the backend only requires it be non-empty. */
+  roles: string;
+  organisationId: number;
+}
+
+/** `DirectServiceSettings`'s identity fields, from a resolved merchant or (default) from none. */
+export function identitySettings(identity?: MerchantIdentity) {
+  return {
+    userId: identity ? String(identity.userId) : "",
+    roles: identity ? identity.roles : "",
+    organisationId: identity ? String(identity.organisationId) : "",
+  };
+}
+
 export function collectionServiceSettings(
-  env: NodeJS.ProcessEnv = process.env
+  env: NodeJS.ProcessEnv = process.env,
+  identity?: MerchantIdentity
 ): DirectServiceSettings {
   const timeout = Number(env.COLLECTION_SERVICE_TIMEOUT_MS);
   return {
     baseUrl: serviceBaseUrl(env.COLLECTION_SERVICE_BASE_URL),
     timeoutMs: Number.isInteger(timeout) && timeout > 0 ? timeout : 10_000,
-    // Every collection-service route the portal calls is under /config or /reports (dashboard
-    // key), so no identity is ever sent: no organisation is configured or assumed.
-    userId: "",
-    roles: "",
-    organisationId: "",
+    // Every ops route the portal calls is under /config or /reports (dashboard key), so no
+    // identity is sent for those; `/payments/c2b` is the merchant portal's own, and poses as the
+    // resolved merchant when `identity` is given.
+    ...identitySettings(identity),
     dashboardApiKey: env.COLLECTION_SERVICE_DASHBOARD_API_KEY ?? "",
     label: "collection-service",
     envPrefix: "COLLECTION_SERVICE",
@@ -126,6 +149,24 @@ export function collectionServiceSettings(
     writablePrefixes: ["/config/"],
     exactKeys: EXACT_KEYS,
   };
+}
+
+/** A client that poses as `identity`'s merchant for collection-service's own `/payments/c2b`. */
+export function createCollectionServiceClientForMerchant(
+  identity: MerchantIdentity,
+  env: NodeJS.ProcessEnv = process.env
+): ApiClient {
+  return createApiClient(new DirectServiceTransport(collectionServiceSettings(env, identity)));
+}
+
+/** Like `withSessionApi`, but bound to collection-service, posing as `identity`'s merchant. */
+export async function withCollectionServiceApiForMerchant<T>(
+  identity: MerchantIdentity,
+  factory: (client: ApiClient, token: string) => T
+): Promise<T> {
+  const token = await readSessionToken();
+  if (!token) throw new Error("Sign in required");
+  return factory(createCollectionServiceClientForMerchant(identity), token);
 }
 
 function clip(text: string) {
