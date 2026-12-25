@@ -82,7 +82,6 @@ export const IDENTITY_TEST_LOGINS: TestLogins = {
     },
     {
       title: "Merchant users",
-      hint: "The merchant portal isn't open in identity mode yet, so these can't sign in here.",
       logins: [
         { username: "buysimu.admin", name: "Esther Kariuki", role: "Buysimu · MERCHANT_ADMIN" },
         { username: "buysimu.maker", name: "John Maina", role: "Buysimu · MERCHANT_MAKER" },

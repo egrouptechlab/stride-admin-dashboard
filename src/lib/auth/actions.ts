@@ -5,7 +5,6 @@ import { z } from "zod";
 import { postAuth, SERVICE_UNREACHABLE, type AuthActionResult } from "./auth-request";
 import { IDENTITY_PASSWORD_MAX, IDENTITY_PASSWORD_MIN } from "./password-rules";
 import { createPortalApiClient } from "../api/portal-client";
-import { identityMode } from "../api/identity-routes";
 import {
   LOGIN_CHALLENGE_COOKIE_NAME,
   REFRESH_COOKIE_NAME,
@@ -133,17 +132,6 @@ export async function loginAction(
         error: response.message,
         ...(response.resultCode === RESULT_LOCKED ? { locked: true } : {}),
       };
-    }
-    // identity-service gives a back-office (STAFF) account a challenge like any other. A bare
-    // token pair means a non-staff account, which has no place in the back office.
-    if (identityMode()) {
-      const pair = parseTokenPair(response.data);
-      if (pair) {
-        await postAuth("/auth/logout", { refreshToken: pair.refreshToken }, pair.token).catch(
-          () => {}
-        );
-        return { success: false, error: "This account cannot use the back office." };
-      }
     }
     // A response without a challenge (for example a bare token) is refused:
     // a password alone must never sign anyone in.
