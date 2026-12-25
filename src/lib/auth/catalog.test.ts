@@ -108,6 +108,10 @@ describe("platform roles", () => {
     expect([...codesOf("PSP_SUPER_ADMIN")].sort()).toEqual([...STAFF_CODES].sort());
   });
 
+  it("let the Merchant admin create payouts too, alongside the Maker (decided 2026-12-25)", () => {
+    expect(holders(P.merchantPayoutCreate)).toEqual(["MERCHANT_MAKER", "MERCHANT_ADMIN"].sort());
+  });
+
   it("never mix audiences", () => {
     for (const role of ROLES)
       expect(

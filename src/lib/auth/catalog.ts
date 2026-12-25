@@ -222,13 +222,16 @@ export const ROLES: readonly RoleDefinition[] = [
     code: "MERCHANT_ADMIN",
     name: "Merchant administrator",
     audience: "MERCHANT",
-    description: "Manages the merchant's users, webhooks and API keys; can't move money",
+    // Decided 2026-12-25: the admin does everything a merchant's user can, account
+    // administration and payouts alike, rather than being barred from moving money.
+    description: "Manages the merchant's users, webhooks, API keys and payouts",
     permissions: [
       ...merchantViewer,
       P.merchantUserManage,
       P.merchantWebhookManage,
       P.merchantApikeyManage,
       P.merchantSuspenseFlag,
+      P.merchantPayoutCreate,
     ],
   },
 ];
