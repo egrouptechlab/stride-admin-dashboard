@@ -105,12 +105,12 @@ describe("featuresFor", () => {
     expect(featureIds("finance", grantsOf("PSP_ADMIN"))).toEqual([]);
   });
 
-  it("lists Merchant's three features for any merchant role; Overview and Payouts are built so far", () => {
+  it("lists Merchant's three features for any merchant role, all three now built", () => {
     const merchant = featuresFor("merchant", grantsOf("MERCHANT_VIEWER"));
     expect(merchant.map((feature) => feature.id)).toEqual(["MER-01", "MER-02", "MER-03"]);
     expect(
       builtFeatures("merchant", grantsOf("MERCHANT_VIEWER")).map((feature) => feature.id)
-    ).toEqual(["MER-01", "MER-02"]);
+    ).toEqual(["MER-01", "MER-02", "MER-03"]);
   });
 
   it("shows payout viewers only Finance's balances and holds, linked (decided 2026-11-13)", () => {
@@ -217,11 +217,15 @@ describe("navigation", () => {
     expect(sections([])).toEqual([]);
   });
 
-  it("shows Merchant's Overview and Payouts, built so far", () => {
+  it("shows all three of Merchant's pages", () => {
     const sections = navigationFor(grantsOf("MERCHANT_VIEWER"));
     expect(sections).toHaveLength(1);
     expect(sections[0]).toMatchObject({ id: "merchant" });
-    expect(sections[0].items.map((item) => item.href)).toEqual(["/merchant", "/merchant/payouts"]);
+    expect(sections[0].items.map((item) => item.href)).toEqual([
+      "/merchant",
+      "/merchant/payouts",
+      "/merchant/collections",
+    ]);
   });
 });
 

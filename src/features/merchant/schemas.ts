@@ -63,6 +63,8 @@ export const merchantReceiptRowSchema = z.object({
   status: z.string(),
   statusDescription: text,
   receivedAt: text,
+  /** When collection-service recorded the receipt; `receivedAt` is the provider's own time. */
+  createdAt: text,
   allocatedAt: text,
   allocationMethod: text,
   paymentRequestPublicId: text,

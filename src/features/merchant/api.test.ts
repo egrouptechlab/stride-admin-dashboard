@@ -24,7 +24,9 @@ vi.mock("@/lib/api/collection-service-transport", () => ({
 
 import { ApiTransportError } from "@/lib/api/live-transport";
 import {
+  getMerchantCollection,
   getMerchantOverview,
+  listMerchantCollections,
   listMerchantPayoutAccounts,
   listMerchantPayouts,
   submitMerchantPayout,
@@ -85,6 +87,7 @@ const collectionPageBody = {
         status: "ALLOCATED",
         statusDescription: "Payment allocated to the payment request",
         receivedAt: "2026-12-07T10:00:00",
+        createdAt: "2026-12-07T10:00:00",
         allocatedAt: "2026-12-07T10:00:01",
         allocationMethod: "AUTO",
         paymentRequestPublicId: "pr-1",
@@ -255,5 +258,60 @@ describe("submitMerchantPayout", () => {
       code: "INSUFFICIENT_BALANCE",
       message: "Not enough balance",
     });
+  });
+});
+
+describe("listMerchantCollections", () => {
+  it("asks for the requested status and one page, 0-based for collection-service", async () => {
+    mocks.collectionRequest = answering(collectionPageBody);
+
+    const result = await listMerchantCollections({ status: "ALLOCATED", page: 2 });
+
+    expect(result).toMatchObject({ ok: true, data: { totalRecords: 1 } });
+    expect(mocks.collectionRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: "/payments/c2b",
+        query: { status: "ALLOCATED", page: 1, size: 10 },
+      }),
+      expect.anything()
+    );
+  });
+
+  it("omits status from the query when none is chosen", async () => {
+    mocks.collectionRequest = answering(collectionPageBody);
+
+    await listMerchantCollections({ status: "", page: 1 });
+
+    expect(mocks.collectionRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ query: { status: undefined, page: 0, size: 10 } }),
+      expect.anything()
+    );
+  });
+});
+
+describe("getMerchantCollection", () => {
+  it("reads one receipt by public ID, unwrapped from Collection's envelope", async () => {
+    mocks.collectionRequest = answering({
+      success: true,
+      payload: collectionPageBody.payload.records[0],
+    });
+
+    const result = await getMerchantCollection("r-1");
+
+    expect(result).toMatchObject({ ok: true, data: { publicId: "r-1" } });
+    expect(mocks.collectionRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ method: "GET", path: "/payments/c2b/r-1" }),
+      expect.anything()
+    );
+  });
+
+  it("carries a 404 through as a failed read, for the page to turn into notFound()", async () => {
+    mocks.collectionRequest = failing(
+      new ApiTransportError("http", "collection-service answered 404", 404)
+    );
+
+    const result = await getMerchantCollection("missing");
+
+    expect(result).toMatchObject({ ok: false, error: { status: 404 } });
   });
 });

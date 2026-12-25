@@ -8,6 +8,7 @@ import { createPayoutServiceClientForMerchant } from "@/lib/api/payout-service";
 import { requireMerchantIdentity } from "@/lib/auth/session-server";
 import {
   MERCHANT_PAYOUT_PAGE_SIZE,
+  MERCHANT_RECEIPT_PAGE_SIZE,
   RECENT_LIMIT,
   type MerchantBalance,
   type MerchantPayoutAccount,
@@ -15,6 +16,8 @@ import {
   type MerchantPayoutQuery,
   type MerchantPayoutRow,
   type MerchantPayoutSubmitResult,
+  type MerchantReceiptPage,
+  type MerchantReceiptQuery,
   type MerchantReceiptRow,
 } from "./model";
 import {
@@ -23,6 +26,7 @@ import {
   merchantPayoutPageSchema,
   merchantPayoutSubmitSchema,
   merchantReceiptPageSchema,
+  merchantReceiptRowSchema,
 } from "./schemas";
 
 /**
@@ -99,6 +103,49 @@ export async function listMerchantPayouts(
       merchantPayoutPageSchema
     )
   );
+}
+
+/** One page of the caller's own received payments (MER-03), filtered by status; newest first. */
+export async function listMerchantCollections(
+  query: MerchantReceiptQuery
+): Promise<ServiceRead<MerchantReceiptPage>> {
+  const identity = await requireMerchantIdentity();
+  const collection = createCollectionServiceClientForMerchant(identity);
+  return read("GET /payments/c2b", async () => {
+    const body = await collection.request(
+      {
+        method: "GET",
+        path: "/payments/c2b",
+        routeTemplate: "/payments/c2b",
+        query: {
+          status: query.status || undefined,
+          page: query.page - 1,
+          size: MERCHANT_RECEIPT_PAGE_SIZE,
+        },
+      },
+      envelope(merchantReceiptPageSchema)
+    );
+    return body.payload;
+  });
+}
+
+/** One of the caller's own received payments by its public ID, for the Collections detail page. */
+export async function getMerchantCollection(
+  publicId: string
+): Promise<ServiceRead<MerchantReceiptRow>> {
+  const identity = await requireMerchantIdentity();
+  const collection = createCollectionServiceClientForMerchant(identity);
+  return read("GET /payments/c2b/:publicId", async () => {
+    const body = await collection.request(
+      {
+        method: "GET",
+        path: `/payments/c2b/${publicId}`,
+        routeTemplate: "/payments/c2b/:publicId",
+      },
+      envelope(merchantReceiptRowSchema)
+    );
+    return body.payload;
+  });
 }
 
 /** The caller's own payout sources, for the Initiate payout dialog's "Pay from" picker. */

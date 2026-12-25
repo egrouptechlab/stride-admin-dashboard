@@ -367,6 +367,12 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           permissions: [PERMISSIONS.merchantPayoutView],
           icon: BanknoteArrowUp,
         },
+        {
+          label: "Collections",
+          href: "/merchant/collections",
+          permissions: [PERMISSIONS.merchantCollectionView],
+          icon: BanknoteArrowDown,
+        },
       ],
     },
   ],

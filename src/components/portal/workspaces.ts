@@ -419,6 +419,7 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       name: "Collections",
       summary: "Full history of payments received, with each one's detail",
       opensWith: [P.merchantCollectionView],
+      href: "/merchant/collections",
     },
   ],
 };

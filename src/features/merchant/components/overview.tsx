@@ -1,20 +1,12 @@
 import type { ServiceRead } from "@/features/collections/service/api";
-import { readServiceTime, STATUS_LOOKS } from "@/features/collections/service/model";
 import { ServiceErrorNotice } from "@/features/collections/service/components/parts";
-import { StatusBadge } from "@/components/ui/status-badge";
-import { statusLook } from "@/lib/status";
 import { formatMoney } from "@/lib/money";
-import { formatDateTime } from "@/lib/time";
 import type { MerchantBalance, MerchantPayoutRow, MerchantReceiptRow } from "../model";
 import { PayoutsTable } from "./payout-table";
+import { ReceiptsTable } from "./receipt-table";
 
 const amount = (value: string | null, currency: string) =>
   value === null ? "—" : formatMoney(value, currency);
-
-const time = (value: string | null) => {
-  const instant = readServiceTime(value);
-  return instant ? formatDateTime(instant) : "—";
-};
 
 function BalanceCards({ balances }: { balances: MerchantBalance[] }) {
   if (balances.length === 0)
@@ -36,42 +28,6 @@ function BalanceCards({ balances }: { balances: MerchantBalance[] }) {
         </div>
       ))}
     </div>
-  );
-}
-
-function RecentCollections({ receipts }: { receipts: MerchantReceiptRow[] }) {
-  if (receipts.length === 0)
-    return <p className="text-body text-psp-muted">No payments received yet.</p>;
-  return (
-    <table className="w-full text-left text-note">
-      <thead>
-        <tr className="border-b border-psp-line text-psp-muted">
-          <th className="py-2 pr-4 font-medium">Received</th>
-          <th className="py-2 pr-4 font-medium">Reference</th>
-          <th className="py-2 pr-4 font-medium">Amount</th>
-          <th className="py-2 font-medium">Status</th>
-        </tr>
-      </thead>
-      <tbody>
-        {receipts.map((receipt) => {
-          const look = statusLook(STATUS_LOOKS.receipts, receipt.status);
-          return (
-            <tr key={receipt.publicId} className="border-b border-psp-line last:border-0">
-              <td className="py-2 pr-4 text-psp-ink">{time(receipt.receivedAt)}</td>
-              <td className="py-2 pr-4 text-psp-ink">
-                {receipt.merchantBillRef ?? receipt.referenceCode ?? "—"}
-              </td>
-              <td className="py-2 pr-4 font-mono text-psp-ink">
-                {amount(receipt.amount, receipt.currencyCode)}
-              </td>
-              <td className="py-2">
-                <StatusBadge tone={look.tone}>{look.label}</StatusBadge>
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
   );
 }
 
@@ -117,7 +73,7 @@ export function MerchantOverviewView({
       <Section
         title="Recent collections"
         result={recentCollections}
-        render={(data) => <RecentCollections receipts={data} />}
+        render={(data) => <ReceiptsTable receipts={data} />}
       />
     </div>
   );
