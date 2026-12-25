@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-import { getEffectiveGrants } from "./permissions";
+import { getEffectiveGrants, merchantOrganisationId } from "./permissions";
 import { getMockStore, resetMockStore } from "../mock-api/store";
 import { DEMO_STAFF } from "../mock-api/seed";
 import { ROLES } from "./catalog";
@@ -12,6 +12,32 @@ const codes = (username: string) =>
   getEffectiveGrants(idOf(username))
     .map((grant) => grant.permissionCode)
     .sort();
+
+describe("merchantOrganisationId", () => {
+  it("is the one organisation a merchant's user holds roles at", () => {
+    expect(merchantOrganisationId(idOf("jane.wairimu"))).toBe(1);
+  });
+
+  it("is undefined for a staff account, which carries no organisation", () => {
+    expect(merchantOrganisationId(idOf("brian.otieno"))).toBeUndefined();
+  });
+
+  it("is undefined when roles span more than one organisation", () => {
+    const store = getMockStore();
+    const viewer = store.role.find((row) => row.code === "MERCHANT_VIEWER")!;
+    const jane = idOf("jane.wairimu");
+    store.role_assignment.push({
+      id: 997,
+      role_id: viewer.id,
+      user_account_id: jane,
+      organisation_id: 2,
+      is_deleted: false,
+      created_at: "2026-11-11T00:00:00Z",
+      updated_at: "2026-11-11T00:00:00Z",
+    });
+    expect(merchantOrganisationId(jane)).toBeUndefined();
+  });
+});
 
 describe("effective grants", () => {
   it("are the permissions of the account's active roles, from the spec's matrix", () => {
