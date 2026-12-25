@@ -64,6 +64,23 @@ describe("effective grants", () => {
     expect(jane.every((code) => code.startsWith("merchant."))).toBe(true);
   });
 
+  it("grant nothing when a merchant's user holds roles at more than one organisation", () => {
+    const store = getMockStore();
+    const viewer = store.role.find((row) => row.code === "MERCHANT_VIEWER")!;
+    const jane = idOf("jane.wairimu");
+    expect(codes("jane.wairimu")).not.toEqual([]);
+    store.role_assignment.push({
+      id: 998,
+      role_id: viewer.id,
+      user_account_id: jane,
+      organisation_id: 2,
+      is_deleted: false,
+      created_at: "2026-11-11T00:00:00Z",
+      updated_at: "2026-11-11T00:00:00Z",
+    });
+    expect(codes("jane.wairimu")).toEqual([]);
+  });
+
   it("ignore a role of the other audience, even if one were assigned", () => {
     const store = getMockStore();
     const maker = store.role.find((row) => row.code === "MERCHANT_MAKER")!;
