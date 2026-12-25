@@ -11,12 +11,7 @@ import { PERMISSIONS as P, ROLES } from "@/lib/auth/catalog";
 import { hasAnyPermission, type EffectiveGrant } from "@/lib/auth/grants";
 
 export type WorkspaceId =
-  | "onboarding"
-  | "collections"
-  | "payouts"
-  | "finance"
-  | "admin"
-  | "merchant";
+  "onboarding" | "collections" | "payouts" | "finance" | "admin" | "merchant";
 
 /** A team's workspace: its home page, its menu, and who may open it (spec X-02). */
 export interface Workspace {
@@ -410,6 +405,7 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       name: "Overview",
       summary: "Balance, recent payouts and recent collections at a glance",
       opensWith: [P.merchantDashboardView],
+      href: "/merchant",
     },
     {
       id: "MER-02",
