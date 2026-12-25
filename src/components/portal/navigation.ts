@@ -356,6 +356,8 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
       ],
     },
   ],
+  // Empty until its pages ship: Overview (next), then Payouts and Collections.
+  merchant: [],
 };
 
 function overview(id: WorkspaceId): NavigationItem {

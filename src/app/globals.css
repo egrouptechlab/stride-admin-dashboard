@@ -111,6 +111,7 @@
   --color-psp-workspace-payouts: var(--psp-workspace-payouts);
   --color-psp-workspace-finance: var(--psp-workspace-finance);
   --color-psp-workspace-admin: var(--psp-workspace-admin);
+  --color-psp-workspace-merchant: var(--psp-workspace-merchant);
   --color-psp-series-blue: var(--psp-series-blue);
   --color-psp-series-teal: var(--psp-series-teal);
   --color-psp-series-violet: var(--psp-series-violet);
@@ -235,6 +236,7 @@
   --psp-workspace-payouts: #7a3f97;
   --psp-workspace-finance: #243080;
   --psp-workspace-admin: #5f6984;
+  --psp-workspace-merchant: #1a7a4c;
   /* Chart series (dashboards only): marks, swatches and tile badges, never text. Red stays
      status: a failure slice or bar uses --psp-danger, not a series colour. */
   --psp-series-blue: #3563e9;

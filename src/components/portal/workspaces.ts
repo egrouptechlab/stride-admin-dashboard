@@ -4,12 +4,19 @@ import {
   BookOpenCheck,
   Building2,
   ShieldCheck,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { PERMISSIONS as P, ROLES } from "@/lib/auth/catalog";
 import { hasAnyPermission, type EffectiveGrant } from "@/lib/auth/grants";
 
-export type WorkspaceId = "onboarding" | "collections" | "payouts" | "finance" | "admin";
+export type WorkspaceId =
+  | "onboarding"
+  | "collections"
+  | "payouts"
+  | "finance"
+  | "admin"
+  | "merchant";
 
 /** A team's workspace: its home page, its menu, and who may open it (spec X-02). */
 export interface Workspace {
@@ -118,6 +125,21 @@ export const WORKSPACES: readonly Workspace[] = [
     actsWith: [P.staffManage, P.roleManage, P.referenceSync],
     icon: ShieldCheck,
     accent: "var(--psp-workspace-admin)",
+  },
+  {
+    id: "merchant",
+    tagline: "Your balance, payouts and collections",
+    name: "Merchant",
+    team: "A merchant's own users",
+    description:
+      "A merchant's own balance, its payout history and the payments it has received, scoped to " +
+      "its one organisation.",
+    href: "/merchant",
+    // Every merchant role holds this (merchantViewer), so any of the four opens the workspace.
+    opensWith: [P.merchantDashboardView],
+    actsWith: [P.merchantPayoutCreate],
+    icon: Wallet,
+    accent: "var(--psp-workspace-merchant)",
   },
 ];
 
@@ -380,6 +402,26 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       summary: "Every change made through the back office, read-only",
       opensWith: [P.auditView],
       href: "/audit",
+    },
+  ],
+  merchant: [
+    {
+      id: "MER-01",
+      name: "Overview",
+      summary: "Balance, recent payouts and recent collections at a glance",
+      opensWith: [P.merchantDashboardView],
+    },
+    {
+      id: "MER-02",
+      name: "Payouts",
+      summary: "Full payout history, and initiating a new one",
+      opensWith: [P.merchantPayoutView],
+    },
+    {
+      id: "MER-03",
+      name: "Collections",
+      summary: "Full history of payments received, with each one's detail",
+      opensWith: [P.merchantCollectionView],
     },
   ],
 };

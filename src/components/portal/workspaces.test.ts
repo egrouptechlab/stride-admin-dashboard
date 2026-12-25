@@ -43,8 +43,9 @@ describe("workspaces", () => {
     expect(ids(grantsWith(P.collectionView))).toEqual(["collections"]);
   });
 
-  it("open none for a merchant's role", () => {
-    expect(ids(grantsOf("MERCHANT_MAKER"))).toEqual([]);
+  it("open only Merchant for a merchant's role, never a staff area", () => {
+    for (const role of ["MERCHANT_VIEWER", "MERCHANT_MAKER", "MERCHANT_CHECKER", "MERCHANT_ADMIN"])
+      expect(ids(grantsOf(role)), role).toEqual(["merchant"]);
   });
 });
 
@@ -65,6 +66,10 @@ describe("landingPath", () => {
     for (const role of ["PSP_CEO", "PSP_COO", "PSP_CBO", "PSP_FINANCE", "PSP_SUPER_ADMIN"])
       expect(landingPath(grantsOf(role)), role).not.toBe("/workspaces");
     expect(landingPath([])).toBe("/workspaces");
+  });
+
+  it("lands a merchant's user in its own workspace", () => {
+    expect(landingPath(grantsOf("MERCHANT_VIEWER"))).toBe("/merchant");
   });
 });
 
@@ -98,6 +103,12 @@ describe("featuresFor", () => {
 
   it("is empty for a workspace the user can't open", () => {
     expect(featureIds("finance", grantsOf("PSP_ADMIN"))).toEqual([]);
+  });
+
+  it("lists Merchant's three features for any merchant role, none built yet", () => {
+    const merchant = featuresFor("merchant", grantsOf("MERCHANT_VIEWER"));
+    expect(merchant.map((feature) => feature.id)).toEqual(["MER-01", "MER-02", "MER-03"]);
+    expect(builtFeatures("merchant", grantsOf("MERCHANT_VIEWER"))).toEqual([]);
   });
 
   it("shows payout viewers only Finance's balances and holds, linked (decided 2026-11-13)", () => {
@@ -202,6 +213,11 @@ describe("navigation", () => {
       expect.arrayContaining(["payouts", "finance"])
     );
     expect(sections([])).toEqual([]);
+  });
+
+  it("opens Merchant but shows no section yet: its menu is empty until Overview ships", () => {
+    expect(navigationFor(grantsOf("MERCHANT_VIEWER"))).toEqual([]);
+    expect(ids(grantsOf("MERCHANT_VIEWER"))).toEqual(["merchant"]);
   });
 });
 
