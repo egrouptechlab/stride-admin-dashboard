@@ -1,8 +1,6 @@
 import "server-only";
 import type { ServiceError } from "@/features/collections/service/model";
-import { createPayoutsApi } from "../api";
 import type { PayoutsDashboard } from "../model";
-import { withSessionApi } from "@/lib/api/session-api";
 import { payoutLookupApi } from "./api";
 import {
   defaultPayoutQuery,
@@ -80,15 +78,11 @@ export async function readLivePayouts(fromDay: string, toDay: string): Promise<L
   };
 }
 
-/**
- * The overview's figures for a period: payout-service's own dashboard, or, while a deployed
- * payout-service doesn't have it yet, the portal API's (in mock mode, a sample, labelled so).
- */
+/** The overview's figures for a period, from payout-service's own dashboard. */
 export async function readPayoutsDashboard(
   fromDay: string,
   toDay: string
 ): Promise<PayoutsDashboard | null> {
   const service = await (await payoutLookupApi()).dashboard(fromDay, toDay).catch(() => null);
-  if (service?.ok) return service.data;
-  return (await withSessionApi(createPayoutsApi)).dashboard(fromDay, toDay).catch(() => null);
+  return service?.ok ? service.data : null;
 }
