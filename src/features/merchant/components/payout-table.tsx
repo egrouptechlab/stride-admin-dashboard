@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { readServiceTime } from "@/features/collections/service/model";
 import { PAYOUT_STATUS_LOOKS } from "@/features/payouts/service/model";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -38,7 +39,14 @@ export function PayoutsTable({ payouts }: { payouts: MerchantPayoutRow[] }) {
               <td className="py-2 pr-4 font-mono text-psp-ink">
                 {amount(payout.amount, payout.currency)}
               </td>
-              <td className="py-2 pr-4 text-psp-ink">{payout.merchantTransactionId ?? "—"}</td>
+              <td className="py-2 pr-4">
+                <Link
+                  href={`/merchant/payouts/${payout.payoutId}`}
+                  className="text-psp-ink underline-offset-2 hover:underline"
+                >
+                  {payout.merchantTransactionId ?? payout.payoutId}
+                </Link>
+              </td>
               <td className="py-2">
                 <StatusBadge tone={look.tone}>{look.label}</StatusBadge>
               </td>

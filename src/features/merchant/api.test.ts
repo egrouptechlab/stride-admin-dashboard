@@ -26,8 +26,10 @@ import { ApiTransportError } from "@/lib/api/live-transport";
 import {
   getMerchantCollection,
   getMerchantOverview,
+  getMerchantPayout,
   listMerchantCollections,
   listMerchantPayoutAccounts,
+  listMerchantPayoutCharges,
   listMerchantPayouts,
   submitMerchantPayout,
 } from "./api";
@@ -313,5 +315,55 @@ describe("getMerchantCollection", () => {
     const result = await getMerchantCollection("missing");
 
     expect(result).toMatchObject({ ok: false, error: { status: 404 } });
+  });
+});
+
+describe("getMerchantPayout", () => {
+  it("reads one payout by ID, raw (no envelope)", async () => {
+    mocks.payoutRequest = answering(payoutPageBody.content[0]);
+
+    const result = await getMerchantPayout("7d0c");
+
+    expect(result).toMatchObject({ ok: true, data: { payoutId: "7d0c" } });
+    expect(mocks.payoutRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ method: "GET", path: "/payout/7d0c" }),
+      expect.anything()
+    );
+  });
+
+  it("carries a 404 through as a failed read, for the page to turn into notFound()", async () => {
+    mocks.payoutRequest = failing(
+      new ApiTransportError("http", "payout-service answered 404", 404)
+    );
+
+    const result = await getMerchantPayout("missing");
+
+    expect(result).toMatchObject({ ok: false, error: { status: 404 } });
+  });
+});
+
+describe("listMerchantPayoutCharges", () => {
+  it("reads the payout's charges, raw (no envelope)", async () => {
+    mocks.payoutRequest = answering([
+      {
+        chargeTypeCode: "PROVIDER_FEE",
+        chargeTypeName: "Provider fee",
+        baseAmount: "100.00",
+        amount: "12.50",
+        paidBy: "MERCHANT",
+        ledgerAccountCode: "MERCHANT_CHARGES",
+      },
+    ]);
+
+    const result = await listMerchantPayoutCharges("7d0c");
+
+    expect(result).toMatchObject({
+      ok: true,
+      data: [{ chargeTypeCode: "PROVIDER_FEE", paidBy: "MERCHANT" }],
+    });
+    expect(mocks.payoutRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ method: "GET", path: "/payout/7d0c/charges" }),
+      expect.anything()
+    );
   });
 });

@@ -12,6 +12,7 @@ import {
   RECENT_LIMIT,
   type MerchantBalance,
   type MerchantPayoutAccount,
+  type MerchantPayoutCharge,
   type MerchantPayoutPage,
   type MerchantPayoutQuery,
   type MerchantPayoutRow,
@@ -23,7 +24,9 @@ import {
 import {
   merchantBalanceSchema,
   merchantPayoutAccountSchema,
+  merchantPayoutChargeSchema,
   merchantPayoutPageSchema,
+  merchantPayoutRowSchema,
   merchantPayoutSubmitSchema,
   merchantReceiptPageSchema,
   merchantReceiptRowSchema,
@@ -127,6 +130,36 @@ export async function listMerchantCollections(
     );
     return body.payload;
   });
+}
+
+/** One of the caller's own payouts by its ID, for the Payouts detail page. */
+export async function getMerchantPayout(payoutId: string): Promise<ServiceRead<MerchantPayoutRow>> {
+  const identity = await requireMerchantIdentity();
+  const payout = createPayoutServiceClientForMerchant(identity);
+  return read("GET /payout/:payoutId", () =>
+    payout.request(
+      { method: "GET", path: `/payout/${payoutId}`, routeTemplate: "/payout/:payoutId" },
+      merchantPayoutRowSchema
+    )
+  );
+}
+
+/** The charges applied to one of the caller's own payouts at creation, for the Payouts detail page. */
+export async function listMerchantPayoutCharges(
+  payoutId: string
+): Promise<ServiceRead<MerchantPayoutCharge[]>> {
+  const identity = await requireMerchantIdentity();
+  const payout = createPayoutServiceClientForMerchant(identity);
+  return read("GET /payout/:payoutId/charges", () =>
+    payout.request(
+      {
+        method: "GET",
+        path: `/payout/${payoutId}/charges`,
+        routeTemplate: "/payout/:payoutId/charges",
+      },
+      z.array(merchantPayoutChargeSchema)
+    )
+  );
 }
 
 /** One of the caller's own received payments by its public ID, for the Collections detail page. */

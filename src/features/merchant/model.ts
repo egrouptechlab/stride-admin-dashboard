@@ -3,6 +3,7 @@ import { PAYOUT_STATUSES } from "@/features/payouts/service/model";
 import type {
   merchantBalanceSchema,
   merchantPayoutAccountSchema,
+  merchantPayoutChargeSchema,
   merchantPayoutPageSchema,
   merchantPayoutRowSchema,
   merchantPayoutSubmitSchema,
@@ -17,6 +18,7 @@ export type MerchantPayoutAccount = z.infer<typeof merchantPayoutAccountSchema>;
 export type MerchantPayoutSubmitResult = z.infer<typeof merchantPayoutSubmitSchema>;
 export type MerchantPayoutPage = z.infer<typeof merchantPayoutPageSchema>;
 export type MerchantReceiptPage = z.infer<typeof merchantReceiptPageSchema>;
+export type MerchantPayoutCharge = z.infer<typeof merchantPayoutChargeSchema>;
 
 /** The Overview page's three independent reads: one service down never hides the other two. */
 export interface MerchantOverview {

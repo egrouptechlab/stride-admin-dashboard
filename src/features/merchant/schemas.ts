@@ -108,3 +108,13 @@ export const merchantPayoutSubmitSchema = z.object({
   merchantTransactionId: z.string(),
   status: z.string(),
 });
+
+/** One charge line applied to a payout at creation (payout-service's `GET /payout/{id}/charges`). */
+export const merchantPayoutChargeSchema = z.object({
+  chargeTypeCode: z.string(),
+  chargeTypeName: text,
+  baseAmount: amount,
+  amount,
+  paidBy: z.string(),
+  ledgerAccountCode: text,
+});
