@@ -23,7 +23,12 @@ vi.mock("@/lib/api/collection-service-transport", () => ({
 }));
 
 import { ApiTransportError } from "@/lib/api/live-transport";
-import { getMerchantOverview } from "./api";
+import {
+  getMerchantOverview,
+  listMerchantPayoutAccounts,
+  listMerchantPayouts,
+  submitMerchantPayout,
+} from "./api";
 
 type RequestMock = (
   req: unknown,
@@ -148,5 +153,107 @@ describe("getMerchantOverview", () => {
     expect(balances.ok).toBe(true);
     expect(recentCollections.ok).toBe(true);
     expect(recentPayouts).toMatchObject({ ok: false, error: { status: 500 } });
+  });
+});
+
+describe("listMerchantPayouts", () => {
+  it("asks for the requested status and one page, 0-based for payout-service", async () => {
+    mocks.payoutRequest = answering(payoutPageBody);
+
+    const result = await listMerchantPayouts({ status: "SUCCESS", page: 2 });
+
+    expect(result).toMatchObject({ ok: true, data: { totalElements: 1 } });
+    expect(mocks.payoutRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: "/payout",
+        query: { status: "SUCCESS", page: 1, size: 10 },
+      }),
+      expect.anything()
+    );
+  });
+
+  it("omits status from the query when none is chosen", async () => {
+    mocks.payoutRequest = answering(payoutPageBody);
+
+    await listMerchantPayouts({ status: "", page: 1 });
+
+    expect(mocks.payoutRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ query: { status: undefined, page: 0, size: 10 } }),
+      expect.anything()
+    );
+  });
+});
+
+describe("listMerchantPayoutAccounts", () => {
+  it("returns the caller's own payout sources, raw (no envelope)", async () => {
+    mocks.payoutRequest = answering([
+      {
+        payoutAccountId: 11,
+        accountType: "B2C_SHORTCODE",
+        identifier: "600111",
+        name: "Acme B2C",
+        currencyCode: "KES",
+        providerCode: "SAF_KE",
+        providerName: "Safaricom",
+        accountStatus: "ACTIVE",
+        assignmentStatus: "ASSIGNED",
+      },
+    ]);
+
+    const result = await listMerchantPayoutAccounts();
+
+    expect(result).toMatchObject({
+      ok: true,
+      data: [{ payoutAccountId: 11, providerCode: "SAF_KE" }],
+    });
+    expect(mocks.payoutRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ path: "/payout/accounts" }),
+      expect.anything()
+    );
+  });
+});
+
+describe("submitMerchantPayout", () => {
+  it("submits to Finance's /payouts and reads its raw (unenveloped) reply", async () => {
+    mocks.financeRequest = answering({
+      payoutId: "7d0c",
+      merchantTransactionId: "mtx-1",
+      status: "SUBMITTED",
+    });
+
+    const result = await submitMerchantPayout({ merchantTransactionId: "mtx-1", amount: 100 });
+
+    expect(result).toEqual({
+      ok: true,
+      data: { payoutId: "7d0c", merchantTransactionId: "mtx-1", status: "SUBMITTED" },
+    });
+    expect(mocks.financeRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        method: "POST",
+        path: "/payouts",
+        body: { merchantTransactionId: "mtx-1", amount: 100 },
+      }),
+      expect.anything()
+    );
+  });
+
+  it("turns an HTTP refusal into the service's own status, code and message", async () => {
+    mocks.financeRequest = failing(
+      new ApiTransportError("http", "finance-service answered 422", 422, {
+        body: JSON.stringify({ message: "Not enough balance", errorCode: "INSUFFICIENT_BALANCE" }),
+      })
+    );
+
+    const result = await submitMerchantPayout({
+      merchantTransactionId: "mtx-2",
+      amount: 1_000_000,
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      status: 422,
+      code: "INSUFFICIENT_BALANCE",
+      message: "Not enough balance",
+    });
   });
 });

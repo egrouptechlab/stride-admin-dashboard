@@ -91,7 +91,7 @@ const screenRoutes: Record<string, string[]> = {
     "(portal)/admin/reference-data/page.tsx",
     "(portal)/audit/page.tsx",
   ],
-  merchant: ["(portal)/merchant/page.tsx"],
+  merchant: ["(portal)/merchant/page.tsx", "(portal)/merchant/payouts/page.tsx"],
 };
 
 function pageFiles(dir: string): string[] {

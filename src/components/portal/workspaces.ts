@@ -412,6 +412,7 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       name: "Payouts",
       summary: "Full payout history, and initiating a new one",
       opensWith: [P.merchantPayoutView],
+      href: "/merchant/payouts",
     },
     {
       id: "MER-03",

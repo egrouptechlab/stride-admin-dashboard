@@ -83,3 +83,26 @@ export const merchantReceiptPageSchema = z.object({
   totalRecords: z.number(),
   totalPages: z.number(),
 });
+
+/** One of the merchant's own assigned payout sources (payout-service's `GET /payout/accounts`). */
+export const merchantPayoutAccountSchema = z.object({
+  payoutAccountId: z.number(),
+  accountType: z.string(),
+  identifier: z.string(),
+  name: z.string(),
+  currencyCode: z.string(),
+  providerCode: z.string(),
+  providerName: z.string(),
+  accountStatus: z.string(),
+  assignmentStatus: z.string(),
+});
+
+/**
+ * What `POST /payouts` answers with: payout-service's PayoutRequestResponse shape, forwarded by
+ * Finance's MerchantPayoutController verbatim — raw JSON, no envelope, win or lose.
+ */
+export const merchantPayoutSubmitSchema = z.object({
+  payoutId: z.string(),
+  merchantTransactionId: z.string(),
+  status: z.string(),
+});

@@ -1,19 +1,27 @@
 import "server-only";
 import { z } from "zod";
 import { envelope, read, type ServiceRead } from "@/features/collections/service/api";
+import { refusal, type RefundWrite } from "@/features/finance/refunds-api";
 import { createCollectionServiceClientForMerchant } from "@/lib/api/collection-service-transport";
 import { createFinanceServiceClientForMerchant } from "@/lib/api/finance-service";
 import { createPayoutServiceClientForMerchant } from "@/lib/api/payout-service";
 import { requireMerchantIdentity } from "@/lib/auth/session-server";
 import {
+  MERCHANT_PAYOUT_PAGE_SIZE,
   RECENT_LIMIT,
   type MerchantBalance,
+  type MerchantPayoutAccount,
+  type MerchantPayoutPage,
+  type MerchantPayoutQuery,
   type MerchantPayoutRow,
+  type MerchantPayoutSubmitResult,
   type MerchantReceiptRow,
 } from "./model";
 import {
   merchantBalanceSchema,
+  merchantPayoutAccountSchema,
   merchantPayoutPageSchema,
+  merchantPayoutSubmitSchema,
   merchantReceiptPageSchema,
 } from "./schemas";
 
@@ -68,4 +76,62 @@ export async function getMerchantOverview(): Promise<{
   ]);
 
   return { balances, recentPayouts, recentCollections };
+}
+
+/** One page of the caller's own payouts (MER-02), filtered by status; newest first. */
+export async function listMerchantPayouts(
+  query: MerchantPayoutQuery
+): Promise<ServiceRead<MerchantPayoutPage>> {
+  const identity = await requireMerchantIdentity();
+  const payout = createPayoutServiceClientForMerchant(identity);
+  return read("GET /payout", () =>
+    payout.request(
+      {
+        method: "GET",
+        path: "/payout",
+        routeTemplate: "/payout",
+        query: {
+          status: query.status || undefined,
+          page: query.page - 1,
+          size: MERCHANT_PAYOUT_PAGE_SIZE,
+        },
+      },
+      merchantPayoutPageSchema
+    )
+  );
+}
+
+/** The caller's own payout sources, for the Initiate payout dialog's "Pay from" picker. */
+export async function listMerchantPayoutAccounts(): Promise<ServiceRead<MerchantPayoutAccount[]>> {
+  const identity = await requireMerchantIdentity();
+  const payout = createPayoutServiceClientForMerchant(identity);
+  return read("GET /payout/accounts", () =>
+    payout.request(
+      { method: "GET", path: "/payout/accounts", routeTemplate: "/payout/accounts" },
+      z.array(merchantPayoutAccountSchema)
+    )
+  );
+}
+
+/**
+ * Submits a payout request as the caller's own merchant (Finance's `POST /payouts`, straight
+ * through: no approval step). Finance's own answer — an insufficient balance, a changed replay,
+ * or Payout's own refusal of the quote — keeps its status, code and words; anything else (a
+ * timeout, no connection, a reply the schema can't read) never reaches the caller as raw
+ * transport text.
+ */
+export async function submitMerchantPayout(
+  body: Record<string, unknown>
+): Promise<RefundWrite<MerchantPayoutSubmitResult>> {
+  try {
+    const identity = await requireMerchantIdentity();
+    const finance = createFinanceServiceClientForMerchant(identity);
+    const data = await finance.request(
+      { method: "POST", path: "/payouts", routeTemplate: "/payouts", body },
+      merchantPayoutSubmitSchema
+    );
+    return { ok: true, data };
+  } catch (error) {
+    return refusal(error, "/payouts", "merchant-payouts");
+  }
 }

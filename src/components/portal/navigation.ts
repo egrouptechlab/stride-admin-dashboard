@@ -359,7 +359,15 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
   merchant: [
     {
       label: "Merchant",
-      items: [overview("merchant")],
+      items: [
+        overview("merchant"),
+        {
+          label: "Payouts",
+          href: "/merchant/payouts",
+          permissions: [PERMISSIONS.merchantPayoutView],
+          icon: BanknoteArrowUp,
+        },
+      ],
     },
   ],
 };
