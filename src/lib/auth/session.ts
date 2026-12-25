@@ -18,6 +18,8 @@ export interface SessionUser {
   initials: string;
   /** Names of the user's roles, e.g. ["COO", "Finance"]. */
   roles: string[];
+  /** A merchant's one organisation, from `merchantOrganisationId`; absent for a staff user. */
+  organisationId?: number;
   middleName?: string | null;
   username?: string;
   /** Masked, e.g. "••••••3344". */
@@ -44,7 +46,8 @@ export function toPortalSessionUser(
     status?: string;
     password_change_required?: boolean;
   },
-  roles: string[] = []
+  roles: string[] = [],
+  organisationId?: number
 ): SessionUser {
   const firstName = user.first_name;
   const lastName = user.last_name;
@@ -56,6 +59,7 @@ export function toPortalSessionUser(
     email: user.email ?? "",
     initials: `${firstName[0] ?? ""}${lastName[0] ?? ""}`.toUpperCase(),
     roles,
+    organisationId,
     middleName: user.middle_name ?? null,
     username: user.username,
     phone: user.phone_number ?? null,

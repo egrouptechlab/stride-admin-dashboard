@@ -3,6 +3,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import type { MerchantIdentity } from "@/lib/api/collection-service-transport";
 import { createPortalApiClient } from "@/lib/api/portal-client";
 import { hasPermission } from "./grants";
 import {
@@ -34,6 +35,7 @@ const meSchema = z.object({
       }),
       grants: z.array(z.object({ permissionCode: z.string() })),
       roles: z.array(z.string()).default([]),
+      organisationId: z.number().optional(),
     }),
     z.null(),
   ]),
@@ -58,8 +60,8 @@ export const getSession = cache(async (): Promise<Session | null> => {
       meSchema
     );
     if (!response.success || !response.data) return null;
-    const { user, grants, roles } = response.data;
-    return { user: toPortalSessionUser(user, roles), grants };
+    const { user, grants, roles, organisationId } = response.data;
+    return { user: toPortalSessionUser(user, roles, organisationId), grants };
   } catch {
     return null;
   }
@@ -88,4 +90,23 @@ export async function getSessionUser(): Promise<SessionUser | null> {
 export async function sessionCan(...codes: string[]): Promise<boolean> {
   const { grants } = await requireSession();
   return codes.some((code) => hasPermission(grants, code));
+}
+
+/**
+ * The signed-in user as the merchant identity a direct-service call poses as, for its own
+ * `/balance`, `/payouts`, `/payout` and `/payments/c2b` routes. Rejects a staff user, and a
+ * merchant's user whose roles don't resolve to one organisation (`merchantOrganisationId`), the
+ * same way identity itself would reject them.
+ */
+export async function requireMerchantIdentity(): Promise<MerchantIdentity> {
+  const { user } = await requireSession();
+  if (user.organisationId === undefined) {
+    throw new Error("Signed-in user has no single resolved merchant organisation");
+  }
+  return {
+    userId: user.id,
+    // The gateway only requires this be non-empty; the merchant routes don't parse it further.
+    roles: user.roles.join(",") || "MERCHANT",
+    organisationId: user.organisationId,
+  };
 }

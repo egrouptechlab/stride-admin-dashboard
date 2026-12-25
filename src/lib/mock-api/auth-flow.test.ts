@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { handleMockRequest } from "./handlers";
-import { MOCK_DEMO_USERNAME, MOCK_OTP_CODE } from "./seed";
+import { DEMO_STAFF, MOCK_DEMO_USERNAME, MOCK_OTP_CODE } from "./seed";
 import { ROLES } from "../auth/catalog";
-import { resetMockStore } from "./store";
+import { issueMockSession, resetMockStore } from "./store";
 import type { ApiRouteTemplate } from "../api/transport";
 
 const call = (method: "GET" | "POST", path: ApiRouteTemplate, body?: unknown, token?: string) =>
@@ -101,6 +101,27 @@ describe("demo super admin (mock only)", () => {
       .flatMap((role) => role.permissions)
       .filter((code) => !held.has(code));
     expect(missing).toEqual([]);
+  });
+});
+
+describe("/auth/me for a merchant's own user", () => {
+  const idOf = (username: string) =>
+    DEMO_STAFF.findIndex((staff) => staff.username === username) + 1;
+
+  it("includes the one organisation the merchant's roles resolve to", async () => {
+    const { token } = issueMockSession(idOf("jane.wairimu"));
+    const me = (await call("GET", "/auth/me", undefined, token)).data as {
+      organisationId?: number;
+    };
+    expect(me.organisationId).toBe(1);
+  });
+
+  it("omits it for a staff user, who carries no organisation", async () => {
+    const { token } = issueMockSession(idOf("john.doe"));
+    const me = (await call("GET", "/auth/me", undefined, token)).data as {
+      organisationId?: number;
+    };
+    expect(me.organisationId).toBeUndefined();
   });
 });
 

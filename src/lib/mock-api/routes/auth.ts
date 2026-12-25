@@ -9,7 +9,7 @@ import {
   revokeMockToken,
   resolveMockToken,
 } from "../store";
-import { isBackOfficeBlocked } from "../../auth/permissions";
+import { isBackOfficeBlocked, merchantOrganisationId } from "../../auth/permissions";
 import { findAccount, personOf, stringFields } from "./accounts";
 import { confirmPasswordReset, requestPasswordReset, verifyPasswordReset } from "./password-reset";
 import { type ApiEnvelope } from "@/types/api";
@@ -207,6 +207,7 @@ export function handleCurrentUser(ctx: MockContext): ApiEnvelope<unknown> | unde
     },
     grants,
     roles: activeRoleNames(store, userId),
+    organisationId: merchantOrganisationId(userId, store),
   });
 }
 
