@@ -68,4 +68,8 @@ export const RESULT_PAGES: Partial<
     href: (id) => `/finance/entries/${encodeURIComponent(id)}`,
     permission: "psp.ledger.view",
   },
+  PAYOUT: {
+    href: (id) => `/payouts/list/${encodeURIComponent(id)}`,
+    permission: "psp.payout.view",
+  },
 };

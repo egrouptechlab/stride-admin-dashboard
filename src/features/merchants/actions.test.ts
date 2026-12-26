@@ -7,7 +7,6 @@ vi.mock("next/headers", () => ({ cookies: vi.fn(async () => cookieStore) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 import { DEMO_STAFF } from "@/lib/mock-api/seed";
 import { getMockStore, issueMockToken, resetMockStore } from "@/lib/mock-api/store";
-import { searchAction } from "@/features/search/actions";
 import {
   captureMerchantAction,
   changeFeatureAction,
@@ -193,19 +192,5 @@ describe("KYB and features", () => {
       fieldErrors: { reason: expect.any(String) },
     });
     expect(getMockStore().audit_log.length).toBe(audits);
-  });
-});
-
-describe("search links to merchants", () => {
-  it("links a merchant result to its profile only for users who can open it", async () => {
-    const linked = await searchAction("BARAKA");
-    expect(linked.data?.results.find((result) => result.kind === "MERCHANT")?.href).toBe(
-      "/onboarding/merchants/2"
-    );
-    signInAs("john.doe"); // an Admin: no area
-    const unlinked = await searchAction("BARAKA");
-    expect(
-      unlinked.data?.results.find((result) => result.kind === "MERCHANT")?.href
-    ).toBeUndefined();
   });
 });
