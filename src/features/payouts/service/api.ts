@@ -326,7 +326,6 @@ export function toOpsDashboard(
     completionSeconds: row.completionSeconds,
   });
   return {
-    source: "payout-service",
     ...figures(data),
     payouts: { total: data.payouts.total, byStatus: data.payouts.byStatus },
     providerSuccess: data.providerSuccess,

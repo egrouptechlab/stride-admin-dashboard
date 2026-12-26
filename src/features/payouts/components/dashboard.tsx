@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { BadgeCheck, CircleCheck, CircleHelp, Receipt, Send, Timer } from "lucide-react";
+import { CircleCheck, CircleHelp, Receipt, Send, Timer } from "lucide-react";
 import {
   DashboardError,
   Empty,
@@ -51,7 +51,6 @@ import {
   payoutHref,
   payoutListHref,
   payoutsMadeHref,
-  type MadeTotal,
   showPayoutTime,
 } from "../service/model";
 
@@ -102,12 +101,9 @@ export function PayoutsDashboardView({
   initialLive,
   initialPeriod,
   today,
-  sample: portalSample = false,
 }: {
   initial: PayoutsDashboard | null;
   initialLive: LivePayouts | null;
-  /** The portal API's figures come from the mock: say so, as status and latest payouts are live. */
-  sample?: boolean;
   initialPeriod: DashboardPeriod;
   today: string;
 }) {
@@ -117,13 +113,8 @@ export function PayoutsDashboardView({
     loadPayoutDashboardAction
   );
   const { live, message: liveError, loading: liveLoading } = useLivePayouts(initialLive, period);
-  // payout-service's own figures are never a sample; the portal API's are while it is the mock.
-  const fromService = data?.source === "payout-service";
-  const sample = portalSample && !fromService;
-  const days = `from=${period.fromDay}&to=${period.toDay}`;
-  const portalList = (filters = "") => `/payouts/list?${filters ? `${filters}&` : ""}${days}`;
   // payout-service's figures open its own lists: paid ones in Payouts made, the rest by status.
-  const serviceList = (filters = "") => {
+  const list = (filters = "") => {
     const asked = new URLSearchParams(filters);
     const query = {
       ...defaultPayoutQuery(),
@@ -135,7 +126,6 @@ export function PayoutsDashboardView({
     if (asked.has("failure")) return payoutListHref({ ...query, status: "FAILED" });
     return payoutListHref({ ...query, status: asked.get("status") ?? "" });
   };
-  const list = fromService ? serviceList : portalList;
   // The live list filters by fromDay/toDay; the period's days carry over as they are.
   const liveList = (status = "") =>
     payoutListHref({
@@ -172,20 +162,12 @@ export function PayoutsDashboardView({
       className="mb-8 flex flex-col gap-5"
     >
       <h2 className="sr-only">Payouts dashboard</h2>
-      <PeriodBar
-        label={label}
-        against={comparedWith}
-        caption={sample ? `vs ${comparedWith} · Sample figures` : undefined}
-        controls={controls}
-      />
+      <PeriodBar label={label} against={comparedWith} controls={controls} />
       {error && <DashboardError message={error} />}
 
       {data && (
         <div className={cn("flex flex-col gap-5 transition-opacity", loading && "opacity-60")}>
-          <PeriodStatement
-            figures={sample ? liveStatement(live) : statement(data, list, live)}
-            against={comparedWith}
-          />
+          <PeriodStatement figures={statement(data, list, live)} against={comparedWith} />
 
           <div className={pair}>
             <ChartCard
@@ -218,9 +200,8 @@ export function PayoutsDashboardView({
             <ChartCard title="Providers" period={label} table={providerTable(data)}>
               <ProviderOutcomes data={data} />
             </ChartCard>
-            {sample || !data.payouts.byRail ? (
-              // payout-service has no rails (and the portal's are a sample): it counts where the
-              // payouts went instead.
+            {!data.payouts.byRail ? (
+              // payout-service has no rails: it counts where the payouts went instead.
               <ChartCard
                 title="Paid to"
                 period={label}
@@ -434,85 +415,6 @@ function providerTable(data: PayoutsDashboard): ChartTable {
 
 type Part = { data: PayoutsDashboard; list: (filters?: string) => string };
 
-/**
- * The period's figures in the main currency, each against the previous period, then the payouts
- * whose outcome is unknown, live from payout-service, whatever the period.
- */
-/** A money card's value from payout-service's per-currency totals; a dash until it sends them. */
-function liveMoney(
-  totals: MadeTotal[] | null | undefined,
-  pick: (total: MadeTotal) => string | null
-) {
-  if (!totals) return { value: "—" };
-  const [main, ...rest] = totals.filter((total) => pick(total) !== null);
-  if (!main) return { value: totals.length ? "—" : "None" };
-  return {
-    value: formatMoney(pick(main)!, main.currency),
-    others: rest.length,
-  };
-}
-
-/**
- * The cards from payout-service itself, while the portal API's figures are only a sample: what
- * was paid out and charged (its totals, by completion day), the success rate from its own status
- * counts, payouts made, and unknown outcomes. It has no time-to-pay figure, so that card waits.
- */
-function liveStatement(live: LivePayouts | null): StatementFigure[] {
-  const paid = live?.paid ?? null;
-  const madeList = payoutsMadeHref(defaultPayoutQuery());
-  const amount = liveMoney(paid?.totals, (total) => total.amount);
-  const fees = liveMoney(paid?.totals, (total) => total.merchantCharges);
-  const count = (status: string) => live?.byStatus?.find((row) => row.status === status)?.count;
-  const success = count("SUCCESS");
-  const failed = count("FAILED");
-  const ended = success === undefined || failed === undefined ? null : success + failed;
-  const others = (n?: number) => (n ? `+${n} ${n === 1 ? "currency" : "currencies"}` : undefined);
-  return [
-    {
-      id: "paid",
-      label: "Paid out",
-      icon: Send,
-      hue: "blue",
-      href: madeList,
-      value: amount.value,
-      note: paid
-        ? [
-            `${whole.format(paid.count)} ${paid.count === 1 ? "payout" : "payouts"}`,
-            others(amount.others),
-          ]
-            .filter(Boolean)
-            .join(" · ")
-        : undefined,
-    },
-    {
-      id: "fees",
-      label: "Fees charged",
-      icon: Receipt,
-      hue: "teal",
-      href: madeList,
-      value: fees.value,
-      note: others(fees.others),
-    },
-    {
-      id: "success",
-      label: "Success rate",
-      icon: CircleCheck,
-      hue: "violet",
-      value: ended ? formatBps(Math.round(((success ?? 0) * 10000) / ended)) : "—",
-      note: ended ? `${whole.format(success ?? 0)} of ${whole.format(ended)} paid` : undefined,
-    },
-    {
-      id: "made",
-      label: "Payouts made",
-      icon: BadgeCheck,
-      hue: "teal",
-      href: madeList,
-      value: paid ? whole.format(paid.count) : "—",
-    },
-    unknownFigure(live),
-  ];
-}
-
 /** Every unknown outcome, whatever the period, from payout-service's worklist. */
 function unknownFigure(live: LivePayouts | null): StatementFigure {
   return {
@@ -527,6 +429,10 @@ function unknownFigure(live: LivePayouts | null): StatementFigure {
   };
 }
 
+/**
+ * The period's figures in the main currency, each against the previous period, then the payouts
+ * whose outcome is unknown, live from payout-service, whatever the period.
+ */
 function statement(
   data: PayoutsDashboard,
   list: Part["list"],

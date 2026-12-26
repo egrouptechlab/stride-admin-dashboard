@@ -27,7 +27,6 @@ function aDashboard(): PayoutsDashboard {
   });
   const previousBucket = () => ({ start: "2026-10-01T00:00:00.000Z", paid: [money("90")] });
   return {
-    source: "payout-service",
     paidOut: [{ ...money("1000"), feeAmount: "10" }],
     successRate: { success: 9, ended: 10, rateBps: 9000 },
     completionSeconds: { count: 10, p50: 30, p95: 90 },

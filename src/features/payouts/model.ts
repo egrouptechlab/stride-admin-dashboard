@@ -51,8 +51,6 @@ export interface MoneyCount {
 }
 
 export interface PayoutsDashboard extends PayoutsFigures {
-  /** Set when payout-service answered; otherwise the portal API's (in mock mode, a sample). */
-  source?: "payout-service";
   /** Payouts created in the period, by status now; rail is the live or last attempt's. */
   payouts: {
     total: number;
