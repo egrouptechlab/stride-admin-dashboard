@@ -22,6 +22,9 @@ import {
   type MessagePage,
   type ServiceError,
   type ServicePage,
+  type WebhookDetail,
+  type WebhookPage,
+  type WebhookRow,
 } from "./model";
 import {
   chargeReportPageSchema,
@@ -34,6 +37,8 @@ import {
   pageSchema,
   paymentRequestRowSchema,
   receiptRowSchema,
+  webhookDetailSchema,
+  webhookRowSchema,
 } from "./schemas";
 
 /** A read that either returned its data or failed with what the service answered. */
@@ -84,6 +89,63 @@ function createMessagesApi(client: ApiClient, token: string) {
 
 /** The messages api for the signed-in user. */
 export const messagesApi = () => withSessionApi(createMessagesApi);
+
+function createWebhooksApi(client: ApiClient, token: string) {
+  return {
+    /** `GET /reports/webhooks`: merchant webhook deliveries (COL-05), the dashboard key, read-only. */
+    webhooks(query: Record<string, string>): Promise<ServiceRead<WebhookPage>> {
+      return read("webhooks", async () => {
+        const { payload } = await client.request(
+          {
+            method: "GET",
+            path: "/reports/webhooks",
+            routeTemplate: "/reports/webhooks",
+            query,
+            token,
+          },
+          envelope(pageSchema)
+        );
+        return {
+          ...payload,
+          records: payload.records.map((record) => webhookRowSchema.parse(record)),
+        };
+      });
+    },
+    /** `GET /reports/webhooks/:id`: one webhook's row, payload and every delivery attempt. */
+    webhook(id: number): Promise<ServiceRead<WebhookDetail>> {
+      return read(`GET /reports/webhooks/${id}`, async () => {
+        const { payload } = await client.request(
+          {
+            method: "GET",
+            path: `/reports/webhooks/${id}`,
+            routeTemplate: "/reports/webhooks/:id",
+            token,
+          },
+          envelope(webhookDetailSchema)
+        );
+        return payload;
+      });
+    },
+    /** `POST /webhooks/:id/resend`: requeues a FAILED or DEAD webhook; 409 if it can't be. */
+    resendWebhook(id: number): Promise<ServiceRead<WebhookRow>> {
+      return read(`POST /webhooks/${id}/resend`, async () => {
+        const { payload } = await client.request(
+          {
+            method: "POST",
+            path: `/webhooks/${id}/resend`,
+            routeTemplate: "/webhooks/:id/resend",
+            token,
+          },
+          envelope(webhookRowSchema)
+        );
+        return payload;
+      });
+    },
+  };
+}
+
+/** The webhooks api for the signed-in user. */
+export const webhooksApi = () => withSessionApi(createWebhooksApi);
 
 /*
  * collection-service's back-office lookup routes (GET /reports/payment-requests,

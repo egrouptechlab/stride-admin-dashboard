@@ -845,3 +845,103 @@ export function toMessageParams(query: MessageQuery): Record<string, string> {
   params.size = String(Math.min(Math.max(query.pageSize, 1), MAX_SERVICE_PAGE_SIZE));
   return params;
 }
+
+// ── Merchant webhooks (COL-05) ──────────────────────────────────────────────────────────────
+
+/** A merchant webhook delivery, read-only, from `GET /reports/webhooks`. */
+export interface WebhookRow {
+  id: number;
+  merchantId: number;
+  merchantTradingName: string | null;
+  eventType: string;
+  idempotencyKey: string;
+  paymentRequestId: number | null;
+  receivedPaymentId: number | null;
+  status: string;
+  statusDescription: string | null;
+  nextAttemptAt: string | null;
+  attemptCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type WebhookPage = ServicePage<WebhookRow>;
+
+/** One delivery attempt, oldest first. */
+export interface WebhookAttempt {
+  attemptNo: number;
+  httpStatus: number | null;
+  responseMs: number | null;
+  errorMessage: string | null;
+  createdAt: string;
+}
+
+/** A webhook's full detail, from `GET /reports/webhooks/:id`: its row, payload and attempts. */
+export interface WebhookDetail {
+  row: WebhookRow;
+  payload: string;
+  attempts: WebhookAttempt[];
+}
+
+export const WEBHOOK_STATUSES = ["PENDING", "FAILED", "DEAD", "DELIVERED"] as const;
+
+export const WEBHOOK_STATUS_LOOKS: StatusLooks = {
+  PENDING: { label: "Pending", tone: "warning" },
+  DELIVERED: { label: "Delivered", tone: "success" },
+  FAILED: { label: "Failed", tone: "danger" },
+  DEAD: { label: "Dead", tone: "danger" },
+};
+
+export const WEBHOOK_EVENTS = [
+  "PAYMENT_SUCCESS",
+  "PAYMENT_FAILED",
+  "PAYMENT_EXPIRED",
+  "SUSPENSE_ALLOCATED",
+  "REFERENCE_EXPIRED",
+  "REFUND_SUCCESS",
+  "REFUND_FAILED",
+] as const;
+
+/** A webhook can be resent once it's FAILED or DEAD. */
+export const RESENDABLE_WEBHOOK_STATUSES = ["FAILED", "DEAD"] as const;
+
+export interface WebhookQuery {
+  fromDay: string;
+  toDay: string;
+  merchantId: string;
+  status: string;
+  eventType: string;
+  search: string;
+  /** 1-based, as the pager shows it. */
+  page: number;
+  pageSize: number;
+}
+
+/** The last 7 UTC days, today included, every status. */
+export function defaultWebhookQuery(now: Date = new Date()): WebhookQuery {
+  const from = new Date(now.getTime() - 6 * 86_400_000);
+  return {
+    fromDay: utcDay(from),
+    toDay: utcDay(now),
+    merchantId: "",
+    status: "",
+    eventType: "",
+    search: "",
+    page: 1,
+    pageSize: 25,
+  };
+}
+
+/** The service's query parameters for the webhook report. Empty filters are left out. */
+export function toWebhookParams(query: WebhookQuery): Record<string, string> {
+  const params: Record<string, string> = {};
+  if (query.fromDay) params.from = query.fromDay;
+  if (query.toDay) params.to = query.toDay;
+  if (query.merchantId) params.merchantId = query.merchantId;
+  if (query.status) params.status = query.status;
+  if (query.eventType) params.eventType = query.eventType;
+  if (query.search.trim()) params.search = query.search.trim();
+  params.page = String(query.page - 1);
+  params.size = String(Math.min(Math.max(query.pageSize, 1), MAX_SERVICE_PAGE_SIZE));
+  return params;
+}

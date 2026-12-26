@@ -29,6 +29,7 @@ import {
   Undo2,
   UserCog,
   Wallet,
+  Webhook,
   type LucideIcon,
 } from "lucide-react";
 import { PERMISSIONS } from "@/lib/auth/catalog";
@@ -127,6 +128,12 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           href: "/collections/messages",
           permissions: [PERMISSIONS.collectionView],
           icon: MessageSquareText,
+        },
+        {
+          label: "Webhooks",
+          href: "/collections/webhooks",
+          permissions: [PERMISSIONS.collectionView],
+          icon: Webhook,
         },
       ],
     },

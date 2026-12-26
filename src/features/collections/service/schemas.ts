@@ -215,6 +215,69 @@ export const messageRowSchema = z.object({
   createdAt: z.string(),
 });
 
+/** The webhook report's filters, as the browser sends them to the read action. */
+export const webhookQuerySchema = z
+  .object({
+    fromDay: day,
+    toDay: day,
+    merchantId: z.string().regex(/^\d{0,19}$/, "Choose a merchant from the list"),
+    status: z.enum(["", "PENDING", "FAILED", "DEAD", "DELIVERED"]),
+    eventType: z.string().regex(/^[A-Z_]{0,40}$/),
+    search: z.string().trim().max(64),
+    page: z.number().int().min(1).max(100_000),
+    pageSize: z.number().int().min(1).max(MAX_SERVICE_PAGE_SIZE),
+  })
+  .refine((query) => !query.fromDay || !query.toDay || query.toDay >= query.fromDay, {
+    message: "The range ends before it starts",
+    path: ["toDay"],
+  });
+
+export const webhookRowSchema = z.object({
+  id: z.number().int(),
+  merchantId: z.number().int(),
+  merchantTradingName: text,
+  eventType: z.string(),
+  idempotencyKey: z.string(),
+  paymentRequestId: z
+    .number()
+    .int()
+    .nullish()
+    .transform((value) => value ?? null),
+  receivedPaymentId: z
+    .number()
+    .int()
+    .nullish()
+    .transform((value) => value ?? null),
+  status: z.string(),
+  statusDescription: text,
+  nextAttemptAt: text,
+  attemptCount: z.number().int(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export const webhookAttemptSchema = z.object({
+  attemptNo: z.number().int(),
+  httpStatus: z
+    .number()
+    .int()
+    .nullish()
+    .transform((value) => value ?? null),
+  responseMs: z
+    .number()
+    .int()
+    .nullish()
+    .transform((value) => value ?? null),
+  errorMessage: text,
+  createdAt: z.string(),
+});
+
+export const webhookDetailSchema = z.object({
+  row: webhookRowSchema,
+  payload: z.string(),
+  attempts: z.array(webhookAttemptSchema),
+});
+
 const id = z.number().int();
 const exact = z
   .string()
