@@ -3,7 +3,7 @@ vi.mock("server-only", () => ({}));
 // Next.js needs AsyncLocalStorage while the proxy refreshes; src/test/setup.ts provides it.
 
 // postAuth defaults to the real implementation (reaching fetch), so tests that stub
-// PORTAL_API_MODE/fetch directly still exercise it end to end; others override it once.
+// PORTAL_API_BASE_URL/fetch directly still exercise it end to end; others override it once.
 const fakePostAuth = vi.hoisted(() => vi.fn());
 vi.mock("./lib/auth/auth-request", async (original) => {
   const actual = await original<typeof import("./lib/auth/auth-request")>();
@@ -130,7 +130,6 @@ describe("proxy", () => {
     [408, "timed out"],
     [503, "down"],
   ])("never signs the user out when refresh is %s (%s)", async (status) => {
-    vi.stubEnv("PORTAL_API_MODE", "live");
     vi.stubEnv("PORTAL_API_BASE_URL", "https://example.test");
     vi.stubGlobal(
       "fetch",
@@ -159,7 +158,6 @@ describe("proxy", () => {
   });
 
   it("keeps the refresh token when it cannot refresh an expired session", async () => {
-    vi.stubEnv("PORTAL_API_MODE", "live");
     vi.stubEnv("PORTAL_API_BASE_URL", "https://example.test");
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
     const response = await proxy(requestWith({ psp_refresh: "still-valid" }));
@@ -170,7 +168,6 @@ describe("proxy", () => {
   });
 
   it("keeps the current token when the auth service cannot be reached", async () => {
-    vi.stubEnv("PORTAL_API_MODE", "live");
     vi.stubEnv("PORTAL_API_BASE_URL", "https://example.test");
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
     const response = await proxy(

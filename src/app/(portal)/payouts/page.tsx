@@ -7,7 +7,6 @@ import { requireSession } from "@/lib/auth/session-server";
 import { eatToday } from "@/lib/time";
 import { PayoutsDashboardView } from "@/features/payouts/components/dashboard";
 import { readLivePayouts, readPayoutsDashboard } from "@/features/payouts/service/live";
-import { servedByMock } from "@/lib/api/data-source";
 
 /**
  * The Payouts home: the dashboard (PAY-11), opening on today in EAT, with payout-service's own
@@ -22,7 +21,7 @@ export default async function PayoutsPage() {
     notFound();
   }
   const today = eatToday();
-  // payout-service's dashboard (the portal API's until it has one) and its live counts.
+  // payout-service's dashboard and its live counts.
   const [dashboard, live] = await Promise.all([
     readPayoutsDashboard(today, today),
     readLivePayouts(today, today).catch(() => null),
@@ -33,7 +32,6 @@ export default async function PayoutsPage() {
       <PayoutsDashboardView
         initial={dashboard}
         initialLive={live}
-        sample={servedByMock("/payouts/dashboard")}
         initialPeriod={{ fromDay: today, toDay: today }}
         today={today}
       />

@@ -1,8 +1,35 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { ApiTransportError, LiveApiTransport } from "./live-transport";
-import { MockApiTransport } from "./mock-transport";
+import { logApiOperation } from "./logger";
+import type { ApiRequest, ApiTransport } from "./transport";
 import { createApiClient } from "./client";
+
+/** A transport whose handler runs in place of a real call: logged and validated the same way. */
+function fakeTransport(handler: (request: ApiRequest<unknown>) => unknown): ApiTransport {
+  return {
+    async request<T>(request: ApiRequest<unknown>, schema: z.ZodType<T>): Promise<T> {
+      const trace = {
+        method: request.method,
+        routeTemplate: request.routeTemplate,
+        correlationId: request.correlationId,
+      };
+      const startedAt = performance.now();
+      try {
+        const result = schema.parse(await handler(request));
+        logApiOperation({
+          ...trace,
+          outcome: "success",
+          durationMs: performance.now() - startedAt,
+        });
+        return result;
+      } catch (error) {
+        logApiOperation({ ...trace, outcome: "error", durationMs: performance.now() - startedAt });
+        throw error;
+      }
+    },
+  };
+}
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -227,9 +254,7 @@ describe("injected API boundary", () => {
   it("dispatches mock requests through the injected handler without fetch", async () => {
     const fetchSpy = vi.fn();
     vi.stubGlobal("fetch", fetchSpy);
-    const client = createApiClient(
-      new MockApiTransport((request) => ({ id: request.path, count: 2 }))
-    );
+    const client = createApiClient(fakeTransport((request) => ({ id: request.path, count: 2 })));
 
     const result = await client.request(
       {
@@ -246,7 +271,7 @@ describe("injected API boundary", () => {
   });
 
   it("validates responses from injected mock handlers", async () => {
-    const transport = new MockApiTransport(() => ({ id: "wrong" }));
+    const transport = fakeTransport(() => ({ id: "wrong" }));
 
     await expect(
       transport.request(
@@ -263,7 +288,7 @@ describe("injected API boundary", () => {
 
   it("logs failed mock operations with their correlation ID", async () => {
     const logSpy = vi.spyOn(console, "info").mockImplementation(() => {});
-    const transport = new MockApiTransport(() => {
+    const transport = fakeTransport(() => {
       throw new Error("handler failed");
     });
 
@@ -293,7 +318,7 @@ describe("injected API boundary", () => {
   it("generates a correlation ID before handing a request to a transport", async () => {
     let seenCorrelationId: string | undefined;
     const client = createApiClient(
-      new MockApiTransport((request) => {
+      fakeTransport((request) => {
         seenCorrelationId = request.correlationId;
         return { ok: true };
       })
@@ -311,7 +336,7 @@ describe("injected API boundary", () => {
   it("preserves a caller-supplied correlation ID", async () => {
     let seenCorrelationId: string | undefined;
     const client = createApiClient(
-      new MockApiTransport((request) => {
+      fakeTransport((request) => {
         seenCorrelationId = request.correlationId;
         return { ok: true };
       })
@@ -332,7 +357,7 @@ describe("injected API boundary", () => {
 
   it("never logs an unknown route template passed through the transport", async () => {
     const logSpy = vi.spyOn(console, "info").mockImplementation(() => {});
-    const transport = new MockApiTransport(() => ({ ok: true }));
+    const transport = fakeTransport(() => ({ ok: true }));
 
     await transport.request(
       {

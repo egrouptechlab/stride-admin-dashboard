@@ -13,7 +13,7 @@ const cookieStore = {
 vi.mock("next/headers", () => ({ cookies: vi.fn(async () => cookieStore) }));
 
 // Every /auth/* call and the /auth/me lookup go through createPortalApiClient().request().
-// Defaulting to the real implementation means a test that stubs PORTAL_API_MODE=live and a
+// Defaulting to the real implementation means a test that stubs PORTAL_API_BASE_URL and a
 // global fetch still exercises that wiring end to end; other tests queue a canned reply.
 const fakeRequest = vi.hoisted(() => vi.fn());
 vi.mock("../api/portal-client", async (original) => {
@@ -64,7 +64,6 @@ const liveEnvelope = (status: number, data: unknown, message = "OK") =>
   });
 
 function stubLiveResponse(status: number, body: unknown) {
-  vi.stubEnv("PORTAL_API_MODE", "live");
   vi.stubEnv("PORTAL_API_BASE_URL", "https://example.test");
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status })));
 }
@@ -172,7 +171,6 @@ describe("password step", () => {
   });
 
   it("keeps the service-unreachable message for a network failure", async () => {
-    vi.stubEnv("PORTAL_API_MODE", "live");
     vi.stubEnv("PORTAL_API_BASE_URL", "https://example.test");
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
     expect(await loginAction("john.doe", "onwards-demo", false)).toEqual({
@@ -228,7 +226,6 @@ describe("verification step", () => {
   it("reads a live token pair with the API's zone-less timestamps", async () => {
     fakeRequest.mockResolvedValueOnce(challengeReply());
     await loginAction("john.doe", "onwards-demo", true);
-    vi.stubEnv("PORTAL_API_MODE", "live");
     vi.stubEnv("PORTAL_API_BASE_URL", "https://example.test");
     const envelope = (data: unknown, message = "OK") =>
       new Response(JSON.stringify({ resultCode: 200, success: true, message, data }));
@@ -290,7 +287,6 @@ describe("verification step", () => {
   ])("revokes the issued tokens and starts over when /auth/me %s", async (_, meResponse) => {
     fakeRequest.mockResolvedValueOnce(challengeReply());
     await loginAction("john.doe", "onwards-demo", true);
-    vi.stubEnv("PORTAL_API_MODE", "live");
     vi.stubEnv("PORTAL_API_BASE_URL", "https://example.test");
     const fetchSpy = vi
       .fn()
@@ -461,7 +457,6 @@ describe("password reset", () => {
   });
 
   it("uses the common reset endpoint and does not expose reset secrets", async () => {
-    vi.stubEnv("PORTAL_API_MODE", "live");
     vi.stubEnv("PORTAL_API_BASE_URL", "https://example.test");
     const fetchSpy = vi.fn().mockResolvedValue(
       new Response(

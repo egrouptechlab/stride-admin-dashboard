@@ -18,7 +18,6 @@ Built with **Next.js 16** (App Router), **React 19**, **TypeScript**, **Tailwind
 ## Contents
 
 - [Getting started](#getting-started)
-- [Demo accounts (mock mode)](#demo-accounts-mock-mode)
 - [Configuration](#configuration)
 - [Scripts](#scripts)
 - [Project layout](#project-layout)
@@ -38,52 +37,7 @@ yarn dev
 
 Open <http://localhost:3000>. Without a valid session, `/` sends you to `/login`. With one, it sends you to your workspace: straight in if your roles open only one, otherwise to the workspace picker at `/workspaces`.
 
-The defaults in `.env.example` run the portal in **mock mode**: no backend is needed, and every API call is answered by an in-process mock BFF seeded with invented data.
-
-## Demo accounts (mock mode)
-
-Sign-in has two steps: a password, then a 6-digit code. In mock mode every account uses:
-
-| Field             | Value                              |
-| ----------------- | ---------------------------------- |
-| Username or email | e.g. `super.admin`                 |
-| Password          | `onwards-demo`                     |
-| Verification code | `123456` (no SMS or email is sent) |
-
-The sign-in form is prefilled with `super.admin`, the Super admin, who holds every staff permission (and still can't approve their own work, change their own access or edit a role they hold); use `ian.mugo` to try role editing. The staff roles are CEO, COO, CBO, Finance, Super admin and Admin, plus Payouts, Collections and Onboarding (each for one area). Each has an account, plus second holders for maker-checker and accounts that can't sign in:
-
-| Username         | Roles                          | Shows                                                                         |
-| ---------------- | ------------------------------ | ----------------------------------------------------------------------------- |
-| `super.admin`    | Super admin                    | Every workspace, with every action                                            |
-| `john.doe`       | Admin                          | Administration only: staff, roles and the audit log                           |
-| `ian.mugo`       | Admin                          | A second Admin; edits roles in Roles & permissions (not one he holds)         |
-| `samuel.kariuki` | CEO                            | Every workspace and the audit log, read-only                                  |
-| `faith.njeri`    | COO                            | Every area; works suspense, webhooks, providers, routes and prepares payouts  |
-| `daniel.kiprop`  | COO                            | A second COO                                                                  |
-| `mercy.wambui`   | COO                            | A third COO, who made the seeded staff payouts                                |
-| `brian.otieno`   | CBO                            | Every area; captures merchants, KYB, features, fee plans and enabling payouts |
-| `achieng.odera`  | CBO                            | A second CBO, who captured Zawadi Crafts                                      |
-| `kevin.mutua`    | CBO                            | A third CBO, for KYB maker-checker                                            |
-| `joseph.mwangi`  | Finance                        | Every area; approves payouts, screening hits, adjustments and float funding   |
-| `lucy.chebet`    | Finance                        | A second approver, for maker-checker                                          |
-| `peter.kamau`    | Payouts                        | Prepares payouts and bulk files, manages beneficiaries; Finance approves      |
-| `grace.wambui`   | Collections                    | Works collection suspense and resends collection webhooks                     |
-| `david.ouma`     | Onboarding                     | Captures merchants and reviews their KYB; the CBO approves                    |
-| `peter.omondi`   | Finance                        | Finance                                                                       |
-| `grace.akinyi`   | Finance                        | Finance                                                                       |
-| `nancy.atieno`   | COO, Finance                   | Prepares and approves payouts, but never her own                              |
-| `tom.ochieng`    | COO (suspended)                | Can't sign in                                                                 |
-| `rose.nyambura`  | Finance (back office blocked)  | Right password, then "Back office access is blocked"                          |
-| `alex.kimani`    | CBO (invited)                  | Can't sign in until a password is set through "Forgot password?"              |
-| `jane.wairimu`   | Merchant maker at Acme Traders | Can't sign in to the back office                                              |
-
-Things to know when testing:
-
-- **Onboarding** (`/onboarding`) has a merchant at every stage: Tausi Pharmacy (captured), Kilele Coffee (in review, blocked by a document to review and a check to look at), Zawadi Crafts (ready for approval, but captured by `achieng.odera`, so only `kevin.mutua` can approve it), Simba Logistics (rejected), Jua Kali Solar (configuring) and four live merchants. A feature switched on waits a few seconds for its service to sync.
-- **Merchant setup** (the Collection, Payout, Users and API keys tabs): Jua Kali Solar has a service but no paybill, so linking one makes it live. Acme Traders has two users (its director as admin and checker, `jane.wairimu` as maker) and two API keys (a live ERP key and a sandbox key unused since March). A settlement account number ending `0000` isn't found by name enquiry; ending `1111` comes back in another name.
-
-- Five wrong passwords lock an account for 15 minutes.
-- **Mock data lives in memory.** Changes last until the server restarts; restarting `yarn dev` restores the seed and signs everyone out.
+The portal has no built-in backend: every call goes to a real, running service. Set `IDENTITY_API_BASE_URL`, `PORTAL_API_BASE_URL` and `COLLECTION_SERVICE_BASE_URL` (see [Configuration](#configuration)) to the services you have running locally before `yarn dev`; sign-in and every other page need a real backend to answer. Five wrong passwords lock an account for 15 minutes.
 
 ## Configuration
 
@@ -96,13 +50,11 @@ All variables are read on the server at request time, so the same build or Docke
 | `IDENTITY_TEST_DOCUMENTS` | none     | Set to `true` to let a production build record KYB documents as test references (no file bytes) while no document storage is connected. Always allowed in development.                                                                                                                                                   |
 | `IDENTITY_TEST_LOGINS`    | none     | Set to `true` to list identity's seeded test accounts and their shared password under the sign-in form in a production build. Always on in development. Never set it where the seed isn't loaded or where real accounts exist.                                                                                           |
 | `COOKIE_SECURE`           | none     | Session cookies are `Secure` in production builds. Set to `false` only for a test server reached over plain http, where browsers drop Secure cookies and every sign-in returns to the login page. Never on https deployments.                                                                                            |
-| `PORTAL_API_MODE`         | `mock`   | `mock` answers every request in-process with no network calls. `live` sends the same requests to the backend. `hybrid` sends the routes in `PORTAL_API_LIVE_ROUTES` to the backend and the rest to the mock.                                                                                                             |
-| `PORTAL_API_BASE_URL`     | none     | Backend base URL. Required when `PORTAL_API_MODE` is `live` or `hybrid`.                                                                                                                                                                                                                                                 |
-| `PORTAL_API_LIVE_ROUTES`  | none     | Hybrid mode only: comma-separated route prefixes the backend serves, e.g. `/auth,/staff`. A prefix matches whole path segments.                                                                                                                                                                                          |
-| `PORTAL_API_TIMEOUT_MS`   | `10000`  | Per-request timeout in live mode.                                                                                                                                                                                                                                                                                        |
+| `PORTAL_API_BASE_URL`     | none     | The BFF's base URL. Required.                                                                                                                                                                                                                                                                                            |
+| `PORTAL_API_TIMEOUT_MS`   | `10000`  | Per-request timeout for the BFF.                                                                                                                                                                                                                                                                                         |
 | `PORTAL_API_UTC_OFFSET`   | `+03:00` | Time zone used to read the auth API's token expiry times, which carry no offset (`2026-09-26 17:37:27`). Timestamps with an offset ignore it.                                                                                                                                                                            |
 
-**Identity mode.** With `IDENTITY_API_BASE_URL` set, the routes identity-service owns go to it directly (the list is `src/lib/api/identity-routes.ts`): sign-in, change password, staff, the role catalogue, merchants (profile, people, documents, KYB, users, API keys) and reference delivery. Everything else keeps `PORTAL_API_MODE`. In this mode:
+**Identity mode.** With `IDENTITY_API_BASE_URL` set, the routes identity-service owns go to it directly (the list is `src/lib/api/identity-routes.ts`): sign-in, change password, staff, the role catalogue, merchants (profile, people, documents, KYB, users, API keys) and reference delivery. Everything else goes to the BFF at `PORTAL_API_BASE_URL`. In this mode:
 
 - Sign-in is username and password then a 6-digit code (identity's `/auth/otp/verify`; its local profile fixes the code at `123456` until the message provider is live). A new or reset account signs in with the initial password identity emails, then must choose its own; until it does, identity grants nothing and every page sends it back to the change step.
 - Identity sends a merchant to Collection, Payout and Finance itself when it is captured, edited or approved; the portal triggers nothing. A merchant's Collection and Payout setup stays in those services' own sections.
@@ -115,17 +67,9 @@ All variables are read on the server at request time, so the same build or Docke
 
 For local development, run identity-service and set `IDENTITY_API_BASE_URL=http://127.0.0.1:8080/api/v1` in `.env.local`. The connection is server-side: the browser never sees the identity URL or tokens.
 
-**Hybrid mode** lets modules go live as the backend builds them. Sign-in happens on the backend; requests to mock routes then carry a mock session for the mock user with the same username (looked up once per access token through the backend's `/auth/me`). A backend user the mock seed doesn't know gets 401 on mock routes. Mock routes check the mock user's own roles, so a role change made through the backend shows in live screens straight away but not in mock-backed ones. For example, to use a dev BFF for sign-in, staff and the audit log only:
-
-```bash
-PORTAL_API_MODE=hybrid
-PORTAL_API_BASE_URL=https://<dev BFF host>/api/v1
-PORTAL_API_LIVE_ROUTES=/auth,/staff,/roles,/audit-logs
-```
-
 ### Collections: live from collection-service
 
-The Collections workspace reads collection-service directly, not through the BFF, and always live, whatever `PORTAL_API_MODE` says:
+The Collections workspace reads collection-service directly, not through the BFF:
 
 | Page                              | collection-service route                                              |
 | --------------------------------- | --------------------------------------------------------------------- |
@@ -148,7 +92,7 @@ The service trusts these headers from its gateway; until the BFF fronts it, the 
 
 ### Finance: live from finance-service
 
-The Finance workspace reads stride-finance-service (the ledger) directly, not through the BFF, and always live, whatever `PORTAL_API_MODE` says. Every page reads `GET /reports/**` with the dashboard key; the only writes are ops refund proposals and decisions (`/ops/refunds/**`), sent with the ops token and the signed-in user as `X-User-Id`.
+The Finance workspace reads stride-finance-service (the ledger) directly, not through the BFF. Every page reads `GET /reports/**` with the dashboard key; the only writes are ops refund proposals and decisions (`/ops/refunds/**`), sent with the ops token and the signed-in user as `X-User-Id`.
 
 | Page                       | finance-service route                                       |
 | -------------------------- | ----------------------------------------------------------- |
@@ -208,11 +152,10 @@ src/
 │   ├── data-table/          Shared data table: sorting, paging, toolbars
 │   └── ui/                  Shared UI: money, masked values, identifiers, timelines, dialogs…
 ├── lib/
-│   ├── api/                 Transport interface, mock and live transports, client, logger
+│   ├── api/                 Transport interface, the live transport, client, logger
 │   ├── auth/                Sessions, tokens, the permission catalogue and grant checks
-│   ├── mock-api/            The mock BFF: seed, store and route handlers for mock mode
 │   └── money.ts, time.ts    Whole-unit money and East Africa Time rules
-├── types/                   API envelope and mock table types
+├── types/                   API envelope types
 ├── test/                    Shared test setup and cross-cutting tests
 └── proxy.ts                 Session cookie check and access-token refresh before each request
 docs/
@@ -232,7 +175,7 @@ The portal talks to one JSON API: the **portal BFF**, which checks permissions, 
 - Lists return `{ items, page, pageSize, totalItems, totalPages }`, newest first by default.
 - Money travels as decimal strings of whole units and is shown as `KES 12,500`; the portal never computes a fee.
 - Every write carries an `Idempotency-Key`; every edit sends the version it was based on.
-- Responses are validated with Zod. Feature modules (`src/features/*/api.ts`) are the only callers of the transport, and the mock in `src/lib/mock-api` implements the same contract.
+- Responses are validated with Zod. Feature modules (`src/features/*/api.ts`) are the only callers of the transport.
 
 ### Authentication
 

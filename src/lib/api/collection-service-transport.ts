@@ -14,7 +14,7 @@ import type { ApiRequest, ApiRouteTemplate, ApiTransport } from "./transport";
  * it sends no `X-User-*` identity.
  */
 
-/** The routes this transport serves, whatever PORTAL_API_MODE says for the rest. */
+/** The routes this transport serves; everything else goes to the BFF's transport. */
 export const COLLECTION_SERVICE_ROUTES: ReadonlySet<ApiRouteTemplate> = new Set([
   "/reports/payment-requests",
   "/reports/payment-requests/:publicId",
