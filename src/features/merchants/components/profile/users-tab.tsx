@@ -2,7 +2,17 @@
 import { useState } from "react";
 import { formatStoredPhone } from "@/lib/phone";
 import { useRouter } from "next/navigation";
-import { KeyRound, LockOpen, Pencil, Trash2, UserCheck, UserMinus, UserPlus } from "lucide-react";
+import {
+  Ban,
+  Globe,
+  KeyRound,
+  LockOpen,
+  Pencil,
+  Trash2,
+  UserCheck,
+  UserMinus,
+  UserPlus,
+} from "lucide-react";
 import { RowActions } from "@/components/data-table/row-actions";
 import { ActionDialog } from "@/components/ui/action-dialog";
 import { AlertBanner } from "@/components/ui/alert-banner";
@@ -24,6 +34,7 @@ import {
   updateUserAction,
 } from "../../setup-actions";
 import {
+  PORTAL_ACCESS_LOOKS,
   ROLE_NAMES,
   USER_LOOKS,
   type AccessList,
@@ -33,7 +44,14 @@ import {
 import { formValues, type Done } from "./setup-parts";
 
 type UserAction =
-  "SUSPEND" | "REACTIVATE" | "REMOVE" | "UNLOCK" | "PASSWORD_CHANGE" | "RESEND_CREDENTIALS";
+  | "SUSPEND"
+  | "REACTIVATE"
+  | "REMOVE"
+  | "UNLOCK"
+  | "PASSWORD_CHANGE"
+  | "RESEND_CREDENTIALS"
+  | "GRANT_PORTAL_ACCESS"
+  | "BLOCK_PORTAL_ACCESS";
 
 /**
  * The merchant's users (spec ONB-09): create (a known person is reused), merchant roles only and
@@ -99,6 +117,10 @@ export function UsersTab({
         <ul className="grid gap-3 md:grid-cols-2">
           {users.items.map((user) => {
             const look = statusLook(USER_LOOKS, user.status);
+            const portalLook = statusLook(
+              PORTAL_ACCESS_LOOKS,
+              user.portalAccessStatus ?? "NOT_GRANTED"
+            );
             return (
               <li
                 key={user.id}
@@ -130,6 +152,15 @@ export function UsersTab({
                   </p>
                   {user.statusDescription && (
                     <p className="text-note text-psp-muted">Reason: {user.statusDescription}</p>
+                  )}
+                  <p className="flex flex-wrap items-center gap-1.5 text-note text-psp-muted">
+                    Portal access
+                    <StatusBadge tone={portalLook.tone}>{portalLook.label}</StatusBadge>
+                  </p>
+                  {user.portalAccessStatusDescription && (
+                    <p className="text-note text-psp-muted">
+                      Portal access reason: {user.portalAccessStatusDescription}
+                    </p>
                   )}
                   <p className="text-note text-psp-faint">
                     {user.createdBy
@@ -181,6 +212,17 @@ export function UsersTab({
                               onSelect: () => setActing({ user, action: "PASSWORD_CHANGE" }),
                             },
                           ]),
+                      user.portalAccessStatus === "ACTIVE"
+                        ? {
+                            label: "Block portal access",
+                            icon: Ban,
+                            onSelect: () => setActing({ user, action: "BLOCK_PORTAL_ACCESS" }),
+                          }
+                        : {
+                            label: "Grant portal access",
+                            icon: Globe,
+                            onSelect: () => setActing({ user, action: "GRANT_PORTAL_ACCESS" }),
+                          },
                       {
                         label: "Remove from merchant",
                         icon: Trash2,
@@ -236,9 +278,18 @@ export function UsersTab({
         effect={confirmText?.effect ?? ""}
         confirmLabel={confirmText?.label ?? ""}
         successMessage={confirmText?.done ?? ""}
-        tone={acting?.action === "SUSPEND" || acting?.action === "REMOVE" ? "danger" : "default"}
+        tone={
+          acting?.action === "SUSPEND" ||
+          acting?.action === "REMOVE" ||
+          acting?.action === "BLOCK_PORTAL_ACCESS"
+            ? "danger"
+            : "default"
+        }
         reason={
-          acting?.action === "SUSPEND" || acting?.action === "REACTIVATE"
+          acting?.action === "SUSPEND" ||
+          acting?.action === "REACTIVATE" ||
+          acting?.action === "GRANT_PORTAL_ACCESS" ||
+          acting?.action === "BLOCK_PORTAL_ACCESS"
             ? { label: "Reason", placeholder: "Recorded on the user and in the audit log" }
             : undefined
         }
@@ -296,6 +347,20 @@ function confirmCopy(user: MerchantUserView, action: UserAction, merchant: strin
           "Their current password and sessions stop working. A new temporary password is emailed, and they must change it at sign-in.",
         label: "Reset and resend",
         done: `New credentials sent to ${user.name}`,
+      };
+    case "GRANT_PORTAL_ACCESS":
+      return {
+        title: `Grant ${user.name} portal access?`,
+        effect: `${user.name} can sign in to the merchant portal again. This is account-wide: it applies to every merchant ${user.name} belongs to, not just ${merchant}.`,
+        label: "Grant portal access",
+        done: `Portal access granted to ${user.name}`,
+      };
+    case "BLOCK_PORTAL_ACCESS":
+      return {
+        title: `Block ${user.name}'s portal access?`,
+        effect: `${user.name} is signed out of the merchant portal at once and can't sign in again until unblocked. This is account-wide: it applies to every merchant ${user.name} belongs to, not just ${merchant}.`,
+        label: "Block portal access",
+        done: `Portal access blocked for ${user.name}`,
       };
     default:
       return {

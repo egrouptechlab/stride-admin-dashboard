@@ -171,6 +171,8 @@ const userActionInput = z.object({
     "UNLOCK",
     "PASSWORD_CHANGE",
     "RESEND_CREDENTIALS",
+    "GRANT_PORTAL_ACCESS",
+    "BLOCK_PORTAL_ACCESS",
   ]),
   reason: z.string().optional(),
   updatedAt: z.string().optional(),
@@ -199,6 +201,26 @@ export async function merchantUserAction(input: unknown): Promise<ActionResult> 
           idempotencyKey
         ),
       "Could not change the user",
+      { reason: "reason" }
+    );
+  }
+  if (value.action === "GRANT_PORTAL_ACCESS" || value.action === "BLOCK_PORTAL_ACCESS") {
+    const why = reason.safeParse(value.reason ?? "");
+    if (!why.success) return fieldsRefused({ reason: why.error.issues[0].message });
+    return send(
+      merchantId,
+      async () =>
+        (await api()).portalAccess(
+          merchantId,
+          userId,
+          {
+            channel: "MERCHANT_PORTAL",
+            status: value.action === "GRANT_PORTAL_ACCESS" ? "ACTIVE" : "BLOCKED",
+            reason: why.data,
+          },
+          idempotencyKey
+        ),
+      "Could not change the user's portal access",
       { reason: "reason" }
     );
   }

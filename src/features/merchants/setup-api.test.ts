@@ -20,6 +20,8 @@ const user = {
   status_description: null,
   account_status: "ACTIVE",
   account_status_description: "Active",
+  portal_access_status: "BLOCKED",
+  portal_access_status_description: "Lost device",
   locked: false,
   password_change_required: true,
   owner: true,
@@ -47,6 +49,8 @@ describe("merchant setup API: users and API keys", () => {
     expect(users?.items[0]).toMatchObject({
       username: "ann.owner",
       accountStatusDescription: "Active",
+      portalAccessStatus: "BLOCKED",
+      portalAccessStatusDescription: "Lost device",
       permissions: ["merchant.user.manage"],
       createdBy: { name: "Amina Njeri" },
     });

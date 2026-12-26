@@ -24,6 +24,9 @@ export interface MerchantUserView {
   statusDescription: string | null;
   accountStatus: string;
   accountStatusDescription: string | null;
+  /** The merchant portal sign-in channel: null until granted, then "ACTIVE" or "BLOCKED". */
+  portalAccessStatus: string | null;
+  portalAccessStatusDescription: string | null;
   locked: boolean;
   passwordChangeRequired: boolean;
   owner: boolean;
@@ -63,6 +66,12 @@ export const USER_LOOKS: StatusLooks = {
   INVITED: { label: "Invited", tone: "info" },
   ACTIVE: { label: "Active", tone: "success" },
   SUSPENDED: { label: "Suspended", tone: "danger" },
+};
+
+export const PORTAL_ACCESS_LOOKS: StatusLooks = {
+  NOT_GRANTED: { label: "Not granted", tone: "neutral" },
+  ACTIVE: { label: "Allowed", tone: "success" },
+  BLOCKED: { label: "Blocked", tone: "danger" },
 };
 
 export const CLIENT_LOOKS: StatusLooks = {

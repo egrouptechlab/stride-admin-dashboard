@@ -29,6 +29,8 @@ const usersSchema = z.object({
       status_description: nullable,
       account_status: z.string(),
       account_status_description: nullable.optional(),
+      portal_access_status: z.string().nullable().optional(),
+      portal_access_status_description: nullable.optional(),
       locked: z.boolean(),
       password_change_required: z.boolean(),
       owner: z.boolean(),
@@ -145,6 +147,8 @@ export function createMerchantSetupApi(client: ApiClient, token: string) {
           statusDescription: user.status_description,
           accountStatus: user.account_status,
           accountStatusDescription: user.account_status_description ?? null,
+          portalAccessStatus: user.portal_access_status ?? null,
+          portalAccessStatusDescription: user.portal_access_status_description ?? null,
           locked: user.locked,
           passwordChangeRequired: user.password_change_required,
           owner: user.owner,
@@ -187,6 +191,14 @@ export function createMerchantSetupApi(client: ApiClient, token: string) {
       write("DELETE", `${at(id)}/users/${userId}`, "/merchants/:id/users/:userId", key),
     unlockUser: (id: number, userId: number, key: string) =>
       write("POST", `${at(id)}/users/${userId}/unlock`, "/merchants/:id/users/:userId/unlock", key),
+    portalAccess: (id: number, userId: number, body: Body, key: string) =>
+      write(
+        "POST",
+        `${at(id)}/users/${userId}/portal-access`,
+        "/merchants/:id/users/:userId/portal-access",
+        key,
+        body
+      ),
     resendCredentials: (id: number, userId: number, key: string) =>
       write(
         "POST",

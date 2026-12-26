@@ -66,6 +66,7 @@ export const API_ROUTE_TEMPLATES = [
   "/merchants/:id/users/:userId/unlock",
   "/merchants/:id/users/:userId/password-change",
   "/merchants/:id/users/:userId/resend-credentials",
+  "/merchants/:id/users/:userId/portal-access",
   "/merchants/:id/api-clients",
   "/merchants/:id/api-clients/:clientId",
   "/merchants/:id/api-clients/:clientId/rotate",

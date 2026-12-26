@@ -6,13 +6,18 @@ const fakes = vi.hoisted(() => ({
   createMerchantUser: vi.fn(),
   createApiClient: vi.fn(),
   resendCredentials: vi.fn(),
+  portalAccess: vi.fn(),
 }));
 vi.mock("./setup-api", async (original) => ({
   ...(await original<typeof import("./setup-api")>()),
   createMerchantSetupApi: () => fakes,
 }));
 import { signInAs } from "@/test/session";
-import { createApiClientAction, createMerchantUserAction, merchantUserAction } from "./setup-actions";
+import {
+  createApiClientAction,
+  createMerchantUserAction,
+  merchantUserAction,
+} from "./setup-actions";
 
 // Server Actions for ONB-09, ONB-10: the permission is checked before any API call, input
 // rules refuse on the field, the BFF's refusals come through with their code. Collection and
@@ -157,5 +162,53 @@ describe("user and API key actions (ONB-09, ONB-10)", () => {
     });
     expect(result.success).toBe(true);
     expect(fakes.resendCredentials).toHaveBeenCalledWith(ACME, 7, expect.any(String));
+  });
+
+  it("grants portal access with a reason", async () => {
+    fakes.portalAccess.mockResolvedValue(ok);
+    const result = await merchantUserAction({
+      merchantId: ACME,
+      userId: 7,
+      action: "GRANT_PORTAL_ACCESS",
+      reason: "go-live",
+      idempotencyKey: key(),
+    });
+    expect(result.success).toBe(true);
+    expect(fakes.portalAccess).toHaveBeenCalledWith(
+      ACME,
+      7,
+      { channel: "MERCHANT_PORTAL", status: "ACTIVE", reason: "go-live" },
+      expect.any(String)
+    );
+  });
+
+  it("blocks portal access with a reason", async () => {
+    fakes.portalAccess.mockResolvedValue(ok);
+    const result = await merchantUserAction({
+      merchantId: ACME,
+      userId: 7,
+      action: "BLOCK_PORTAL_ACCESS",
+      reason: "compromised device",
+      idempotencyKey: key(),
+    });
+    expect(result.success).toBe(true);
+    expect(fakes.portalAccess).toHaveBeenCalledWith(
+      ACME,
+      7,
+      { channel: "MERCHANT_PORTAL", status: "BLOCKED", reason: "compromised device" },
+      expect.any(String)
+    );
+  });
+
+  it("refuses to grant or block portal access without a reason", async () => {
+    const result = await merchantUserAction({
+      merchantId: ACME,
+      userId: 7,
+      action: "GRANT_PORTAL_ACCESS",
+      idempotencyKey: key(),
+    });
+    expect(result.resultCode).toBe(422);
+    expect(result.fieldErrors?.reason).toBeTruthy();
+    expect(fakes.portalAccess).not.toHaveBeenCalled();
   });
 });
