@@ -22,17 +22,9 @@ import {
 import { resyncMerchantAction } from "../../resync-actions";
 import { AddressesTab, OverviewTab, PeopleTab } from "./details-tabs";
 import { DocumentsTab } from "./documents-tab";
-import type {
-  ApiClientView,
-  CollectionSetup,
-  MerchantUserView,
-  PayoutSetup,
-  AccessList,
-} from "../../setup-model";
+import type { ApiClientView, MerchantUserView, AccessList } from "../../setup-model";
 import { ApiKeysTab } from "./api-keys-tab";
-import { CollectionTab } from "./collection-tab";
 import { FeaturesTab } from "./features-tab";
-import { PayoutTab } from "./payout-tab";
 import { ServiceLinkTab } from "./service-link-tab";
 import type { MerchantSyncResult, ServiceLink } from "../../service-links";
 import { UsersTab } from "./users-tab";
@@ -46,10 +38,6 @@ export interface ProfileAccess {
   review: boolean;
   approve: boolean;
   features: boolean;
-  /** psp.fee.manage: collection fee plans (the CBO). */
-  collectionFees: boolean;
-  /** psp.payout.fee_manage: payout fee plans (the CBO). */
-  payoutFees: boolean;
   /** psp.payout.view: opens the beneficiary register from the merchant profile. */
   payoutView: boolean;
   /** Identity mode: KYB documents may be recorded as test references (no storage yet). */
@@ -58,8 +46,6 @@ export interface ProfileAccess {
   collectionView?: boolean;
   /** Whether the History tab is offered: in identity mode it needs psp.audit.view. */
   history?: boolean;
-  /** psp.payout.enable: switching payouts on or off (the CBO). */
-  enablePayouts: boolean;
   /** psp.merchant.sync: an on-demand resync to Collection, Payout and Finance. */
   resync: boolean;
   /** The signed-in staff member, for the KYB maker-checker hint. */
@@ -68,14 +54,9 @@ export interface ProfileAccess {
 
 /** What the setup and access tabs show (spec ONB-07 to ONB-10); null when it couldn't load. */
 export interface ProfileSetup {
-  collection: CollectionSetup | null;
-  payout: PayoutSetup | null;
   users: AccessList<MerchantUserView> | null;
   apiClients: AccessList<ApiClientView> | null;
-  /**
-   * Identity mode only: the merchant's copy in each service, which owns its setup. null for a
-   * service the viewer may not read.
-   */
+  /** The merchant's copy in each service, which owns its setup. null for a service the viewer may not read. */
   links?: { collection: ServiceLink | null; payout: ServiceLink | null };
 }
 
@@ -203,43 +184,24 @@ export function MerchantProfileView({
     {
       id: "collection",
       label: "Collection",
-      content: identityMode ? (
+      content: (
         <ServiceLinkTab
           profile={profile}
           link={setup.links?.collection ?? null}
           canOpen={Boolean(can.collectionView)}
           canResync={can.resync}
         />
-      ) : (
-        <CollectionTab
-          profile={profile}
-          setup={setup.collection}
-          canEdit={can.edit}
-          canManageFees={can.collectionFees}
-          syncSlow={syncSlow}
-          onDone={done}
-        />
       ),
     },
     {
       id: "payout",
       label: "Payout",
-      content: identityMode ? (
+      content: (
         <ServiceLinkTab
           profile={profile}
           link={setup.links?.payout ?? null}
           canOpen={can.payoutView}
           canResync={can.resync}
-        />
-      ) : (
-        <PayoutTab
-          profile={profile}
-          setup={setup.payout}
-          canEdit={can.edit}
-          canManageFees={can.payoutFees}
-          canEnable={can.enablePayouts}
-          syncSlow={syncSlow}
-          onDone={done}
         />
       ),
     },

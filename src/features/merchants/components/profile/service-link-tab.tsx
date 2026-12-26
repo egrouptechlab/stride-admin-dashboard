@@ -66,15 +66,15 @@ export function ServiceLinkTab({
           </>
         ) : canResync ? (
           <>
-            {profile.tradingName} hasn&apos;t been copied to {service.owner} yet. Identity sends
-            new and updated merchants automatically; if this doesn&apos;t change after a moment,
-            try Resync above, or ask the platform team if it still doesn&apos;t.
+            {profile.tradingName} hasn&apos;t been copied to {service.owner} yet. Identity sends new
+            and updated merchants automatically; if this doesn&apos;t change after a moment, try
+            Resync above, or ask the platform team if it still doesn&apos;t.
           </>
         ) : (
           <>
             {profile.tradingName} hasn&apos;t been copied to {service.owner} yet, so its{" "}
-            {service.name.toLowerCase()} setup can&apos;t start. Ask the platform team to
-            provision it.
+            {service.name.toLowerCase()} setup can&apos;t start. Ask the platform team to provision
+            it.
           </>
         )}
       </Notice>

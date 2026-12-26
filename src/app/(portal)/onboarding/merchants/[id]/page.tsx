@@ -22,19 +22,17 @@ export default async function MerchantProfilePage({
   if (!Number.isSafeInteger(id) || id < 1) notFound();
   const identityMode = identityModeOn();
   const can = (code: string) => hasPermission(session.grants, code);
-  const [profile, options, collection, payout, users, apiClients] = await Promise.all([
+  const [profile, options, users, apiClients] = await Promise.all([
     merchantsApi.profile(id).catch(() => undefined),
     merchantsApi.options().catch(() => null),
-    identityMode ? Promise.resolve(null) : merchantSetupApi.collection(id).catch(() => null),
-    identityMode ? Promise.resolve(null) : merchantSetupApi.payout(id).catch(() => null),
     merchantSetupApi.users(id).catch(() => null),
     merchantSetupApi.apiClients(id).catch(() => null),
   ]);
   if (profile === null) notFound();
-  // With identity, Collection and Payout own the merchant's setup: find its copy in each service
-  // the viewer may read, and link to that service's merchant screen.
+  // Collection and payout own the merchant's setup: find its copy in each service the viewer may
+  // read, and link to that service's merchant screen.
   const link = async (service: LinkedService, view: string) =>
-    identityMode && profile && can(view)
+    profile && can(view)
       ? findServiceLink(service, profile.id, profile.tradingName, async (query, size) =>
           (await configApi(service)).merchants(query, size)
         )
@@ -58,8 +56,6 @@ export default async function MerchantProfilePage({
           identityMode={identityMode}
           options={options}
           setup={{
-            collection,
-            payout,
             users,
             apiClients,
             links: { collection: collectionLink, payout: payoutLink },
@@ -70,13 +66,10 @@ export default async function MerchantProfilePage({
             review: can(PERMISSIONS.kybReview),
             approve: can(PERMISSIONS.kybApprove),
             features: !identityMode && can(PERMISSIONS.featureManage),
-            collectionFees: can(PERMISSIONS.feeManage),
-            payoutFees: can(PERMISSIONS.payoutFeeManage),
             payoutView: can(PERMISSIONS.payoutView),
             collectionView: can(PERMISSIONS.collectionView),
             history: !identityMode || can(PERMISSIONS.auditView),
             testDocuments: testDocumentsAllowed(),
-            enablePayouts: can(PERMISSIONS.payoutEnable),
             resync: identityMode && can(PERMISSIONS.merchantSync),
             selfId: session.user.id,
           }}
