@@ -32,7 +32,13 @@ function mapKeys(value: unknown, map: (key: string) => string): unknown {
 }
 
 /** Paging and grant keys the portal's schemas already read in camelCase. */
-const KEPT_KEYS = new Set(["pageSize", "totalItems", "totalPages", "permissionCode"]);
+const KEPT_KEYS = new Set([
+  "pageSize",
+  "totalItems",
+  "totalPages",
+  "permissionCode",
+  "organisationId",
+]);
 
 /** Identity's camelCase envelope as the snake_case the portal's schemas read. */
 export function dashboardReply(value: unknown): unknown {

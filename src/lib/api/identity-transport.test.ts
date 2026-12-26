@@ -328,6 +328,17 @@ describe("IdentityTransport", () => {
     expect(fallback.request).not.toHaveBeenCalled();
   });
 
+  it("keeps organisationId in camelCase, like permissionCode", () => {
+    const reply = dashboardReply({
+      resultCode: 200,
+      success: true,
+      message: "OK",
+      data: { organisationId: 9, roles: ["MERCHANT_CHECKER"] },
+      errors: null,
+    });
+    expect((reply as { data: { organisationId: number } }).data.organisationId).toBe(9);
+  });
+
   it("refuses a base URL that is not HTTP(S)", () => {
     expect(() => identityTransport({ IDENTITY_API_BASE_URL: "localhost:8080" } as never)).toThrow(
       /IDENTITY_API_BASE_URL/
