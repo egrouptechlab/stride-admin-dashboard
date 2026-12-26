@@ -42,6 +42,7 @@ export const API_ROUTE_TEMPLATES = [
   "/merchants/:id/documents/:docId/review",
   "/merchants/:id/checks",
   "/merchants/:id/kyb",
+  "/merchants/:id/features",
   "/merchants/:id/resync",
   // Onboarding setup and access (contract → Onboarding setup and access, ONB-07 to ONB-10).
   "/merchants/:id/collection",
