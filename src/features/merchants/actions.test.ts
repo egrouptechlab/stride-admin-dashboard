@@ -7,12 +7,7 @@ vi.mock("next/headers", () => ({ cookies: vi.fn(async () => cookieStore) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 import { DEMO_STAFF } from "@/lib/mock-api/seed";
 import { getMockStore, issueMockToken, resetMockStore } from "@/lib/mock-api/store";
-import {
-  captureMerchantAction,
-  changeFeatureAction,
-  decideKybAction,
-  uploadDocumentAction,
-} from "./actions";
+import { captureMerchantAction, decideKybAction, uploadDocumentAction } from "./actions";
 
 const idOf = (username: string) => DEMO_STAFF.findIndex((staff) => staff.username === username) + 1;
 const signInAs = (username: string) =>
@@ -20,7 +15,6 @@ const signInAs = (username: string) =>
 const key = () => crypto.randomUUID();
 const TAUSI = 6;
 const ZAWADI = 8;
-const JUA_KALI = 3;
 
 const capture = {
   legal_name: "Nyota Bakery Limited",
@@ -163,7 +157,7 @@ describe("KYB and features", () => {
     ).toMatchObject({ resultCode: 403 });
   });
 
-  it("needs a reason to reject KYB or to suspend a feature, before asking the BFF", async () => {
+  it("needs a reason to reject KYB, before asking the BFF", async () => {
     signInAs("kevin.mutua");
     const audits = getMockStore().audit_log.length;
     const updatedAt = getMockStore().organisation.find((row) => row.id === ZAWADI)!.updated_at;
@@ -173,18 +167,6 @@ describe("KYB and features", () => {
         decision: "REJECT",
         reason: " ",
         updatedAt,
-        idempotencyKey: key(),
-      })
-    ).toMatchObject({
-      resultCode: 422,
-      fieldErrors: { reason: expect.any(String) },
-    });
-    expect(
-      await changeFeatureAction({
-        merchantId: JUA_KALI,
-        feature: "COLLECTION",
-        action: "SUSPEND",
-        reason: "",
         idempotencyKey: key(),
       })
     ).toMatchObject({

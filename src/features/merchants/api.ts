@@ -357,8 +357,6 @@ export function createMerchantsApi(client: ApiClient, token: string) {
         },
         createEnvelopeSchema(z.union([syncResultSchema, z.null()]))
       ),
-    feature: (id: number, body: Body, key: string) =>
-      write("POST", `${at(id)}/features`, "/merchants/:id/features", key, body),
   };
 }
 

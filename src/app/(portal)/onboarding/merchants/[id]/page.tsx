@@ -65,7 +65,6 @@ export default async function MerchantProfilePage({
             edit: can(PERMISSIONS.merchantEdit),
             review: can(PERMISSIONS.kybReview),
             approve: can(PERMISSIONS.kybApprove),
-            features: !identityMode && can(PERMISSIONS.featureManage),
             payoutView: can(PERMISSIONS.payoutView),
             collectionView: can(PERMISSIONS.collectionView),
             history: !identityMode || can(PERMISSIONS.auditView),

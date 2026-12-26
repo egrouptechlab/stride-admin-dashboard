@@ -24,20 +24,14 @@ import { AddressesTab, OverviewTab, PeopleTab } from "./details-tabs";
 import { DocumentsTab } from "./documents-tab";
 import type { ApiClientView, MerchantUserView, AccessList } from "../../setup-model";
 import { ApiKeysTab } from "./api-keys-tab";
-import { FeaturesTab } from "./features-tab";
 import { ServiceLinkTab } from "./service-link-tab";
 import type { MerchantSyncResult, ServiceLink } from "../../service-links";
 import { UsersTab } from "./users-tab";
-
-/** Refresh every 3 s while a feature waits for its service, for two minutes at most. */
-const SYNC_POLL_MS = 3000;
-const SYNC_POLLS = 40;
 
 export interface ProfileAccess {
   edit: boolean;
   review: boolean;
   approve: boolean;
-  features: boolean;
   /** psp.payout.view: opens the beneficiary register from the merchant profile. */
   payoutView: boolean;
   /** Identity mode: KYB documents may be recorded as test references (no storage yet). */
@@ -62,8 +56,8 @@ export interface ProfileSetup {
 
 /**
  * One merchant across identity and the services (spec ONB-02): the effective status the way
- * identity computes it, the KYB decision when it is due, and tabs for its details, documents,
- * features and history.
+ * identity computes it, the KYB decision when it is due, and tabs for its details, documents
+ * and history.
  */
 export function MerchantProfileView({
   profile,
@@ -123,23 +117,6 @@ export function MerchantProfileView({
       setSyncBusy(false);
     }
   }
-  // A feature just switched on waits for its service; refresh until it has synced (rule 4), for
-  // two minutes at most, then say so instead of polling a page left open all day.
-  const waiting = !identityMode && profile.features.some((feature) => !feature.synced);
-  const [syncSlow, setSyncSlow] = useState(false);
-  useEffect(() => {
-    if (!waiting) return;
-    let polls = 0;
-    const timer = setInterval(() => {
-      polls += 1;
-      if (polls > SYNC_POLLS) {
-        clearInterval(timer);
-        setSyncSlow(true);
-      } else router.refresh();
-    }, SYNC_POLL_MS);
-    return () => clearInterval(timer);
-  }, [waiting, router]);
-
   const effective = statusLook(EFFECTIVE_LOOKS, profile.effectiveStatus);
   const stage = statusLook(STAGE_LOOKS, profile.stage);
   const tabs = [
@@ -172,13 +149,6 @@ export function MerchantProfileView({
           identityMode={identityMode}
           onDone={done}
         />
-      ),
-    },
-    {
-      id: "features",
-      label: "Products and features",
-      content: (
-        <FeaturesTab profile={profile} canManage={can.features} syncSlow={syncSlow} onDone={done} />
       ),
     },
     {
@@ -233,13 +203,8 @@ export function MerchantProfileView({
       ),
     },
   ]
-    // Identity has no feature route (ONB-06). History reads identity's audit log, which needs
-    // psp.audit.view there.
-    .filter(
-      (item) =>
-        (item.id !== "features" || !identityMode) &&
-        (item.id !== "history" || can.history !== false)
-    );
+    // History reads identity's audit log, which needs psp.audit.view there.
+    .filter((item) => item.id !== "history" || can.history !== false);
 
   return (
     <div className="flex flex-col gap-5">

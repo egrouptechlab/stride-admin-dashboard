@@ -10,12 +10,44 @@ import {
   refused,
   writeAudit,
 } from "../core";
-import { areaOf, audienceOf, isRoleCode } from "@/features/roles/rules";
 import { type ApiEnvelope } from "@/types/api";
 import type { MockStore, Role } from "@/types/db";
 
 // `/roles` and `/permissions` (contract → Roles): read by staff managers and audit readers; created,
-// edited and redefined with `psp.role.manage`, never on a role the caller holds.
+// edited and redefined with `psp.role.manage`, never on a role the caller holds. The portal itself
+// only ever reads `/roles`: identity-service has no write endpoints for roles or permissions, so
+// create/update/delete/matrix stay mock-only, exercised here but never called for real.
+
+type Audience = "STAFF" | "MERCHANT";
+const AREA_OF_PREFIX: Readonly<Record<string, string>> = {
+  merchant: "Onboarding",
+  kyb: "Onboarding",
+  feature: "Onboarding",
+  collection: "Collections",
+  suspense: "Collections",
+  webhook: "Collections",
+  provider: "Collections",
+  fee: "Collections",
+  payout: "Payouts",
+  beneficiary: "Payouts",
+  route: "Payouts",
+  screening: "Payouts",
+  ledger: "Finance",
+  report: "Finance",
+  float: "Finance",
+  audit: "Administration",
+  staff: "Administration",
+  role: "Administration",
+};
+/** `psp.kyb.approve` → Onboarding; every `merchant.*` code → Merchant portal. */
+const areaOf = (code: string): string =>
+  code.startsWith("merchant.")
+    ? "Merchant portal"
+    : (AREA_OF_PREFIX[code.split(".")[1] ?? ""] ?? "Administration");
+/** Who a permission is for: `merchant.*` codes for merchant roles, the rest for staff roles. */
+const audienceOf = (code: string): Audience =>
+  code.startsWith("merchant.") ? "MERCHANT" : "STAFF";
+const isRoleCode = (code: string) => /^[A-Z][A-Z0-9_]{2,39}$/.test(code);
 
 export function handleRoles(ctx: MockContext): ApiEnvelope<unknown> | undefined {
   const { parts, request, store, grants, userId } = ctx;

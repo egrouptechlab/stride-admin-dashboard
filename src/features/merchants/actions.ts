@@ -440,42 +440,6 @@ export async function decideKybAction(input: unknown): Promise<ActionResult> {
   );
 }
 
-const featureInput = z
-  .object({
-    merchantId: id,
-    feature: z.enum(["COLLECTION", "PAYOUT"]),
-    action: z.enum(["ENABLE", "SUSPEND", "REACTIVATE"]),
-    reason: z.string().optional(),
-    idempotencyKey: key,
-  })
-  .refine((value) => value.action === "ENABLE" || reason.safeParse(value.reason ?? "").success, {
-    path: ["reason"],
-    message: "Give a reason of at least 3 characters",
-  });
-
-/** Switches a PSP feature on, or suspends or reactivates it (ONB-06). */
-export async function changeFeatureAction(input: unknown): Promise<ActionResult> {
-  const refused = await allowed(P.featureManage, "You can't change PSP features");
-  if (refused) return refused;
-  const parsed = featureInput.safeParse(input);
-  if (!parsed.success) return invalidInput(parsed.error, "Give a reason for the change");
-  const value = parsed.data;
-  return send(
-    value.merchantId,
-    async () =>
-      (await api()).feature(
-        value.merchantId,
-        {
-          feature: value.feature,
-          action: value.action,
-          reason: value.action === "ENABLE" ? null : value.reason!.trim(),
-        },
-        value.idempotencyKey
-      ),
-    "Could not change the feature"
-  );
-}
-
 /** One page of the merchant list, for paging and filters after the first server render. */
 export async function loadMerchantsPageAction(
   query: MerchantListQuery
