@@ -3,7 +3,6 @@ import { z } from "zod";
 import type { ApiClient } from "@/lib/api/client";
 import { createEnvelopeSchema, createPaginatedSchema } from "@/lib/api/contracts";
 import type { ApiRouteTemplate } from "@/lib/api/transport";
-import { withSessionApi } from "@/lib/api/session-api";
 import { eatDayToUtcRange } from "@/lib/time";
 import { DEFAULT_PAGE_SIZE } from "@/lib/api/list";
 import { moneyCardsSchema, toMoneyCards } from "@/lib/money-cards";
@@ -23,7 +22,6 @@ import {
   type FeePlanPage,
   type FeePlanView,
   type FeePreview,
-  type CollectionsDashboard,
   Reference,
   ReferenceDetail,
   RequestDetail,
@@ -999,178 +997,6 @@ export function createCollectionsApi(client: ApiClient, token: string) {
         },
       };
     },
-    /** COL-08: the BFF's figures for a period of EAT days (`to` inclusive), and the state now. */
-    async dashboard(fromDay: string, toDay: string): Promise<CollectionsDashboard> {
-      const range = eatDayToUtcRange(fromDay, toDay);
-      const paybill = z.object({ id: z.number(), shortcode: z.string() });
-      const moneyCount = z.object({ currency: z.string(), count: z.number(), amount: money });
-      const rate = z.number().int().min(0).max(10000).nullable();
-      const figures = z.object({
-        collected: z.array(moneyCount.extend({ fee_amount: money })),
-        auto_matched: z.object({ matched: z.number(), received: z.number(), rate_bps: rate }),
-        push_rate: z.object({ success: z.number(), ended: z.number(), rate_bps: rate }),
-        time_to_pay_seconds: z.object({
-          count: z.number(),
-          p50: z.number().int().nonnegative().nullable(),
-          p95: z.number().int().nonnegative().nullable(),
-        }),
-      });
-      const toFigures = (row: z.infer<typeof figures>) => ({
-        collected: row.collected.map(({ fee_amount, ...money }) => ({
-          ...money,
-          feeAmount: fee_amount,
-        })),
-        autoMatched: {
-          matched: row.auto_matched.matched,
-          received: row.auto_matched.received,
-          rateBps: row.auto_matched.rate_bps,
-        },
-        pushRate: {
-          success: row.push_rate.success,
-          ended: row.push_rate.ended,
-          rateBps: row.push_rate.rate_bps,
-        },
-        timeToPaySeconds: row.time_to_pay_seconds,
-      });
-      const data = await get(
-        "/collections/dashboard",
-        "/collections/dashboard",
-        z.object({
-          requests: z.object({ total: z.number(), by_status: z.record(z.string(), z.number()) }),
-          push_success: z.array(
-            z.object({
-              provider_name: z.string(),
-              paybill,
-              success: z.number(),
-              failed: z.number(),
-              timed_out: z.number(),
-              cancelled_by_user: z.number(),
-              success_rate_bps: z.number().int().min(0).max(10000).nullable(),
-            })
-          ),
-          received: z.array(
-            z.object({
-              paybill,
-              provider_name: z.string(),
-              currency: z.string(),
-              count: z.number(),
-              amount: money,
-            })
-          ),
-          suspense: z.object({ open: z.number(), in_review: z.number(), past_sla: z.number() }),
-          unposted: z.object({
-            count: z.number(),
-            oldest: z.array(
-              z.object({
-                public_id: z.string(),
-                provider_transaction_id: z.string(),
-                amount: money,
-                currency: z.string(),
-                received_at: z.string(),
-              })
-            ),
-          }),
-          webhooks: z.object({
-            failed: z.number(),
-            dead: z.number(),
-            by_merchant: z.array(
-              z.object({
-                merchant_id: z.number(),
-                merchant_name: z.string(),
-                failed: z.number(),
-                dead: z.number(),
-              })
-            ),
-          }),
-          outbox: z.record(z.string(), z.number()),
-          ...figures.shape,
-          series: z.object({
-            unit: z.enum(["hour", "day", "week"]),
-            buckets: z.array(
-              z.object({
-                start: z.string(),
-                received: z.array(moneyCount),
-                push_rate_bps: rate,
-              })
-            ),
-          }),
-          top_merchants: z.array(
-            moneyCount.extend({ merchant_id: z.number(), merchant_name: z.string() })
-          ),
-          previous: figures.extend({
-            from: z.string(),
-            to: z.string(),
-            series: z.object({
-              buckets: z.array(z.object({ start: z.string(), received: z.array(moneyCount) })),
-            }),
-          }),
-        }),
-        { from: range.from, to: range.to }
-      );
-      if (!data) throw new Error("Not found");
-      return {
-        requests: { total: data.requests.total, byStatus: data.requests.by_status },
-        pushSuccess: data.push_success.map((row) => ({
-          providerName: row.provider_name,
-          paybill: row.paybill,
-          success: row.success,
-          failed: row.failed,
-          timedOut: row.timed_out,
-          cancelledByUser: row.cancelled_by_user,
-          successRateBps: row.success_rate_bps,
-        })),
-        received: data.received.map(({ provider_name, ...row }) => ({
-          ...row,
-          providerName: provider_name,
-        })),
-        suspense: {
-          open: data.suspense.open,
-          inReview: data.suspense.in_review,
-          pastSla: data.suspense.past_sla,
-        },
-        unposted: {
-          count: data.unposted.count,
-          oldest: data.unposted.oldest.map((row) => ({
-            publicId: row.public_id,
-            receipt: row.provider_transaction_id,
-            amount: row.amount,
-            currency: row.currency,
-            receivedAt: row.received_at,
-          })),
-        },
-        webhooks: {
-          failed: data.webhooks.failed,
-          dead: data.webhooks.dead,
-          byMerchant: data.webhooks.by_merchant.map((row) => ({
-            merchantId: row.merchant_id,
-            merchantName: row.merchant_name,
-            failed: row.failed,
-            dead: row.dead,
-          })),
-        },
-        outbox: data.outbox,
-        ...toFigures(data),
-        series: {
-          unit: data.series.unit,
-          buckets: data.series.buckets.map((bucket) => ({
-            start: bucket.start,
-            received: bucket.received,
-            pushRateBps: bucket.push_rate_bps,
-          })),
-        },
-        topMerchants: data.top_merchants.map(({ merchant_id, merchant_name, ...money }) => ({
-          ...money,
-          merchantId: merchant_id,
-          merchantName: merchant_name,
-        })),
-        previous: {
-          ...toFigures(data.previous),
-          from: data.previous.from,
-          to: data.previous.to,
-          series: data.previous.series,
-        },
-      };
-    },
     /** A suspense write (contract → Suspense queue): one submission, one key. */
     actOnCase(
       id: number,
@@ -1213,22 +1039,3 @@ export function createCollectionsApi(client: ApiClient, token: string) {
     },
   };
 }
-
-const api = () => withSessionApi(createCollectionsApi);
-
-/** Server-side reads for the collections pages. */
-export const collectionsApi = {
-  options: async () => (await api()).options(),
-  request: async (publicId: string) => (await api()).request(publicId),
-  payment: async (publicId: string) => (await api()).payment(publicId),
-  suspenseCases: async (query: SuspenseListQuery) => (await api()).suspenseCases(query),
-  suspenseCase: async (id: number) => (await api()).suspenseCase(id),
-  webhooks: async (query: WebhookListQuery) => (await api()).webhooks(query),
-  webhook: async (id: number) => (await api()).webhook(id),
-  messages: async (query: MessageListQuery) => (await api()).messages(query),
-  message: async (id: number) => (await api()).message(id),
-  providers: async () => (await api()).providers(),
-  feePlans: async (query: FeePlanListQuery) => (await api()).feePlans(query),
-  feePlan: async (id: number) => (await api()).feePlan(id),
-  dashboard: async (fromDay: string, toDay: string) => (await api()).dashboard(fromDay, toDay),
-};
