@@ -1,26 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-const cookieStore = { get: vi.fn() };
-vi.mock("next/headers", () => ({ cookies: vi.fn(async () => cookieStore) }));
 
 const search = vi.hoisted(() => ({ run: vi.fn() }));
 vi.mock("./api", () => ({ runSearch: search.run }));
 
-import { DEMO_STAFF } from "@/lib/mock-api/seed";
-import { issueMockToken, resetMockStore } from "@/lib/mock-api/store";
+import { signInAs } from "@/test/session";
 import { searchAction } from "./actions";
 
-// samuel.kariuki, the auditor: every view code.
-const AUDITOR = 13;
-const idOf = (username: string) => DEMO_STAFF.findIndex((staff) => staff.username === username) + 1;
-const signInAs = (username: string) =>
-  cookieStore.get.mockReturnValue({ value: issueMockToken(idOf(username)) });
-
 beforeEach(() => {
-  resetMockStore();
   search.run.mockReset();
   search.run.mockResolvedValue([]);
-  cookieStore.get.mockReturnValue({ value: issueMockToken(AUDITOR) });
+  // samuel.kariuki, the auditor: every view code.
+  signInAs("samuel.kariuki");
 });
 
 describe("searchAction (spec X-03)", () => {

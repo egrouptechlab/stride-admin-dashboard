@@ -1,83 +1,82 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-const cookieStore = { get: vi.fn() };
-vi.mock("next/headers", () => ({ cookies: vi.fn(async () => cookieStore) }));
-const sessionApi = vi.hoisted(() => ({ calls: 0 }));
-vi.mock("@/lib/api/session-api", async (original) => {
-  const actual = await original<typeof import("@/lib/api/session-api")>();
-  return {
-    ...actual,
-    withSessionApi: (async (...args: Parameters<typeof actual.withSessionApi>) => {
-      sessionApi.calls += 1;
-      return actual.withSessionApi(...args);
-    }) as typeof actual.withSessionApi,
-  };
-});
-import { DEMO_STAFF } from "@/lib/mock-api/seed";
-import { getMockStore, issueMockToken, resetMockStore } from "@/lib/mock-api/store";
+const fakes = vi.hoisted(() => ({ setStatus: vi.fn() }));
+vi.mock("./api", () => ({ createCollectionsApi: () => fakes }));
+import { signInAs } from "@/test/session";
 import { setPaybillStatusAction, setProviderStatusAction } from "./provider-actions";
 
-const signInAs = (username: string) =>
-  cookieStore.get.mockReturnValue({
-    value: issueMockToken(DEMO_STAFF.findIndex((staff) => staff.username === username) + 1),
-  });
-const paybill = (shortcode: string) =>
-  getMockStore().collection_account.find((row) => row.shortcode === shortcode)!;
 const key = () => crypto.randomUUID();
+const ok = { resultCode: 200, success: true, message: "OK", data: { id: 1 } };
 
 beforeEach(() => {
-  resetMockStore();
-  sessionApi.calls = 0;
+  fakes.setStatus.mockReset();
+  fakes.setStatus.mockResolvedValue(ok);
 });
 
 describe("provider and paybill actions (COL-06)", () => {
   it("refuse without psp.provider.manage, and without a reason, before any API call", async () => {
     signInAs("samuel.kariuki"); // the CEO reads, changes nothing
-    const row = paybill("400200");
     expect(
       await setPaybillStatusAction({
-        id: row.id,
+        id: 1,
         status: "DISABLED",
         reason: "Outage",
-        updatedAt: row.updated_at,
+        updatedAt: "2026-01-01T00:00:00Z",
         idempotencyKey: key(),
       })
     ).toMatchObject({ resultCode: 403 });
     signInAs("daniel.kiprop");
     expect(
       await setPaybillStatusAction({
-        id: row.id,
+        id: 1,
         status: "DISABLED",
         reason: "x",
-        updatedAt: row.updated_at,
+        updatedAt: "2026-01-01T00:00:00Z",
         idempotencyKey: key(),
       })
     ).toMatchObject({ resultCode: 422, fieldErrors: { reason: "Use at least 3 characters" } });
-    expect(sessionApi.calls).toBe(0);
+    expect(fakes.setStatus).not.toHaveBeenCalled();
   });
 
   it("disable a paybill and a provider, passing NO_CHANGE through with its code", async () => {
     signInAs("daniel.kiprop");
-    const row = paybill("400300");
     expect(
       await setPaybillStatusAction({
-        id: row.id,
+        id: 1,
         status: "DISABLED",
         reason: "Maintenance",
-        updatedAt: row.updated_at,
+        updatedAt: "2026-01-01T00:00:00Z",
         idempotencyKey: key(),
       })
     ).toMatchObject({ success: true });
-    const provider = getMockStore().payment_provider[1];
+    expect(fakes.setStatus).toHaveBeenCalledWith(
+      "paybill",
+      1,
+      { status: "DISABLED", reason: "Maintenance", updated_at: "2026-01-01T00:00:00Z" },
+      expect.any(String)
+    );
+    fakes.setStatus.mockResolvedValueOnce({
+      resultCode: 409,
+      success: false,
+      message: "Already active",
+      data: null,
+      errorCode: "NO_CHANGE",
+    });
     expect(
       await setProviderStatusAction({
-        id: provider.id,
+        id: 2,
         status: "ACTIVE",
         reason: "Already on",
-        updatedAt: provider.updated_at,
+        updatedAt: "2026-01-01T00:00:00Z",
         idempotencyKey: key(),
       })
     ).toMatchObject({ success: false, message: expect.stringContaining("(NO_CHANGE)") });
+    expect(fakes.setStatus).toHaveBeenCalledWith(
+      "provider",
+      2,
+      expect.anything(),
+      expect.any(String)
+    );
   });
 });

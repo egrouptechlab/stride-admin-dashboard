@@ -1,18 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-const cookieStore = { get: vi.fn() };
-vi.mock("next/headers", () => ({ cookies: vi.fn(async () => cookieStore) }));
 const fakeReport = vi.hoisted(() => vi.fn());
 vi.mock("./api", () => ({ lookupApi: async () => ({ chargeReport: fakeReport }) }));
-import { DEMO_STAFF } from "@/lib/mock-api/seed";
-import { issueMockToken, resetMockStore } from "@/lib/mock-api/store";
+import { signInAs } from "@/test/session";
 import { exportChargeReportAction } from "./charge-report-export-actions";
 import { defaultChargeReportQuery, type ChargeReportRow } from "./model";
-
-const signInAs = (username: string) =>
-  cookieStore.get.mockReturnValue({
-    value: issueMockToken(DEMO_STAFF.findIndex((staff) => staff.username === username) + 1),
-  });
 
 /** A charge-report page of `count` charges, numbered from `first`, of `total` in all. */
 const pageOf = (first: number, count: number, total: number) => ({
@@ -37,7 +29,6 @@ const pageOf = (first: number, count: number, total: number) => ({
 });
 
 beforeEach(() => {
-  resetMockStore();
   fakeReport.mockReset();
 });
 

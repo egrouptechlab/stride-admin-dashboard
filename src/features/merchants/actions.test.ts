@@ -2,19 +2,18 @@
 // Server Actions run in Node, whose File has arrayBuffer() (jsdom's does not).
 import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-const cookieStore = { get: vi.fn() };
-vi.mock("next/headers", () => ({ cookies: vi.fn(async () => cookieStore) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-import { DEMO_STAFF } from "@/lib/mock-api/seed";
-import { getMockStore, issueMockToken, resetMockStore } from "@/lib/mock-api/store";
+const fakes = vi.hoisted(() => ({
+  capture: vi.fn(),
+  upload: vi.fn(),
+  decideKyb: vi.fn(),
+}));
+vi.mock("./api", () => ({ createMerchantsApi: () => fakes }));
+import { signInAs } from "@/test/session";
 import { captureMerchantAction, decideKybAction, uploadDocumentAction } from "./actions";
 
-const idOf = (username: string) => DEMO_STAFF.findIndex((staff) => staff.username === username) + 1;
-const signInAs = (username: string) =>
-  cookieStore.get.mockReturnValue({ value: issueMockToken(idOf(username)) });
 const key = () => crypto.randomUUID();
-const TAUSI = 6;
-const ZAWADI = 8;
+const ok = { resultCode: 200, success: true, message: "OK", data: { id: 42 } };
 
 const capture = {
   legal_name: "Nyota Bakery Limited",
@@ -55,7 +54,7 @@ const capture = {
 function documentForm(overrides: Record<string, string | Blob> = {}) {
   const form = new FormData();
   const fields: Record<string, string | Blob> = {
-    merchantId: String(TAUSI),
+    merchantId: "6",
     ownerType: "ORGANISATION",
     documentType: "CR12",
     documentNumber: "",
@@ -68,25 +67,36 @@ function documentForm(overrides: Record<string, string | Blob> = {}) {
 }
 
 beforeEach(() => {
-  resetMockStore();
+  for (const fake of Object.values(fakes)) fake.mockReset();
+  fakes.capture.mockResolvedValue(ok);
+  fakes.upload.mockResolvedValue(ok);
+  fakes.decideKyb.mockResolvedValue(ok);
   signInAs("brian.otieno");
 });
 
 describe("capturing a merchant", () => {
   it("is refused without psp.merchant.edit, before the BFF is asked", async () => {
     signInAs("samuel.kariuki");
-    const before = getMockStore().organisation.length;
     expect(await captureMerchantAction({ ...capture, idempotencyKey: key() })).toMatchObject({
       resultCode: 403,
     });
-    expect(getMockStore().organisation.length).toBe(before);
+    expect(fakes.capture).not.toHaveBeenCalled();
   });
 
   it("needs an idempotency key", async () => {
     expect((await captureMerchantAction(capture)).resultCode).toBe(422);
+    expect(fakes.capture).not.toHaveBeenCalled();
   });
 
   it("points at the existing merchant when the registration is already captured", async () => {
+    fakes.capture.mockResolvedValue({
+      resultCode: 422,
+      success: false,
+      message: "Invalid",
+      data: { id: 1 },
+      errorCode: "DUPLICATE",
+      errors: [{ field: "registration_number", message: "Already captured" }],
+    });
     const result = await captureMerchantAction({
       ...capture,
       registration_number: "PVT-2019-001234",
@@ -102,7 +112,6 @@ describe("capturing a merchant", () => {
 
 describe("uploading a document", () => {
   it("refuses a file that isn't a PDF, JPEG or PNG, or is over 10 MB, without sending it", async () => {
-    const before = getMockStore().kyc_document.length;
     const html = await uploadDocumentAction(
       documentForm({ file: new File(["<p>"], "x.html", { type: "text/html" }) })
     );
@@ -115,30 +124,32 @@ describe("uploading a document", () => {
       })
     );
     expect(big).toMatchObject({ resultCode: 422, fieldErrors: { file: expect.any(String) } });
-    expect(getMockStore().kyc_document.length).toBe(before);
+    expect(fakes.upload).not.toHaveBeenCalled();
   });
 
   it("sends the file's exact bytes to the BFF", async () => {
     expect((await uploadDocumentAction(documentForm())).success).toBe(true);
-    const doc = getMockStore().kyc_document.at(-1)!;
-    const stored = getMockStore().files.get(doc.file_url)!;
-    expect(Buffer.from(stored.contentBase64, "base64").toString()).toBe("%PDF-1.4 sample");
-    expect(doc).toMatchObject({
-      organisation_id: TAUSI,
-      document_type: "CR12",
-      status: "UPLOADED",
-    });
+    const [merchantId, body] = fakes.upload.mock.calls[0];
+    expect(merchantId).toBe(6);
+    expect(body).toMatchObject({ document_type: "CR12" });
+    expect(Buffer.from(body.file.content_base64, "base64").toString()).toBe("%PDF-1.4 sample");
   });
 });
 
 describe("KYB and features", () => {
   it("shows the BFF's maker-checker refusal with its code", async () => {
     signInAs("achieng.odera");
-    const updatedAt = getMockStore().organisation.find((row) => row.id === ZAWADI)!.updated_at;
+    fakes.decideKyb.mockResolvedValue({
+      resultCode: 409,
+      success: false,
+      message: "You captured this merchant",
+      data: null,
+      errorCode: "KYB_MAKER_CHECKER",
+    });
     const result = await decideKybAction({
-      merchantId: ZAWADI,
+      merchantId: 8,
       decision: "APPROVE",
-      updatedAt,
+      updatedAt: "2026-01-01T00:00:00Z",
       idempotencyKey: key(),
     });
     expect(result.message).toMatch(/\(KYB_MAKER_CHECKER\)$/);
@@ -146,33 +157,31 @@ describe("KYB and features", () => {
 
   it("refuses a KYB decision without psp.kyb.approve", async () => {
     signInAs("faith.njeri"); // the COO reads merchants
-    const updatedAt = getMockStore().organisation.find((row) => row.id === ZAWADI)!.updated_at;
     expect(
       await decideKybAction({
-        merchantId: ZAWADI,
+        merchantId: 8,
         decision: "APPROVE",
-        updatedAt,
+        updatedAt: "2026-01-01T00:00:00Z",
         idempotencyKey: key(),
       })
     ).toMatchObject({ resultCode: 403 });
+    expect(fakes.decideKyb).not.toHaveBeenCalled();
   });
 
   it("needs a reason to reject KYB, before asking the BFF", async () => {
     signInAs("kevin.mutua");
-    const audits = getMockStore().audit_log.length;
-    const updatedAt = getMockStore().organisation.find((row) => row.id === ZAWADI)!.updated_at;
     expect(
       await decideKybAction({
-        merchantId: ZAWADI,
+        merchantId: 8,
         decision: "REJECT",
         reason: " ",
-        updatedAt,
+        updatedAt: "2026-01-01T00:00:00Z",
         idempotencyKey: key(),
       })
     ).toMatchObject({
       resultCode: 422,
       fieldErrors: { reason: expect.any(String) },
     });
-    expect(getMockStore().audit_log.length).toBe(audits);
+    expect(fakes.decideKyb).not.toHaveBeenCalled();
   });
 });

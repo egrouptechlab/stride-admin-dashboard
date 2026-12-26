@@ -1,17 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-const cookieStore = { get: vi.fn() };
-vi.mock("next/headers", () => ({ cookies: vi.fn(async () => cookieStore) }));
-import { DEMO_STAFF } from "@/lib/mock-api/seed";
-import { issueMockToken, resetMockStore } from "@/lib/mock-api/store";
+const fakes = vi.hoisted(() => ({ list: vi.fn(), history: vi.fn() }));
+vi.mock("./api", () => ({ createAuditApi: () => fakes }));
+import { signInAs } from "@/test/session";
 import { loadAuditPageAction, loadHistoryAction } from "./actions";
 
-const signInAs = (username: string) =>
-  cookieStore.get.mockReturnValue({
-    value: issueMockToken(DEMO_STAFF.findIndex((staff) => staff.username === username) + 1),
-  });
+const page = {
+  items: [],
+  page: 1,
+  pageSize: 20,
+  totalItems: 0,
+  totalPages: 0,
+  totals: { all: 0, today: 0, last7Days: 0 },
+};
 
-beforeEach(() => resetMockStore());
+beforeEach(() => {
+  fakes.list.mockReset();
+  fakes.history.mockReset();
+  fakes.list.mockResolvedValue(page);
+});
 
 describe("audit actions", () => {
   it("open the audit log only with psp.audit.view", async () => {
@@ -21,21 +28,21 @@ describe("audit actions", () => {
     expect(await loadAuditPageAction({})).toMatchObject({ success: false, data: null });
   });
 
-  it("let a staff manager read a staff account's history without the audit code", async () => {
-    signInAs("ian.mugo");
-    const history = await loadHistoryAction("user_account", 17);
-    expect(history.data?.map((entry) => entry.action)).toEqual([
-      "STAFF_ROLE_ASSIGNED",
-      "STAFF_CREATED",
-    ]);
-    signInAs("mercy.wambui");
+  it("turns a failed list or history read into a clean failure, not a thrown error", async () => {
+    signInAs("samuel.kariuki");
+    fakes.list.mockRejectedValue(new Error("reversed day range"));
+    expect((await loadAuditPageAction({ fromDay: "2026-11-30", toDay: "2026-11-01" })).success).toBe(
+      false
+    );
+    fakes.history.mockRejectedValue(new Error("403"));
     expect((await loadHistoryAction("user_account", 17)).success).toBe(false);
   });
 
-  it("refuse a malformed day range", async () => {
-    signInAs("samuel.kariuki");
-    expect(
-      (await loadAuditPageAction({ fromDay: "2026-11-30", toDay: "2026-11-01" })).success
-    ).toBe(false);
+  it("let a staff manager read a record's history without the audit code itself", async () => {
+    signInAs("ian.mugo");
+    fakes.history.mockResolvedValue([{ id: 1, action: "STAFF_CREATED" }]);
+    const history = await loadHistoryAction("user_account", 17);
+    expect(history).toMatchObject({ success: true, data: [{ action: "STAFF_CREATED" }] });
+    expect(fakes.history).toHaveBeenCalledWith("user_account", 17);
   });
 });

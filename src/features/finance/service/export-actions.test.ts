@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-const cookieStore = { get: vi.fn() };
-vi.mock("next/headers", () => ({ cookies: vi.fn(async () => cookieStore) }));
 const fakeAccounts = vi.hoisted(() => vi.fn());
 vi.mock("./api", () => ({
   financeReportsApi: async () => ({
@@ -9,15 +7,9 @@ vi.mock("./api", () => ({
     float: async () => ({ ok: false, error: { message: "unavailable" } }),
   }),
 }));
-import { DEMO_STAFF } from "@/lib/mock-api/seed";
-import { issueMockToken, resetMockStore } from "@/lib/mock-api/store";
+import { signInAs } from "@/test/session";
 import { exportAccountsAction, exportHoldsAction } from "./export-actions";
 import { defaultAccountsQuery, defaultHoldsQuery, type AccountRow } from "./model";
-
-const signInAs = (username: string) =>
-  cookieStore.get.mockReturnValue({
-    value: issueMockToken(DEMO_STAFF.findIndex((staff) => staff.username === username) + 1),
-  });
 
 /** A finance-service page of `count` accounts, numbered from `first`, of `total` in all. */
 const pageOf = (first: number, count: number, total: number, pageNumber: number) => ({
@@ -46,7 +38,6 @@ const pageOf = (first: number, count: number, total: number, pageNumber: number)
 });
 
 beforeEach(() => {
-  resetMockStore();
   fakeAccounts.mockReset();
 });
 

@@ -1,18 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-const cookieStore = { get: vi.fn() };
-vi.mock("next/headers", () => ({ cookies: vi.fn(async () => cookieStore) }));
 const fakeList = vi.hoisted(() => vi.fn());
 vi.mock("./api", () => ({ auditApi: { list: fakeList } }));
-import { DEMO_STAFF } from "@/lib/mock-api/seed";
-import { issueMockToken, resetMockStore } from "@/lib/mock-api/store";
+import { signInAs } from "@/test/session";
 import { exportAuditAction } from "./export-actions";
 import type { AuditEntryView } from "./model";
-
-const signInAs = (username: string) =>
-  cookieStore.get.mockReturnValue({
-    value: issueMockToken(DEMO_STAFF.findIndex((staff) => staff.username === username) + 1),
-  });
 
 /** An audit page of `count` rows, numbered from `first`, of `total` in all. */
 const pageOf = (first: number, count: number, total: number, page: number) => ({
@@ -33,7 +25,6 @@ const pageOf = (first: number, count: number, total: number, page: number) => ({
 });
 
 beforeEach(() => {
-  resetMockStore();
   fakeList.mockReset();
 });
 

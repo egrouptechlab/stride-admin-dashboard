@@ -1,11 +1,26 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 // Next.js needs AsyncLocalStorage while the proxy refreshes; src/test/setup.ts provides it.
 
+// postAuth defaults to the real implementation (reaching fetch), so tests that stub
+// PORTAL_API_MODE/fetch directly still exercise it end to end; others override it once.
+const fakePostAuth = vi.hoisted(() => vi.fn());
+vi.mock("./lib/auth/auth-request", async (original) => {
+  const actual = await original<typeof import("./lib/auth/auth-request")>();
+  fakePostAuth.mockImplementation(actual.postAuth);
+  return { ...actual, postAuth: fakePostAuth };
+});
+
 import { NextRequest } from "next/server";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
-import { issueMockSession, resetMockStore, resolveMockToken } from "./lib/mock-api/store";
 import { config, proxy } from "./proxy";
+
+const tokenPair = (token: string, refreshToken: string) => ({
+  token,
+  expireAt: new Date(Date.now() + 3600_000).toISOString(),
+  refreshToken,
+  refreshExpireAt: new Date(Date.now() + 86_400_000).toISOString(),
+});
 
 /** A portal request carrying the given session cookies. */
 function requestWith(cookies: Record<string, string>, path = "/dashboard") {
@@ -23,7 +38,6 @@ function forwardedCookies(response: Response): string {
 }
 
 describe("proxy", () => {
-  beforeEach(() => resetMockStore());
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllEnvs();
@@ -31,17 +45,17 @@ describe("proxy", () => {
   });
 
   it("lets a request with a live token through without refreshing", async () => {
-    const pair = issueMockSession(1);
     const response = await proxy(
       requestWith({
-        psp_session: pair.token,
-        psp_refresh: pair.refreshToken,
+        psp_session: "still-good",
+        psp_refresh: "r",
         psp_session_meta: meta(Date.now() + 10 * 60_000),
       })
     );
 
     expect(response.status).toBe(200);
     expect(response.cookies.get("psp_session")).toBeUndefined();
+    expect(fakePostAuth).not.toHaveBeenCalled();
   });
 
   it("redirects a protected request without a cookie to login", async () => {
@@ -58,35 +72,49 @@ describe("proxy", () => {
   });
 
   it("refreshes a missing access token and hands the new one to the page", async () => {
-    const pair = issueMockSession(1);
-    const response = await proxy(requestWith({ psp_refresh: pair.refreshToken }));
+    fakePostAuth.mockResolvedValueOnce({
+      resultCode: 200,
+      success: true,
+      message: "OK",
+      data: tokenPair("new-token", "new-refresh"),
+    });
+    const response = await proxy(requestWith({ psp_refresh: "old-refresh" }));
 
     expect(response.status).toBe(200);
     const token = response.cookies.get("psp_session")?.value;
-    expect(token).toBeDefined();
-    expect(token).not.toBe(pair.token);
-    expect(resolveMockToken(token)).toBe(1);
-    expect(response.cookies.get("psp_refresh")?.value).not.toBe(pair.refreshToken);
+    expect(token).toBe("new-token");
+    expect(response.cookies.get("psp_refresh")?.value).toBe("new-refresh");
     expect(forwardedCookies(response)).toContain(`psp_session=${token}`);
   });
 
   it("refreshes a token that expires within a minute and keeps the remember choice", async () => {
-    const pair = issueMockSession(1);
+    fakePostAuth.mockResolvedValueOnce({
+      resultCode: 200,
+      success: true,
+      message: "OK",
+      data: tokenPair("new-token", "new-refresh"),
+    });
     const response = await proxy(
       requestWith({
-        psp_session: pair.token,
-        psp_refresh: pair.refreshToken,
+        psp_session: "almost-stale",
+        psp_refresh: "old-refresh",
         psp_session_meta: meta(Date.now() + 30_000, false),
       })
     );
 
     const refreshed = response.cookies.get("psp_session");
-    expect(refreshed?.value).not.toBe(pair.token);
+    expect(refreshed?.value).toBe("new-token");
     expect(refreshed?.maxAge).toBeUndefined();
     expect(JSON.parse(response.cookies.get("psp_session_meta")!.value).remember).toBe(false);
   });
 
   it("sends the user to login when the refresh token is rejected", async () => {
+    fakePostAuth.mockResolvedValueOnce({
+      resultCode: 401,
+      success: false,
+      message: "Invalid refresh token",
+      data: null,
+    });
     const response = await proxy(
       requestWith({ psp_session: "stale", psp_refresh: "revoked", psp_session_meta: meta(0) })
     );

@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-const cookieStore = { get: vi.fn() };
-vi.mock("next/headers", () => ({ cookies: vi.fn(async () => cookieStore) }));
 /** Each report answers with an empty success and counts the calls that reached the service. */
 const service = vi.hoisted(() => ({ calls: [] as string[] }));
 vi.mock("./api", () => {
@@ -19,9 +17,7 @@ vi.mock("./api", () => {
   };
 });
 import { PERMISSIONS } from "@/lib/auth/catalog";
-import { DEMO_STAFF } from "@/lib/mock-api/seed";
-import { issueMockToken, resetMockStore } from "@/lib/mock-api/store";
-import { giveCustomRole } from "@/test/custom-role";
+import { giveCustomRole, signInAs } from "@/test/session";
 import {
   loadEntriesAction,
   loadEntryTotalsAction,
@@ -38,14 +34,9 @@ import {
   defaultHoldsQuery,
 } from "./model";
 
-const signInAs = (username: string) =>
-  cookieStore.get.mockReturnValue({
-    value: issueMockToken(DEMO_STAFF.findIndex((staff) => staff.username === username) + 1),
-  });
 const week = { fromDay: "2026-12-01", toDay: "2026-12-07" };
 
 beforeEach(() => {
-  resetMockStore();
   service.calls = [];
 });
 

@@ -1,8 +1,8 @@
 import "server-only";
 import { API_ROUTE_TEMPLATES, type ApiRequest } from "../api/transport";
-import { getEffectiveGrants } from "../auth/permissions";
 import { type MockContext } from "./context";
 import { envelope } from "./core";
+import { getEffectiveGrants } from "./grants";
 import { handleCurrentUser, handleSessionRoutes, SESSION_EXPIRED } from "./routes/auth";
 import { handleAuditLogs } from "./routes/audit-logs";
 import { handleCollections } from "./routes/collections";

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-import { getEffectiveGrants } from "../auth/permissions";
 import { handleMockRequest } from "./handlers";
+import { getEffectiveGrants } from "./grants";
 import { DEMO_STAFF } from "./seed";
 import { getMockStore, issueMockToken, resetMockStore } from "./store";
 import type { ApiRouteTemplate } from "../api/transport";

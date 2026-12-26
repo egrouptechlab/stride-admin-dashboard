@@ -1,21 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-const cookieStore = { get: vi.fn() };
-vi.mock("next/headers", () => ({ cookies: vi.fn(async () => cookieStore) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-import { DEMO_STAFF } from "@/lib/mock-api/seed";
-import { getMockStore, issueMockToken, resetMockStore } from "@/lib/mock-api/store";
+const fakes = vi.hoisted(() => ({
+  create: vi.fn(),
+  update: vi.fn(),
+  setStatus: vi.fn(),
+  resetCredentials: vi.fn(),
+  detail: vi.fn(),
+}));
+vi.mock("./api", () => ({ createStaffApi: () => fakes }));
+import { signInAs } from "@/test/session";
 import {
   createStaffAction,
-  loadStaffAction,
   resetStaffCredentialsAction,
   setStaffStatusAction,
   updateStaffAction,
 } from "./actions";
 
-const idOf = (username: string) => DEMO_STAFF.findIndex((staff) => staff.username === username) + 1;
-const signInAs = (username: string) =>
-  cookieStore.get.mockReturnValue({ value: issueMockToken(idOf(username)) });
 const form = {
   firstName: "Amina",
   middleName: "",
@@ -25,37 +26,40 @@ const form = {
   phone: "0712 999 001",
   idempotencyKey: "4f9a2a5e-5d0e-4c52-9b1a-6a7e1d2c3b40",
 };
-const staffCount = () =>
-  getMockStore().user_account.filter((row) => row.user_type === "STAFF").length;
+const ok = { resultCode: 200, success: true, message: "OK", data: { id: 42 } };
 
 beforeEach(() => {
-  resetMockStore();
+  for (const fake of Object.values(fakes)) fake.mockReset();
+  fakes.create.mockResolvedValue(ok);
+  fakes.update.mockResolvedValue(ok);
+  fakes.setStatus.mockResolvedValue(ok);
+  fakes.resetCredentials.mockResolvedValue(ok);
   signInAs("ian.mugo");
 });
 
 describe("staff actions", () => {
   it("refuse a user without psp.staff.manage before asking the BFF", async () => {
     signInAs("samuel.kariuki");
-    const before = staffCount();
     expect(await createStaffAction(form)).toMatchObject({ success: false, resultCode: 403 });
-    expect(staffCount()).toBe(before);
+    expect(fakes.create).not.toHaveBeenCalled();
   });
 
-  it("need an idempotency key, and apply a retried submission once", async () => {
+  it("need an idempotency key before asking the BFF", async () => {
     const withoutKey = { ...form, idempotencyKey: undefined };
     expect((await createStaffAction(withoutKey)).resultCode).toBe(422);
-    const before = staffCount();
-    expect((await createStaffAction(form)).success).toBe(true);
-    expect((await createStaffAction(form)).success).toBe(true);
-    expect(staffCount()).toBe(before + 1);
+    expect(fakes.create).not.toHaveBeenCalled();
   });
 
   it("put the BFF's duplicate errors on the form's fields", async () => {
-    const result = await createStaffAction({
-      ...form,
-      username: "brian.otieno",
-      phone: "0712000108",
+    fakes.create.mockResolvedValue({
+      resultCode: 422,
+      success: false,
+      message: "Invalid",
+      data: null,
+      errorCode: "DUPLICATE",
+      errors: [{ field: "username" }, { field: "phone_number" }],
     });
+    const result = await createStaffAction(form);
     expect(result).toMatchObject({
       resultCode: 422,
       fieldErrors: { username: "Already in use", phone: "Already in use" },
@@ -63,79 +67,80 @@ describe("staff actions", () => {
   });
 
   it("require a reason to suspend, without asking the BFF", async () => {
-    const id = idOf("faith.njeri");
-    const staff = (await loadStaffAction(id)).data!;
-    const audits = getMockStore().audit_log.length;
     const result = await setStaffStatusAction({
-      id,
+      id: 1,
       status: "SUSPENDED",
       reason: " ",
-      updatedAt: staff.updatedAt,
+      updatedAt: "2026-01-01T00:00:00Z",
       idempotencyKey: crypto.randomUUID(),
     });
     expect(result).toMatchObject({ resultCode: 422, fieldErrors: { reason: expect.any(String) } });
-    expect(getMockStore().audit_log.length).toBe(audits);
+    expect(fakes.setStatus).not.toHaveBeenCalled();
   });
 
   it("say when someone else changed the record first", async () => {
-    const id = idOf("brian.otieno");
-    const staff = (await loadStaffAction(id)).data!;
-    const edit = (lastName: string) =>
-      updateStaffAction({
-        id,
-        firstName: staff.firstName,
-        middleName: "",
-        lastName,
-        email: "",
-        phone: "",
-        updatedAt: staff.updatedAt,
-        idempotencyKey: crypto.randomUUID(),
-      });
-    expect((await edit("Otieno-Were")).success).toBe(true);
-    expect(await edit("Again")).toMatchObject({
+    fakes.update.mockResolvedValue({
+      resultCode: 409,
+      success: false,
+      message: "Stale",
+      data: null,
+      errorCode: "STALE_VERSION",
+    });
+    const result = await updateStaffAction({
+      id: 1,
+      firstName: "Brian",
+      middleName: "",
+      lastName: "Again",
+      email: "",
+      phone: "",
+      updatedAt: "2026-01-01T00:00:00Z",
+      idempotencyKey: crypto.randomUUID(),
+    });
+    expect(result).toMatchObject({
       resultCode: 409,
       message: "Changed by someone else. Review the latest details and try again.",
     });
   });
 
   it("show a refusal with the BFF's code", async () => {
-    const self = (await loadStaffAction(idOf("ian.mugo"))).data!;
+    fakes.setStatus.mockResolvedValue({
+      resultCode: 409,
+      success: false,
+      message: "Can't change your own account",
+      data: null,
+      errorCode: "SELF_ACCESS",
+    });
     const result = await setStaffStatusAction({
-      id: self.id,
+      id: 1,
       status: "SUSPENDED",
       reason: "Testing",
-      updatedAt: self.updatedAt,
+      updatedAt: "2026-01-01T00:00:00Z",
       idempotencyKey: crypto.randomUUID(),
     });
     expect(result.message).toMatch(/\(SELF_ACCESS\)$/);
   });
 
-  it("reset another person's credentials once, with a reason, so they set a new password", async () => {
-    const id = idOf("faith.njeri");
-    const staff = (await loadStaffAction(id)).data!;
+  it("reset another person's credentials once, with a reason", async () => {
     const input = {
-      id,
+      id: 1,
       reason: "Lost access to their mailbox",
-      updatedAt: staff.updatedAt,
+      updatedAt: "2026-01-01T00:00:00Z",
       idempotencyKey: crypto.randomUUID(),
     };
     expect((await resetStaffCredentialsAction({ ...input, reason: " " })).resultCode).toBe(422);
     expect((await resetStaffCredentialsAction(input)).success).toBe(true);
-    expect((await resetStaffCredentialsAction(input)).success).toBe(true);
-    const account = getMockStore().user_account.find((row) => row.id === id)!;
-    expect(account.password_change_required).toBe(true);
-    const resets = getMockStore().audit_log.filter(
-      (row) => row.action === "STAFF_CREDENTIALS_RESET" && row.entity_id === id
+    expect(fakes.resetCredentials).toHaveBeenCalledWith(
+      1,
+      { reason: input.reason, updated_at: input.updatedAt },
+      input.idempotencyKey
     );
-    expect(resets).toHaveLength(1);
   });
 
   it("refuse a credentials reset without psp.staff.manage", async () => {
     signInAs("samuel.kariuki");
-    const id = idOf("faith.njeri");
     expect(
       await resetStaffCredentialsAction({
-        id,
+        id: 1,
         reason: "Lost access",
         updatedAt: "2026-01-01T00:00:00Z",
         idempotencyKey: crypto.randomUUID(),

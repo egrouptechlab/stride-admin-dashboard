@@ -1,5 +1,5 @@
 import type { ApiRequest } from "../api/transport";
-import type { EffectiveGrant } from "../auth/permissions";
+import type { EffectiveGrant } from "@/lib/auth/grants";
 import type { MockStore } from "@/types/db";
 
 /** Everything a route handler needs about the incoming request and caller. */

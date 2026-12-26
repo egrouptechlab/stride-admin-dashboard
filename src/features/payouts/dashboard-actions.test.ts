@@ -1,19 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-const cookieStore = { get: vi.fn() };
-vi.mock("next/headers", () => ({ cookies: vi.fn(async () => cookieStore) }));
 const fakeDashboard = vi.hoisted(() => vi.fn());
 vi.mock("./service/api", () => ({ payoutLookupApi: async () => ({ dashboard: fakeDashboard }) }));
-import { DEMO_STAFF } from "@/lib/mock-api/seed";
-import { issueMockToken, resetMockStore } from "@/lib/mock-api/store";
+import { signInAs } from "@/test/session";
 import { eatToday } from "@/lib/time";
 import { loadPayoutDashboardAction } from "./dashboard-actions";
 import type { PayoutsDashboard } from "./model";
-
-const signInAs = (username: string) =>
-  cookieStore.get.mockReturnValue({
-    value: issueMockToken(DEMO_STAFF.findIndex((staff) => staff.username === username) + 1),
-  });
 
 /** The last 30 EAT days, today included. */
 function last30Days() {
@@ -65,7 +57,6 @@ function aDashboard(): PayoutsDashboard {
 }
 
 beforeEach(() => {
-  resetMockStore();
   fakeDashboard.mockReset().mockResolvedValue({ ok: true, data: aDashboard() });
 });
 
