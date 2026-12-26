@@ -278,6 +278,94 @@ export const webhookDetailSchema = z.object({
   attempts: z.array(webhookAttemptSchema),
 });
 
+/** The suspense case report's filters, as the browser sends them to the read action. */
+export const suspenseCaseQuerySchema = z.object({
+  status: z.enum(["", "OPEN", "PENDING_APPROVAL", "REVERSAL_PENDING", "CLOSED"]),
+  proposedBy: z.string().regex(/^\d{0,19}$/, "Use a user id"),
+  page: z.number().int().min(1).max(100_000),
+  pageSize: z.number().int().min(1).max(MAX_SERVICE_PAGE_SIZE),
+});
+
+const nullableNumber = z
+  .number()
+  .int()
+  .nullish()
+  .transform((value) => value ?? null);
+
+export const suspenseCaseRowSchema = z.object({
+  caseId: z.number().int(),
+  receiptPublicId: z.string(),
+  providerTransactionId: z.string(),
+  amount,
+  shortcode: z.string(),
+  receivedAt: z.string(),
+  reasonCode: z.string(),
+  status: z.string(),
+  statusDescription: text,
+  proposalNote: text,
+  proposedAction: text,
+  proposedPaymentRequestId: nullableNumber,
+  proposedMerchantServiceId: nullableNumber,
+  proposedBy: nullableNumber,
+  proposedAt: text,
+  resolution: text,
+  resolvedBy: nullableNumber,
+  resolvedAt: text,
+  reversalPayoutReference: text,
+  createdAt: z.string(),
+  paybillName: text,
+  proposedPaymentRequestPublicId: text,
+  proposedMerchantTransactionReference: text,
+  proposedServiceCode: text,
+  proposedMerchantTradingName: text,
+  proposedMerchantCode: text,
+});
+
+/** A maker's proposal, as the browser sends it to the propose action. */
+export const suspenseProposalInputSchema = z
+  .object({
+    receiptPublicId: z.uuid(),
+    action: z.enum(["ALLOCATE_TO_REQUEST", "ALLOCATE_TO_SERVICE", "REVERSE"]),
+    paymentRequestId: z.number().int().positive().optional(),
+    merchantServiceId: z.number().int().positive().optional(),
+    note: z.string().trim().max(200).optional(),
+  })
+  .refine(
+    (value) => value.action !== "ALLOCATE_TO_REQUEST" || value.paymentRequestId !== undefined,
+    {
+      message: "Choose a payment request",
+      path: ["paymentRequestId"],
+    }
+  )
+  .refine(
+    (value) => value.action !== "ALLOCATE_TO_SERVICE" || value.merchantServiceId !== undefined,
+    {
+      message: "Choose a merchant service",
+      path: ["merchantServiceId"],
+    }
+  );
+
+export const suspenseCaseIdSchema = z.number().int().positive();
+
+export const suspenseRejectInputSchema = z.object({
+  caseId: suspenseCaseIdSchema,
+  reason: z.string().trim().min(3, "Say why, for the next maker").max(200),
+});
+
+export const suspenseCaseResultSchema = z.object({
+  caseId: z.number().int(),
+  reasonCode: z.string(),
+  status: z.string(),
+  statusDescription: text,
+  proposalNote: text,
+  proposedAction: text,
+  proposedBy: nullableNumber,
+  proposedAt: text,
+  resolution: text,
+  resolvedBy: nullableNumber,
+  resolvedAt: text,
+});
+
 const id = z.number().int();
 const exact = z
   .string()

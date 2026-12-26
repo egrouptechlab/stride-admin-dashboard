@@ -52,6 +52,27 @@ describe("CollectionServiceTransport writes", () => {
     expect(headers["X-User-Id"]).toBeUndefined();
   });
 
+  it("sends a /suspense write with both the dashboard key and the acting user", async () => {
+    const fetchMock = vi.fn(async () => reply(200, { success: true, payload: { caseId: 4 } }));
+    vi.stubGlobal("fetch", fetchMock);
+    await transport.request(
+      {
+        method: "POST",
+        path: "/suspense/cases/4/approve",
+        routeTemplate: "/suspense/cases/:caseId/approve",
+        correlationId: "c-2",
+        actorId: 11,
+      },
+      z.object({ payload: z.object({ caseId: z.number() }) })
+    );
+    const headers = (fetchMock.mock.calls[0] as unknown as [URL, RequestInit])[1].headers as Record<
+      string,
+      string
+    >;
+    expect(headers["X-Dashboard-Api-Key"]).toBe("dash-key");
+    expect(headers["X-User-Id"]).toBe("11");
+  });
+
   it("reads a merchant's own collections with its resolved identity, not the dashboard key", async () => {
     const merchantTransport = new CollectionServiceTransport(
       collectionServiceSettings(
@@ -68,8 +89,10 @@ describe("CollectionServiceTransport writes", () => {
       { method: "GET", path: "/payments/c2b", routeTemplate: "/payments/c2b", correlationId: "c" },
       z.unknown()
     );
-    const headers = (fetchMock.mock.calls[0] as unknown as [URL, RequestInit])[1]
-      .headers as Record<string, string>;
+    const headers = (fetchMock.mock.calls[0] as unknown as [URL, RequestInit])[1].headers as Record<
+      string,
+      string
+    >;
     expect(headers["X-User-Id"]).toBe("9");
     expect(JSON.parse(headers["X-User-Grants"])).toEqual({ organisationId: 7 });
     expect(headers["X-Dashboard-Api-Key"]).toBeUndefined();

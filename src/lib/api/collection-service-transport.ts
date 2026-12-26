@@ -25,6 +25,10 @@ export const COLLECTION_SERVICE_ROUTES: ReadonlySet<ApiRouteTemplate> = new Set(
   "/reports/webhooks",
   "/reports/webhooks/:id",
   "/webhooks/:id/resend",
+  "/reports/suspense-cases",
+  "/suspense/receipts/:receiptPublicId/proposals",
+  "/suspense/cases/:caseId/approve",
+  "/suspense/cases/:caseId/reject",
   "/config/fee-plans",
   "/config/fee-plans/:id",
   "/config/fee-plans/:id/tiers",
@@ -93,6 +97,12 @@ export interface DirectServiceSettings {
   keyedPrefixes: readonly string[];
   /** The only routes that take writes; every other route is read-only. */
   writablePrefixes: readonly string[];
+  /**
+   * Dashboard routes (a subset of `keyedPrefixes`) that also carry the acting user in X-User-Id,
+   * for a maker-checker flow authenticated by the dashboard key rather than a separate ops token
+   * (collection-service's `/suspense/**`). Every other dashboard route ignores `actorId`.
+   */
+  actorPrefixes?: readonly string[];
   /** Money and rate fields kept as exact decimal strings. */
   exactKeys: ReadonlySet<string>;
   /** Extra members of the X-User-Grants header, e.g. payout-service's `roleGrants: []`. */
@@ -148,9 +158,11 @@ export function collectionServiceSettings(
     dashboardApiKey: env.COLLECTION_SERVICE_DASHBOARD_API_KEY ?? "",
     label: "collection-service",
     envPrefix: "COLLECTION_SERVICE",
-    // Reports read with the dashboard key too; /webhooks/:id/resend is the one write outside /config.
-    keyedPrefixes: ["/config/", "/reports/", "/webhooks/"],
-    writablePrefixes: ["/config/", "/webhooks/"],
+    // Reports read with the dashboard key too; /webhooks/:id/resend and /suspense/** are the
+    // writes outside /config (suspense also carries the acting user, see X-User-Id above).
+    keyedPrefixes: ["/config/", "/reports/", "/webhooks/", "/suspense/"],
+    writablePrefixes: ["/config/", "/webhooks/", "/suspense/"],
+    actorPrefixes: ["/suspense/"],
     exactKeys: EXACT_KEYS,
   };
 }
@@ -221,6 +233,8 @@ export class DirectServiceTransport implements ApiTransport {
       prefixes.some((prefix) => request.routeTemplate.startsWith(prefix));
     // Dashboard routes authenticate with the dashboard key; everything else with identity headers.
     const config = under(keyedPrefixes);
+    const withActor =
+      config && under(this.settings.actorPrefixes ?? []) && request.actorId !== undefined;
     const ops =
       this.settings.ops && under(this.settings.ops.prefixes) ? this.settings.ops : undefined;
     if (!baseUrl) fail(new ApiTransportError("network", `${envPrefix}_BASE_URL is not set`));
@@ -253,7 +267,12 @@ export class DirectServiceTransport implements ApiTransport {
           ...(ops
             ? { [ops.tokenHeader]: ops.token, "X-User-Id": String(request.actorId) }
             : config
-              ? { "X-Dashboard-Api-Key": dashboardApiKey }
+              ? {
+                  "X-Dashboard-Api-Key": dashboardApiKey,
+                  // Suspense's maker-checker routes carry the acting user; the key authenticates
+                  // the portal, not a person (collection-service's /suspense/** only).
+                  ...(withActor ? { "X-User-Id": String(request.actorId) } : {}),
+                }
               : {
                   "X-User-Id": userId,
                   "X-User-Roles": roles,

@@ -3,14 +3,17 @@
 import { PERMISSIONS } from "@/lib/auth/catalog";
 import { hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
-import { lookupApi, messagesApi, webhooksApi } from "./api";
+import { lookupApi, messagesApi, suspenseApi, webhooksApi } from "./api";
 import {
   type ChargeReportPage,
   type LookupPage,
   type LookupSummary,
   type MessagePage,
   type ServiceError,
+  type SuspenseCasePage,
+  type SuspenseCaseResult,
   toMessageParams,
+  toSuspenseCaseParams,
   toWebhookParams,
   type WebhookDetail,
   type WebhookPage,
@@ -29,6 +32,10 @@ import {
   chargeReportQuerySchema,
   lookupQuerySchema,
   messageQuerySchema,
+  suspenseCaseIdSchema,
+  suspenseCaseQuerySchema,
+  suspenseProposalInputSchema,
+  suspenseRejectInputSchema,
   webhookQuerySchema,
 } from "./schemas";
 
@@ -144,6 +151,72 @@ export async function resendWebhookAction(id: number): Promise<Reply<WebhookRow>
   if (!hasPermission(session.grants, PERMISSIONS.webhookResend))
     return { success: false, message: "You can't resend webhooks" };
   const result = await (await webhooksApi()).resendWebhook(id);
+  return result.ok
+    ? { success: true, data: result.data }
+    : { success: false, message: result.error.message, error: result.error };
+}
+
+/** The checker's queue (COL-04): suspense cases, newest first, by status. */
+export async function loadSuspenseCasesPageAction(
+  input: unknown
+): Promise<Reply<SuspenseCasePage>> {
+  if (!(await allowed())) return { success: false, message: "You can't view suspense cases" };
+  const parsed = suspenseCaseQuerySchema.safeParse(input);
+  if (!parsed.success)
+    return { success: false, message: parsed.error.issues[0]?.message ?? "Check the filters" };
+  const page = await (await suspenseApi()).cases(toSuspenseCaseParams(parsed.data));
+  return page.ok
+    ? { success: true, data: page.data }
+    : { success: false, message: page.error.message, error: page.error };
+}
+
+/**
+ * A maker's proposed resolution for a suspense receipt: allocate it or reverse it. Applies at once
+ * for a reversal, or an allocation under the approval threshold; otherwise a different person must
+ * approve it.
+ */
+export async function proposeSuspenseResolutionAction(
+  input: unknown
+): Promise<Reply<SuspenseCaseResult>> {
+  const session = await requireSession();
+  if (!hasPermission(session.grants, PERMISSIONS.suspenseWork))
+    return { success: false, message: "You can't propose suspense resolutions" };
+  const parsed = suspenseProposalInputSchema.safeParse(input);
+  if (!parsed.success)
+    return { success: false, message: parsed.error.issues[0]?.message ?? "Check the proposal" };
+  const { receiptPublicId, ...proposal } = parsed.data;
+  const result = await (await suspenseApi()).propose(receiptPublicId, proposal, session.user.id);
+  return result.ok
+    ? { success: true, data: result.data }
+    : { success: false, message: result.error.message, error: result.error };
+}
+
+/** Approves a pending proposal; refused with a 403 if the signed-in user proposed it. */
+export async function approveSuspenseCaseAction(
+  input: unknown
+): Promise<Reply<SuspenseCaseResult>> {
+  const session = await requireSession();
+  if (!hasPermission(session.grants, PERMISSIONS.suspenseResolve))
+    return { success: false, message: "You can't approve suspense cases" };
+  const parsed = suspenseCaseIdSchema.safeParse(input);
+  if (!parsed.success) return { success: false, message: "Invalid case" };
+  const result = await (await suspenseApi()).approve(parsed.data, session.user.id);
+  return result.ok
+    ? { success: true, data: result.data }
+    : { success: false, message: result.error.message, error: result.error };
+}
+
+/** Declines a pending proposal, reopening the case for a new one; any user may reject. */
+export async function rejectSuspenseCaseAction(input: unknown): Promise<Reply<SuspenseCaseResult>> {
+  const session = await requireSession();
+  if (!hasPermission(session.grants, PERMISSIONS.suspenseResolve))
+    return { success: false, message: "You can't reject suspense cases" };
+  const parsed = suspenseRejectInputSchema.safeParse(input);
+  if (!parsed.success)
+    return { success: false, message: parsed.error.issues[0]?.message ?? "Check the reason" };
+  const result = await (
+    await suspenseApi()
+  ).reject(parsed.data.caseId, parsed.data.reason, session.user.id);
   return result.ok
     ? { success: true, data: result.data }
     : { success: false, message: result.error.message, error: result.error };

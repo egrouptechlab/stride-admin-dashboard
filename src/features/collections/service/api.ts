@@ -22,6 +22,9 @@ import {
   type MessagePage,
   type ServiceError,
   type ServicePage,
+  type SuspenseCasePage,
+  type SuspenseCaseResult,
+  type SuspenseProposalInput,
   type WebhookDetail,
   type WebhookPage,
   type WebhookRow,
@@ -37,6 +40,8 @@ import {
   pageSchema,
   paymentRequestRowSchema,
   receiptRowSchema,
+  suspenseCaseResultSchema,
+  suspenseCaseRowSchema,
   webhookDetailSchema,
   webhookRowSchema,
 } from "./schemas";
@@ -146,6 +151,100 @@ function createWebhooksApi(client: ApiClient, token: string) {
 
 /** The webhooks api for the signed-in user. */
 export const webhooksApi = () => withSessionApi(createWebhooksApi);
+
+function createSuspenseApi(client: ApiClient, token: string) {
+  return {
+    /** `GET /reports/suspense-cases`: the checker's queue (COL-04), the dashboard key, read-only. */
+    cases(query: Record<string, string>): Promise<ServiceRead<SuspenseCasePage>> {
+      return read("suspense-cases", async () => {
+        const { payload } = await client.request(
+          {
+            method: "GET",
+            path: "/reports/suspense-cases",
+            routeTemplate: "/reports/suspense-cases",
+            query,
+            token,
+          },
+          envelope(pageSchema)
+        );
+        return {
+          ...payload,
+          records: payload.records.map((record) => suspenseCaseRowSchema.parse(record)),
+        };
+      });
+    },
+    /**
+     * `POST /suspense/receipts/:id/proposals`: a maker's proposed resolution for a suspense
+     * receipt. Applies at once for a reversal, or an allocation under the approval threshold;
+     * otherwise the case waits `PENDING_APPROVAL` for a different person to approve or reject.
+     */
+    propose(
+      receiptPublicId: string,
+      input: SuspenseProposalInput,
+      actorId: number
+    ): Promise<ServiceRead<SuspenseCaseResult>> {
+      return read(`POST /suspense/receipts/${receiptPublicId}/proposals`, async () => {
+        const { payload } = await client.request(
+          {
+            method: "POST",
+            path: `/suspense/receipts/${receiptPublicId}/proposals`,
+            routeTemplate: "/suspense/receipts/:receiptPublicId/proposals",
+            body: {
+              action: input.action,
+              paymentRequestId: input.paymentRequestId,
+              merchantServiceId: input.merchantServiceId,
+              note: input.note,
+            },
+            actorId,
+            token,
+          },
+          envelope(suspenseCaseResultSchema)
+        );
+        return payload;
+      });
+    },
+    /** `POST /suspense/cases/:id/approve`: applies the pending proposal; 403 if `actorId` proposed it. */
+    approve(caseId: number, actorId: number): Promise<ServiceRead<SuspenseCaseResult>> {
+      return read(`POST /suspense/cases/${caseId}/approve`, async () => {
+        const { payload } = await client.request(
+          {
+            method: "POST",
+            path: `/suspense/cases/${caseId}/approve`,
+            routeTemplate: "/suspense/cases/:caseId/approve",
+            actorId,
+            token,
+          },
+          envelope(suspenseCaseResultSchema)
+        );
+        return payload;
+      });
+    },
+    /** `POST /suspense/cases/:id/reject`: declines the pending proposal, reopening the case for a new one. */
+    reject(
+      caseId: number,
+      reason: string,
+      actorId: number
+    ): Promise<ServiceRead<SuspenseCaseResult>> {
+      return read(`POST /suspense/cases/${caseId}/reject`, async () => {
+        const { payload } = await client.request(
+          {
+            method: "POST",
+            path: `/suspense/cases/${caseId}/reject`,
+            routeTemplate: "/suspense/cases/:caseId/reject",
+            body: { reason },
+            actorId,
+            token,
+          },
+          envelope(suspenseCaseResultSchema)
+        );
+        return payload;
+      });
+    },
+  };
+}
+
+/** The suspense api for the signed-in user. */
+export const suspenseApi = () => withSessionApi(createSuspenseApi);
 
 /*
  * collection-service's back-office lookup routes (GET /reports/payment-requests,

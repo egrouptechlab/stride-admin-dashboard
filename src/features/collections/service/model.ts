@@ -945,3 +945,108 @@ export function toWebhookParams(query: WebhookQuery): Record<string, string> {
   params.size = String(Math.min(Math.max(query.pageSize, 1), MAX_SERVICE_PAGE_SIZE));
   return params;
 }
+
+// ── Suspense cases (COL-04) ──────────────────────────────────────────────────────────────
+
+export const SUSPENSE_CASE_STATUSES = [
+  "OPEN",
+  "PENDING_APPROVAL",
+  "REVERSAL_PENDING",
+  "CLOSED",
+] as const;
+
+export const SUSPENSE_CASE_STATUS_LOOKS: StatusLooks = {
+  OPEN: { label: "Open", tone: "neutral" },
+  PENDING_APPROVAL: { label: "Pending approval", tone: "warning" },
+  REVERSAL_PENDING: { label: "Reversal pending", tone: "warning" },
+  CLOSED: { label: "Closed", tone: "success" },
+};
+
+export const SUSPENSE_ACTIONS = ["ALLOCATE_TO_REQUEST", "ALLOCATE_TO_SERVICE", "REVERSE"] as const;
+
+export const SUSPENSE_ACTION_LABELS: Record<string, string> = {
+  ALLOCATE_TO_REQUEST: "Allocate to a payment request",
+  ALLOCATE_TO_SERVICE: "Allocate to a merchant service",
+  REVERSE: "Reverse to the payer",
+};
+
+/** A suspense case with the receipt it concerns: the checker's queue, from `GET /reports/suspense-cases`. */
+export interface SuspenseCaseRow {
+  caseId: number;
+  receiptPublicId: string;
+  providerTransactionId: string;
+  amount: string | null;
+  shortcode: string;
+  receivedAt: string;
+  reasonCode: string;
+  status: string;
+  statusDescription: string | null;
+  proposalNote: string | null;
+  proposedAction: string | null;
+  proposedPaymentRequestId: number | null;
+  proposedMerchantServiceId: number | null;
+  proposedBy: number | null;
+  proposedAt: string | null;
+  resolution: string | null;
+  resolvedBy: number | null;
+  resolvedAt: string | null;
+  reversalPayoutReference: string | null;
+  createdAt: string;
+  paybillName: string | null;
+  proposedPaymentRequestPublicId: string | null;
+  proposedMerchantTransactionReference: string | null;
+  proposedServiceCode: string | null;
+  proposedMerchantTradingName: string | null;
+  proposedMerchantCode: string | null;
+}
+
+export type SuspenseCasePage = ServicePage<SuspenseCaseRow>;
+
+/** What propose, approve and reject answer: the case alone, no receipt detail. */
+export interface SuspenseCaseResult {
+  caseId: number;
+  reasonCode: string;
+  status: string;
+  statusDescription: string | null;
+  proposalNote: string | null;
+  proposedAction: string | null;
+  proposedBy: number | null;
+  proposedAt: string | null;
+  resolution: string | null;
+  resolvedBy: number | null;
+  resolvedAt: string | null;
+}
+
+export interface SuspenseCaseQuery {
+  status: string;
+  proposedBy: string;
+  /** 1-based, as the pager shows it. */
+  page: number;
+  pageSize: number;
+}
+
+/** The checker's queue: proposals waiting on a different person to approve or reject. */
+export function defaultSuspenseCaseQuery(): SuspenseCaseQuery {
+  return { status: "PENDING_APPROVAL", proposedBy: "", page: 1, pageSize: 25 };
+}
+
+/** The service's query parameters for the suspense case report. Empty filters are left out. */
+export function toSuspenseCaseParams(query: SuspenseCaseQuery): Record<string, string> {
+  const params: Record<string, string> = {};
+  if (query.status) params.status = query.status;
+  if (query.proposedBy) params.proposedBy = query.proposedBy;
+  params.page = String(query.page - 1);
+  params.size = String(Math.min(Math.max(query.pageSize, 1), MAX_SERVICE_PAGE_SIZE));
+  return params;
+}
+
+/**
+ * A maker's proposed resolution for a suspense receipt. `paymentRequestId` applies for
+ * ALLOCATE_TO_REQUEST, `merchantServiceId` for ALLOCATE_TO_SERVICE; neither for REVERSE.
+ */
+export interface SuspenseProposalInput {
+  action: (typeof SUSPENSE_ACTIONS)[number];
+  paymentRequestId?: number;
+  merchantServiceId?: number;
+  note?: string;
+}
