@@ -86,19 +86,6 @@ const columns: DataColumn<AccountRow>[] = [
     cell: (row) => <Amount amount={row.balance} currency={row.currency} strong problem />,
   },
   {
-    id: "entries",
-    header: "Entries",
-    className: "text-right",
-    cell: (row) => (
-      <Plain value={row.entryCount == null ? null : formatCount(row.entryCount)} mono />
-    ),
-  },
-  {
-    id: "lastEntry",
-    header: "Last entry",
-    cell: (row) => <TimeCell value={row.lastEntryAt} />,
-  },
-  {
     id: "status",
     header: "Status",
     cell: (row) => <Status looks={ACCOUNT_LOOKS} value={row.status} />,

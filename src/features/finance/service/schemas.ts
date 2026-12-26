@@ -58,8 +58,6 @@ export const accountRowSchema: z.ZodType<AccountRow> = z.object({
   balance: amount,
   status: z.string(),
   updatedAt: time,
-  lastEntryAt: time,
-  entryCount: nullableId,
 });
 
 export const accountPageSchema: z.ZodType<ReportPage<AccountRow>> = page(accountRowSchema);

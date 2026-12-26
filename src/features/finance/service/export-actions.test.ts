@@ -25,8 +25,6 @@ const pageOf = (first: number, count: number, total: number, pageNumber: number)
       currency: "KES",
       balanceIncreasesOn: "CREDIT",
       balance: "10.00",
-      entryCount: 1,
-      lastEntryAt: null,
       status: "ACTIVE",
       updatedAt: null,
     })) as AccountRow[],

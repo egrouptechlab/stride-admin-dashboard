@@ -101,8 +101,6 @@ describe("ledger account filters", () => {
       balance: "1.00",
       status: "ACTIVE",
       updatedAt: null,
-      lastEntryAt: null,
-      entryCount: null,
     };
     render(
       <AccountsRegister

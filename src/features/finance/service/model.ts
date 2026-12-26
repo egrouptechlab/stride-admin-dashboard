@@ -40,10 +40,6 @@ export interface AccountRow {
   balance: string;
   status: string;
   updatedAt: string | null;
-  /** When the latest entry posted to the account, once finance-service sends it. */
-  lastEntryAt?: string | null;
-  /** How many entries have posted to the account, once finance-service sends it. */
-  entryCount?: number | null;
 }
 
 export interface StatementLine {
