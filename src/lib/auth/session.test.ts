@@ -8,23 +8,41 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${path}`);
   }),
 }));
+const fakeRequest = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/api/portal-client", () => ({
+  createPortalApiClient: () => ({ request: fakeRequest }),
+}));
 
 import { getSession, requireSession } from "./session-server";
-import { issueMockToken, resetMockStore } from "../mock-api/store";
+
+const johnDoe = {
+  user: {
+    id: 1,
+    first_name: "John",
+    last_name: "Doe",
+    email: "john.doe@onwards.example",
+    username: "john.doe",
+    password_change_required: false,
+  },
+  grants: [{ permissionCode: "psp.staff.manage" }],
+  roles: ["Admin"],
+};
 
 beforeEach(() => {
-  resetMockStore();
   cookieStore.get.mockReset();
+  fakeRequest.mockReset();
 });
 
 describe("session resolution", () => {
   it("returns null without a cookie", async () => {
     cookieStore.get.mockReturnValue(undefined);
     expect(await getSession()).toBeNull();
+    expect(fakeRequest).not.toHaveBeenCalled();
   });
 
   it("resolves the signed-in user and grants through /auth/me", async () => {
-    cookieStore.get.mockReturnValue({ value: issueMockToken(1) });
+    cookieStore.get.mockReturnValue({ value: "good-token" });
+    fakeRequest.mockResolvedValue({ resultCode: 200, success: true, message: "OK", data: johnDoe });
     const session = await getSession();
     expect(session?.user).toMatchObject({ name: "John Doe" });
     expect(session?.user.email).toContain("@onwards.example");
@@ -35,20 +53,31 @@ describe("session resolution", () => {
 
   it("redirects when the token is invalid", async () => {
     cookieStore.get.mockReturnValue({ value: "invalid-token" });
+    fakeRequest.mockResolvedValue({
+      resultCode: 401,
+      success: false,
+      message: "Invalid or expired token",
+      data: null,
+    });
     await expect(requireSession()).rejects.toThrow("REDIRECT:/login");
   });
 });
 
 describe("forced password change (spec X-01)", () => {
   it("sends a flagged user to set a new password before any page or action", async () => {
-    const { getMockStore } = await import("../mock-api/store");
-    getMockStore().user_account[0].password_change_required = true;
-    cookieStore.get.mockReturnValue({ value: issueMockToken(1) });
+    cookieStore.get.mockReturnValue({ value: "good-token" });
+    fakeRequest.mockResolvedValue({
+      resultCode: 200,
+      success: true,
+      message: "OK",
+      data: { ...johnDoe, user: { ...johnDoe.user, password_change_required: true } },
+    });
     await expect(requireSession()).rejects.toThrow("REDIRECT:/login?change=required");
   });
 
   it("lets everyone else through", async () => {
-    cookieStore.get.mockReturnValue({ value: issueMockToken(1) });
+    cookieStore.get.mockReturnValue({ value: "good-token" });
+    fakeRequest.mockResolvedValue({ resultCode: 200, success: true, message: "OK", data: johnDoe });
     await expect(requireSession()).resolves.toMatchObject({ user: { username: "john.doe" } });
   });
 });
