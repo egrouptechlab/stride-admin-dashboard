@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
@@ -29,7 +29,6 @@ vi.mock("@/lib/auth/password-actions", () => ({
 import { LoginForm, safeRedirectTarget } from "./login-form";
 
 const CHALLENGE = { maskedPhone: "07•• ••• 344", maskedEmail: "ju•••••@creaw.org" };
-const DEMO = { username: "judy.mwangi", password: "creaw-demo", otp: "246810" };
 const JUDY = { firstName: "Judy", initials: "JM", role: "System Administrator" };
 
 afterEach(() => {
@@ -84,36 +83,6 @@ describe("sign-in screen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Account locked"));
     expect(mocks.push).not.toHaveBeenCalled();
-  });
-
-  it("prefills the demo account without printing its password or code on the page", () => {
-    render(<LoginForm demo={{ ...DEMO, accounts: [] }} />);
-    expect(screen.getByLabelText("Work email or username")).toHaveValue("judy.mwangi");
-    expect(screen.queryByText(/creaw-demo/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Verification code:/)).not.toBeInTheDocument();
-  });
-
-  it("lists the mock test accounts with the shared password and code", () => {
-    render(
-      <LoginForm
-        demo={{
-          ...DEMO,
-          accounts: [{ username: "joseph.mwangi", name: "John Doe", role: "Finance" }],
-        }}
-      />
-    );
-    const panel = screen.getByRole("region", { name: "Test access (mock mode)" });
-    expect(within(panel).getByText("creaw-demo")).toBeInTheDocument();
-    expect(within(panel).getByText("joseph.mwangi")).toBeInTheDocument();
-    expect(within(panel).getByText(/John Doe/)).toBeInTheDocument();
-  });
-
-  it("signs in with the prefilled demo credentials without typing", async () => {
-    mocks.loginAction.mockResolvedValue({ success: true, challenge: CHALLENGE });
-    render(<LoginForm demo={{ ...DEMO, accounts: [] }} />);
-    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    await screen.findByRole("heading", { name: "Verify it's you" });
-    expect(mocks.loginAction).toHaveBeenCalledWith("judy.mwangi", "creaw-demo", false);
   });
 });
 

@@ -9,7 +9,6 @@ import { ForgotView, SentView } from "./views/forgot-password-views";
 import { ResetDoneView, ResetView } from "./views/new-password-views";
 import { OtpView } from "./views/otp-view";
 import { SignInView } from "./views/sign-in-view";
-import { TestAccess } from "./views/test-access";
 import { WelcomeView } from "./views/welcome-view";
 
 export function safeRedirectTarget(value: string | null): string {
@@ -22,17 +21,6 @@ export function safeRedirectTarget(value: string | null): string {
   return url.origin === base ? `${url.pathname}${url.search}${url.hash}` : "/";
 }
 
-/**
- * Mock mode only: the demo account the form is prefilled with, and the test accounts listed under
- * the sign-in form. Live mode gets none of this.
- */
-export interface DemoCredentials {
-  username: string;
-  password: string;
-  otp: string;
-  accounts: readonly { username: string; name: string; role: string }[];
-}
-
 type View = "login" | "otp" | "forgot" | "sent" | "reset" | "done" | "welcome";
 type SignedInUser = NonNullable<VerifyOtpActionResult["user"]>;
 
@@ -40,7 +28,7 @@ type SignedInUser = NonNullable<VerifyOtpActionResult["user"]>;
  * The whole sign-in experience on one route: password, one-time code and
  * welcome, plus the shared OTP-based password-reset path.
  */
-export function LoginForm({ demo }: { demo?: DemoCredentials }) {
+export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectTarget = safeRedirectTarget(searchParams.get("redirect"));
@@ -49,8 +37,7 @@ export function LoginForm({ demo }: { demo?: DemoCredentials }) {
   const changeRequired = searchParams.get("change") === "required";
   const [view, setView] = useState<View>(changeRequired ? "forgot" : "login");
   // Shared by the sign-in and forgot-password fields, as in the design.
-  // Mock mode prefills the demo account so the prototype can be walked through in one click.
-  const [email, setEmail] = useState(demo?.username ?? "");
+  const [email, setEmail] = useState("");
   const [notice, setNotice] = useState("");
   const [channels, setChannels] = useState<OtpChannels | null>(null);
   const [resetPhone, setResetPhone] = useState("");
@@ -100,7 +87,6 @@ export function LoginForm({ demo }: { demo?: DemoCredentials }) {
             key={notice}
             email={email}
             onEmailChange={setEmail}
-            initialPassword={demo?.password}
             notice={notice}
             onChallenge={(sentTo) => {
               setChannels(sentTo);
@@ -108,7 +94,6 @@ export function LoginForm({ demo }: { demo?: DemoCredentials }) {
             }}
             onForgot={() => setView("forgot")}
           />
-          {demo?.accounts.length ? <TestAccess demo={demo} /> : null}
         </div>
       )}
       {view === "otp" && channels && (
