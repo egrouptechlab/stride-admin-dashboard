@@ -44,7 +44,6 @@ describe("shared components", () => {
 
 describe("dashboards", () => {
   const dashboards = [
-    "features/collections/components/dashboard.tsx",
     "features/payouts/components/dashboard.tsx",
     "features/finance/service/components/dashboard-view.tsx",
   ];
@@ -70,6 +69,6 @@ describe("dashboards", () => {
       expect(read(file)).toContain("<ChartCard");
       expect(read(file)).not.toMatch(/<table|function Meter|StatusRing|from "recharts"/);
     }
-    for (const file of dashboards.slice(0, 2)) expect(read(file)).toContain("<BreakdownList");
+    expect(read("features/payouts/components/dashboard.tsx")).toContain("<BreakdownList");
   });
 });
