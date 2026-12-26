@@ -13,73 +13,78 @@ function clientReplying(data: unknown, resultCode = 200) {
   return { client: { request } as unknown as ApiClient, request };
 }
 
-// Lists carry the BFF's totals for the stat tiles (contract → Collections) and their money cards
-// (contract → Lists → Money cards).
-const emptyPage = {
-  items: [],
-  page: 1,
-  pageSize: 25,
-  totalItems: 0,
-  totalPages: 0,
-  totals: {},
-  unposted: 0,
-  money: { requested: [], paid: [], received: [], unposted: [] },
-};
-const sentQuery = (request: ReturnType<typeof vi.fn>) =>
-  (request.mock.calls[0] as unknown as [{ query: Record<string, unknown> }])[0].query;
+/** A minimally valid `requestDetail` row: `requestRow` plus the detail-only fields. */
+function requestDetailRow(overrides: Record<string, unknown> = {}) {
+  return {
+    public_id: "r-1",
+    merchant_id: 1,
+    merchant_name: "Acme",
+    service_code: "ACME_SHOP",
+    merchant_transaction_id: "INV-1",
+    reference_code: null,
+    payer_msisdn: "254722334455",
+    payer_msisdn_masked: "••••••4455",
+    amount: "12500",
+    fee_amount: "150",
+    provider_charge: "90",
+    psp_commission: "60",
+    fee_paid_by_customer: false,
+    customer_amount: "12500",
+    currency: "KES",
+    payment_mode: "STK_PUSH",
+    paybill: { id: 1, shortcode: "400200", name: "Stride Pay" },
+    provider: { code: "SAFKE", name: "Safaricom M-Pesa" },
+    status: "SUCCESS",
+    status_description: null,
+    expires_at: null,
+    created_at: "2026-11-10T07:12:00Z",
+    description: null,
+    fallback_message_ref: null,
+    requested_by: { type: "STAFF", name: "Faith Njeri" },
+    reference: null,
+    attempts: [],
+    received_payment: null,
+    webhooks: [],
+    ...overrides,
+  };
+}
 
-const paymentRow = {
-  public_id: "p-1",
-  provider_transaction_id: "SJK3L9XQ2P",
-  paybill: { id: 1, shortcode: "400200", name: "Stride Pay Collections" },
-  request: null,
-  reference_code: null,
-  source: "PUSH",
-  merchant_id: 1,
-  merchant_name: "Acme",
-  merchant_service_id: 1,
-  service_code: "ACME_SHOP",
-  allocation_method: "PUSH",
-  merchant_bill_ref: null,
-  amount: "9007199254740993",
-  fee_amount: "150",
-  net_amount: "9007199254740843",
-  currency: "KES",
-  status: "ALLOCATED",
-  status_description: null,
-  received_at: "2026-11-10T07:13:04Z",
-  allocated_at: "2026-11-10T07:13:04Z",
-  ledger_entry_id: null,
-  ledger_posted_at: null,
-};
+/** A minimally valid `paymentDetail` row: `paymentRow` plus the detail-only fields. */
+function paymentDetailRow(overrides: Record<string, unknown> = {}) {
+  return {
+    public_id: "p-1",
+    provider_transaction_id: "SJK3L9XQ2P",
+    paybill: { id: 1, shortcode: "400200", name: "Stride Pay Collections" },
+    request: null,
+    reference_code: null,
+    source: "PUSH",
+    merchant_id: 1,
+    merchant_name: "Acme",
+    service_code: "ACME_SHOP",
+    allocation_method: "PUSH",
+    merchant_bill_ref: null,
+    amount: "9007199254740993",
+    fee_amount: "150",
+    net_amount: "9007199254740843",
+    currency: "KES",
+    status: "ALLOCATED",
+    status_description: null,
+    received_at: "2026-11-10T07:13:04Z",
+    allocated_at: "2026-11-10T07:13:04Z",
+    ledger_entry_id: null,
+    ledger_posted_at: null,
+    messages: [],
+    suspense_case: null,
+    webhooks: [],
+    ...overrides,
+  };
+}
 
 describe("collections API (contract → Collections)", () => {
-  it("sends EAT days as UTC instants and the posted filter as true or false", async () => {
-    const { client, request } = clientReplying(emptyPage);
-    await createCollectionsApi(client, "t").payments({
-      fromDay: "2026-11-01",
-      toDay: "2026-11-11",
-      posted: "no",
-      source: "C2B",
-    });
-    expect(sentQuery(request)).toMatchObject({
-      from: "2026-10-31T21:00:00.000Z",
-      to: "2026-11-11T21:00:00.000Z",
-      posted: "false",
-      source: "C2B",
-    });
-  });
-
-  it("drops empty filters rather than sending them", async () => {
-    const { client, request } = clientReplying(emptyPage);
-    await createCollectionsApi(client, "t").requests({ status: "", search: "  " });
-    expect(sentQuery(request)).toEqual({ page: 1, pageSize: 10 });
-  });
-
-  it("keeps money exactly as the BFF sent it, beyond 2^53", async () => {
-    const { client } = clientReplying({ ...emptyPage, items: [paymentRow], totalItems: 1 });
-    const page = await createCollectionsApi(client, "t").payments({});
-    expect(page.items[0]).toMatchObject({
+  it("keeps money exactly as collection-service sent it, beyond 2^53", async () => {
+    const { client } = clientReplying(paymentDetailRow());
+    const detail = await createCollectionsApi(client, "t").payment("p-1");
+    expect(detail).toMatchObject({
       amount: "9007199254740993",
       netAmount: "9007199254740843",
       ledgerEntryId: null,
@@ -87,68 +92,22 @@ describe("collections API (contract → Collections)", () => {
   });
 
   it("maps the payer's number, the provider and the fee split as sent", async () => {
-    const row = {
-      public_id: "r-1",
-      merchant_id: 1,
-      merchant_name: "Acme",
-      merchant_service_id: 1,
-      service_code: "ACME_SHOP",
-      merchant_transaction_id: "INV-1",
-      reference_code: null,
-      payer_msisdn: "254722334455",
-      payer_msisdn_masked: "••••••4455",
-      amount: "12500",
-      fee_amount: "150",
-      provider_charge: "90",
-      psp_commission: "60",
-      fee_paid_by_customer: false,
-      customer_amount: "12500",
-      currency: "KES",
-      payment_mode: "STK_PUSH",
-      paybill: { id: 1, shortcode: "400200", name: "Stride Pay" },
-      provider: { code: "SAFKE", name: "Safaricom M-Pesa" },
-      status: "SUCCESS",
-      status_description: null,
-      expires_at: null,
-      created_at: "2026-11-10T07:12:00Z",
-    };
-    const { client } = clientReplying({ ...emptyPage, items: [row], totalItems: 1 });
-    const page = await createCollectionsApi(client, "t").requests({});
-    expect(page.items[0]).toMatchObject({
+    const { client } = clientReplying(requestDetailRow());
+    const detail = await createCollectionsApi(client, "t").request("r-1");
+    expect(detail).toMatchObject({
       payerNumber: "254722334455",
       provider: { code: "SAFKE", name: "Safaricom M-Pesa" },
       providerCharge: "90",
       pspCommission: "60",
     });
-    const bad = { ...row, payer_msisdn: "0722 334 455" };
-    const reply = clientReplying({ ...emptyPage, items: [bad], totalItems: 1 });
-    await expect(createCollectionsApi(reply.client, "t").requests({})).rejects.toThrow();
+    const bad = clientReplying(requestDetailRow({ payer_msisdn: "0722 334 455" }));
+    await expect(createCollectionsApi(bad.client, "t").request("r-1")).rejects.toThrow();
   });
 
   it("refuses a payer field that isn't masked, so a raw number never reaches a screen", async () => {
-    const leaked = {
-      public_id: "r-1",
-      merchant_id: 1,
-      merchant_name: "Acme",
-      merchant_service_id: 1,
-      service_code: "ACME_SHOP",
-      merchant_transaction_id: "INV-1",
-      reference_code: null,
-      payer_msisdn_masked: "254722334455",
-      amount: "100",
-      fee_amount: "0",
-      fee_paid_by_customer: false,
-      customer_amount: "100",
-      currency: "KES",
-      payment_mode: "STK_PUSH",
-      paybill: { id: 1, shortcode: "400200", name: "Stride Pay" },
-      status: "SUCCESS",
-      status_description: null,
-      expires_at: null,
-      created_at: "2026-11-10T07:12:00Z",
-    };
-    const { client } = clientReplying({ ...emptyPage, items: [leaked], totalItems: 1 });
-    await expect(createCollectionsApi(client, "t").requests({})).rejects.toThrow();
+    const leaked = requestDetailRow({ payer_msisdn_masked: "254722334455" });
+    const { client } = clientReplying(leaked);
+    await expect(createCollectionsApi(client, "t").request("r-1")).rejects.toThrow();
   });
 
   it("looks a reference up within its paybill, by its digits", async () => {
@@ -180,45 +139,15 @@ describe("collections API (contract → Collections)", () => {
       expect.anything()
     );
   });
-});
 
-describe("list totals (CREAW lists)", () => {
-  it("passes the BFF's totals through for the stat tiles", async () => {
-    const { client } = clientReplying({
-      ...emptyPage,
-      totals: { ALLOCATED: 4, SUSPENSE: 2 },
-      unposted: 1,
-    });
-    expect(await createCollectionsApi(client, "t").payments({})).toMatchObject({
-      totals: { ALLOCATED: 4, SUSPENSE: 2 },
-      unposted: 1,
-    });
-  });
-
-  it("passes the money cards through exactly, and refuses a sum with cents", async () => {
-    const received = [{ currency: "KES", count: 2, amount: "9007199254740993", fee_amount: "30" }];
-    const { client } = clientReplying({ ...emptyPage, money: { received, unposted: [] } });
-    expect((await createCollectionsApi(client, "t").payments({})).money).toEqual({
-      received: [{ currency: "KES", count: 2, amount: "9007199254740993", feeAmount: "30" }],
-      unposted: [],
-    });
-    const bad = clientReplying({
-      ...emptyPage,
-      money: { received: [{ ...received[0], amount: "12.50" }], unposted: [] },
-    });
-    await expect(createCollectionsApi(bad.client, "t").payments({})).rejects.toThrow();
-  });
-});
-
-describe("received payment rows", () => {
-  it("map the payment request and reference code", async () => {
-    const withRequest = {
-      ...paymentRow,
-      request: { public_id: "r-1", merchant_transaction_id: "INV-1" },
+  it("maps the payment request link and reference code on a receipt", async () => {
+    const withRequest = paymentDetailRow({
+      request: { public_id: "r-1", merchant_transaction_id: "INV-1", status: "SUCCESS" },
       reference_code: "482913859",
-    };
-    const { client } = clientReplying({ ...emptyPage, items: [withRequest], totalItems: 1 });
-    expect((await createCollectionsApi(client, "t").payments({})).items[0]).toMatchObject({
+    });
+    const { client } = clientReplying(withRequest);
+    const detail = await createCollectionsApi(client, "t").payment("p-1");
+    expect(detail).toMatchObject({
       request: { publicId: "r-1", merchantTransactionId: "INV-1" },
       referenceCode: "482913859",
     });

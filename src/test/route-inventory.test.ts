@@ -31,7 +31,6 @@ const screenRoutes: Record<string, string[]> = {
     "(portal)/collections/messages/page.tsx",
     "(portal)/collections/payments/page.tsx",
     "(portal)/collections/payments/[publicId]/page.tsx",
-    "(portal)/collections/references/page.tsx",
     "(portal)/collections/callbacks/page.tsx",
     "(portal)/collections/callbacks/[id]/page.tsx",
     "(portal)/collections/providers/page.tsx",

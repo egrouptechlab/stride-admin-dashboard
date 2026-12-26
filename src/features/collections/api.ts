@@ -12,10 +12,6 @@ import {
   AttemptEvent,
   CollectionOptions,
   PaymentDetail,
-  PaymentListQuery,
-  PushListQuery,
-  PushPage,
-  PaymentPage,
   PaymentSummary,
   type MessageListQuery,
   type MessagePage,
@@ -28,11 +24,9 @@ import {
   type FeePlanView,
   type FeePreview,
   type CollectionsDashboard,
-  RequestPage,
   Reference,
   ReferenceDetail,
   RequestDetail,
-  RequestListQuery,
   RequestSummary,
   SuspenseCase,
   SuspenseListQuery,
@@ -62,30 +56,6 @@ const requestLink = z.object({
   status: z.string(),
 });
 
-const pushRow = z.object({
-  id: z.number(),
-  attempt_no: z.number().int(),
-  request: z.object({
-    public_id: z.string(),
-    merchant_transaction_id: z.string(),
-    status: z.string(),
-  }),
-  merchant_id: z.number().nullable(),
-  merchant_name: z.string().nullable(),
-  paybill: paybillRef,
-  provider: z.object({ code: z.string(), name: z.string() }),
-  payer_msisdn: z.string().regex(/^[1-9]\d{8,14}$/, "Expected E.164 digits"),
-  payer_msisdn_masked: masked,
-  amount: money,
-  currency: z.string(),
-  status: z.string(),
-  status_description: z.string().nullable(),
-  provider_result_code: z.string().nullable(),
-  provider_request_id: z.string().nullable(),
-  sent_at: z.string().nullable(),
-  ended_at: z.string().nullable(),
-  duration_seconds: z.number().int().nonnegative().nullable(),
-});
 const requestRow = z.object({
   public_id: z.string(),
   ...merchantLink,
@@ -354,13 +324,16 @@ const toPayment = (row: z.infer<typeof paymentRow>): PaymentSummary => ({
   ledgerPostedAt: row.ledger_posted_at,
 });
 
-/** List params shared by both lists: paging, exact filters, EAT days as UTC instants (rule 8). */
-function common(
-  query: Pick<
-    RequestListQuery,
-    "page" | "pageSize" | "status" | "paybillId" | "search" | "fromDay" | "toDay"
-  >
-): Record<string, string | number> {
+/** List params shared by several lists: paging, exact filters, EAT days as UTC instants (rule 8). */
+function common(query: {
+  page?: number;
+  pageSize?: number;
+  status?: string;
+  paybillId?: number;
+  search?: string;
+  fromDay?: string;
+  toDay?: string;
+}): Record<string, string | number> {
   const params: Record<string, string | number> = {
     page: query.page ?? 1,
     pageSize: query.pageSize ?? DEFAULT_PAGE_SIZE,
@@ -631,63 +604,6 @@ export function createCollectionsApi(client: ApiClient, token: string) {
         merchants: data.merchants,
       };
     },
-    /** STK pushes (contract → STK pushes): one page, its totals and its money cards. */
-    async pushes(query: PushListQuery): Promise<PushPage> {
-      const params = common(query);
-      if (query.merchantId) params.merchant_id = query.merchantId;
-      if (query.resultCode) params.result_code = query.resultCode;
-      const data = await get(
-        "/collections/pushes",
-        "/collections/pushes",
-        createPaginatedSchema(pushRow).extend({
-          totals: z.record(z.string(), z.number()),
-          money: moneyCardsSchema(["pushed", "paid"]),
-        }),
-        params
-      );
-      if (!data) throw new Error("Not found");
-      return {
-        ...data,
-        items: data.items.map((row) => ({
-          id: row.id,
-          attemptNo: row.attempt_no,
-          request: {
-            publicId: row.request.public_id,
-            merchantTransactionId: row.request.merchant_transaction_id,
-            status: row.request.status,
-          },
-          merchantId: row.merchant_id,
-          merchantName: row.merchant_name,
-          paybill: row.paybill,
-          provider: row.provider,
-          payerMsisdn: row.payer_msisdn,
-          payerMasked: row.payer_msisdn_masked,
-          amount: row.amount,
-          currency: row.currency,
-          status: row.status,
-          statusDescription: row.status_description,
-          resultCode: row.provider_result_code,
-          providerRequestId: row.provider_request_id,
-          sentAt: row.sent_at,
-          endedAt: row.ended_at,
-          durationSeconds: row.duration_seconds,
-        })),
-        money: toMoneyCards(data.money),
-      };
-    },
-    async requests(query: RequestListQuery): Promise<RequestPage> {
-      const data = await get(
-        "/collections/requests",
-        "/collections/requests",
-        createPaginatedSchema(requestRow).extend({
-          totals: z.record(z.string(), z.number()),
-          money: moneyCardsSchema(["requested", "paid"]),
-        }),
-        common(query)
-      );
-      if (!data) throw new Error("Not found");
-      return { ...data, items: data.items.map(toRequest), money: toMoneyCards(data.money) };
-    },
     async request(publicId: string): Promise<RequestDetail | null> {
       const row = await get(
         `/collections/requests/${encodeURIComponent(publicId)}`,
@@ -721,25 +637,6 @@ export function createCollectionsApi(client: ApiClient, token: string) {
           webhooks: row.webhooks.map(toWebhook),
         }
       );
-    },
-    async payments(query: PaymentListQuery): Promise<PaymentPage> {
-      const params = common(query);
-      if (query.merchantId) params.merchant_id = query.merchantId;
-      if (query.currency) params.currency = query.currency;
-      if (query.source) params.source = query.source;
-      if (query.posted) params.posted = query.posted === "yes" ? "true" : "false";
-      const data = await get(
-        "/collections/payments",
-        "/collections/payments",
-        createPaginatedSchema(paymentRow).extend({
-          totals: z.record(z.string(), z.number()),
-          unposted: z.number(),
-          money: moneyCardsSchema(["received", "unposted"]),
-        }),
-        params
-      );
-      if (!data) throw new Error("Not found");
-      return { ...data, items: data.items.map(toPayment), money: toMoneyCards(data.money) };
     },
     async payment(publicId: string): Promise<PaymentDetail | null> {
       const row = await get(
@@ -1322,10 +1219,7 @@ const api = () => withSessionApi(createCollectionsApi);
 /** Server-side reads for the collections pages. */
 export const collectionsApi = {
   options: async () => (await api()).options(),
-  requests: async (query: RequestListQuery) => (await api()).requests(query),
   request: async (publicId: string) => (await api()).request(publicId),
-  payments: async (query: PaymentListQuery) => (await api()).payments(query),
-  pushes: async (query: PushListQuery) => (await api()).pushes(query),
   payment: async (publicId: string) => (await api()).payment(publicId),
   suspenseCases: async (query: SuspenseListQuery) => (await api()).suspenseCases(query),
   suspenseCase: async (id: number) => (await api()).suspenseCase(id),

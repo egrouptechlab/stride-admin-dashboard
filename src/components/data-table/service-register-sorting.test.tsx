@@ -1,8 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { PaymentRegister } from "@/features/collections/components/registers";
 import { SuspenseQueue } from "@/features/collections/components/suspense-queue";
-import type { PaymentPage, SuspensePage } from "@/features/collections/model";
+import type { SuspensePage } from "@/features/collections/model";
 import { AccountsRegister } from "@/features/finance/service/components/accounts-register";
 import { BalancesRegister } from "@/features/finance/service/components/balances-register";
 import {
@@ -16,11 +15,6 @@ import {
 // No list sends a sort to its service: these tables sort the rows they already hold.
 const load = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("@/features/collections/actions", () => ({
-  loadPaymentsPageAction: load,
-  loadPushesPageAction: load,
-  loadRequestsPageAction: load,
-}));
 vi.mock("@/features/collections/suspense-actions", () => ({ loadSuspensePageAction: load }));
 vi.mock("@/features/finance/service/actions", () => ({
   loadAccountsAction: load,
@@ -54,48 +48,6 @@ async function expectNoReload() {
   await new Promise((resolve) => setTimeout(resolve, 20));
   expect(load).not.toHaveBeenCalled();
 }
-
-it("sorts the payments on screen, amounts by value", async () => {
-  const payment = (id: number, receipt: string, amount: string) => ({
-    publicId: `p${id}`,
-    receipt,
-    paybill: { id: 1, shortcode: "123456" },
-    request: null,
-    referenceCode: null,
-    source: "C2B",
-    amount,
-    netAmount: amount,
-    feeAmount: "0",
-    currency: "KES",
-    status: "ALLOCATED",
-    merchantName: "Acme",
-    serviceCode: null,
-    receivedAt: `2026-12-0${id}T08:00:00Z`,
-    ledgerEntryId: 1,
-  });
-  const receipts = ["RCPTB", "RCPTA", "RCPTC"];
-  const initial = {
-    ...paging,
-    items: [payment(3, "RCPTB", "900"), payment(2, "RCPTA", "10000"), payment(1, "RCPTC", "50")],
-    totals: {},
-    unposted: 0,
-    money: { received: [], unposted: [] },
-  } as unknown as PaymentPage;
-  render(
-    <PaymentRegister initial={initial} initialQuery={{ page: 1, pageSize: 10 }} paybills={[]} />
-  );
-  expect(orderAfterClicking("Received payments", "^Amount", receipts)).toEqual([
-    "RCPTC",
-    "RCPTB",
-    "RCPTA",
-  ]);
-  expect(orderAfterClicking("Received payments", "^Received", receipts)).toEqual([
-    "RCPTC",
-    "RCPTA",
-    "RCPTB",
-  ]);
-  await expectNoReload();
-});
 
 it("sorts the suspense cases on screen, closed ones last by SLA", async () => {
   const suspenseCase = (id: number, receipt: string, status: string) => ({

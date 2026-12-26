@@ -192,71 +192,12 @@ export interface CollectionPage<T> {
   totalPages: number;
 }
 
-interface CommonQuery {
-  page?: number;
-  pageSize?: number;
-  status?: string;
-  paybillId?: number;
-  search?: string;
-  /** EAT calendar days, `YYYY-MM-DD`, both inclusive. */
-  fromDay?: string;
-  toDay?: string;
-}
-
-export type RequestListQuery = CommonQuery;
-
-/** Lists that feed stat tiles carry the BFF's counts over the whole list. */
-export interface RequestPage extends CollectionPage<RequestSummary> {
-  totals: Record<string, number>;
-  /** Money cards, over the filtered list (contract → Lists → Money cards). */
-  money: Record<"requested" | "paid", MoneySum[]>;
-}
-export interface PaymentPage extends CollectionPage<PaymentSummary> {
-  totals: Record<string, number>;
-  /** Received payments with no ledger entry yet. */
-  unposted: number;
-  money: Record<"received" | "unposted", MoneySum[]>;
-}
-
-export interface PaymentListQuery extends CommonQuery {
-  /** A merchant and an ISO currency: dashboard figures (COL-08) open the list on them. */
-  merchantId?: number;
-  currency?: string;
-  source?: "" | "PUSH" | "C2B";
-  /** Posted to the ledger: "yes", "no" or any. */
-  posted?: "" | "yes" | "no";
-}
-
 // Labels for the backend's status enums (decided 2026-11-12); any other value shows as-is.
-
-export const REQUEST_LOOKS: StatusLooks = {
-  PENDING: { label: "Pending", tone: "warning" },
-  SUCCESS: { label: "Paid", tone: "success" },
-  FAILED: { label: "Failed", tone: "danger" },
-  EXPIRED: { label: "Expired", tone: "neutral" },
-  CANCELLED: { label: "Cancelled", tone: "neutral" },
-};
-
-export const ATTEMPT_LOOKS: StatusLooks = {
-  CREATED: { label: "Created", tone: "neutral" },
-  SENT: { label: "Sent", tone: "info" },
-  SUCCESS: { label: "Success", tone: "success" },
-  FAILED: { label: "Failed", tone: "danger" },
-  TIMED_OUT: { label: "Timed out", tone: "warning" },
-  CANCELLED_BY_USER: { label: "Cancelled by customer", tone: "neutral" },
-};
 
 export const PAYMENT_LOOKS: StatusLooks = {
   ALLOCATED: { label: "Allocated", tone: "success" },
   SUSPENSE: { label: "In suspense", tone: "warning" },
   REFUNDED: { label: "Refunded", tone: "neutral" },
-};
-
-export const REFERENCE_LOOKS: StatusLooks = {
-  ACTIVE: { label: "Active", tone: "info" },
-  CONSUMED: { label: "Used", tone: "success" },
-  EXPIRED: { label: "Expired", tone: "neutral" },
-  CANCELLED: { label: "Cancelled", tone: "neutral" },
 };
 
 export const WEBHOOK_LOOKS: StatusLooks = {
@@ -629,49 +570,3 @@ export interface CollectionsFigures {
 }
 
 export type { MoneyCount } from "@/lib/dashboard-series";
-
-// STK pushes (contract → STK pushes): every push attempt, read-only.
-
-export interface PushListQuery {
-  page?: number;
-  pageSize?: number;
-  status?: string;
-  merchantId?: number;
-  paybillId?: number;
-  /** The provider's result code, exactly as it sent it. */
-  resultCode?: string;
-  search?: string;
-  /** EAT calendar days, `YYYY-MM-DD`, both inclusive, on when the push was sent. */
-  fromDay?: string;
-  toDay?: string;
-}
-
-export interface PushRow {
-  id: number;
-  attemptNo: number;
-  request: { publicId: string; merchantTransactionId: string; status: string };
-  merchantId: number | null;
-  merchantName: string | null;
-  paybill: PaybillRef;
-  provider: { code: string; name: string };
-  /** Full number, as on payment requests (decided 2026-11-13). */
-  payerMsisdn: string;
-  payerMasked: string;
-  amount: string;
-  currency: string;
-  status: string;
-  statusDescription: string | null;
-  resultCode: string | null;
-  providerRequestId: string | null;
-  sentAt: string | null;
-  /** Null while the push is live. */
-  endedAt: string | null;
-  durationSeconds: number | null;
-}
-
-export interface PushPage extends CollectionPage<PushRow> {
-  /** Per status, over the whole list. */
-  totals: Record<string, number>;
-  /** Over the filtered list. */
-  money: Record<"pushed" | "paid", MoneySum[]>;
-}
