@@ -57,8 +57,8 @@ describe("LiveApiTransport", () => {
     const result = await new LiveApiTransport("https://example.test/api/v1", 2500).request(
       {
         method: "GET",
-        path: "/participants",
-        routeTemplate: "/participants",
+        path: "/merchants",
+        routeTemplate: "/merchants",
         query: { page: 1, active: false, missing: undefined },
         token: "secret",
         correlationId: "req-123",
@@ -69,7 +69,7 @@ describe("LiveApiTransport", () => {
     expect(result.data.id).toBe(7);
     expect(fetchSpy).toHaveBeenCalledOnce();
     const [url, init] = fetchSpy.mock.calls[0] as [URL, RequestInit];
-    expect(url.toString()).toBe("https://example.test/api/v1/participants?page=1&active=false");
+    expect(url.toString()).toBe("https://example.test/api/v1/merchants?page=1&active=false");
     expect(init).toMatchObject({ method: "GET", cache: "no-store" });
     expect(init.headers).toMatchObject({
       Authorization: "Bearer secret",
@@ -110,8 +110,8 @@ describe("LiveApiTransport", () => {
       new LiveApiTransport("https://example.test").request(
         {
           method: "GET",
-          path: "/participants",
-          routeTemplate: "/participants",
+          path: "/merchants",
+          routeTemplate: "/merchants",
           correlationId: "req-http",
         },
         z.unknown()
@@ -177,16 +177,16 @@ describe("LiveApiTransport", () => {
     await new LiveApiTransport("https://example.test").request(
       {
         method: "GET",
-        path: "/participants/1",
-        routeTemplate: "/participants/:id",
+        path: "/merchants/1",
+        routeTemplate: "/merchants/:id",
         correlationId: "req-789",
       },
       z.object({ ok: z.boolean() })
     );
 
-    expect(String(fetchSpy.mock.calls[0][0])).toContain("/participants/1");
-    expect(JSON.stringify(logSpy.mock.calls)).toContain("/participants/:id");
-    expect(JSON.stringify(logSpy.mock.calls)).not.toContain("/participants/1");
+    expect(String(fetchSpy.mock.calls[0][0])).toContain("/merchants/1");
+    expect(JSON.stringify(logSpy.mock.calls)).toContain("/merchants/:id");
+    expect(JSON.stringify(logSpy.mock.calls)).not.toContain("/merchants/1");
   });
 
   it("logs the duration of a live call", async () => {
@@ -197,14 +197,14 @@ describe("LiveApiTransport", () => {
     );
 
     await new LiveApiTransport("https://api.example.test").request(
-      { method: "GET", path: "/dashboard", routeTemplate: "/dashboard", correlationId: "req-live" },
+      { method: "GET", path: "/roles", routeTemplate: "/roles", correlationId: "req-live" },
       z.object({ ok: z.boolean() })
     );
 
     expect(logSpy).toHaveBeenCalledWith(
       "[api]",
       expect.objectContaining({
-        feature: "dashboard",
+        feature: "roles",
         outcome: "success",
         durationMs: expect.any(Number),
       })
@@ -221,8 +221,8 @@ describe("LiveApiTransport", () => {
       new LiveApiTransport("https://example.test").request(
         {
           method: "GET",
-          path: "/participants",
-          routeTemplate: "/participants",
+          path: "/merchants",
+          routeTemplate: "/merchants",
           correlationId: "req-timeout",
         },
         z.unknown()
@@ -240,8 +240,8 @@ describe("LiveApiTransport", () => {
       new LiveApiTransport("https://example.test").request(
         {
           method: "GET",
-          path: "/participants",
-          routeTemplate: "/participants",
+          path: "/merchants",
+          routeTemplate: "/merchants",
           correlationId: "req-invalid",
         },
         z.object({ id: z.number() })
@@ -259,14 +259,14 @@ describe("injected API boundary", () => {
     const result = await client.request(
       {
         method: "POST",
-        path: "/participants",
-        routeTemplate: "/participants",
+        path: "/merchants",
+        routeTemplate: "/merchants",
         body: { firstName: "Faith" },
       },
       z.object({ id: z.string(), count: z.number() })
     );
 
-    expect(result).toEqual({ id: "/participants", count: 2 });
+    expect(result).toEqual({ id: "/merchants", count: 2 });
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
@@ -277,8 +277,8 @@ describe("injected API boundary", () => {
       transport.request(
         {
           method: "GET",
-          path: "/participants",
-          routeTemplate: "/participants",
+          path: "/merchants",
+          routeTemplate: "/merchants",
           correlationId: "req-invalid-mock",
         },
         z.object({ id: z.number() })
@@ -296,8 +296,8 @@ describe("injected API boundary", () => {
       transport.request(
         {
           method: "PATCH",
-          path: "/participants/1",
-          routeTemplate: "/participants/:id",
+          path: "/merchants/1",
+          routeTemplate: "/merchants/:id",
           correlationId: "req-456",
         },
         z.unknown()
@@ -307,12 +307,12 @@ describe("injected API boundary", () => {
       "[api]",
       expect.objectContaining({
         correlationId: "req-456",
-        routeTemplate: "/participants/:id",
+        routeTemplate: "/merchants/:id",
         outcome: "error",
         durationMs: expect.any(Number),
       })
     );
-    expect(JSON.stringify(logSpy.mock.calls)).not.toContain("/participants/1");
+    expect(JSON.stringify(logSpy.mock.calls)).not.toContain("/merchants/1");
   });
 
   it("generates a correlation ID before handing a request to a transport", async () => {
@@ -325,7 +325,7 @@ describe("injected API boundary", () => {
     );
 
     await client.request(
-      { method: "GET", path: "/participants/1", routeTemplate: "/participants/:id" },
+      { method: "GET", path: "/merchants/1", routeTemplate: "/merchants/:id" },
       z.object({ ok: z.boolean() })
     );
 
@@ -345,8 +345,8 @@ describe("injected API boundary", () => {
     await client.request(
       {
         method: "GET",
-        path: "/participants/1",
-        routeTemplate: "/participants/:id",
+        path: "/merchants/1",
+        routeTemplate: "/merchants/:id",
         correlationId: "upstream-123",
       },
       z.object({ ok: z.boolean() })
@@ -362,8 +362,8 @@ describe("injected API boundary", () => {
     await transport.request(
       {
         method: "GET",
-        path: "/participants/abc123",
-        routeTemplate: "/participants/abc123" as never,
+        path: "/merchants/abc123",
+        routeTemplate: "/merchants/abc123" as never,
         correlationId: "req-unknown",
       },
       z.object({ ok: z.boolean() })
@@ -371,6 +371,6 @@ describe("injected API boundary", () => {
 
     const serialized = JSON.stringify(logSpy.mock.calls);
     expect(serialized).toContain("[invalid-route-template]");
-    expect(serialized).not.toContain("/participants/abc123");
+    expect(serialized).not.toContain("/merchants/abc123");
   });
 });

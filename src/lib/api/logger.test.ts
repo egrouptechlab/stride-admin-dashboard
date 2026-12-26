@@ -9,7 +9,7 @@ describe("logApiOperation", () => {
 
     logApiOperation({
       method: "POST",
-      routeTemplate: "/participants",
+      routeTemplate: "/merchants",
       correlationId: "req-123",
       details: {
         password: "pw",
@@ -40,13 +40,13 @@ describe("logApiOperation", () => {
   });
 
   it.each([
-    "/participants/abc123",
-    "/participants/1",
-    "/participants/p1",
-    "/grants/g2",
-    "/referrals/f3",
-    "/participants/550e8400-e29b-41d4-a716-446655440000",
-    "/participants/abcdef0123456789",
+    "/merchants/abc123",
+    "/merchants/1",
+    "/merchants/p1",
+    "/payouts/g2",
+    "/collections/f3",
+    "/merchants/550e8400-e29b-41d4-a716-446655440000",
+    "/merchants/abcdef0123456789",
     "/admin/lookups/:table",
   ])("replaces unknown route template %s with a fixed marker", (routeTemplate) => {
     const spy = vi.spyOn(console, "info").mockImplementation(() => {});
@@ -61,9 +61,9 @@ describe("logApiOperation", () => {
   it("logs an exact known catalogue route", () => {
     const spy = vi.spyOn(console, "info").mockImplementation(() => {});
 
-    logApiOperation({ method: "GET", routeTemplate: "/lookups/:table" });
+    logApiOperation({ method: "GET", routeTemplate: "/payouts/dashboard" });
 
-    expect(JSON.stringify(spy.mock.calls[0])).toContain("/lookups/:table");
+    expect(JSON.stringify(spy.mock.calls[0])).toContain("/payouts/dashboard");
   });
 
   it("names the feature, operation, result and duration of each call", () => {
@@ -71,7 +71,7 @@ describe("logApiOperation", () => {
 
     logApiOperation({
       method: "PATCH",
-      routeTemplate: "/admin/users/:id",
+      routeTemplate: "/users/:id",
       correlationId: "req-9",
       outcome: "success",
       durationMs: 12.6,
@@ -80,8 +80,8 @@ describe("logApiOperation", () => {
     expect(spy).toHaveBeenCalledWith(
       "[api]",
       expect.objectContaining({
-        feature: "admin",
-        operation: "PATCH /admin/users/:id",
+        feature: "users",
+        operation: "PATCH /users/:id",
         correlationId: "req-9",
         outcome: "success",
         durationMs: 13,
