@@ -302,17 +302,13 @@ describe("IdentityTransport", () => {
     const fallback: ApiTransport = { request: vi.fn().mockResolvedValue("fallback") };
     const routed = new IdentityRoutedTransport(identity, fallback);
     const schema = z.unknown();
-    for (const routeTemplate of [
-      "/merchants/:id/collection",
-      "/merchants/:id/payout",
-      "/merchants/:id/features",
-    ] as const)
+    for (const routeTemplate of ["/merchants/:id/collection", "/merchants/:id/payout"] as const)
       await routed.request(
         { method: "GET", path: "/x", routeTemplate, correlationId: "t" },
         schema
       );
     expect(identity.request).not.toHaveBeenCalled();
-    expect(fallback.request).toHaveBeenCalledTimes(3);
+    expect(fallback.request).toHaveBeenCalledTimes(2);
   });
 
   it("sends the audit log routes to identity", async () => {

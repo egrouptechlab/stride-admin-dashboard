@@ -11,7 +11,7 @@ export const API_ROUTE_TEMPLATES = [
   "/auth/logout",
   "/auth/me",
   "/auth/change-password",
-  // PSP BFF (docs/psp-api-contract.md): staff and roles, audit, search.
+  // PSP BFF (docs/psp-api-contract.md): staff and roles, audit.
   "/users",
   "/users/:id",
   "/users/:id/status",
@@ -29,7 +29,6 @@ export const API_ROUTE_TEMPLATES = [
   "/audit-logs",
   "/audit-logs/options",
   "/audit-logs/:id",
-  "/search",
   // Onboarding (contract → Onboarding — /merchants).
   "/merchants",
   "/merchants/options",
@@ -43,7 +42,6 @@ export const API_ROUTE_TEMPLATES = [
   "/merchants/:id/documents/:docId/review",
   "/merchants/:id/checks",
   "/merchants/:id/kyb",
-  "/merchants/:id/features",
   "/merchants/:id/resync",
   // Onboarding setup and access (contract → Onboarding setup and access, ONB-07 to ONB-10).
   "/merchants/:id/collection",

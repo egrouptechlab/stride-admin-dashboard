@@ -1,8 +1,8 @@
 /**
  * The portal routes identity-service serves itself when `IDENTITY_API_BASE_URL` is set
  * (stride-identity-service: AuthController, UserController, RoleCatalogueController,
- * Merchant*Controller, AuditLogController, ReferenceDeliveryController). Merchant setup routes stay out: Collection
- * and Payout own that setup (ONB-07/08) and identity has no `/features` route (ONB-06).
+ * Merchant*Controller, AuditLogController, ReferenceDeliveryController). Merchant setup routes stay out:
+ * Collection and Payout own that setup (ONB-07/08).
  */
 export const IDENTITY_ROUTE_TEMPLATES = new Set<string>([
   "/auth/login",
