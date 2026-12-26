@@ -771,3 +771,77 @@ export interface MerchantOption {
   id: number;
   label: string;
 }
+
+// ── Paybill messages (COL-03) ───────────────────────────────────────────────────────────────
+
+/** A raw provider paybill message, read-only, from `GET /reports/messages`. */
+export interface MessageRow {
+  id: number;
+  collectionAccountId: number;
+  shortcode: string;
+  paybillName: string | null;
+  stage: string;
+  providerTransactionId: string;
+  amount: string | null;
+  billRef: string | null;
+  payerMsisdn: string | null;
+  payerFirstName: string | null;
+  providerTime: string | null;
+  decision: string;
+  reasonCode: string | null;
+  createdAt: string;
+}
+
+export type MessagePage = ServicePage<MessageRow>;
+
+export const MESSAGE_STAGES = ["VALIDATION", "CONFIRMATION"] as const;
+export const MESSAGE_DECISIONS = ["ACCEPTED", "SUSPENSE"] as const;
+
+export const MESSAGE_DECISION_LOOKS: StatusLooks = {
+  ACCEPTED: { label: "Accepted", tone: "success" },
+  SUSPENSE: { label: "Suspense", tone: "warning" },
+};
+
+export interface MessageQuery {
+  fromDay: string;
+  toDay: string;
+  collectionAccountId: string;
+  stage: string;
+  decision: string;
+  reasonCode: string;
+  search: string;
+  /** 1-based, as the pager shows it. */
+  page: number;
+  pageSize: number;
+}
+
+/** The last 7 UTC days, today included. */
+export function defaultMessageQuery(now: Date = new Date()): MessageQuery {
+  const from = new Date(now.getTime() - 6 * 86_400_000);
+  return {
+    fromDay: utcDay(from),
+    toDay: utcDay(now),
+    collectionAccountId: "",
+    stage: "",
+    decision: "",
+    reasonCode: "",
+    search: "",
+    page: 1,
+    pageSize: 25,
+  };
+}
+
+/** The service's query parameters for the message report. Empty filters are left out. */
+export function toMessageParams(query: MessageQuery): Record<string, string> {
+  const params: Record<string, string> = {};
+  if (query.fromDay) params.from = query.fromDay;
+  if (query.toDay) params.to = query.toDay;
+  if (query.collectionAccountId) params.collectionAccountId = query.collectionAccountId;
+  if (query.stage) params.stage = query.stage;
+  if (query.decision) params.decision = query.decision;
+  if (query.reasonCode) params.reasonCode = query.reasonCode;
+  if (query.search.trim()) params.search = query.search.trim();
+  params.page = String(query.page - 1);
+  params.size = String(Math.min(Math.max(query.pageSize, 1), MAX_SERVICE_PAGE_SIZE));
+  return params;
+}

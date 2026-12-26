@@ -19,6 +19,7 @@ import {
   type LookupEndpoint,
   type LookupRow,
   type LookupSource,
+  type MessagePage,
   type ServiceError,
   type ServicePage,
 } from "./model";
@@ -29,6 +30,7 @@ import {
   currencySchema,
   feePlanSchema,
   feePlanTierSchema,
+  messageRowSchema,
   pageSchema,
   paymentRequestRowSchema,
   receiptRowSchema,
@@ -55,6 +57,33 @@ export function serviceError(endpoint: string, error: unknown): ServiceError {
     body: known ? (error.body ?? null) : null,
   };
 }
+
+function createMessagesApi(client: ApiClient, token: string) {
+  return {
+    /** `GET /reports/messages`: raw paybill messages (COL-03), the dashboard key, read-only. */
+    messages(query: Record<string, string>): Promise<ServiceRead<MessagePage>> {
+      return read("messages", async () => {
+        const { payload } = await client.request(
+          {
+            method: "GET",
+            path: "/reports/messages",
+            routeTemplate: "/reports/messages",
+            query,
+            token,
+          },
+          envelope(pageSchema)
+        );
+        return {
+          ...payload,
+          records: payload.records.map((record) => messageRowSchema.parse(record)),
+        };
+      });
+    },
+  };
+}
+
+/** The messages api for the signed-in user. */
+export const messagesApi = () => withSessionApi(createMessagesApi);
 
 /*
  * collection-service's back-office lookup routes (GET /reports/payment-requests,

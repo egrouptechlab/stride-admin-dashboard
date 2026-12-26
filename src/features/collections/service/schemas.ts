@@ -180,6 +180,41 @@ export const chargeReportQuerySchema = z
     path: ["toDay"],
   });
 
+/** The message report's filters, as the browser sends them to the read action. */
+export const messageQuerySchema = z
+  .object({
+    fromDay: day,
+    toDay: day,
+    collectionAccountId: z.string().regex(/^\d{0,19}$/, "Choose a paybill from the list"),
+    stage: z.enum(["", "VALIDATION", "CONFIRMATION"]),
+    decision: z.enum(["", "ACCEPTED", "SUSPENSE"]),
+    reasonCode: z.string().regex(/^[A-Z_]{0,40}$/),
+    search: z.string().trim().max(64),
+    page: z.number().int().min(1).max(100_000),
+    pageSize: z.number().int().min(1).max(MAX_SERVICE_PAGE_SIZE),
+  })
+  .refine((query) => !query.fromDay || !query.toDay || query.toDay >= query.fromDay, {
+    message: "The range ends before it starts",
+    path: ["toDay"],
+  });
+
+export const messageRowSchema = z.object({
+  id: z.number().int(),
+  collectionAccountId: z.number().int(),
+  shortcode: z.string(),
+  paybillName: text,
+  stage: z.string(),
+  providerTransactionId: z.string(),
+  amount,
+  billRef: text,
+  payerMsisdn: text,
+  payerFirstName: text,
+  providerTime: text,
+  decision: z.string(),
+  reasonCode: text,
+  createdAt: z.string(),
+});
+
 const id = z.number().int();
 const exact = z
   .string()

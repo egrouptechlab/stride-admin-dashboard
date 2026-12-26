@@ -3,12 +3,14 @@
 import { PERMISSIONS } from "@/lib/auth/catalog";
 import { hasPermission } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session-server";
-import { lookupApi } from "./api";
+import { lookupApi, messagesApi } from "./api";
 import {
   type ChargeReportPage,
   type LookupPage,
   type LookupSummary,
+  type MessagePage,
   type ServiceError,
+  toMessageParams,
 } from "./model";
 import { loadOverview } from "./overview";
 import {
@@ -19,7 +21,7 @@ import {
   type OverviewSelection,
 } from "./overview-model";
 import { loadChargeReport, loadCounts, loadLookupPage } from "./report";
-import { chargeReportQuerySchema, lookupQuerySchema } from "./schemas";
+import { chargeReportQuerySchema, lookupQuerySchema, messageQuerySchema } from "./schemas";
 
 type Reply<T> =
   { success: true; data: T } | { success: false; message: string; error?: ServiceError };
@@ -89,6 +91,18 @@ export async function loadChargeReportAction(input: unknown): Promise<Reply<Char
   if (!parsed.success)
     return { success: false, message: parsed.error.issues[0]?.message ?? "Check the filters" };
   const page = await loadChargeReport(await lookupApi(), parsed.data);
+  return page.ok
+    ? { success: true, data: page.data }
+    : { success: false, message: page.error.message, error: page.error };
+}
+
+/** One page of raw paybill messages (COL-03). */
+export async function loadMessagesPageAction(input: unknown): Promise<Reply<MessagePage>> {
+  if (!(await allowed())) return { success: false, message: "You can't view paybill messages" };
+  const parsed = messageQuerySchema.safeParse(input);
+  if (!parsed.success)
+    return { success: false, message: parsed.error.issues[0]?.message ?? "Check the filters" };
+  const page = await (await messagesApi()).messages(toMessageParams(parsed.data));
   return page.ok
     ? { success: true, data: page.data }
     : { success: false, message: page.error.message, error: page.error };

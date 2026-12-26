@@ -21,6 +21,10 @@ export const COLLECTION_SERVICE_ROUTES: ReadonlySet<ApiRouteTemplate> = new Set(
   "/reports/received-payments",
   "/reports/received-payments/:publicId",
   "/reports/payment-request-charges",
+  "/reports/messages",
+  "/reports/webhooks",
+  "/reports/webhooks/:id",
+  "/webhooks/:id/resend",
   "/config/fee-plans",
   "/config/fee-plans/:id",
   "/config/fee-plans/:id/tiers",
@@ -144,9 +148,9 @@ export function collectionServiceSettings(
     dashboardApiKey: env.COLLECTION_SERVICE_DASHBOARD_API_KEY ?? "",
     label: "collection-service",
     envPrefix: "COLLECTION_SERVICE",
-    // Reports read with the dashboard key too, but only /config takes writes.
-    keyedPrefixes: ["/config/", "/reports/"],
-    writablePrefixes: ["/config/"],
+    // Reports read with the dashboard key too; /webhooks/:id/resend is the one write outside /config.
+    keyedPrefixes: ["/config/", "/reports/", "/webhooks/"],
+    writablePrefixes: ["/config/", "/webhooks/"],
     exactKeys: EXACT_KEYS,
   };
 }
