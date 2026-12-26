@@ -35,7 +35,7 @@ const meSchema = z.object({
       }),
       grants: z.array(z.object({ permissionCode: z.string() })),
       roles: z.array(z.string()).default([]),
-      organisationId: z.number().optional(),
+      organisation_id: z.number().optional(),
     }),
     z.null(),
   ]),
@@ -60,7 +60,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
       meSchema
     );
     if (!response.success || !response.data) return null;
-    const { user, grants, roles, organisationId } = response.data;
+    const { user, grants, roles, organisation_id: organisationId } = response.data;
     return { user: toPortalSessionUser(user, roles, organisationId), grants };
   } catch {
     return null;

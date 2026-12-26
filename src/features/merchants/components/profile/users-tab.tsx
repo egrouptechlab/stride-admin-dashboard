@@ -153,11 +153,13 @@ export function UsersTab({
                   {user.statusDescription && (
                     <p className="text-note text-psp-muted">Reason: {user.statusDescription}</p>
                   )}
-                  <p className="flex flex-wrap items-center gap-1.5 text-note text-psp-muted">
-                    Portal access
-                    <StatusBadge tone={portalLook.tone}>{portalLook.label}</StatusBadge>
-                  </p>
-                  {user.portalAccessStatusDescription && (
+                  {identityMode && (
+                    <p className="flex flex-wrap items-center gap-1.5 text-note text-psp-muted">
+                      Portal access
+                      <StatusBadge tone={portalLook.tone}>{portalLook.label}</StatusBadge>
+                    </p>
+                  )}
+                  {identityMode && user.portalAccessStatusDescription && (
                     <p className="text-note text-psp-muted">
                       Portal access reason: {user.portalAccessStatusDescription}
                     </p>
@@ -212,17 +214,23 @@ export function UsersTab({
                               onSelect: () => setActing({ user, action: "PASSWORD_CHANGE" }),
                             },
                           ]),
-                      user.portalAccessStatus === "ACTIVE"
-                        ? {
-                            label: "Block portal access",
-                            icon: Ban,
-                            onSelect: () => setActing({ user, action: "BLOCK_PORTAL_ACCESS" }),
-                          }
-                        : {
-                            label: "Grant portal access",
-                            icon: Globe,
-                            onSelect: () => setActing({ user, action: "GRANT_PORTAL_ACCESS" }),
-                          },
+                      ...(identityMode
+                        ? [
+                            user.portalAccessStatus === "ACTIVE"
+                              ? {
+                                  label: "Block portal access",
+                                  icon: Ban,
+                                  onSelect: () =>
+                                    setActing({ user, action: "BLOCK_PORTAL_ACCESS" as const }),
+                                }
+                              : {
+                                  label: "Grant portal access",
+                                  icon: Globe,
+                                  onSelect: () =>
+                                    setActing({ user, action: "GRANT_PORTAL_ACCESS" as const }),
+                                },
+                          ]
+                        : []),
                       {
                         label: "Remove from merchant",
                         icon: Trash2,
@@ -351,7 +359,7 @@ function confirmCopy(user: MerchantUserView, action: UserAction, merchant: strin
     case "GRANT_PORTAL_ACCESS":
       return {
         title: `Grant ${user.name} portal access?`,
-        effect: `${user.name} can sign in to the merchant portal again. This is account-wide: it applies to every merchant ${user.name} belongs to, not just ${merchant}.`,
+        effect: `${user.name} can sign in to the merchant portal. This is account-wide: it applies to every merchant ${user.name} belongs to, not just ${merchant}.`,
         label: "Grant portal access",
         done: `Portal access granted to ${user.name}`,
       };

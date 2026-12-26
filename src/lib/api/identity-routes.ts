@@ -36,6 +36,7 @@ export const IDENTITY_ROUTE_TEMPLATES = new Set<string>([
   "/merchants/:id/users",
   "/merchants/:id/users/:userId",
   "/merchants/:id/users/:userId/status",
+  "/merchants/:id/users/:userId/portal-access",
   "/merchants/:id/users/:userId/unlock",
   "/merchants/:id/users/:userId/password-change",
   "/merchants/:id/users/:userId/resend-credentials",

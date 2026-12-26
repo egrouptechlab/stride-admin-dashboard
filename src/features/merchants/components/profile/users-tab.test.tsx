@@ -61,12 +61,31 @@ describe("UsersTab: Portal access column and action", () => {
           user({ id: 3, name: "Blake Blocked", portalAccessStatus: "BLOCKED" }),
         ])}
         canEdit={false}
+        identityMode
         onDone={vi.fn()}
       />
     );
     expect(screen.getByText("Not granted")).toBeTruthy();
     expect(screen.getByText("Allowed")).toBeTruthy();
     expect(screen.getByText("Blocked")).toBeTruthy();
+  });
+
+  it("hides the column and action when not in identity mode, since the endpoint doesn't exist on the BFF", async () => {
+    render(
+      <UsersTab
+        profile={profile}
+        users={usersList([user({ portalAccessStatus: "ACTIVE" })])}
+        canEdit
+        onDone={vi.fn()}
+      />
+    );
+    expect(screen.queryByText("Portal access")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Actions for Amani Juma" }));
+    expect(
+      await screen.findByRole("menuitem", { name: "Change roles" })
+    ).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "Block portal access" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Grant portal access" })).toBeNull();
   });
 
   it("blocks portal access with a reason, warning it affects every merchant", async () => {
@@ -80,6 +99,7 @@ describe("UsersTab: Portal access column and action", () => {
         profile={profile}
         users={usersList([user({ portalAccessStatus: "ACTIVE" })])}
         canEdit
+        identityMode
         onDone={onDone}
       />
     );
@@ -113,6 +133,7 @@ describe("UsersTab: Portal access column and action", () => {
         profile={profile}
         users={usersList([user({ portalAccessStatus: "BLOCKED" })])}
         canEdit
+        identityMode
         onDone={onDone}
       />
     );

@@ -285,6 +285,23 @@ describe("IdentityTransport", () => {
     expect(fallback.request).not.toHaveBeenCalled();
   });
 
+  it("sends a merchant portal-access change to identity, not the other transport", async () => {
+    const identity: ApiTransport = { request: vi.fn().mockResolvedValue("identity") };
+    const fallback: ApiTransport = { request: vi.fn() };
+    const routed = new IdentityRoutedTransport(identity, fallback);
+    await routed.request(
+      {
+        method: "POST",
+        path: "/x",
+        routeTemplate: "/merchants/:id/users/:userId/portal-access",
+        correlationId: "t",
+      },
+      z.unknown()
+    );
+    expect(identity.request).toHaveBeenCalledTimes(1);
+    expect(fallback.request).not.toHaveBeenCalled();
+  });
+
   it("reports a non-JSON failure as an HTTP error with its status", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("<html>", { status: 502 })));
     const failure = await new IdentityTransport("http://localhost:8080/api/v1")
@@ -326,17 +343,6 @@ describe("IdentityTransport", () => {
       );
     expect(identity.request).toHaveBeenCalledTimes(3);
     expect(fallback.request).not.toHaveBeenCalled();
-  });
-
-  it("keeps organisationId in camelCase, like permissionCode", () => {
-    const reply = dashboardReply({
-      resultCode: 200,
-      success: true,
-      message: "OK",
-      data: { organisationId: 9, roles: ["MERCHANT_CHECKER"] },
-      errors: null,
-    });
-    expect((reply as { data: { organisationId: number } }).data.organisationId).toBe(9);
   });
 
   it("refuses a base URL that is not HTTP(S)", () => {
