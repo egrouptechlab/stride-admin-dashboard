@@ -1,7 +1,7 @@
 /**
- * Fee plan band rules (spec COL-07; contract → Collection fee plans), shared by the form, its action
- * and the mock BFF. The portal checks a plan's shape; fees themselves are calculated only by the
- * collection service.
+ * Fee plan band rules (spec COL-07; contract → Collection fee plans), shared by the form and its
+ * action. The portal checks a plan's shape; fees themselves are calculated only by the collection
+ * service.
  */
 import { formatMoney } from "@/lib/money";
 

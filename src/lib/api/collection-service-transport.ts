@@ -8,10 +8,9 @@ import { readSessionToken } from "./session-api";
 import type { ApiRequest, ApiRouteTemplate, ApiTransport } from "./transport";
 
 /*
- * collection-service, called directly rather than through the portal BFF, and always live: these
- * routes have no mock. The portal only calls its back-office routes (`/config/**` and the
- * read-only `/reports/**`), authenticated with the dashboard key; it never poses as a merchant, so
- * it sends no `X-User-*` identity.
+ * collection-service, called directly rather than through the portal BFF. The portal only calls
+ * its back-office routes (`/config/**` and the read-only `/reports/**`), authenticated with the
+ * dashboard key; it never poses as a merchant, so it sends no `X-User-*` identity.
  */
 
 /** The routes this transport serves; everything else goes to the BFF's transport. */

@@ -1,6 +1,6 @@
 /**
- * Reference codes and posting age (spec COL-01, COL-02). Shared by the lookup form, its Server
- * Action and the mock BFF; the collection service checks codes again.
+ * Reference codes and posting age (spec COL-01, COL-02). Shared by the lookup form and its Server
+ * Action; the collection service checks codes again.
  */
 import { isDammValid } from "@/lib/damm";
 

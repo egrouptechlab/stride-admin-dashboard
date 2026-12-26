@@ -14,8 +14,6 @@ interface SignInError {
 interface SignInViewProps {
   email: string;
   onEmailChange: (value: string) => void;
-  /** Mock mode only: the demo password, so the form is ready to submit. */
-  initialPassword?: string;
   /** Carried in from another step, e.g. an expired verification code. */
   notice?: string;
   onChallenge: (channels: OtpChannels) => void;
@@ -26,12 +24,11 @@ interface SignInViewProps {
 export function SignInView({
   email,
   onEmailChange,
-  initialPassword = "",
   notice,
   onChallenge,
   onForgot,
 }: SignInViewProps) {
-  const [password, setPassword] = useState(initialPassword);
+  const [password, setPassword] = useState("");
   // Off by default: staying signed in for 12 hours is a choice, not a given, on shared computers.
   const [remember, setRemember] = useState(false);
   const [showPassword, setShowPassword] = useState(false);

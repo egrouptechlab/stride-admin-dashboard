@@ -92,7 +92,7 @@ The service trusts these headers from its gateway; until the BFF fronts it, the 
 
 ### Finance: live from finance-service
 
-The Finance workspace reads stride-finance-service (the ledger) directly, not through the BFF. Every page reads `GET /reports/**` with the dashboard key; the only writes are ops refund proposals and decisions (`/ops/refunds/**`), sent with the ops token and the signed-in user as `X-User-Id`.
+The Finance workspace reads stride-finance-service (the ledger) directly, not through the BFF. Every page reads `GET /reports/**` with the dashboard key; the writes are refund proposals and decisions (`/ops/refunds/**`) and adjustment proposals, decisions and reversals (`/ops/adjustments/**`, `/ops/entries/{id}/reversal`), sent with the ops token and the signed-in user as `X-User-Id`.
 
 | Page                       | finance-service route                                       |
 | -------------------------- | ----------------------------------------------------------- |
@@ -106,8 +106,9 @@ The Finance workspace reads stride-finance-service (the ledger) directly, not th
 | Float                      | `GET /reports/float`                                        |
 | Revenue and costs          | `GET /reports/revenue?from=&to=`                            |
 | Holds                      | `GET /reports/holds`                                        |
+| Adjustments and reversals  | `GET /ops/adjustments`, `/ops/adjustments/{id}`             |
 
-Periods are East Africa days sent as UTC instants (`from` included, `to` excluded, at most 366 days); pages count from 0 on the wire and hold 1–100 rows. Adjustments still read the in-process mock until the service has routes for them. The client is `src/lib/api/finance-service.ts`; the feature is in `src/features/finance/service/`.
+Periods are East Africa days sent as UTC instants (`from` included, `to` excluded, at most 366 days); pages count from 0 on the wire and hold 1–100 rows. The client is `src/lib/api/finance-service.ts`; the feature is in `src/features/finance/service/`.
 
 | Variable                            | Default | Purpose                                                                          |
 | ----------------------------------- | ------- | -------------------------------------------------------------------------------- |

@@ -1,7 +1,7 @@
 /**
  * The PSP's permission codes and platform roles (staff and merchant), from the spec's "Users, roles and permissions"
  * (docs/psp-api-contract.md → Permission codes). Roles are platform-defined: the portal reads
- * them, it never creates or edits one. The mock BFF seeds identity from this list.
+ * them, it never creates or edits one.
  */
 
 export const PERMISSIONS = {

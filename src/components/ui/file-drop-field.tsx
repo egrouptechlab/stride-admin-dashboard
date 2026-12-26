@@ -14,9 +14,9 @@ const sizeLabel = (bytes: number) =>
 
 /**
  * The file reference sent with the form. The portal has no file-storage
- * endpoint yet, so a picked file is sent as a `mock://uploads/…` reference
- * (what mock mode stores); a file already held in storage can be linked by
- * its https address instead.
+ * endpoint yet, so a picked file is sent as a placeholder `mock://uploads/…`
+ * reference; a file already held in storage can be linked by its https
+ * address instead.
  */
 const referenceFor = (file: File) =>
   `mock://uploads/${Date.now()}/${file.name.replace(/[^A-Za-z0-9._-]+/g, "_")}`;

@@ -1,6 +1,6 @@
 /**
  * Rules for collection and payout setup, merchant users and API keys (spec ONB-07 to ONB-10),
- * shared by the forms, the Server Actions and the mock BFF. The services enforce them again.
+ * shared by the forms and the Server Actions. The services enforce them again.
  */
 
 const MERCHANT_CODE = /^[A-Z][A-Z0-9]{2,7}$/;
