@@ -13,7 +13,6 @@ import {
   Landmark,
   LayoutDashboard,
   Lock,
-  MessageSquareText,
   NotebookText,
   PiggyBank,
   Plus,
@@ -123,12 +122,6 @@ export const WORKSPACE_MENUS: Readonly<Record<WorkspaceId, readonly NavigationGr
           href: "/collections/charges-report",
           permissions: [PERMISSIONS.collectionView],
           icon: Coins,
-        },
-        {
-          label: "Paybill messages",
-          href: "/collections/messages",
-          permissions: [PERMISSIONS.collectionView],
-          icon: MessageSquareText,
         },
         {
           label: "Webhooks",
