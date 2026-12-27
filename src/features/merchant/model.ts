@@ -10,6 +10,7 @@ import type {
   merchantPayoutChargeSchema,
   merchantPayoutPageSchema,
   merchantPayoutRowSchema,
+  merchantPayoutServiceSchema,
   merchantPayoutSubmitSchema,
   merchantReceiptPageSchema,
   merchantReceiptRowSchema,
@@ -20,6 +21,7 @@ export type MerchantBalance = z.infer<typeof merchantBalanceSchema>;
 export type MerchantPayoutRow = z.infer<typeof merchantPayoutRowSchema>;
 export type MerchantReceiptRow = z.infer<typeof merchantReceiptRowSchema>;
 export type MerchantPayoutAccount = z.infer<typeof merchantPayoutAccountSchema>;
+export type MerchantPayoutService = z.infer<typeof merchantPayoutServiceSchema>;
 export type MerchantPayoutSubmitResult = z.infer<typeof merchantPayoutSubmitSchema>;
 export type MerchantPayoutPage = z.infer<typeof merchantPayoutPageSchema>;
 export type MerchantReceiptPage = z.infer<typeof merchantReceiptPageSchema>;
@@ -126,11 +128,18 @@ function readReference(raw: (key: string) => string, key: string): string {
   return value.length > 0 && value.length <= MAX_REFERENCE_FILTER ? value : "";
 }
 
-/** The Payouts page's filter: by status and the merchant's own transaction ID, one page at a time. */
+/**
+ * The Payouts page's filter: by status, the merchant's own transaction ID and the recipient's own
+ * number/account, one page at a time. Unlike Collections' payer phone, `destinationAccount` is
+ * already shown unmasked in this table (`payout.destinationAccount`, `PayoutSummaryResponse`), so
+ * it carries in the URL like any other filter here - rule 2 has nothing left to protect.
+ */
 export interface MerchantPayoutQuery {
   status: string;
   /** The merchant's own reference for the payout (`merchantTransactionId`); not case-sensitive. */
   merchantTransactionId: string;
+  /** The payout's destination number/account, e.g. the M-Pesa number paid out to. */
+  destinationAccount: string;
   page: number;
   size: number;
 }
@@ -138,6 +147,7 @@ export interface MerchantPayoutQuery {
 export const defaultMerchantPayoutQuery = (): MerchantPayoutQuery => ({
   status: "",
   merchantTransactionId: "",
+  destinationAccount: "",
   page: 1,
   size: MERCHANT_PAYOUT_PAGE_SIZE,
 });
@@ -152,6 +162,7 @@ export function readMerchantPayoutQuery(params: SearchParams): MerchantPayoutQue
   return {
     status: (PAYOUT_STATUSES as readonly string[]).includes(status) ? status : "",
     merchantTransactionId: readReference(raw, "merchantTransactionId"),
+    destinationAccount: readReference(raw, "destinationAccount"),
     ...readPaging(raw, MERCHANT_PAYOUT_PAGE_SIZE),
   };
 }
@@ -163,6 +174,8 @@ export function merchantPayoutsHref(query: MerchantPayoutQuery): string {
   if (query.status !== defaults.status) params.set("status", query.status);
   if (query.merchantTransactionId !== defaults.merchantTransactionId)
     params.set("merchantTransactionId", query.merchantTransactionId);
+  if (query.destinationAccount !== defaults.destinationAccount)
+    params.set("destinationAccount", query.destinationAccount);
   if (query.page !== defaults.page) params.set("page", String(query.page));
   if (query.size !== defaults.size) params.set("size", String(query.size));
   const text = params.toString();

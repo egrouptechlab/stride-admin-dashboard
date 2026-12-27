@@ -8,7 +8,7 @@ import { fieldClass } from "@/components/ui/form-styles";
 import { MoneyInput } from "@/components/ui/money-input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { useActionSubmit } from "@/components/ui/use-action-submit";
-import { parseWholeAmount } from "@/lib/money";
+import { formatMoney, parseWholeAmount } from "@/lib/money";
 import { randomId } from "@/lib/random-id";
 import { cn } from "@/lib/utils";
 import {
@@ -21,7 +21,7 @@ import {
   type PlatformDestinationType,
 } from "@/features/finance/platform-payments";
 import { initiateMerchantPayoutAction } from "../actions";
-import type { MerchantPayoutAccount } from "../model";
+import type { MerchantPayoutAccount, MerchantPayoutService } from "../model";
 
 const MAX_REFERENCE = 150;
 
@@ -33,11 +33,19 @@ const DESTINATION_OPTIONS: { value: PlatformDestinationType; label: string }[] =
   { value: "TILL", label: "Till" },
 ];
 
-const HINT =
-  "Sent straight away: there's no second approval. Payouts are never edited; to change one, wait for it to finish and initiate again.";
+const HINT = "Sends the payout to the recipient straight away.";
 
-/** "Initiate payout" and its dialog; `accounts` are the merchant's own assigned payout sources. */
-export function InitiatePayoutButton({ accounts }: { accounts: MerchantPayoutAccount[] }) {
+/**
+ * "Initiate payout" and its dialog; `accounts` are the merchant's own assigned payout sources,
+ * `services` its own payout services - a payout must name one (rule enforced by payout-service).
+ */
+export function InitiatePayoutButton({
+  accounts,
+  services,
+}: {
+  accounts: MerchantPayoutAccount[];
+  services: MerchantPayoutService[];
+}) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   return (
@@ -52,7 +60,12 @@ export function InitiatePayoutButton({ accounts }: { accounts: MerchantPayoutAcc
         size="wide"
       >
         {open && (
-          <InitiatePayoutForm accounts={accounts} onBusy={setBusy} onClose={() => setOpen(false)} />
+          <InitiatePayoutForm
+            accounts={accounts}
+            services={services}
+            onBusy={setBusy}
+            onClose={() => setOpen(false)}
+          />
         )}
       </ActionDialog>
     </>
@@ -96,10 +109,12 @@ function Field({
  */
 function InitiatePayoutForm({
   accounts,
+  services,
   onBusy,
   onClose,
 }: {
   accounts: MerchantPayoutAccount[];
+  services: MerchantPayoutService[];
   onBusy: (busy: boolean) => void;
   onClose: () => void;
 }) {
@@ -107,6 +122,9 @@ function InitiatePayoutForm({
   const [merchantTransactionId] = useState(() => randomId());
   const [accountId, setAccountId] = useState(
     accounts.length === 1 ? String(accounts[0].payoutAccountId) : ""
+  );
+  const [serviceCode, setServiceCode] = useState(
+    services.length === 1 ? services[0].serviceCode : ""
   );
   const [type, setType] = useState<PlatformDestinationType>("MPESA");
   const [phoneNumber, setPhoneNumber] = useState("");
@@ -143,18 +161,26 @@ function InitiatePayoutForm({
             : { type, bankCode, bankAccountNumber, bankAccountName },
     whole
   );
+  const selectedService = services.find((candidate) => candidate.serviceCode === serviceCode);
   const ready =
     selected !== undefined &&
+    serviceCode.trim().length > 0 &&
     allowed.includes(type) &&
     destination.ok &&
     whole !== null &&
     note.length > 0 &&
     note.length <= MAX_REFERENCE;
   const destinationErrors = destination.ok ? {} : destination.fieldErrors;
+  /** Shown once the field has something in it, so a fresh empty form never flashes "Required". */
+  const destinationErrorShown = (field: string, current: string) =>
+    destinationErrors[field] && current.trim() ? { [field]: destinationErrors[field] } : {};
   const errors = {
-    ...(destinationErrors.bankCode && bankCode.trim()
-      ? { bankCode: destinationErrors.bankCode }
-      : {}),
+    ...destinationErrorShown("phoneNumber", phoneNumber),
+    ...destinationErrorShown("shortCode", shortCode),
+    ...destinationErrorShown("accountReference", accountReference),
+    ...destinationErrorShown("bankAccountNumber", bankAccountNumber),
+    ...destinationErrorShown("bankAccountName", bankAccountName),
+    ...destinationErrorShown("bankCode", bankCode),
     ...(destinationErrors.amount ? { amount: destinationErrors.amount } : {}),
     ...submit.fieldErrors,
   };
@@ -183,6 +209,7 @@ function InitiatePayoutForm({
         void submit.run(
           initiateMerchantPayoutAction({
             merchantTransactionId,
+            serviceCode,
             reference: note,
             destinationType: type,
             ...(type === "MPESA"
@@ -234,6 +261,24 @@ function InitiatePayoutForm({
             }))}
             emptyLabel={accounts.length === 0 ? "No payout account available" : "Choose an account"}
             label="Pay from"
+          />
+        </Field>
+        <Field label="Service code" name="serviceCode" errors={errors}>
+          <SearchableSelect
+            name="serviceCode"
+            value={serviceCode}
+            disabled={submit.busy}
+            required
+            onChange={(next) => setServiceCode(next ?? "")}
+            options={services.map((service) => ({
+              value: service.serviceCode,
+              label:
+                service.minAmount && service.maxAmount
+                  ? `${service.serviceCode} (${formatMoney(service.minAmount, "KES")} – ${formatMoney(service.maxAmount, "KES")})`
+                  : service.serviceCode,
+            }))}
+            emptyLabel={services.length === 0 ? "No service available" : "Choose a service"}
+            label="Service code"
           />
         </Field>
         <Field label="Pay to" name="destinationType" errors={errors}>
@@ -305,12 +350,19 @@ function InitiatePayoutForm({
           value={value}
           onChange={setValue}
           errors={errors}
-          hint={type === "BANK" ? "PesaLink payments must stay under KES 1,000,000" : undefined}
+          hint={[
+            type === "BANK" ? "PesaLink payments must stay under KES 1,000,000" : null,
+            selectedService?.minAmount && selectedService?.maxAmount
+              ? `Between ${formatMoney(selectedService.minAmount, "KES")} and ${formatMoney(selectedService.maxAmount, "KES")} for this service`
+              : null,
+          ]
+            .filter(Boolean)
+            .join(" ") || undefined}
           required
           disabled={submit.busy}
         />
         <Field
-          label="Reference"
+          label="Note"
           name="reference"
           errors={errors}
           className="sm:col-span-2"

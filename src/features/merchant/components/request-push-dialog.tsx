@@ -17,7 +17,7 @@ import type { MerchantCollectionAccount, MerchantService } from "../model";
 const MAX_DESCRIPTION = 100;
 
 const HINT =
-  "Sends an M-Pesa STK prompt to the phone number for the payer to approve. There's no second approval, and requests are never edited: to change one, wait for it to expire or fail and request again.";
+  "Sends an STK Push prompt to the phone number for the payer to approve. ";
 
 /** "Request a payment" and its dialog: an M-Pesa STK push to a customer's phone (MER-03). */
 export function RequestPushButton({
@@ -215,7 +215,7 @@ function RequestPushForm({
           />
         </Field>
         <Field
-          label="Reference"
+          label="Note"
           name="description"
           errors={errors}
           required={false}

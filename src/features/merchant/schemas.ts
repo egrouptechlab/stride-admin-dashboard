@@ -109,6 +109,18 @@ export const merchantPayoutAccountSchema = z.object({
   assignmentStatus: z.string(),
 });
 
+/**
+ * One of the merchant's own payout services (payout-service's `GET /payout/services`): its own
+ * `merchant_service` row, separate from collection-service's `merchantServiceSchema` above even
+ * though the shape matches - a payout and a collection are never required to share a service code.
+ */
+export const merchantPayoutServiceSchema = z.object({
+  serviceCode: z.string(),
+  minAmount: amount,
+  maxAmount: amount,
+  status: z.string(),
+});
+
 /** One of the merchant's own services (collection-service's `GET /charge/services`). */
 export const merchantServiceSchema = z.object({
   serviceCode: z.string(),

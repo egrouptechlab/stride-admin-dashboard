@@ -79,7 +79,15 @@ export function MerchantStatusCharts({
         title="Payouts by status"
         counts={payoutsByStatus}
         looks={PAYOUT_STATUS_LOOKS}
-        href={(status) => merchantPayoutsHref({ status, merchantTransactionId: "", page: 1, size: 10 })}
+        href={(status) =>
+          merchantPayoutsHref({
+            status,
+            merchantTransactionId: "",
+            destinationAccount: "",
+            page: 1,
+            size: 10,
+          })
+        }
         viewAllHref="/merchant/payouts"
         empty="No payouts yet."
       />

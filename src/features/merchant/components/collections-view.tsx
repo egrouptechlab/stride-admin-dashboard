@@ -145,7 +145,7 @@ export function MerchantCollectionsView({
               placeholder="Mobile number"
               value={msisdn}
               onChange={changeMsisdn}
-              className="w-44"
+              className="w-64"
             />
           </>
         }

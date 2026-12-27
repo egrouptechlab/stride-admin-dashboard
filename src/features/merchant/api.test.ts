@@ -35,6 +35,7 @@ import {
   listMerchantCollections,
   listMerchantPayoutAccounts,
   listMerchantPayoutCharges,
+  listMerchantPayoutServices,
   listMerchantPayouts,
   listMerchantServices,
   requestMerchantCollectionPush,
@@ -463,6 +464,7 @@ describe("listMerchantPayouts", () => {
     const result = await listMerchantPayouts({
       status: "SUCCESS",
       merchantTransactionId: "",
+      destinationAccount: "",
       page: 2,
       size: 10,
     });
@@ -471,7 +473,13 @@ describe("listMerchantPayouts", () => {
     expect(mocks.payoutRequest).toHaveBeenCalledWith(
       expect.objectContaining({
         path: "/payout",
-        query: { status: "SUCCESS", merchantTransactionId: undefined, page: 1, size: 10 },
+        query: {
+          status: "SUCCESS",
+          merchantTransactionId: undefined,
+          destinationAccount: undefined,
+          page: 1,
+          size: 10,
+        },
       }),
       expect.anything()
     );
@@ -483,13 +491,45 @@ describe("listMerchantPayouts", () => {
     await listMerchantPayouts({
       status: "",
       merchantTransactionId: "mtx-1",
+      destinationAccount: "",
       page: 1,
       size: 10,
     });
 
     expect(mocks.payoutRequest).toHaveBeenCalledWith(
       expect.objectContaining({
-        query: { status: undefined, merchantTransactionId: "mtx-1", page: 0, size: 10 },
+        query: {
+          status: undefined,
+          merchantTransactionId: "mtx-1",
+          destinationAccount: undefined,
+          page: 0,
+          size: 10,
+        },
+      }),
+      expect.anything()
+    );
+  });
+
+  it("asks payout-service for the chosen destination number/account", async () => {
+    mocks.payoutRequest = answering(payoutPageBody);
+
+    await listMerchantPayouts({
+      status: "",
+      merchantTransactionId: "",
+      destinationAccount: "254710330334",
+      page: 1,
+      size: 10,
+    });
+
+    expect(mocks.payoutRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        query: {
+          status: undefined,
+          merchantTransactionId: undefined,
+          destinationAccount: "254710330334",
+          page: 0,
+          size: 10,
+        },
       }),
       expect.anything()
     );
@@ -498,11 +538,23 @@ describe("listMerchantPayouts", () => {
   it("asks payout-service for the chosen page size", async () => {
     mocks.payoutRequest = answering(payoutPageBody);
 
-    await listMerchantPayouts({ status: "", merchantTransactionId: "", page: 1, size: 25 });
+    await listMerchantPayouts({
+      status: "",
+      merchantTransactionId: "",
+      destinationAccount: "",
+      page: 1,
+      size: 25,
+    });
 
     expect(mocks.payoutRequest).toHaveBeenCalledWith(
       expect.objectContaining({
-        query: { status: undefined, merchantTransactionId: undefined, page: 0, size: 25 },
+        query: {
+          status: undefined,
+          merchantTransactionId: undefined,
+          destinationAccount: undefined,
+          page: 0,
+          size: 25,
+        },
       }),
       expect.anything()
     );
@@ -511,11 +563,23 @@ describe("listMerchantPayouts", () => {
   it("omits status from the query when none is chosen", async () => {
     mocks.payoutRequest = answering(payoutPageBody);
 
-    await listMerchantPayouts({ status: "", merchantTransactionId: "", page: 1, size: 10 });
+    await listMerchantPayouts({
+      status: "",
+      merchantTransactionId: "",
+      destinationAccount: "",
+      page: 1,
+      size: 10,
+    });
 
     expect(mocks.payoutRequest).toHaveBeenCalledWith(
       expect.objectContaining({
-        query: { status: undefined, merchantTransactionId: undefined, page: 0, size: 10 },
+        query: {
+          status: undefined,
+          merchantTransactionId: undefined,
+          destinationAccount: undefined,
+          page: 0,
+          size: 10,
+        },
       }),
       expect.anything()
     );
@@ -546,6 +610,25 @@ describe("listMerchantPayoutAccounts", () => {
     });
     expect(mocks.payoutRequest).toHaveBeenCalledWith(
       expect.objectContaining({ path: "/payout/accounts" }),
+      expect.anything()
+    );
+  });
+});
+
+describe("listMerchantPayoutServices", () => {
+  it("returns the caller's own payout services, raw (no envelope)", async () => {
+    mocks.payoutRequest = answering([
+      { serviceCode: "PAYOUTS", minAmount: "1.00", maxAmount: "500000.00", status: "ACTIVE" },
+    ]);
+
+    const result = await listMerchantPayoutServices();
+
+    expect(result).toMatchObject({
+      ok: true,
+      data: [{ serviceCode: "PAYOUTS", status: "ACTIVE" }],
+    });
+    expect(mocks.payoutRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ path: "/payout/services" }),
       expect.anything()
     );
   });
@@ -651,14 +734,17 @@ describe("submitMerchantPayout", () => {
 });
 
 describe("requestMerchantCollectionPush", () => {
-  it("submits to Finance's /collections/push and reads its raw (unenveloped) reply", async () => {
+  it("submits to Finance's /collections/push and reads its enveloped reply, like every other collection-service call", async () => {
     mocks.financeRequest = answering({
-      publicId: "pr-1",
-      status: "PENDING",
-      amount: "100.00",
-      customerCharges: "0.00",
-      customerAmount: "100.00",
-      referenceCode: "REF1",
+      success: true,
+      payload: {
+        publicId: "pr-1",
+        status: "PENDING",
+        amount: "100.00",
+        customerCharges: "0.00",
+        customerAmount: "100.00",
+        referenceCode: "REF1",
+      },
     });
 
     const result = await requestMerchantCollectionPush({

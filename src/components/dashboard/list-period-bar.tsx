@@ -62,40 +62,44 @@ export function ListPeriodBar({
   };
 
   return (
-    <PeriodBar
-      groupLabel="Period"
-      label={listPeriodName(range, today, all)}
-      against=""
-      caption={caption}
-      controls={
-        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-          <SegmentedFilter
-            look="capsule"
-            label="Period"
-            value={choice}
-            onChange={choose}
-            options={LIST_PRESETS.filter((value) => allowAll || value !== "all").map((value) => ({
-              value,
-              label: LIST_PRESET_LABELS[value],
-            }))}
-          />
-          {choice === "custom" && (
-            <DateRangePicker
-              compact
-              value={{ from: range.fromDay, to: range.toDay }}
-              onChange={(picked) => {
-                if (!picked.from || !picked.to) return;
-                setPicking(false);
-                onChange({ fromDay: picked.from, toDay: picked.to });
-              }}
-              hint={hint}
-              maxDays={maxDays}
-              busy={busy}
+    <div className="inline-flex w-fit max-w-full flex-col">
+      <PeriodBar
+        groupLabel="Period"
+        label={listPeriodName(range, today, all)}
+        against=""
+        caption={caption}
+        controls={
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+            <SegmentedFilter
+              look="capsule"
+              label="Period"
+              value={choice}
+              onChange={choose}
+              options={LIST_PRESETS.filter(
+                (value) => allowAll || value !== "all"
+              ).map((value) => ({
+                value,
+                label: LIST_PRESET_LABELS[value],
+              }))}
             />
-          )}
-          <RefreshButton onClick={onRefresh} busy={busy} />
-        </div>
-      }
-    />
+            {choice === "custom" && (
+              <DateRangePicker
+                compact
+                value={{ from: range.fromDay, to: range.toDay }}
+                onChange={(picked) => {
+                  if (!picked.from || !picked.to) return;
+                  setPicking(false);
+                  onChange({ fromDay: picked.from, toDay: picked.to });
+                }}
+                hint={hint}
+                maxDays={maxDays}
+                busy={busy}
+              />
+            )}
+            <RefreshButton onClick={onRefresh} busy={busy} />
+          </div>
+        }
+      />
+    </div>
   );
 }

@@ -23,6 +23,7 @@ import {
   type MerchantPayoutPage,
   type MerchantPayoutQuery,
   type MerchantPayoutRow,
+  type MerchantPayoutService,
   type MerchantPayoutSubmitResult,
   type MerchantReceiptPage,
   type MerchantReceiptQuery,
@@ -41,6 +42,7 @@ import {
   merchantPayoutChargeSchema,
   merchantPayoutPageSchema,
   merchantPayoutRowSchema,
+  merchantPayoutServiceSchema,
   merchantPayoutSubmitSchema,
   merchantReceiptPageSchema,
   merchantReceiptRowSchema,
@@ -119,6 +121,7 @@ export async function listMerchantPayouts(
         query: {
           status: query.status || undefined,
           merchantTransactionId: query.merchantTransactionId || undefined,
+          destinationAccount: query.destinationAccount || undefined,
           page: query.page - 1,
           size: query.size,
         },
@@ -574,6 +577,18 @@ export async function listMerchantPayoutAccounts(): Promise<ServiceRead<Merchant
   );
 }
 
+/** The caller's own payout services, for the Initiate payout dialog's "Service code" picker. */
+export async function listMerchantPayoutServices(): Promise<ServiceRead<MerchantPayoutService[]>> {
+  const identity = await requireMerchantIdentity();
+  const payout = createPayoutServiceClientForMerchant(identity);
+  return read("GET /payout/services", () =>
+    payout.request(
+      { method: "GET", path: "/payout/services", routeTemplate: "/payout/services" },
+      z.array(merchantPayoutServiceSchema)
+    )
+  );
+}
+
 /** The caller's own services, for the Request a payment dialog's "Service code" picker. */
 export async function listMerchantServices(): Promise<ServiceRead<MerchantService[]>> {
   const identity = await requireMerchantIdentity();
@@ -630,7 +645,9 @@ export async function submitMerchantPayout(
  * `POST /collections/push`, straight through to collection-service's `POST /charge`; no approval
  * step). Collection's own answer — an eligibility refusal, a priced charge, a replay — keeps its
  * status, code and words; anything else (a timeout, no connection, a reply the schema can't read)
- * never reaches the caller as raw transport text.
+ * never reaches the caller as raw transport text. Finance forwards Collection's response body
+ * verbatim, and Collection wraps every reply (this write included) in its own envelope like every
+ * other route, so the result is read the same way as any other collection-service call.
  */
 export async function requestMerchantCollectionPush(
   body: Record<string, unknown>
@@ -638,11 +655,11 @@ export async function requestMerchantCollectionPush(
   try {
     const identity = await requireMerchantIdentity();
     const finance = createFinanceServiceClientForMerchant(identity);
-    const data = await finance.request(
+    const reply = await finance.request(
       { method: "POST", path: "/collections/push", routeTemplate: "/collections/push", body },
-      merchantCollectionPushSchema
+      envelope(merchantCollectionPushSchema)
     );
-    return { ok: true, data };
+    return { ok: true, data: reply.payload };
   } catch (error) {
     return refusal(error, "/collections/push", "merchant-collections");
   }

@@ -32,6 +32,7 @@ const mtx = "0b9e2f0e-6f54-4a0a-8a11-3c1c1f4b7d20";
 
 const mpesa = {
   merchantTransactionId: mtx,
+  serviceCode: "PAYOUTS",
   reference: "Weekly supplier payout",
   destinationType: "MPESA",
   phoneNumber: "254712345678",
@@ -78,6 +79,7 @@ describe("initiating a merchant payout", () => {
     expect(reply).toMatchObject({ success: true, message: "Payout submitted." });
     expect(submit.fn).toHaveBeenCalledWith({
       merchantTransactionId: mtx,
+      serviceCode: "PAYOUTS",
       reference: "Weekly supplier payout",
       method: "mpesa",
       recipientIdentifier: "254712345678",

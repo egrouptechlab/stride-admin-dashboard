@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { Copy, ExternalLink } from "lucide-react";
 import { DataTable } from "@/components/data-table/data-table";
 import { useColumnChoice } from "@/components/data-table/column-choice";
-import { FilterSelect, ListToolbar } from "@/components/data-table/list-toolbar";
+import { FilterSelect, ListToolbar, ToolbarInput } from "@/components/data-table/list-toolbar";
 import { Pagination, type PageSize } from "@/components/data-table/pagination";
 import { RowActions } from "@/components/data-table/row-actions";
 import { useClientSort } from "@/components/data-table/use-client-sort";
@@ -19,6 +19,7 @@ import {
   type MerchantPayoutAccount,
   type MerchantPayoutPage,
   type MerchantPayoutQuery,
+  type MerchantPayoutService,
 } from "../model";
 import { exportMerchantPayoutsAction } from "../export-actions";
 import { InitiatePayoutButton } from "./initiate-payout-dialog";
@@ -26,20 +27,24 @@ import { payoutColumns } from "./payout-table";
 
 /**
  * The Payouts tab's full history (MER-02), laid out like Payouts' own admin list: the toolbar
- * (a transaction-ID search, status filter, Columns and Export, the "Initiate payout" action), the
- * table on a plain white card with sortable columns and a ⋮ menu per row, pagination underneath.
- * The service filters and pages, so the URL carries status, the search and page/size and every
- * view can be shared or bookmarked; sorting only orders the page already on screen.
+ * (a transaction-ID search, status filter, a destination number/account filter, Columns and
+ * Export, the "Initiate payout" action), the table on a plain white card with sortable columns and
+ * a ⋮ menu per row, pagination underneath. The service filters and pages, so the URL carries
+ * status, both searches and page/size and every view can be shared or bookmarked; unlike
+ * Collections' payer phone, the destination number is already unmasked in this table, so it
+ * carries in the URL like any other filter here. Sorting only orders the page already on screen.
  */
 export function MerchantPayoutsView({
   query,
   page,
   accounts,
+  services,
   canInitiate,
 }: {
   query: MerchantPayoutQuery;
   page: ServiceRead<MerchantPayoutPage>;
   accounts: MerchantPayoutAccount[];
+  services: MerchantPayoutService[];
   canInitiate: boolean;
 }) {
   const router = useRouter();
@@ -47,7 +52,8 @@ export function MerchantPayoutsView({
   const columns = useColumnChoice("merchant-payouts", payoutColumns);
   const sorted = useClientSort(page.ok ? page.data.content : [], columns.visible);
   const [search, setSearch] = useState(query.merchantTransactionId);
-  const filtered = Boolean(query.status || query.merchantTransactionId);
+  const [destinationAccount, setDestinationAccount] = useState(query.destinationAccount);
+  const filtered = Boolean(query.status || query.merchantTransactionId || query.destinationAccount);
 
   const go = (change: Partial<MerchantPayoutQuery>) =>
     startTransition(() => router.replace(merchantPayoutsHref({ ...query, page: 1, ...change })));
@@ -64,6 +70,21 @@ export function MerchantPayoutsView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search]);
 
+  // Same debounce, for the destination number/account filter.
+  const typingDestination = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (destinationAccount === query.destinationAccount) return;
+    if (typingDestination.current) clearTimeout(typingDestination.current);
+    typingDestination.current = setTimeout(
+      () => go({ destinationAccount: destinationAccount.trim() }),
+      450
+    );
+    return () => {
+      if (typingDestination.current) clearTimeout(typingDestination.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [destinationAccount]);
+
   return (
     <div className="flex flex-col gap-4">
       <ListToolbar
@@ -74,24 +95,34 @@ export function MerchantPayoutsView({
           placeholder: "Transaction ID",
         }}
         filters={
-          <FilterSelect
-            label="Status"
-            value={query.status}
-            onChange={(value) => go({ status: value })}
-          >
-            <option value="">Any status</option>
-            {PAYOUT_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {statusLook(PAYOUT_STATUS_LOOKS, status).label}
-              </option>
-            ))}
-          </FilterSelect>
+          <>
+            <FilterSelect
+              label="Status"
+              value={query.status}
+              onChange={(value) => go({ status: value })}
+            >
+              <option value="">Any status</option>
+              {PAYOUT_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {statusLook(PAYOUT_STATUS_LOOKS, status).label}
+                </option>
+              ))}
+            </FilterSelect>
+            <ToolbarInput
+              label="Destination number/account"
+              inputMode="tel"
+              placeholder="Mobile number"
+              value={destinationAccount}
+              onChange={setDestinationAccount}
+              className="w-64"
+            />
+          </>
         }
         actions={
           <>
             {columns.menu}
             <ExportButton exportAction={() => exportMerchantPayoutsAction(query)} iconOnly />
-            {canInitiate && <InitiatePayoutButton accounts={accounts} />}
+            {canInitiate && <InitiatePayoutButton accounts={accounts} services={services} />}
           </>
         }
       />

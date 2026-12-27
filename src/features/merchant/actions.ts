@@ -35,6 +35,7 @@ import {
 type Reply<T> = { success: true; data: T } | { success: false; message: string };
 
 const MAX_REFERENCE = 150;
+const MAX_SERVICE_CODE = 50;
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 const optionalText = z.string().trim().max(100).optional();
@@ -49,6 +50,7 @@ const METHOD_OF: Record<PlatformDestinationType, string> = {
 
 const initiateInput = z.strictObject({
   merchantTransactionId: z.uuid(),
+  serviceCode: text(MAX_SERVICE_CODE),
   reference: text(MAX_REFERENCE),
   destinationType: z.enum(["MPESA", "BANK", "PAYBILL", "TILL", "IM_ACCOUNT"]),
   phoneNumber: optionalText,
@@ -151,6 +153,7 @@ export async function initiateMerchantPayoutAction(input: unknown): Promise<Acti
 
   const result = await submitMerchantPayout({
     merchantTransactionId: value.merchantTransactionId,
+    serviceCode: value.serviceCode,
     reference: value.reference,
     method: METHOD_OF[value.destinationType],
     ...destinationFields(destination),
@@ -164,7 +167,6 @@ export async function initiateMerchantPayoutAction(input: unknown): Promise<Acti
 
 const MSISDN_PATTERN = /^[\d +()-]{1,20}$/;
 const SHORTCODE_PATTERN = /^[A-Za-z0-9]{1,30}$/;
-const MAX_SERVICE_CODE = 50;
 
 /**
  * No `merchantBillRef`: collection-service always generates the reference code it shows the
