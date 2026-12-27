@@ -6,6 +6,7 @@ import {
   breadcrumbFor,
   builtFeatures,
   featuresFor,
+  isMerchantOnlySession,
   landingPath,
   openWorkspaces,
   workspaceAccess,
@@ -46,6 +47,28 @@ describe("workspaces", () => {
   it("open only Merchant for a merchant's role, never a staff area", () => {
     for (const role of ["MERCHANT_VIEWER", "MERCHANT_MAKER", "MERCHANT_CHECKER", "MERCHANT_ADMIN"])
       expect(ids(grantsOf(role)), role).toEqual(["merchant"]);
+  });
+});
+
+describe("isMerchantOnlySession", () => {
+  it("is true for a merchant's own role, which opens Merchant and nothing else", () => {
+    expect(isMerchantOnlySession(grantsOf("MERCHANT_VIEWER"))).toBe(true);
+    expect(isMerchantOnlySession(grantsOf("MERCHANT_ADMIN"))).toBe(true);
+  });
+
+  it("is false for staff, even a role that opens only one area", () => {
+    expect(isMerchantOnlySession(grantsOf("PSP_ADMIN"))).toBe(false);
+    expect(isMerchantOnlySession(grantsWith(P.collectionView))).toBe(false);
+  });
+
+  it("is false for a custom role that somehow combines Merchant with a staff area", () => {
+    expect(isMerchantOnlySession(grantsWith(P.merchantDashboardView, P.collectionView))).toBe(
+      false
+    );
+  });
+
+  it("is false with no grants at all", () => {
+    expect(isMerchantOnlySession([])).toBe(false);
   });
 });
 

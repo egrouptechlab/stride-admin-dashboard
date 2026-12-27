@@ -1,77 +1,65 @@
+import Link from "next/link";
+import { CARD_SURFACE } from "@/components/dashboard/surface";
 import type { ServiceRead } from "@/features/collections/service/api";
 import { ServiceErrorNotice } from "@/features/collections/service/components/parts";
-import { formatMoney } from "@/lib/money";
-import type { MerchantBalance, MerchantPayoutRow, MerchantReceiptRow } from "../model";
+import { cn } from "@/lib/utils";
+import type { MerchantPayoutRow, MerchantReceiptRow } from "../model";
 import { PayoutsTable } from "./payout-table";
 import { ReceiptsTable } from "./receipt-table";
 
-const amount = (value: string | null, currency: string) =>
-  value === null ? "—" : formatMoney(value, currency);
-
-function BalanceCards({ balances }: { balances: MerchantBalance[] }) {
-  if (balances.length === 0)
-    return <p className="text-body text-psp-muted">No balance yet: nothing has settled.</p>;
+/** The design's "View all" pill, as `ChartCard`'s own action link renders it. */
+function ViewAllLink({ href, label }: { href: string; label: string }) {
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {balances.map((balance) => (
-        <div
-          key={balance.currencyCode}
-          className="rounded-xl border border-psp-line surface-card p-4 shadow-sm"
-        >
-          <p className="text-note font-semibold text-psp-muted">{balance.currencyCode}</p>
-          <p className="mt-1 text-h3 font-semibold text-psp-ink">
-            {amount(balance.available, balance.currencyCode)}
-          </p>
-          <p className="mt-1 text-note text-psp-muted">
-            {amount(balance.reserved, balance.currencyCode)} reserved
-          </p>
-        </div>
-      ))}
-    </div>
+    <Link
+      href={href}
+      className="shrink-0 rounded-full bg-psp-pastel-sky px-3.5 py-1.5 text-note font-semibold text-primary hover:bg-psp-brand-line focus-visible:outline-2 focus-visible:outline-primary"
+    >
+      {label}
+    </Link>
   );
 }
 
-/** One section of the Overview: its heading, then its data or what the service answered. */
+/** One section of the Overview tab: a titled card, its data as a table, or what the service answered. */
 function Section<T>({
   title,
+  viewAll,
   result,
   render,
 }: {
   title: string;
+  viewAll: { href: string; label: string };
   result: ServiceRead<T>;
   render: (data: T) => React.ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-h4 font-semibold text-psp-ink">{title}</h2>
+    <section className={cn(CARD_SURFACE, "flex flex-col gap-4 px-6 py-5")}>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-heading text-title font-bold text-psp-ink">{title}</h2>
+        <ViewAllLink {...viewAll} />
+      </div>
       {result.ok ? render(result.data) : <ServiceErrorNotice error={result.error} />}
     </section>
   );
 }
 
 export function MerchantOverviewView({
-  balances,
   recentPayouts,
   recentCollections,
 }: {
-  balances: ServiceRead<MerchantBalance[]>;
   recentPayouts: ServiceRead<MerchantPayoutRow[]>;
   recentCollections: ServiceRead<MerchantReceiptRow[]>;
 }) {
   return (
-    <div className="flex flex-col gap-6">
-      <Section
-        title="Balance"
-        result={balances}
-        render={(data) => <BalanceCards balances={data} />}
-      />
+    <div className="flex flex-col gap-5">
       <Section
         title="Recent payouts"
+        viewAll={{ href: "/merchant/payouts", label: "View all payouts" }}
         result={recentPayouts}
         render={(data) => <PayoutsTable payouts={data} />}
       />
       <Section
         title="Recent collections"
+        viewAll={{ href: "/merchant/collections", label: "View all collections" }}
         result={recentCollections}
         render={(data) => <ReceiptsTable receipts={data} />}
       />

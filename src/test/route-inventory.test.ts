@@ -92,10 +92,10 @@ const screenRoutes: Record<string, string[]> = {
     "(portal)/audit/page.tsx",
   ],
   merchant: [
-    "(portal)/merchant/page.tsx",
-    "(portal)/merchant/payouts/page.tsx",
+    "(portal)/merchant/(tabs)/page.tsx",
+    "(portal)/merchant/(tabs)/payouts/page.tsx",
     "(portal)/merchant/payouts/[payoutId]/page.tsx",
-    "(portal)/merchant/collections/page.tsx",
+    "(portal)/merchant/(tabs)/collections/page.tsx",
     "(portal)/merchant/collections/[publicId]/page.tsx",
   ],
 };

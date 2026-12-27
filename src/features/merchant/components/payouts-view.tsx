@@ -1,4 +1,12 @@
-import Link from "next/link";
+"use client";
+import { useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { Copy, ExternalLink } from "lucide-react";
+import { DataTable } from "@/components/data-table/data-table";
+import { FilterSelect, ListToolbar } from "@/components/data-table/list-toolbar";
+import { Pagination, type PageSize } from "@/components/data-table/pagination";
+import { RowActions } from "@/components/data-table/row-actions";
+import { useClientSort } from "@/components/data-table/use-client-sort";
 import { ServiceErrorNotice } from "@/features/collections/service/components/parts";
 import type { ServiceRead } from "@/features/collections/service/api";
 import { PAYOUT_STATUSES, PAYOUT_STATUS_LOOKS } from "@/features/payouts/service/model";
@@ -11,66 +19,15 @@ import {
   type MerchantPayoutQuery,
 } from "../model";
 import { InitiatePayoutButton } from "./initiate-payout-dialog";
-import { PayoutsTable } from "./payout-table";
+import { payoutColumns } from "./payout-table";
 
-function StatusFilter({ query }: { query: MerchantPayoutQuery }) {
-  const chip = (status: string, label: string) => (
-    <Link
-      key={status || "all"}
-      href={merchantPayoutsHref({ status, page: 1 })}
-      className={cn(
-        "rounded-full px-3 py-1 text-note font-medium",
-        query.status === status
-          ? "bg-psp-ink text-white"
-          : "border border-psp-line text-psp-muted hover:text-psp-ink"
-      )}
-    >
-      {label}
-    </Link>
-  );
-  return (
-    <div className="flex flex-wrap gap-2">
-      {chip("", "All")}
-      {PAYOUT_STATUSES.map((status) => chip(status, statusLook(PAYOUT_STATUS_LOOKS, status).label))}
-    </div>
-  );
-}
-
-function Pager({ query, page }: { query: MerchantPayoutQuery; page: MerchantPayoutPage }) {
-  const hasPrev = page.page > 0;
-  const hasNext = page.page + 1 < page.totalPages;
-  return (
-    <div className="flex items-center justify-between text-note text-psp-muted">
-      <span>
-        Page {page.totalPages === 0 ? 0 : page.page + 1} of {page.totalPages} · {page.totalElements}{" "}
-        payout{page.totalElements === 1 ? "" : "s"}
-      </span>
-      <div className="flex gap-2">
-        <Link
-          aria-disabled={!hasPrev}
-          href={merchantPayoutsHref({ ...query, page: query.page - 1 })}
-          className={cn(
-            "rounded-md border border-psp-line px-3 py-1 font-medium",
-            hasPrev ? "text-psp-ink" : "pointer-events-none text-psp-muted opacity-50"
-          )}
-        >
-          Previous
-        </Link>
-        <Link
-          aria-disabled={!hasNext}
-          href={merchantPayoutsHref({ ...query, page: query.page + 1 })}
-          className={cn(
-            "rounded-md border border-psp-line px-3 py-1 font-medium",
-            hasNext ? "text-psp-ink" : "pointer-events-none text-psp-muted opacity-50"
-          )}
-        >
-          Next
-        </Link>
-      </div>
-    </div>
-  );
-}
-
+/**
+ * The Payouts tab's full history (MER-02), laid out like Payouts' own admin list: the toolbar
+ * (status filter, the "Initiate payout" action), the table on a plain white card with sortable
+ * columns and a ⋮ menu per row, pagination underneath. The service filters and pages, so the URL
+ * carries status, page and page size and every view can be shared or bookmarked; sorting only
+ * orders the page already on screen.
+ */
 export function MerchantPayoutsView({
   query,
   page,
@@ -82,20 +39,90 @@ export function MerchantPayoutsView({
   accounts: MerchantPayoutAccount[];
   canInitiate: boolean;
 }) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const sorted = useClientSort(page.ok ? page.data.content : [], payoutColumns);
+  const filtered = Boolean(query.status);
+
+  const go = (change: Partial<MerchantPayoutQuery>) =>
+    startTransition(() => router.replace(merchantPayoutsHref({ ...query, page: 1, ...change })));
+
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <StatusFilter query={query} />
-        {canInitiate && <InitiatePayoutButton accounts={accounts} />}
-      </div>
-      {page.ok ? (
-        <>
-          <PayoutsTable payouts={page.data.content} />
-          <Pager query={query} page={page.data} />
-        </>
-      ) : (
-        <ServiceErrorNotice error={page.error} />
-      )}
+      <ListToolbar
+        filters={
+          <FilterSelect
+            label="Status"
+            value={query.status}
+            onChange={(value) => go({ status: value })}
+          >
+            <option value="">Any status</option>
+            {PAYOUT_STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {statusLook(PAYOUT_STATUS_LOOKS, status).label}
+              </option>
+            ))}
+          </FilterSelect>
+        }
+        actions={canInitiate ? <InitiatePayoutButton accounts={accounts} /> : undefined}
+      />
+
+      {!page.ok && <ServiceErrorNotice error={page.error} />}
+
+      <section
+        aria-label="Payouts"
+        aria-busy={pending}
+        className={cn(
+          "overflow-hidden rounded-xl surface-paper transition-opacity",
+          pending && "opacity-60"
+        )}
+      >
+        <DataTable
+          columns={payoutColumns}
+          rows={sorted.rows}
+          {...sorted.sorting}
+          getRowId={(row) => row.payoutId}
+          label="Payouts"
+          error={!page.ok ? "The payouts could not be loaded." : undefined}
+          filtered={filtered}
+          empty={{
+            title: "No payouts",
+            body: filtered ? undefined : "Initiate a payout to see it here.",
+          }}
+          onRowOpen={(row) => router.push(`/merchant/payouts/${row.payoutId}`)}
+          rowOpenLabel={(row) => `Open payout ${row.merchantTransactionId ?? row.payoutId}`}
+          rowActions={(row) => (
+            <RowActions
+              label={row.merchantTransactionId ?? row.payoutId}
+              actions={[
+                {
+                  label: "Open payout",
+                  icon: ExternalLink,
+                  onSelect: () => router.push(`/merchant/payouts/${row.payoutId}`),
+                },
+                {
+                  label: "Copy payout ID",
+                  icon: Copy,
+                  onSelect: () => void navigator.clipboard?.writeText(row.payoutId),
+                },
+              ]}
+            />
+          )}
+          framed={false}
+          look="modern"
+        />
+        {page.ok && (
+          <div className="border-t border-psp-divider px-5 py-3">
+            <Pagination
+              page={query.page}
+              pageSize={query.size as PageSize}
+              totalItems={page.data.totalElements}
+              onPageChange={(to) => go({ page: to })}
+              onPageSizeChange={(to) => go({ page: 1, size: to })}
+            />
+          </div>
+        )}
+      </section>
     </div>
   );
 }

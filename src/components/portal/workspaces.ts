@@ -149,6 +149,16 @@ export function openWorkspaces(grants: readonly EffectiveGrant[]): Workspace[] {
   return WORKSPACES.filter((workspace) => hasAnyPermission(grants, openingPermissions(workspace)));
 }
 
+/**
+ * True when Merchant is the only workspace these grants open: a merchant's own user, never a
+ * staff member. The shell drops the sidebar for them (decided 2026-12-26) since there is nowhere
+ * else to switch to; its one page carries its own tabs instead.
+ */
+export function isMerchantOnlySession(grants: readonly EffectiveGrant[]): boolean {
+  const open = openWorkspaces(grants);
+  return open.length === 1 && open[0].id === "merchant";
+}
+
 export const workspaceById = (id: string) => WORKSPACES.find((workspace) => workspace.id === id);
 
 /**

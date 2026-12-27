@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatMoney, parseWholeAmount } from "./money";
+import { addMoney, formatMoney, parseWholeAmount } from "./money";
 
 describe("parseWholeAmount", () => {
   it("reads whole amounts, with or without thousands separators", () => {
@@ -58,5 +58,30 @@ describe("formatMoney", () => {
     expect(formatMoney(12.5, "KES")).toBe("—");
     expect(formatMoney("12,500", "KES")).toBe("—");
     expect(formatMoney("abc", "KES")).toBe("—");
+  });
+});
+
+describe("addMoney", () => {
+  it("adds whole amounts exactly", () => {
+    expect(addMoney("12500", "300")).toBe("12800");
+  });
+
+  it("adds fractions exactly, without float rounding", () => {
+    expect(addMoney("12500.50", "0.50")).toBe("12501");
+    expect(addMoney("0.10", "0.20")).toBe("0.30");
+  });
+
+  it("stays exact beyond the float-safe range", () => {
+    expect(addMoney("90071992547409931", "1")).toBe("90071992547409932");
+  });
+
+  it("handles a negative amount", () => {
+    expect(addMoney("100", "-40")).toBe("60");
+    expect(addMoney("-100", "-40")).toBe("-140");
+  });
+
+  it("refuses an amount it can't show exactly", () => {
+    expect(addMoney("12,500", "1")).toBeNull();
+    expect(addMoney("abc", "1")).toBeNull();
   });
 });

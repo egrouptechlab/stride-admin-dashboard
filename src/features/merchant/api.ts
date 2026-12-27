@@ -7,8 +7,6 @@ import { createFinanceServiceClientForMerchant } from "@/lib/api/finance-service
 import { createPayoutServiceClientForMerchant } from "@/lib/api/payout-service";
 import { requireMerchantIdentity } from "@/lib/auth/session-server";
 import {
-  MERCHANT_PAYOUT_PAGE_SIZE,
-  MERCHANT_RECEIPT_PAGE_SIZE,
   RECENT_LIMIT,
   type MerchantBalance,
   type MerchantPayoutAccount,
@@ -32,30 +30,34 @@ import {
   merchantReceiptRowSchema,
 } from "./schemas";
 
+/** The signed-in merchant's balance, by currency (MER-01 cards): shown at the top of every tab. */
+export async function getMerchantBalances(): Promise<ServiceRead<MerchantBalance[]>> {
+  const identity = await requireMerchantIdentity();
+  const finance = createFinanceServiceClientForMerchant(identity);
+  return read("GET /balance", async () => {
+    const body = await finance.request(
+      { method: "GET", path: "/balance", routeTemplate: "/balance" },
+      envelope(z.array(merchantBalanceSchema))
+    );
+    return body.payload;
+  });
+}
+
 /**
- * The signed-in merchant's balance and its most recent payouts and collections, for the Overview
- * page (MER-01): three independent reads, each against the service that owns it, posing as the
- * caller's own resolved identity (`requireMerchantIdentity`). One service being down never hides
- * what the other two answered.
+ * The signed-in merchant's most recent payouts and collections, for the Overview tab (MER-01):
+ * two independent reads, each against the service that owns it, posing as the caller's own
+ * resolved identity (`requireMerchantIdentity`). One service being down never hides what the
+ * other answered.
  */
 export async function getMerchantOverview(): Promise<{
-  balances: ServiceRead<MerchantBalance[]>;
   recentPayouts: ServiceRead<MerchantPayoutRow[]>;
   recentCollections: ServiceRead<MerchantReceiptRow[]>;
 }> {
   const identity = await requireMerchantIdentity();
-  const finance = createFinanceServiceClientForMerchant(identity);
   const payout = createPayoutServiceClientForMerchant(identity);
   const collection = createCollectionServiceClientForMerchant(identity);
 
-  const [balances, recentPayouts, recentCollections] = await Promise.all([
-    read("GET /balance", async () => {
-      const body = await finance.request(
-        { method: "GET", path: "/balance", routeTemplate: "/balance" },
-        envelope(z.array(merchantBalanceSchema))
-      );
-      return body.payload;
-    }),
+  const [recentPayouts, recentCollections] = await Promise.all([
     read("GET /payout", async () => {
       const body = await payout.request(
         {
@@ -82,7 +84,7 @@ export async function getMerchantOverview(): Promise<{
     }),
   ]);
 
-  return { balances, recentPayouts, recentCollections };
+  return { recentPayouts, recentCollections };
 }
 
 /** One page of the caller's own payouts (MER-02), filtered by status; newest first. */
@@ -100,7 +102,7 @@ export async function listMerchantPayouts(
         query: {
           status: query.status || undefined,
           page: query.page - 1,
-          size: MERCHANT_PAYOUT_PAGE_SIZE,
+          size: query.size,
         },
       },
       merchantPayoutPageSchema
@@ -123,7 +125,7 @@ export async function listMerchantCollections(
         query: {
           status: query.status || undefined,
           page: query.page - 1,
-          size: MERCHANT_RECEIPT_PAGE_SIZE,
+          size: query.size,
         },
       },
       envelope(merchantReceiptPageSchema)

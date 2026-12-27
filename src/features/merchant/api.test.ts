@@ -24,6 +24,7 @@ vi.mock("@/lib/api/collection-service-transport", () => ({
 
 import { ApiTransportError } from "@/lib/api/live-transport";
 import {
+  getMerchantBalances,
   getMerchantCollection,
   getMerchantOverview,
   getMerchantPayout,
@@ -111,18 +112,30 @@ const collectionPageBody = {
 
 afterEach(() => vi.clearAllMocks());
 
-describe("getMerchantOverview", () => {
-  it("returns the caller's balance and its five most recent payouts and collections", async () => {
+describe("getMerchantBalances", () => {
+  it("returns the caller's balance, by currency", async () => {
     mocks.financeRequest = answering(balanceBody);
-    mocks.payoutRequest = answering(payoutPageBody);
-    mocks.collectionRequest = answering(collectionPageBody);
 
-    const { balances, recentPayouts, recentCollections } = await getMerchantOverview();
+    const result = await getMerchantBalances();
 
-    expect(balances).toEqual({
+    expect(result).toEqual({
       ok: true,
       data: [{ currencyCode: "KES", available: "1500.00", reserved: "0.00" }],
     });
+    expect(mocks.financeRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ path: "/balance" }),
+      expect.anything()
+    );
+  });
+});
+
+describe("getMerchantOverview", () => {
+  it("returns the caller's five most recent payouts and collections", async () => {
+    mocks.payoutRequest = answering(payoutPageBody);
+    mocks.collectionRequest = answering(collectionPageBody);
+
+    const { recentPayouts, recentCollections } = await getMerchantOverview();
+
     expect(recentPayouts.ok && recentPayouts.data.map((row) => row.payoutId)).toEqual(["7d0c"]);
     expect(recentCollections.ok && recentCollections.data.map((row) => row.publicId)).toEqual([
       "r-1",
@@ -130,7 +143,6 @@ describe("getMerchantOverview", () => {
   });
 
   it("asks each list for only the five most recent, newest first", async () => {
-    mocks.financeRequest = answering(balanceBody);
     mocks.payoutRequest = answering(payoutPageBody);
     mocks.collectionRequest = answering(collectionPageBody);
 
@@ -146,16 +158,14 @@ describe("getMerchantOverview", () => {
     );
   });
 
-  it("keeps the other two reads when one service fails", async () => {
-    mocks.financeRequest = answering(balanceBody);
+  it("keeps the other read when one service fails", async () => {
     mocks.payoutRequest = failing(
       new ApiTransportError("http", "payout-service answered 500", 500)
     );
     mocks.collectionRequest = answering(collectionPageBody);
 
-    const { balances, recentPayouts, recentCollections } = await getMerchantOverview();
+    const { recentPayouts, recentCollections } = await getMerchantOverview();
 
-    expect(balances.ok).toBe(true);
     expect(recentCollections.ok).toBe(true);
     expect(recentPayouts).toMatchObject({ ok: false, error: { status: 500 } });
   });
@@ -165,7 +175,7 @@ describe("listMerchantPayouts", () => {
   it("asks for the requested status and one page, 0-based for payout-service", async () => {
     mocks.payoutRequest = answering(payoutPageBody);
 
-    const result = await listMerchantPayouts({ status: "SUCCESS", page: 2 });
+    const result = await listMerchantPayouts({ status: "SUCCESS", page: 2, size: 10 });
 
     expect(result).toMatchObject({ ok: true, data: { totalElements: 1 } });
     expect(mocks.payoutRequest).toHaveBeenCalledWith(
@@ -177,10 +187,21 @@ describe("listMerchantPayouts", () => {
     );
   });
 
+  it("asks payout-service for the chosen page size", async () => {
+    mocks.payoutRequest = answering(payoutPageBody);
+
+    await listMerchantPayouts({ status: "", page: 1, size: 25 });
+
+    expect(mocks.payoutRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ query: { status: undefined, page: 0, size: 25 } }),
+      expect.anything()
+    );
+  });
+
   it("omits status from the query when none is chosen", async () => {
     mocks.payoutRequest = answering(payoutPageBody);
 
-    await listMerchantPayouts({ status: "", page: 1 });
+    await listMerchantPayouts({ status: "", page: 1, size: 10 });
 
     expect(mocks.payoutRequest).toHaveBeenCalledWith(
       expect.objectContaining({ query: { status: undefined, page: 0, size: 10 } }),
@@ -267,7 +288,7 @@ describe("listMerchantCollections", () => {
   it("asks for the requested status and one page, 0-based for collection-service", async () => {
     mocks.collectionRequest = answering(collectionPageBody);
 
-    const result = await listMerchantCollections({ status: "ALLOCATED", page: 2 });
+    const result = await listMerchantCollections({ status: "ALLOCATED", page: 2, size: 10 });
 
     expect(result).toMatchObject({ ok: true, data: { totalRecords: 1 } });
     expect(mocks.collectionRequest).toHaveBeenCalledWith(
@@ -279,10 +300,21 @@ describe("listMerchantCollections", () => {
     );
   });
 
+  it("asks collection-service for the chosen page size", async () => {
+    mocks.collectionRequest = answering(collectionPageBody);
+
+    await listMerchantCollections({ status: "", page: 1, size: 25 });
+
+    expect(mocks.collectionRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ query: { status: undefined, page: 0, size: 25 } }),
+      expect.anything()
+    );
+  });
+
   it("omits status from the query when none is chosen", async () => {
     mocks.collectionRequest = answering(collectionPageBody);
 
-    await listMerchantCollections({ status: "", page: 1 });
+    await listMerchantCollections({ status: "", page: 1, size: 10 });
 
     expect(mocks.collectionRequest).toHaveBeenCalledWith(
       expect.objectContaining({ query: { status: undefined, page: 0, size: 10 } }),

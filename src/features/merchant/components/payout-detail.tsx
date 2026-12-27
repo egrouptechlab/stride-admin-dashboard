@@ -1,3 +1,7 @@
+"use client";
+import type { DataColumn } from "@/components/data-table/data-table";
+import { DataTable } from "@/components/data-table/data-table";
+import { Panel } from "@/components/ui/panel";
 import type { ServiceRead } from "@/features/collections/service/api";
 import { readServiceTime } from "@/features/collections/service/model";
 import { ServiceErrorNotice } from "@/features/collections/service/components/parts";
@@ -15,6 +19,30 @@ const time = (value: string | null) => {
   return instant ? formatDateTime(instant) : "—";
 };
 
+function chargeColumns(currency: string): DataColumn<MerchantPayoutCharge>[] {
+  const amount = (value: string | null) => (value === null ? "—" : formatMoney(value, currency));
+  return [
+    {
+      id: "charge",
+      header: "Charge",
+      cell: (charge) => charge.chargeTypeName ?? charge.chargeTypeCode,
+    },
+    { id: "paidBy", header: "Paid by", cell: (charge) => titleCase(charge.paidBy) },
+    {
+      id: "baseAmount",
+      header: "Base amount",
+      cell: (charge) => <span className="figures text-psp-ink">{amount(charge.baseAmount)}</span>,
+    },
+    {
+      id: "amount",
+      header: "Amount",
+      cell: (charge) => (
+        <span className="figures font-semibold text-psp-ink">{amount(charge.amount)}</span>
+      ),
+    },
+  ];
+}
+
 function ChargesTable({
   charges,
   currency,
@@ -22,35 +50,15 @@ function ChargesTable({
   charges: MerchantPayoutCharge[];
   currency: string;
 }) {
-  if (charges.length === 0)
-    return <p className="text-body text-psp-muted">No charges were applied to this payout.</p>;
   return (
-    <table className="w-full text-left text-note">
-      <thead>
-        <tr className="border-b border-psp-line text-psp-muted">
-          <th className="py-2 pr-4 font-medium">Charge</th>
-          <th className="py-2 pr-4 font-medium">Paid by</th>
-          <th className="py-2 pr-4 font-medium">Base amount</th>
-          <th className="py-2 font-medium">Amount</th>
-        </tr>
-      </thead>
-      <tbody>
-        {charges.map((charge, index) => (
-          <tr key={index} className="border-b border-psp-line last:border-0">
-            <td className="py-2 pr-4 text-psp-ink">
-              {charge.chargeTypeName ?? charge.chargeTypeCode}
-            </td>
-            <td className="py-2 pr-4 text-psp-ink">{titleCase(charge.paidBy)}</td>
-            <td className="py-2 pr-4 font-mono text-psp-ink">
-              {charge.baseAmount === null ? "—" : formatMoney(charge.baseAmount, currency)}
-            </td>
-            <td className="py-2 font-mono text-psp-ink">
-              {charge.amount === null ? "—" : formatMoney(charge.amount, currency)}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <DataTable
+      columns={chargeColumns(currency)}
+      rows={charges}
+      getRowId={(charge) => charge.chargeTypeCode}
+      label="Charges"
+      framed={false}
+      empty={{ title: "No charges were applied to this payout" }}
+    />
   );
 }
 
@@ -95,14 +103,20 @@ export function MerchantPayoutDetail({
           { label: "Completed", value: time(payout.completedAt) },
         ]}
       />
-      <section className="flex flex-col gap-3">
-        <h2 className="text-h4 font-semibold text-psp-ink">Charges</h2>
+      <Panel
+        title="Charges"
+        level={2}
+        flush
+        error={!charges.ok ? "Could not be loaded" : undefined}
+      >
         {charges.ok ? (
           <ChargesTable charges={charges.data} currency={payout.currency} />
         ) : (
-          <ServiceErrorNotice error={charges.error} />
+          <div className="p-5">
+            <ServiceErrorNotice error={charges.error} />
+          </div>
         )}
-      </section>
+      </Panel>
     </div>
   );
 }
