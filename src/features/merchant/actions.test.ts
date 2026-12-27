@@ -34,6 +34,7 @@ const mpesa = {
   merchantTransactionId: mtx,
   serviceCode: "PAYOUTS",
   reference: "Weekly supplier payout",
+  recipientName: "Jane Doe",
   destinationType: "MPESA",
   phoneNumber: "254712345678",
   payoutAccountIdentifier: "600111",
@@ -46,7 +47,6 @@ const bank = {
   phoneNumber: undefined,
   bankCode: "01",
   bankAccountNumber: "0123456789",
-  bankAccountName: "Jane Doe",
 };
 
 beforeEach(() => {
@@ -81,6 +81,7 @@ describe("initiating a merchant payout", () => {
       merchantTransactionId: mtx,
       serviceCode: "PAYOUTS",
       reference: "Weekly supplier payout",
+      recipientName: "Jane Doe",
       method: "mpesa",
       recipientIdentifier: "254712345678",
       payoutAccountIdentifier: "600111",
@@ -199,10 +200,18 @@ describe("initiating a merchant payout", () => {
     for (const change of [
       { reference: "x".repeat(151) },
       { payoutAccountIdentifier: "x".repeat(41) },
+      { recipientName: "x".repeat(101) },
     ])
       expect(await initiateMerchantPayoutAction({ ...mpesa, ...change })).toMatchObject({
         resultCode: 422,
       });
+    expect(submit.fn).not.toHaveBeenCalled();
+  });
+
+  it("refuses a blank receiver name, whatever the destination type", async () => {
+    expect(
+      await initiateMerchantPayoutAction({ ...mpesa, recipientName: "  " })
+    ).toMatchObject({ resultCode: 422 });
     expect(submit.fn).not.toHaveBeenCalled();
   });
 

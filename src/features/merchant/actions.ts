@@ -36,6 +36,8 @@ type Reply<T> = { success: true; data: T } | { success: false; message: string }
 
 const MAX_REFERENCE = 150;
 const MAX_SERVICE_CODE = 50;
+/** Matches finance's own MAX_BANK_ACCOUNT_NAME: payout-service truncates a longer name silently. */
+const MAX_RECIPIENT_NAME = 100;
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 const optionalText = z.string().trim().max(100).optional();
@@ -52,11 +54,12 @@ const initiateInput = z.strictObject({
   merchantTransactionId: z.uuid(),
   serviceCode: text(MAX_SERVICE_CODE),
   reference: text(MAX_REFERENCE),
+  /** Who the money goes to, whatever the destination type; payout-service's own recipientName. */
+  recipientName: text(MAX_RECIPIENT_NAME),
   destinationType: z.enum(["MPESA", "BANK", "PAYBILL", "TILL", "IM_ACCOUNT"]),
   phoneNumber: optionalText,
   bankCode: optionalText,
   bankAccountNumber: optionalText,
-  bankAccountName: optionalText,
   shortCode: optionalText,
   accountReference: optionalText,
   payoutAccountIdentifier: text(40),
@@ -69,8 +72,9 @@ const invalid = (fieldErrors: Record<string, string>) =>
 
 /**
  * The body fields that name where the money goes: payout-service reads the destination from
- * `method` plus a flat `recipientIdentifier`/`recipientName`/`bankCode`/`accountReference`, never
- * from a `destinationType` of its own (that's an output of the finished payout, not an input).
+ * `method` plus a flat `recipientIdentifier`/`bankCode`/`accountReference`, never from a
+ * `destinationType` of its own (that's an output of the finished payout, not an input).
+ * `recipientName` is sent alongside these, the same for every type (see `initiateInput`).
  */
 function destinationFields(destination: DestinationInput): Record<string, unknown> {
   switch (destination.type) {
@@ -84,16 +88,9 @@ function destinationFields(destination: DestinationInput): Record<string, unknow
         accountReference: destination.accountReference.trim(),
       };
     case "IM_ACCOUNT":
-      return {
-        recipientIdentifier: destination.bankAccountNumber,
-        recipientName: destination.bankAccountName,
-      };
+      return { recipientIdentifier: destination.bankAccountNumber };
     case "BANK":
-      return {
-        bankCode: destination.bankCode,
-        recipientIdentifier: destination.bankAccountNumber,
-        recipientName: destination.bankAccountName,
-      };
+      return { bankCode: destination.bankCode, recipientIdentifier: destination.bankAccountNumber };
   }
 }
 
@@ -131,7 +128,9 @@ export async function initiateMerchantPayoutAction(input: unknown): Promise<Acti
   const bankFields = {
     bankCode: value.bankCode ?? "",
     bankAccountNumber: value.bankAccountNumber ?? "",
-    bankAccountName: value.bankAccountName ?? "",
+    // BANK/IM_ACCOUNT's own name check (validateDestination) reads the same recipientName every
+    // other type sends unvalidated.
+    bankAccountName: value.recipientName,
   };
   const destination = {
     MPESA: { type: "MPESA", phoneNumber: value.phoneNumber ?? "" },
@@ -149,12 +148,18 @@ export async function initiateMerchantPayoutAction(input: unknown): Promise<Acti
     },
   }[value.destinationType] as DestinationInput;
   const checked = validateDestination(destination, whole);
-  if (!checked.ok) return invalid(checked.fieldErrors);
+  if (!checked.ok) {
+    // validateDestination keys a bad bank/I&M name "bankAccountName"; the form's own field (and
+    // every other type's) is "recipientName" - keep the error on the field the user actually sees.
+    const { bankAccountName, ...rest } = checked.fieldErrors;
+    return invalid(bankAccountName ? { ...rest, recipientName: bankAccountName } : rest);
+  }
 
   const result = await submitMerchantPayout({
     merchantTransactionId: value.merchantTransactionId,
     serviceCode: value.serviceCode,
     reference: value.reference,
+    recipientName: value.recipientName,
     method: METHOD_OF[value.destinationType],
     ...destinationFields(destination),
     payoutAccountIdentifier: value.payoutAccountIdentifier,

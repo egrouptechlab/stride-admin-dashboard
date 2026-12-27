@@ -130,7 +130,8 @@ function InitiatePayoutForm({
   const [phoneNumber, setPhoneNumber] = useState("");
   const [bankCode, setBankCode] = useState("");
   const [bankAccountNumber, setBankAccountNumber] = useState("");
-  const [bankAccountName, setBankAccountName] = useState("");
+  /** Who the money goes to, whatever the destination type (payout-service's own recipientName). */
+  const [recipientName, setRecipientName] = useState("");
   const [shortCode, setShortCode] = useState("");
   const [accountReference, setAccountReference] = useState("");
   const [value, setValue] = useState("");
@@ -157,16 +158,19 @@ function InitiatePayoutForm({
         : type === "PAYBILL"
           ? { type, shortCode: shortCode.trim(), accountReference }
           : type === "IM_ACCOUNT"
-            ? { type, bankAccountNumber, bankAccountName }
-            : { type, bankCode, bankAccountNumber, bankAccountName },
+            ? { type, bankAccountNumber, bankAccountName: recipientName }
+            : { type, bankCode, bankAccountNumber, bankAccountName: recipientName },
     whole
   );
   const selectedService = services.find((candidate) => candidate.serviceCode === serviceCode);
+  const name = recipientName.trim();
   const ready =
     selected !== undefined &&
     serviceCode.trim().length > 0 &&
     allowed.includes(type) &&
     destination.ok &&
+    name.length > 0 &&
+    name.length <= MAX_BANK_ACCOUNT_NAME &&
     whole !== null &&
     note.length > 0 &&
     note.length <= MAX_REFERENCE;
@@ -179,8 +183,10 @@ function InitiatePayoutForm({
     ...destinationErrorShown("shortCode", shortCode),
     ...destinationErrorShown("accountReference", accountReference),
     ...destinationErrorShown("bankAccountNumber", bankAccountNumber),
-    ...destinationErrorShown("bankAccountName", bankAccountName),
     ...destinationErrorShown("bankCode", bankCode),
+    ...(name && name.length > MAX_BANK_ACCOUNT_NAME
+      ? { recipientName: `At most ${MAX_BANK_ACCOUNT_NAME} characters` }
+      : {}),
     ...(destinationErrors.amount ? { amount: destinationErrors.amount } : {}),
     ...submit.fieldErrors,
   };
@@ -211,6 +217,7 @@ function InitiatePayoutForm({
             merchantTransactionId,
             serviceCode,
             reference: note,
+            recipientName: name,
             destinationType: type,
             ...(type === "MPESA"
               ? { phoneNumber: phoneNumber.trim() }
@@ -219,15 +226,8 @@ function InitiatePayoutForm({
                 : type === "PAYBILL"
                   ? { shortCode: shortCode.trim(), accountReference: accountReference.trim() }
                   : type === "IM_ACCOUNT"
-                    ? {
-                        bankAccountNumber: bankAccountNumber.trim(),
-                        bankAccountName: bankAccountName.trim(),
-                      }
-                    : {
-                        bankCode: bankCode.trim(),
-                        bankAccountNumber: bankAccountNumber.trim(),
-                        bankAccountName: bankAccountName.trim(),
-                      }),
+                    ? { bankAccountNumber: bankAccountNumber.trim() }
+                    : { bankCode: bankCode.trim(), bankAccountNumber: bankAccountNumber.trim() }),
             payoutAccountIdentifier: selected.identifier,
             amount: value,
             currency: "KES",
@@ -336,13 +336,13 @@ function InitiatePayoutForm({
                 maxLength: MAX_BANK_ACCOUNT_NUMBER,
               })}
             </Field>
-            <Field label="Account name" name="bankAccountName" errors={errors}>
-              {input("bankAccountName", bankAccountName, setBankAccountName, {
-                maxLength: MAX_BANK_ACCOUNT_NAME,
-              })}
-            </Field>
           </>
         )}
+        <Field label="Receiver name" name="recipientName" errors={errors}>
+          {input("recipientName", recipientName, setRecipientName, {
+            maxLength: MAX_BANK_ACCOUNT_NAME,
+          })}
+        </Field>
         <MoneyInput
           label="Amount"
           name="amount"

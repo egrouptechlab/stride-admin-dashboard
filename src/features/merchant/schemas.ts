@@ -33,7 +33,10 @@ export const merchantPayoutRowSchema = z.object({
   statusDescription: text,
   destinationType: text,
   destinationAccount: text,
-  /** What the merchant gave as the receiver's name at submission (bank/I&M payouts only). */
+  /**
+   * What the merchant gave as the receiver's name at submission. Initiate payout always asks for
+   * it now; a payout made before that change may still have it blank outside bank/I&M.
+   */
   recipientName: text,
   /** The receiver's name as the provider itself confirmed it on settlement; null until then. */
   verifiedName: text,
