@@ -194,12 +194,13 @@ export function PeriodBar({
   groupLabel?: string;
   /** The badge's icon; a calendar by default. */
   icon?: LucideIcon;
-  /** The line under it; by default what the figures are compared with. */
-  caption?: string;
+  /** The line under it; by default what the figures are compared with. `null` leaves it out. */
+  caption?: string | null;
   /** The comparison, e.g. "previous 7 days". */
   against: string;
   controls: ReactNode;
 }) {
+  const subtitle = caption === null ? null : (caption ?? `Compared with the ${against}`);
   return (
     <div
       role="group"
@@ -217,9 +218,7 @@ export function PeriodBar({
           <span className="text-body font-semibold text-psp-ink">
             Showing {label.charAt(0).toLowerCase() + label.slice(1)}
           </span>
-          <span className="text-caption text-psp-muted">
-            {caption ?? `Compared with the ${against}`}
-          </span>
+          {subtitle && <span className="text-caption text-psp-muted">{subtitle}</span>}
         </div>
       </div>
       {controls}

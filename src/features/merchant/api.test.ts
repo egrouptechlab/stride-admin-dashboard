@@ -24,14 +24,21 @@ vi.mock("@/lib/api/collection-service-transport", () => ({
 
 import { ApiTransportError } from "@/lib/api/live-transport";
 import {
+  getMerchantActivity,
   getMerchantBalances,
   getMerchantCollection,
   getMerchantOverview,
   getMerchantPayout,
+  getMerchantStats,
+  getMerchantStatusBreakdown,
+  listMerchantCollectionAccounts,
   listMerchantCollections,
   listMerchantPayoutAccounts,
   listMerchantPayoutCharges,
   listMerchantPayouts,
+  listMerchantServices,
+  requestMerchantCollectionPush,
+  searchMerchantCollectionsByPhone,
   submitMerchantPayout,
 } from "./api";
 
@@ -171,17 +178,318 @@ describe("getMerchantOverview", () => {
   });
 });
 
+describe("getMerchantStats", () => {
+  it("reads each service's exact total and the money summed over the rows read, unfiltered", async () => {
+    mocks.payoutRequest = answering({ ...payoutPageBody, totalElements: 37 });
+    mocks.collectionRequest = answering({
+      ...collectionPageBody,
+      payload: { ...collectionPageBody.payload, totalRecords: 23 },
+    });
+
+    const { totalPayouts, totalCollections } = await getMerchantStats();
+
+    expect(totalPayouts).toEqual({
+      ok: true,
+      data: { count: 37, amounts: [{ currencyCode: "KES", amount: "100" }], coverage: [1, 37] },
+    });
+    expect(totalCollections).toEqual({
+      ok: true,
+      data: { count: 23, amounts: [{ currencyCode: "KES", amount: "250" }], coverage: [1, 23] },
+    });
+    expect(mocks.payoutRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        query: expect.objectContaining({
+          submittedFrom: undefined,
+          submittedTo: undefined,
+          page: 0,
+          size: 100,
+        }),
+      }),
+      expect.anything()
+    );
+    expect(mocks.collectionRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        query: expect.objectContaining({
+          receivedFrom: undefined,
+          receivedTo: undefined,
+          page: 0,
+          size: 100,
+        }),
+      }),
+      expect.anything()
+    );
+  });
+
+  it("keeps the other total when one service fails", async () => {
+    mocks.payoutRequest = failing(
+      new ApiTransportError("http", "payout-service answered 500", 500)
+    );
+    mocks.collectionRequest = answering(collectionPageBody);
+
+    const { totalPayouts, totalCollections } = await getMerchantStats();
+
+    expect(totalCollections.ok).toBe(true);
+    expect(totalPayouts).toMatchObject({ ok: false, error: { status: 500 } });
+  });
+});
+
+describe("getMerchantStatusBreakdown", () => {
+  it("reads every payout and collection status's own exact count", async () => {
+    const payoutTotals: Record<string, number> = {
+      PENDING: 1,
+      SUBMITTED: 2,
+      SUCCESS: 30,
+      FAILED: 3,
+      UNKNOWN: 1,
+    };
+    const collectionTotals: Record<string, number> = {
+      ALLOCATED: 20,
+      REVERSAL_PENDING: 1,
+      REFUNDED: 2,
+      REVERSED: 0,
+    };
+    mocks.payoutRequest = vi.fn<RequestMock>(async (req, schema) =>
+      schema.parse({
+        ...payoutPageBody,
+        totalElements: payoutTotals[(req as { query: { status: string } }).query.status],
+      })
+    );
+    mocks.collectionRequest = vi.fn<RequestMock>(async (req, schema) =>
+      schema.parse({
+        ...collectionPageBody,
+        payload: {
+          ...collectionPageBody.payload,
+          totalRecords: collectionTotals[(req as { query: { status: string } }).query.status],
+        },
+      })
+    );
+
+    const { payouts, collections } = await getMerchantStatusBreakdown();
+
+    expect(payouts).toEqual({
+      ok: true,
+      data: [
+        { status: "PENDING", count: 1 },
+        { status: "SUBMITTED", count: 2 },
+        { status: "SUCCESS", count: 30 },
+        { status: "FAILED", count: 3 },
+        { status: "UNKNOWN", count: 1 },
+      ],
+    });
+    expect(collections).toEqual({
+      ok: true,
+      data: [
+        { status: "ALLOCATED", count: 20 },
+        { status: "REVERSAL_PENDING", count: 1 },
+        { status: "REFUNDED", count: 2 },
+        { status: "REVERSED", count: 0 },
+      ],
+    });
+  });
+
+  it("fails the whole breakdown, not a zero slice, when one status read fails", async () => {
+    mocks.payoutRequest = failing(
+      new ApiTransportError("http", "payout-service answered 500", 500)
+    );
+    mocks.collectionRequest = answering(collectionPageBody);
+
+    const { payouts, collections } = await getMerchantStatusBreakdown();
+
+    expect(payouts).toMatchObject({ ok: false, error: { status: 500 } });
+    expect(collections.ok).toBe(true);
+  });
+});
+
+describe("getMerchantActivity", () => {
+  const now = new Date("2026-12-07T12:00:00Z");
+
+  function periodSamplePayouts() {
+    mocks.payoutRequest = vi.fn<RequestMock>(async (req, schema) => {
+      const query = (req as { query: Record<string, unknown> }).query;
+      if (query.status) {
+        const totals: Record<string, number> = {
+          PENDING: 0,
+          SUBMITTED: 0,
+          SUCCESS: 2,
+          FAILED: 0,
+          UNKNOWN: 0,
+        };
+        return schema.parse({
+          ...payoutPageBody,
+          totalElements: totals[query.status as string] ?? 0,
+        });
+      }
+      if (query.size === 1) return schema.parse({ ...payoutPageBody, totalElements: 5 });
+      return schema.parse({
+        ...payoutPageBody,
+        content: [
+          { ...payoutPageBody.content[0], amount: "100.00" },
+          { ...payoutPageBody.content[0], amount: "50.00" },
+        ],
+        totalElements: 2,
+        totalPages: 1,
+      });
+    });
+  }
+
+  function periodSampleCollections() {
+    mocks.collectionRequest = vi.fn<RequestMock>(async (req, schema) => {
+      const query = (req as { query: Record<string, unknown> }).query;
+      if (query.status) {
+        const totals: Record<string, number> = {
+          ALLOCATED: 1,
+          REVERSAL_PENDING: 0,
+          REFUNDED: 0,
+          REVERSED: 0,
+        };
+        return schema.parse({
+          ...collectionPageBody,
+          payload: {
+            ...collectionPageBody.payload,
+            totalRecords: totals[query.status as string] ?? 0,
+          },
+        });
+      }
+      if (query.size === 1)
+        return schema.parse({
+          ...collectionPageBody,
+          payload: { ...collectionPageBody.payload, totalRecords: 3 },
+        });
+      return schema.parse({
+        ...collectionPageBody,
+        payload: {
+          ...collectionPageBody.payload,
+          records: [{ ...collectionPageBody.payload.records[0], amount: "250.00" }],
+          totalRecords: 1,
+          totalPages: 1,
+        },
+      });
+    });
+  }
+
+  it("sums the period's own rows and keeps each service's exact counts", async () => {
+    periodSamplePayouts();
+    periodSampleCollections();
+
+    const activity = await getMerchantActivity({ preset: "today" }, now);
+
+    expect(activity.period).toEqual({ fromDay: "2026-12-07", toDay: "2026-12-07" });
+    expect(activity.previous).toEqual({ fromDay: "2026-12-06", toDay: "2026-12-06" });
+    expect(activity.payouts).toEqual({
+      ok: true,
+      data: {
+        count: 2,
+        previousCount: 5,
+        amounts: [{ currencyCode: "KES", amount: "150" }],
+        coverage: [2, 2],
+      },
+    });
+    expect(activity.collections).toEqual({
+      ok: true,
+      data: {
+        count: 1,
+        previousCount: 3,
+        amounts: [{ currencyCode: "KES", amount: "250" }],
+        coverage: [1, 1],
+      },
+    });
+    expect(activity.payoutsByStatus).toEqual({
+      ok: true,
+      data: [
+        { status: "PENDING", count: 0 },
+        { status: "SUBMITTED", count: 0 },
+        { status: "SUCCESS", count: 2 },
+        { status: "FAILED", count: 0 },
+        { status: "UNKNOWN", count: 0 },
+      ],
+    });
+  });
+
+  it("asks payout-service for the period by submittedFrom/submittedTo", async () => {
+    periodSamplePayouts();
+    periodSampleCollections();
+
+    await getMerchantActivity({ preset: "today" }, now);
+
+    expect(mocks.payoutRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        query: expect.objectContaining({
+          submittedFrom: "2026-12-07",
+          submittedTo: "2026-12-07",
+          size: 100,
+          page: 0,
+        }),
+      }),
+      expect.anything()
+    );
+  });
+
+  it("asks collection-service for the period by receivedFrom/receivedTo", async () => {
+    periodSamplePayouts();
+    periodSampleCollections();
+
+    await getMerchantActivity({ preset: "today" }, now);
+
+    expect(mocks.collectionRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        query: expect.objectContaining({
+          receivedFrom: "2026-12-07",
+          receivedTo: "2026-12-07",
+          size: 100,
+          page: 0,
+        }),
+      }),
+      expect.anything()
+    );
+  });
+
+  it("keeps collections' own total when the payout period sample fails", async () => {
+    mocks.payoutRequest = failing(
+      new ApiTransportError("http", "payout-service answered 500", 500)
+    );
+    periodSampleCollections();
+
+    const activity = await getMerchantActivity({ preset: "today" }, now);
+
+    expect(activity.payouts).toMatchObject({ ok: false, error: { status: 500 } });
+    expect(activity.collections.ok).toBe(true);
+  });
+});
+
 describe("listMerchantPayouts", () => {
   it("asks for the requested status and one page, 0-based for payout-service", async () => {
     mocks.payoutRequest = answering(payoutPageBody);
 
-    const result = await listMerchantPayouts({ status: "SUCCESS", page: 2, size: 10 });
+    const result = await listMerchantPayouts({
+      status: "SUCCESS",
+      merchantTransactionId: "",
+      page: 2,
+      size: 10,
+    });
 
     expect(result).toMatchObject({ ok: true, data: { totalElements: 1 } });
     expect(mocks.payoutRequest).toHaveBeenCalledWith(
       expect.objectContaining({
         path: "/payout",
-        query: { status: "SUCCESS", page: 1, size: 10 },
+        query: { status: "SUCCESS", merchantTransactionId: undefined, page: 1, size: 10 },
+      }),
+      expect.anything()
+    );
+  });
+
+  it("asks payout-service for the chosen merchant transaction ID", async () => {
+    mocks.payoutRequest = answering(payoutPageBody);
+
+    await listMerchantPayouts({
+      status: "",
+      merchantTransactionId: "mtx-1",
+      page: 1,
+      size: 10,
+    });
+
+    expect(mocks.payoutRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        query: { status: undefined, merchantTransactionId: "mtx-1", page: 0, size: 10 },
       }),
       expect.anything()
     );
@@ -190,10 +498,12 @@ describe("listMerchantPayouts", () => {
   it("asks payout-service for the chosen page size", async () => {
     mocks.payoutRequest = answering(payoutPageBody);
 
-    await listMerchantPayouts({ status: "", page: 1, size: 25 });
+    await listMerchantPayouts({ status: "", merchantTransactionId: "", page: 1, size: 25 });
 
     expect(mocks.payoutRequest).toHaveBeenCalledWith(
-      expect.objectContaining({ query: { status: undefined, page: 0, size: 25 } }),
+      expect.objectContaining({
+        query: { status: undefined, merchantTransactionId: undefined, page: 0, size: 25 },
+      }),
       expect.anything()
     );
   });
@@ -201,10 +511,12 @@ describe("listMerchantPayouts", () => {
   it("omits status from the query when none is chosen", async () => {
     mocks.payoutRequest = answering(payoutPageBody);
 
-    await listMerchantPayouts({ status: "", page: 1, size: 10 });
+    await listMerchantPayouts({ status: "", merchantTransactionId: "", page: 1, size: 10 });
 
     expect(mocks.payoutRequest).toHaveBeenCalledWith(
-      expect.objectContaining({ query: { status: undefined, page: 0, size: 10 } }),
+      expect.objectContaining({
+        query: { status: undefined, merchantTransactionId: undefined, page: 0, size: 10 },
+      }),
       expect.anything()
     );
   });
@@ -234,6 +546,60 @@ describe("listMerchantPayoutAccounts", () => {
     });
     expect(mocks.payoutRequest).toHaveBeenCalledWith(
       expect.objectContaining({ path: "/payout/accounts" }),
+      expect.anything()
+    );
+  });
+});
+
+describe("listMerchantServices", () => {
+  it("returns the caller's own services from the envelope's payload", async () => {
+    mocks.collectionRequest = answering({
+      success: true,
+      payload: [
+        { serviceCode: "MOBILE_MONEY", minAmount: "1.00", maxAmount: "500000.00", status: "ACTIVE" },
+      ],
+    });
+
+    const result = await listMerchantServices();
+
+    expect(result).toMatchObject({
+      ok: true,
+      data: [{ serviceCode: "MOBILE_MONEY", status: "ACTIVE" }],
+    });
+    expect(mocks.collectionRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ path: "/charge/services" }),
+      expect.anything()
+    );
+  });
+});
+
+describe("listMerchantCollectionAccounts", () => {
+  it("returns the caller's own paybill/till links from the envelope's payload", async () => {
+    mocks.collectionRequest = answering({
+      success: true,
+      payload: [
+        {
+          collectionAccountId: 4,
+          shortcode: "4320889",
+          accountName: "Stride Collections",
+          accountType: "PAYBILL",
+          providerCode: "MPESA",
+          providerName: "Safaricom M-Pesa",
+          currencyCode: "KES",
+          status: "ACTIVE",
+          accountStatus: "ACTIVE",
+        },
+      ],
+    });
+
+    const result = await listMerchantCollectionAccounts();
+
+    expect(result).toMatchObject({
+      ok: true,
+      data: [{ shortcode: "4320889", providerCode: "MPESA" }],
+    });
+    expect(mocks.collectionRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ path: "/charge/accounts" }),
       expect.anything()
     );
   });
@@ -284,17 +650,112 @@ describe("submitMerchantPayout", () => {
   });
 });
 
+describe("requestMerchantCollectionPush", () => {
+  it("submits to Finance's /collections/push and reads its raw (unenveloped) reply", async () => {
+    mocks.financeRequest = answering({
+      publicId: "pr-1",
+      status: "PENDING",
+      amount: "100.00",
+      customerCharges: "0.00",
+      customerAmount: "100.00",
+      referenceCode: "REF1",
+    });
+
+    const result = await requestMerchantCollectionPush({
+      merchantTransactionId: "mtx-1",
+      msisdn: "254700000000",
+      amount: 100,
+    });
+
+    expect(result).toEqual({
+      ok: true,
+      data: {
+        publicId: "pr-1",
+        status: "PENDING",
+        amount: "100.00",
+        customerCharges: "0.00",
+        customerAmount: "100.00",
+        referenceCode: "REF1",
+      },
+    });
+    expect(mocks.financeRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        method: "POST",
+        path: "/collections/push",
+        body: { merchantTransactionId: "mtx-1", msisdn: "254700000000", amount: 100 },
+      }),
+      expect.anything()
+    );
+  });
+
+  it("turns an HTTP refusal into the service's own status, code and message", async () => {
+    mocks.financeRequest = failing(
+      new ApiTransportError("http", "finance-service answered 422", 422, {
+        body: JSON.stringify({ message: "Not eligible for STK push", errorCode: "VALIDATION_FAILED" }),
+      })
+    );
+
+    const result = await requestMerchantCollectionPush({
+      merchantTransactionId: "mtx-2",
+      msisdn: "254700000000",
+      amount: 100,
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      status: 422,
+      code: "VALIDATION_FAILED",
+      message: "Not eligible for STK push",
+    });
+  });
+});
+
 describe("listMerchantCollections", () => {
   it("asks for the requested status and one page, 0-based for collection-service", async () => {
     mocks.collectionRequest = answering(collectionPageBody);
 
-    const result = await listMerchantCollections({ status: "ALLOCATED", page: 2, size: 10 });
+    const result = await listMerchantCollections({
+      status: "ALLOCATED",
+      providerTransactionId: "",
+      page: 2,
+      size: 10,
+    });
 
     expect(result).toMatchObject({ ok: true, data: { totalRecords: 1 } });
     expect(mocks.collectionRequest).toHaveBeenCalledWith(
       expect.objectContaining({
         path: "/payments/c2b",
-        query: { status: "ALLOCATED", page: 1, size: 10 },
+        query: {
+          status: "ALLOCATED",
+          providerTransactionId: undefined,
+          msisdn: undefined,
+          page: 1,
+          size: 10,
+        },
+      }),
+      expect.anything()
+    );
+  });
+
+  it("asks collection-service for the chosen provider transaction ID", async () => {
+    mocks.collectionRequest = answering(collectionPageBody);
+
+    await listMerchantCollections({
+      status: "",
+      providerTransactionId: "ptx-1",
+      page: 1,
+      size: 10,
+    });
+
+    expect(mocks.collectionRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        query: {
+          status: undefined,
+          providerTransactionId: "ptx-1",
+          msisdn: undefined,
+          page: 0,
+          size: 10,
+        },
       }),
       expect.anything()
     );
@@ -303,10 +764,18 @@ describe("listMerchantCollections", () => {
   it("asks collection-service for the chosen page size", async () => {
     mocks.collectionRequest = answering(collectionPageBody);
 
-    await listMerchantCollections({ status: "", page: 1, size: 25 });
+    await listMerchantCollections({ status: "", providerTransactionId: "", page: 1, size: 25 });
 
     expect(mocks.collectionRequest).toHaveBeenCalledWith(
-      expect.objectContaining({ query: { status: undefined, page: 0, size: 25 } }),
+      expect.objectContaining({
+        query: {
+          status: undefined,
+          providerTransactionId: undefined,
+          msisdn: undefined,
+          page: 0,
+          size: 25,
+        },
+      }),
       expect.anything()
     );
   });
@@ -314,10 +783,45 @@ describe("listMerchantCollections", () => {
   it("omits status from the query when none is chosen", async () => {
     mocks.collectionRequest = answering(collectionPageBody);
 
-    await listMerchantCollections({ status: "", page: 1, size: 10 });
+    await listMerchantCollections({ status: "", providerTransactionId: "", page: 1, size: 10 });
 
     expect(mocks.collectionRequest).toHaveBeenCalledWith(
-      expect.objectContaining({ query: { status: undefined, page: 0, size: 10 } }),
+      expect.objectContaining({
+        query: {
+          status: undefined,
+          providerTransactionId: undefined,
+          msisdn: undefined,
+          page: 0,
+          size: 10,
+        },
+      }),
+      expect.anything()
+    );
+  });
+});
+
+describe("searchMerchantCollectionsByPhone", () => {
+  it("asks collection-service for the given msisdn, never from the URL query model", async () => {
+    mocks.collectionRequest = answering(collectionPageBody);
+
+    await searchMerchantCollectionsByPhone("254712345678", {
+      status: "",
+      providerTransactionId: "",
+      page: 1,
+      size: 10,
+    });
+
+    expect(mocks.collectionRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: "/payments/c2b",
+        query: {
+          status: undefined,
+          providerTransactionId: undefined,
+          msisdn: "254712345678",
+          page: 0,
+          size: 10,
+        },
+      }),
       expect.anything()
     );
   });

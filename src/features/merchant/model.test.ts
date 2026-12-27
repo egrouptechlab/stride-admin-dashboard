@@ -10,14 +10,30 @@ import {
 } from "./model";
 
 describe("merchant payouts query", () => {
-  it("reads a good status, page and size from the URL and drops malformed ones", () => {
-    expect(readMerchantPayoutQuery({ status: "SUCCESS", page: "3", size: "25" })).toEqual({
+  it("reads a good status, reference, page and size from the URL and drops malformed ones", () => {
+    expect(
+      readMerchantPayoutQuery({
+        status: "SUCCESS",
+        merchantTransactionId: "mtx-1",
+        page: "3",
+        size: "25",
+      })
+    ).toEqual({
       status: "SUCCESS",
+      merchantTransactionId: "mtx-1",
       page: 3,
       size: 25,
     });
-    expect(readMerchantPayoutQuery({ status: "not-a-status", page: "0", size: "7" })).toEqual({
+    expect(
+      readMerchantPayoutQuery({
+        status: "not-a-status",
+        merchantTransactionId: "  ",
+        page: "0",
+        size: "7",
+      })
+    ).toEqual({
       status: "",
+      merchantTransactionId: "",
       page: 1,
       size: 10,
     });
@@ -26,24 +42,40 @@ describe("merchant payouts query", () => {
 
   it("writes only what differs from the defaults", () => {
     expect(merchantPayoutsHref(defaultMerchantPayoutQuery())).toBe("/merchant/payouts");
-    expect(merchantPayoutsHref({ status: "FAILED", page: 2, size: 10 })).toBe(
-      "/merchant/payouts?status=FAILED&page=2"
-    );
-    expect(merchantPayoutsHref({ status: "", page: 1, size: 25 })).toBe(
-      "/merchant/payouts?size=25"
-    );
+    expect(
+      merchantPayoutsHref({ status: "FAILED", merchantTransactionId: "", page: 2, size: 10 })
+    ).toBe("/merchant/payouts?status=FAILED&page=2");
+    expect(
+      merchantPayoutsHref({ status: "", merchantTransactionId: "mtx-1", page: 1, size: 25 })
+    ).toBe("/merchant/payouts?merchantTransactionId=mtx-1&size=25");
   });
 });
 
 describe("merchant collections query", () => {
-  it("reads a good status, page and size from the URL and drops malformed ones", () => {
-    expect(readMerchantReceiptQuery({ status: "ALLOCATED", page: "2", size: "50" })).toEqual({
+  it("reads a good status, reference, page and size from the URL and drops malformed ones", () => {
+    expect(
+      readMerchantReceiptQuery({
+        status: "ALLOCATED",
+        providerTransactionId: "ptx-1",
+        page: "2",
+        size: "50",
+      })
+    ).toEqual({
       status: "ALLOCATED",
+      providerTransactionId: "ptx-1",
       page: 2,
       size: 50,
     });
-    expect(readMerchantReceiptQuery({ status: "not-a-status", page: "-1", size: "9" })).toEqual({
+    expect(
+      readMerchantReceiptQuery({
+        status: "not-a-status",
+        providerTransactionId: "",
+        page: "-1",
+        size: "9",
+      })
+    ).toEqual({
       status: "",
+      providerTransactionId: "",
       page: 1,
       size: 10,
     });
@@ -62,8 +94,16 @@ describe("merchant collections query", () => {
 
   it("writes only what differs from the defaults", () => {
     expect(merchantCollectionsHref(defaultMerchantReceiptQuery())).toBe("/merchant/collections");
-    expect(merchantCollectionsHref({ status: "REFUNDED", page: 2, size: 10 })).toBe(
-      "/merchant/collections?status=REFUNDED&page=2"
-    );
+    expect(
+      merchantCollectionsHref({
+        status: "REFUNDED",
+        providerTransactionId: "",
+        page: 2,
+        size: 10,
+      })
+    ).toBe("/merchant/collections?status=REFUNDED&page=2");
+    expect(
+      merchantCollectionsHref({ status: "", providerTransactionId: "ptx-9", page: 1, size: 10 })
+    ).toBe("/merchant/collections?providerTransactionId=ptx-9");
   });
 });

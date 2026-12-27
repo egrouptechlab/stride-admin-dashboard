@@ -20,14 +20,22 @@ export function PageHeading({
   title,
   section,
   actions,
+  headerTitle,
 }: {
   title: string;
   section: string;
   /** Kept for callers that describe the page; the header shows only the title. */
   description?: string;
   actions?: ReactNode;
+  /**
+   * What the sticky header shows instead of `title`, when a page has its own more specific
+   * in-page navigation (the merchant workspace's tabs) and repeating that same name a third time,
+   * in the header, would be redundant. The breadcrumb and the screen-reader heading still use
+   * `title`, since those are the only place some pages say which one they are.
+   */
+  headerTitle?: string;
 }) {
-  useSetHeaderTitle(title);
+  useSetHeaderTitle(headerTitle ?? title);
   return (
     <div
       data-page-heading

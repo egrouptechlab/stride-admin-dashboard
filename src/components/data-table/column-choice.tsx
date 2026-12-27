@@ -5,6 +5,7 @@ import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -103,20 +104,22 @@ export function useColumnChoice<T>(table: string, columns: readonly DataColumn<T
           align="end"
           className="max-h-96 min-w-56 overflow-y-auto rounded-xl border border-psp-paper-line p-1.5 ring-0"
         >
-          <DropdownMenuLabel className="px-2.5 text-caption text-psp-muted">
-            Show columns
-          </DropdownMenuLabel>
-          {choosable.map((column) => (
-            <DropdownMenuCheckboxItem
-              key={column.id}
-              checked={ids.includes(column.id)}
-              onCheckedChange={(on) => toggle(column.id, on)}
-              closeOnClick={false}
-              className="min-h-9 pointer-coarse:min-h-11 rounded-lg px-2.5 text-note text-psp-ink-soft"
-            >
-              {nameOf(column)}
-            </DropdownMenuCheckboxItem>
-          ))}
+          <DropdownMenuGroup>
+            <DropdownMenuLabel className="px-2.5 text-caption text-psp-muted">
+              Show columns
+            </DropdownMenuLabel>
+            {choosable.map((column) => (
+              <DropdownMenuCheckboxItem
+                key={column.id}
+                checked={ids.includes(column.id)}
+                onCheckedChange={(on) => toggle(column.id, on)}
+                closeOnClick={false}
+                className="min-h-9 pointer-coarse:min-h-11 rounded-lg px-2.5 text-note text-psp-ink-soft"
+              >
+                {nameOf(column)}
+              </DropdownMenuCheckboxItem>
+            ))}
+          </DropdownMenuGroup>
           <DropdownMenuSeparator className="bg-psp-divider" />
           <DropdownMenuItem
             onClick={() => save(null)}

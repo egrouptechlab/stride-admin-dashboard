@@ -27,6 +27,8 @@ export function MerchantReceiptDetail({ receipt }: { receipt: MerchantReceiptRow
       facts={[
         { label: "Public ID", value: receipt.publicId, mono: true },
         { label: "Provider transaction", value: receipt.providerTransactionId, mono: true },
+        { label: "Payer", value: receipt.payerName },
+        { label: "Payer phone", value: receipt.payerMsisdnMasked, mono: true },
         { label: "Provider", value: receipt.providerName },
         { label: "Collection account", value: receipt.collectionAccountName },
         { label: "Shortcode", value: receipt.shortcode, mono: true },

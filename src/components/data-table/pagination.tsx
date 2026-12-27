@@ -58,7 +58,7 @@ export function Pagination({
       options={PAGE_SIZES.map((size) => ({ value: size, label: `${size} / page` }))}
       emptyLabel="Rows per page"
       required
-      className="min-w-10"
+      className="w-24"
       inputClassName="h-[34px] pointer-coarse:h-11 rounded-lg border border-psp-field-line bg-white px-2 text-psp-ink-soft"
     />
   );
@@ -138,7 +138,7 @@ export function Pagination({
             options={PAGE_SIZES.map((size) => ({ value: size, label: String(size) }))}
             emptyLabel="Rows per page"
             required
-            className="min-w-10"
+            className="w-24"
             inputClassName="h-[34px] pointer-coarse:h-11 rounded-lg border border-psp-field-line bg-white px-2 font-semibold text-psp-ink-soft"
           />
         </label>

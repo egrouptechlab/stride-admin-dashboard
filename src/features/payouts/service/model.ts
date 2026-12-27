@@ -325,8 +325,13 @@ export const payoutHref = (payoutId: string) => `/payouts/list/${encodeURICompon
 
 // ── Masking ─────────────────────────────────────────────────────────────────────────────────
 
-/** Field names that carry an account number. Phone and MSISDN fields are shown whole. */
-const SENSITIVE = /recipientIdentifier|accountNumber|destinationAccount/i;
+/**
+ * Field names that carry an account number, for the raw-payload debug views only: payout-service
+ * itself now masks `destinationAccount` before it ever reaches the portal (see
+ * `payouts/service/api.ts`'s `toRow`), so it is deliberately not matched here - masking it again
+ * would double-mask an already-masked string. Phone and MSISDN fields are shown whole.
+ */
+const SENSITIVE = /recipientIdentifier|accountNumber/i;
 
 const PHONE_DESTINATIONS = new Set(["MOBILE_MONEY", "PESALINK_PHONE"]);
 // Public merchant shortcodes, not personal account numbers; Collections already shows a paybill's

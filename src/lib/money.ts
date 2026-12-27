@@ -53,6 +53,24 @@ export function addMoney(a: string, b: string): string | null {
 }
 
 /**
+ * Sums decimal amount strings exactly, in cents, for a period's total over the rows read (never
+ * across a page the caller didn't actually fetch). A missing or unreadable amount counts as zero,
+ * matching how a missing field is treated everywhere else money is summed in the portal.
+ */
+export function sumMoney(amounts: (string | null | undefined)[]): string {
+  const total = amounts.reduce((sum, amount) => {
+    const cents = amount == null ? null : toCents(amount);
+    return sum + (cents ?? BigInt(0));
+  }, BigInt(0));
+  const negative = total < BigInt(0);
+  const absolute = negative ? -total : total;
+  const whole = absolute / BigInt(100);
+  const cents = absolute % BigInt(100);
+  const text = cents === BigInt(0) ? whole.toString() : `${whole}.${cents.toString().padStart(2, "0")}`;
+  return negative ? `-${text}` : text;
+}
+
+/**
  * Shows an amount with its currency code and thousands separators: `KES 12,500`, `−KES 1,200`.
  * A zero fraction from a DECIMAL column is dropped; a non-zero one is shown (`KES 12,500.50`)
  * because hiding money would be worse than an untidy figure. Anything that can't be shown

@@ -116,13 +116,12 @@ describe("payout lookups", () => {
     });
   });
 
-  it("still masks a bank account paid before the row leaves the server (rule 2)", async () => {
+  it("trusts payout-service's own masking for a bank account, never re-masking or unmasking it (rule 2)", async () => {
     const { client } = clientAnswering(
-      opsPage([{ ...opsRow, destinationType: "BANK_ACCOUNT", destinationAccount: "0123456789012" }])
+      opsPage([{ ...opsRow, destinationType: "BANK_ACCOUNT", destinationAccount: "0123***012" }])
     );
     const read = await createPayoutLookupApi(client, "t").list(defaultPayoutQuery());
-    expect(read.ok && read.data.records[0].recipient).toBe("0123••••••012");
-    expect(JSON.stringify(read.ok && read.data)).not.toContain("0123456789012");
+    expect(read.ok && read.data.records[0].recipient).toBe("0123***012");
   });
 
   it("leaves a paybill or till paid whole, like Collections shows a paybill's shortcode", async () => {

@@ -20,14 +20,20 @@ export type { MerchantIdentity };
  * and the signed-in user as the actor (`X-User-Id`), and finance-service holds each refund for a
  * second person to decide.
  *
- * `/balance` and `/payouts` are the merchant portal's own: the signed-in merchant's identity
- * (`MerchantIdentity`), resolved from its session, travels as the gateway's `X-User-*` headers
- * exactly as its own direct API calls would send them.
+ * `/balance`, `/payouts` and `/collections/push` are the merchant portal's own: the signed-in
+ * merchant's identity (`MerchantIdentity`), resolved from its session, travels as the gateway's
+ * `X-User-*` headers exactly as its own direct API calls would send them. `/collections/push`
+ * forwards to collection-service's `POST /charge` (an STK push request); unlike `/payouts`,
+ * nothing is held, since receiving money never reserves the merchant's own balance the way paying
+ * it out does.
  */
 
 /** Money fields in finance-service reports: kept as exact decimal strings. */
 export const FINANCE_EXACT_KEYS: ReadonlySet<string> = new Set([
   "amount",
+  // Collection's own payment-request push answer, forwarded verbatim by POST /collections/push.
+  "customerCharges",
+  "customerAmount",
   "balance",
   "openingBalance",
   "closingBalance",
@@ -68,8 +74,8 @@ export function financeServiceSettings(
     envPrefix: "FINANCE_SERVICE",
     keyedPrefixes: ["/reports/"],
     // Reports are read-only; the ops routes take their own writes (see `ops`); a merchant's own
-    // payout request is the only other write.
-    writablePrefixes: ["/payouts"],
+    // payout request and payment-request push are the only other writes.
+    writablePrefixes: ["/payouts", "/collections/push"],
     ops: {
       prefixes: [
         "/ops/refunds",
@@ -106,7 +112,7 @@ export async function withFinanceServiceApi<T>(
   return factory(createFinanceServiceClient(), token);
 }
 
-/** A client that poses as `identity`'s merchant for finance-service's own `/balance`, `/payouts`. */
+/** A client that poses as `identity`'s merchant for finance-service's own `/balance`, `/payouts`, `/collections/push`. */
 export function createFinanceServiceClientForMerchant(
   identity: MerchantIdentity,
   env: NodeJS.ProcessEnv = process.env

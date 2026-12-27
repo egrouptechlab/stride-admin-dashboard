@@ -8,8 +8,6 @@ import type { PayoutsDashboard } from "../model";
 import { envelope, read, type ServiceRead } from "@/features/collections/service/api";
 import {
   isMobileDestination,
-  isUnmaskedDestination,
-  maskIdentifier,
   maskSensitive,
   type ChargeQuery,
   type ChargeReport,
@@ -26,8 +24,11 @@ import {
  * and the charge report are the cross-merchant ops reports (`/ops/**`, dashboard key, `{ payload }`
  * envelope), and so is one payout with its attempts, charges and callbacks, and a merchant's payout
  * accounts. The merchant routes (`/payout/**`) answer only Finance, so nothing here calls them. Both page the Spring way (`content`,
- * `totalElements`, page numbers from 0). Every read masks bank account numbers before returning
- * (rule 2); a mobile number or a paybill/till shortcode is shown whole.
+ * `totalElements`, page numbers from 0). `destinationAccount` arrives already masked by
+ * payout-service itself (`254712***678`) for a personal bank/I&M account, whole for a mobile
+ * number or a paybill/till shortcode (rule 2) - this file never masks it. `maskSensitive` stays
+ * for the raw-payload debug views below, which echo back whatever payout-service's own JSON holds
+ * under field names this portal doesn't control.
  */
 
 const text = z
@@ -101,7 +102,10 @@ const springPage = <T extends z.ZodType>(item: T) =>
     size: z.number().int().optional(),
   });
 
-/** The row the screens show: a mobile or paybill/till recipient's number whole, bank accounts masked. */
+/**
+ * The row the screens show: `destinationAccount` arrives already masked by payout-service for a
+ * bank/I&M account, whole for a mobile number or a paybill/till shortcode - never masked here.
+ */
 function toRow(payout: z.output<typeof payoutSchema>): PayoutRow {
   const destinationType = payout.destinationType ?? payout.method;
   const phone =
@@ -124,13 +128,7 @@ function toRow(payout: z.output<typeof payoutSchema>): PayoutRow {
     providerTransactionId: payout.providerTransactionId,
     destinationType,
     payoutType: payout.payoutType,
-    recipient:
-      phone ??
-      (account == null
-        ? null
-        : isUnmaskedDestination(destinationType)
-          ? account
-          : maskIdentifier(account)),
+    recipient: phone ?? account,
     recipientName: payout.recipientName,
     // The service's name for it has varied; the paybill account reference is not masked.
     merchantBillRef: payout.merchantBillRef ?? payout.businessAccountRef ?? payout.accountReference,

@@ -108,7 +108,7 @@ describe("masking (rule 2)", () => {
     expect(maskIdentifier("123456")).toBe("••••••");
   });
 
-  it("masks bank accounts at any depth, and leaves mobile numbers and paybill/till shortcodes whole", () => {
+  it("masks a legacy recipientIdentifier/accountNumber field at any depth, never destinationAccount (payout-service already masks that one)", () => {
     expect(
       maskSensitive({
         phone: "254700000001",
@@ -118,7 +118,8 @@ describe("masking (rule 2)", () => {
         attempts: [{ msisdn: "254711222333", status: "SUCCESS" }],
         mobile: { destinationType: "MOBILE_MONEY", destinationAccount: "254722000111" },
         pesalink: { destinationType: "PESALINK_PHONE", destinationAccount: "254733000222" },
-        bank: { destinationType: "BANK_ACCOUNT", destinationAccount: "9988776655" },
+        // Already masked by payout-service itself before it reaches the portal.
+        bank: { destinationType: "BANK_ACCOUNT", destinationAccount: "9988***655" },
         paybill: { destinationType: "PAYBILL", destinationAccount: "400200" },
         till: { destinationType: "TILL", destinationAccount: "123456" },
       })
@@ -130,7 +131,7 @@ describe("masking (rule 2)", () => {
       attempts: [{ msisdn: "254711222333", status: "SUCCESS" }],
       mobile: { destinationType: "MOBILE_MONEY", destinationAccount: "254722000111" },
       pesalink: { destinationType: "PESALINK_PHONE", destinationAccount: "254733000222" },
-      bank: { destinationType: "BANK_ACCOUNT", destinationAccount: "9988•••655" },
+      bank: { destinationType: "BANK_ACCOUNT", destinationAccount: "9988***655" },
       paybill: { destinationType: "PAYBILL", destinationAccount: "400200" },
       till: { destinationType: "TILL", destinationAccount: "123456" },
     });

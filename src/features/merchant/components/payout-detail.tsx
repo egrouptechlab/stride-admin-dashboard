@@ -83,6 +83,7 @@ export function MerchantPayoutDetail({
         facts={[
           { label: "Payout ID", value: payout.payoutId, mono: true },
           { label: "Destination", value: payout.destinationAccount, mono: true },
+          { label: "Receiver", value: payout.verifiedName ?? payout.recipientName },
           { label: "Paid from", value: payout.payoutAccountName },
           { label: "Provider", value: payout.providerName },
           {
@@ -99,7 +100,7 @@ export function MerchantPayoutDetail({
                 ? "—"
                 : formatMoney(payout.merchantCharges, payout.currency),
           },
-          { label: "Submitted", value: time(payout.submittedAt) },
+          { label: "Submitted", value: time(payout.submittedAt ?? payout.createdAt) },
           { label: "Completed", value: time(payout.completedAt) },
         ]}
       />

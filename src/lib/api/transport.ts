@@ -151,6 +151,14 @@ export const API_ROUTE_TEMPLATES = [
   // stride-collection-service's ReceivedPaymentLookupController.
   "/payments/c2b",
   "/payments/c2b/:publicId",
+  // `POST /charge` is never called directly: a payment-request push always goes through Finance's
+  // `/collections/push` below. Listed so the read-only guard is tested against the route that
+  // would start one.
+  "/charge",
+  // The merchant portal's own reads of its services and paybill/till links, for the "Request a
+  // payment" dialog's pickers (stride-collection-service's PaymentRequestLookupController).
+  "/charge/services",
+  "/charge/accounts",
   // payout-service, called directly (lib/api/payout-service.ts). Its `/config/**` routes share the
   // templates above; the payout client sends them to payout-service instead.
   // `POST /payout` is never called: it answers only Finance, and is listed so the read-only guard
@@ -199,10 +207,12 @@ export const API_ROUTE_TEMPLATES = [
   "/ops/adjustments/:adjustmentId/approve",
   "/ops/adjustments/:adjustmentId/reject",
   "/ops/entries/:entryId/reversal",
-  // The merchant portal's own balance read and payout initiation (stride-finance-service's
-  // MerchantBalanceController and MerchantPayoutController).
+  // The merchant portal's own balance read, payout initiation and payment-request push
+  // (stride-finance-service's MerchantBalanceController, MerchantPayoutController and
+  // MerchantCollectionPushController).
   "/balance",
   "/payouts",
+  "/collections/push",
 ] as const;
 
 export type ApiRouteTemplate = (typeof API_ROUTE_TEMPLATES)[number];

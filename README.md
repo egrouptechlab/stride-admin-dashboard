@@ -209,6 +209,8 @@ yarn test src/components/portal   # one folder, in watch mode
 
 Modules that import `server-only` need `vi.mock("server-only", () => ({}))` at the top of the test file.
 
+To call a merchant's own payout or payment-request push directly with `curl`, outside the browser (for manual testing or scripting), see [`docs/testing-merchant-writes-with-curl.md`](docs/testing-merchant-writes-with-curl.md).
+
 ## CI/CD and deployment
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on pull requests and pushes to `main` and `development`:

@@ -33,6 +33,10 @@ export const merchantPayoutRowSchema = z.object({
   statusDescription: text,
   destinationType: text,
   destinationAccount: text,
+  /** What the merchant gave as the receiver's name at submission (bank/I&M payouts only). */
+  recipientName: text,
+  /** The receiver's name as the provider itself confirmed it on settlement; null until then. */
+  verifiedName: text,
   payoutAccountIdentifier: text,
   serviceCode: text,
   payoutAccountName: text,
@@ -41,6 +45,8 @@ export const merchantPayoutRowSchema = z.object({
   currency: z.string(),
   customerCharges: amount,
   merchantCharges: amount,
+  /** Always set, unlike `submittedAt`, which stays null for a payout that never reached the provider. */
+  createdAt: text,
   submittedAt: text,
   completedAt: text,
 });
@@ -75,6 +81,10 @@ export const merchantReceiptRowSchema = z.object({
   shortcode: text,
   providerName: text,
   currencyCode: z.string(),
+  /** The first name on the paybill's C2B confirmation; collection-service's `payerName`. */
+  payerName: text,
+  /** Collection-service's own masked number (`254712***678`); never the raw one. */
+  payerMsisdnMasked: text,
 });
 
 /** collection-service's own page shape (records/pageNumber/pageSize/totalRecords/totalPages). */
@@ -99,6 +109,31 @@ export const merchantPayoutAccountSchema = z.object({
   assignmentStatus: z.string(),
 });
 
+/** One of the merchant's own services (collection-service's `GET /charge/services`). */
+export const merchantServiceSchema = z.object({
+  serviceCode: z.string(),
+  minAmount: amount,
+  maxAmount: amount,
+  status: z.string(),
+});
+
+/**
+ * One of the merchant's own paybill/till links (collection-service's `GET /charge/accounts`).
+ * Not filtered by service code: a merchant's links are its own, independent of which service a
+ * request is for.
+ */
+export const merchantCollectionAccountSchema = z.object({
+  collectionAccountId: z.number(),
+  shortcode: z.string(),
+  accountName: z.string(),
+  accountType: z.string(),
+  providerCode: z.string(),
+  providerName: z.string(),
+  currencyCode: z.string(),
+  status: z.string(),
+  accountStatus: z.string(),
+});
+
 /**
  * What `POST /payouts` answers with: payout-service's PayoutRequestResponse shape, forwarded by
  * Finance's MerchantPayoutController verbatim — raw JSON, no envelope, win or lose.
@@ -107,6 +142,20 @@ export const merchantPayoutSubmitSchema = z.object({
   payoutId: z.string(),
   merchantTransactionId: z.string(),
   status: z.string(),
+});
+
+/**
+ * What `POST /collections/push` answers with: collection-service's `PaymentRequestResponseDto`,
+ * forwarded by Finance's `MerchantCollectionPushController` verbatim — raw JSON, no envelope, win
+ * or lose. `customerAmount` includes `customerCharges`; neither is computed here (rule 6).
+ */
+export const merchantCollectionPushSchema = z.object({
+  publicId: z.string(),
+  status: z.string(),
+  amount,
+  customerCharges: amount,
+  customerAmount: amount,
+  referenceCode: text,
 });
 
 /** One charge line applied to a payout at creation (payout-service's `GET /payout/{id}/charges`). */

@@ -4,6 +4,7 @@ import type { ServiceRead } from "@/features/collections/service/api";
 import { ServiceErrorNotice } from "@/features/collections/service/components/parts";
 import { cn } from "@/lib/utils";
 import type { MerchantPayoutRow, MerchantReceiptRow } from "../model";
+import { MerchantActivityView } from "./activity";
 import { PayoutsTable } from "./payout-table";
 import { ReceiptsTable } from "./receipt-table";
 
@@ -51,6 +52,7 @@ export function MerchantOverviewView({
 }) {
   return (
     <div className="flex flex-col gap-5">
+      <MerchantActivityView />
       <Section
         title="Recent payouts"
         viewAll={{ href: "/merchant/payouts", label: "View all payouts" }}

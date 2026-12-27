@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addMoney, formatMoney, parseWholeAmount } from "./money";
+import { addMoney, formatMoney, parseWholeAmount, sumMoney } from "./money";
 
 describe("parseWholeAmount", () => {
   it("reads whole amounts, with or without thousands separators", () => {
@@ -83,5 +83,27 @@ describe("addMoney", () => {
   it("refuses an amount it can't show exactly", () => {
     expect(addMoney("12,500", "1")).toBeNull();
     expect(addMoney("abc", "1")).toBeNull();
+  });
+});
+
+describe("sumMoney", () => {
+  it("sums whole amounts exactly", () => {
+    expect(sumMoney(["12500", "300", "200"])).toBe("13000");
+  });
+
+  it("sums fractions without float rounding", () => {
+    expect(sumMoney(["0.10", "0.20", "0.05"])).toBe("0.35");
+  });
+
+  it("treats a missing or unreadable amount as zero", () => {
+    expect(sumMoney(["100", null, undefined, "abc", "50"])).toBe("150");
+  });
+
+  it("is zero for an empty list", () => {
+    expect(sumMoney([])).toBe("0");
+  });
+
+  it("handles a negative total", () => {
+    expect(sumMoney(["-100", "-40", "20"])).toBe("-120");
   });
 });

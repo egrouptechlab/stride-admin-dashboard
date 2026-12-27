@@ -85,6 +85,36 @@ describe("finance-service transport", () => {
     expect(headers["X-Dashboard-Api-Key"]).toBeUndefined();
   });
 
+  it("sendsAMerchantsOwnCollectionPushWithItsIdentity", async () => {
+    const merchantTransport = new DirectServiceTransport(
+      settings(
+        {
+          FINANCE_SERVICE_BASE_URL: "https://finance.test/api/v1/",
+          FINANCE_SERVICE_DASHBOARD_API_KEY: "finance-key",
+        },
+        { userId: 9, roles: "ROLE_MERCHANT", organisationId: 7 }
+      )
+    );
+    const fetchMock = vi.fn(async () => new Response('{"status":"PENDING"}', { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await merchantTransport.request(
+      {
+        method: "POST",
+        path: "/collections/push",
+        routeTemplate: "/collections/push",
+        body: { merchantTransactionId: "mt-1", msisdn: "254700000000" },
+        correlationId: "c",
+      },
+      z.unknown()
+    );
+    const headers = headersOf(fetchMock);
+    expect(urlOf(fetchMock)).toBe("https://finance.test/api/v1/collections/push");
+    expect(headers["X-User-Id"]).toBe("9");
+    expect(headers["X-User-Roles"]).toBe("ROLE_MERCHANT");
+    expect(JSON.parse(headers["X-User-Grants"])).toEqual({ organisationId: 7 });
+    expect(headers["X-Dashboard-Api-Key"]).toBeUndefined();
+  });
+
   it("readsAMerchantsOwnBalanceWithItsIdentity", async () => {
     const merchantTransport = new DirectServiceTransport(
       settings(
