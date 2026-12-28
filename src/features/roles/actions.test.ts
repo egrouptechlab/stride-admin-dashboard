@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+import { revalidatePath } from "next/cache";
+import { signInAs } from "@/test/session";
 const fakes = vi.hoisted(() => ({
   createRole: vi.fn(),
   updateRole: vi.fn(),
@@ -8,7 +10,6 @@ const fakes = vi.hoisted(() => ({
   revokeRolePermission: vi.fn(),
 }));
 vi.mock("@/features/staff/api", () => ({ staffApi: fakes }));
-import { signInAs } from "@/test/session";
 import {
   createRoleAction,
   grantRolePermissionAction,
@@ -29,10 +30,52 @@ const updatedAt = "2026-01-01T00:00:00Z";
 beforeEach(() => {
   for (const fake of Object.values(fakes)) fake.mockReset();
   for (const fake of Object.values(fakes)) fake.mockResolvedValue(ok);
+  vi.mocked(revalidatePath).mockClear();
   signInAs("ian.mugo");
 });
 
 describe("role actions", () => {
+  it("send each change to the API with the mapped arguments and revalidate the roles page", async () => {
+    expect(
+      await createRoleAction({
+        code: "FIELD_AGENT",
+        name: " Field agent ",
+        description: "  Collects cash  ",
+      })
+    ).toMatchObject({ success: true, resultCode: 200 });
+    expect(fakes.createRole).toHaveBeenCalledWith({
+      code: "FIELD_AGENT",
+      name: "Field agent",
+      description: "Collects cash",
+    });
+
+    expect(
+      await updateRoleAction({
+        code: "FIELD_AGENT",
+        name: "Field agent",
+        description: "Collects cash",
+        updatedAt,
+      })
+    ).toMatchObject({ success: true, resultCode: 200 });
+    expect(fakes.updateRole).toHaveBeenCalledWith("FIELD_AGENT", {
+      name: "Field agent",
+      description: "Collects cash",
+      updatedAt,
+    });
+
+    expect(
+      await grantRolePermissionAction({ code: "FIELD_AGENT", permissionCode: "psp.staff.manage" })
+    ).toMatchObject({ success: true, resultCode: 200 });
+    expect(fakes.grantRolePermission).toHaveBeenCalledWith("FIELD_AGENT", "psp.staff.manage");
+
+    expect(
+      await revokeRolePermissionAction({ code: "FIELD_AGENT", permissionCode: "psp.staff.manage" })
+    ).toMatchObject({ success: true, resultCode: 200 });
+    expect(fakes.revokeRolePermission).toHaveBeenCalledWith("FIELD_AGENT", "psp.staff.manage");
+
+    expect(revalidatePath).toHaveBeenCalledWith("/admin/roles");
+  });
+
   it("refuse a user without psp.role.manage before asking the API", async () => {
     signInAs("samuel.kariuki");
     expect(await createRoleAction({ code: "FIELD_AGENT", name: "Field agent" })).toMatchObject({
