@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { PERMISSIONS as P, PERMISSION_NAMES, ROLES, type PermissionCode } from "./catalog";
+import {
+  MERCHANT_PERMISSION_AREAS,
+  PERMISSIONS as P,
+  PERMISSION_AREAS,
+  PERMISSION_NAMES,
+  ROLES,
+  type PermissionCode,
+} from "./catalog";
 
 // The platform's roles (decided 2026-11-13): CEO, COO, CBO, Finance, Super admin and Admin for
 // staff; the merchant's own four roles for its users. Contract → Permission codes.
@@ -119,5 +126,19 @@ describe("platform roles", () => {
           code.startsWith(role.audience === "STAFF" ? "psp." : "merchant.")
         )
       ).toBe(true);
+  });
+});
+
+describe("permission areas", () => {
+  it("group every back-office permission somewhere, so the role editor can show and revoke it", () => {
+    const grouped = new Set(PERMISSION_AREAS.flatMap((area) => area.permissions));
+    const backOffice = Object.values(P).filter((code) => !code.startsWith("merchant."));
+    expect(backOffice.filter((code) => !grouped.has(code))).toEqual([]);
+  });
+
+  it("group every merchant permission, for showing what a merchant role grants", () => {
+    const grouped = new Set(MERCHANT_PERMISSION_AREAS.flatMap((area) => area.permissions));
+    const merchant = Object.values(P).filter((code) => code.startsWith("merchant."));
+    expect(merchant.filter((code) => !grouped.has(code))).toEqual([]);
   });
 });

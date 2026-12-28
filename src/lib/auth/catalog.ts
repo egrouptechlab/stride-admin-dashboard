@@ -288,11 +288,27 @@ export const PERMISSION_NAMES: Readonly<Record<PermissionCode, string>> = {
   "merchant.apikey.manage": "Manage API keys",
 };
 
-/** The platform's permissions, grouped into areas for display, e.g. in the role editor. */
+/**
+ * The platform's back-office permissions, grouped into areas for display, e.g. in the role editor.
+ * Every non-merchant code in {@link PERMISSIONS} lands in at least one area, so none is hidden
+ * from (and unrevokable in) the editor. `REFERENCE_SYNC` is identity's own code, held by its admin
+ * roles rather than the modeled `administration` set, so it joins that area here only.
+ */
 export const PERMISSION_AREAS: { label: string; permissions: readonly PermissionCode[] }[] = [
   { label: "Views", permissions: views },
   { label: "Business operations", permissions: businessOps },
   { label: "Operations", permissions: operations },
   { label: "Finance operations", permissions: financeOps },
-  { label: "Administration", permissions: administration },
+  { label: "Administration", permissions: [...administration, P.referenceSync] },
+];
+
+/** The merchant portal's permissions, for showing (never editing) what a merchant role grants. */
+export const MERCHANT_PERMISSION_AREAS: {
+  label: string;
+  permissions: readonly PermissionCode[];
+}[] = [
+  {
+    label: "Merchant portal",
+    permissions: Object.values(PERMISSIONS).filter((code) => code.startsWith("merchant.")),
+  },
 ];

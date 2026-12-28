@@ -6,7 +6,7 @@
  * `psp.role.manage`) and writes the audit row.
  */
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
+import { z, type ZodError } from "zod";
 import { staffApi } from "@/features/staff/api";
 import type { RoleWriteReply } from "@/features/staff/api";
 import {
@@ -28,6 +28,19 @@ const FIELDS = {
   permission_code: "permissionCode",
 };
 
+/**
+ * identity classifies a role as MERCHANT purely by its code's prefix; this editor manages STAFF
+ * roles only (spec → Non-goals). Refused here as well as in identity: a new `MERCHANT_` role would
+ * land as a merchant role this editor can't then manage, and an existing one is read-only.
+ */
+const MERCHANT_ROLE = "Merchant roles can't be created or changed here";
+const isMerchantRole = (code: string) => code.trim().toUpperCase().startsWith("MERCHANT_");
+/** An existing role's code, as the editor sends it back: never a merchant role's. */
+const existingRoleCode = z
+  .string()
+  .min(1)
+  .refine((code) => !isMerchantRole(code), MERCHANT_ROLE);
+
 const roleCode = z
   .string()
   .trim()
@@ -36,7 +49,8 @@ const roleCode = z
   .regex(
     /^[A-Z][A-Z0-9_]*$/,
     "Use upper-case letters, digits and underscores, starting with a letter"
-  );
+  )
+  .refine((code) => !isMerchantRole(code), MERCHANT_ROLE);
 const name = z.string().trim().min(1, "Required").max(120, "Use at most 120 characters");
 const description = z.string().trim().max(255, "Use at most 255 characters");
 
@@ -46,13 +60,13 @@ const createInput = z.object({
   description: description.optional(),
 });
 const updateInput = z.object({
-  code: z.string().min(1),
+  code: existingRoleCode,
   name,
   description: description.optional(),
   updatedAt: z.string().min(1),
 });
 const permissionInput = z.object({
-  code: z.string().min(1),
+  code: existingRoleCode,
   permissionCode: z.string().trim().min(1, "Choose a permission"),
 });
 
@@ -61,6 +75,12 @@ async function allowed(): Promise<ActionResult | null> {
   return hasPermission(session.grants, PERMISSIONS.roleManage)
     ? null
     : actionResult(403, NO_ACCESS);
+}
+
+/** A 422 for rejected input; a merchant-role refusal says so, rather than the form's generic hint. */
+function refuse(error: ZodError, message: string): ActionResult {
+  const merchant = error.issues.some((issue) => issue.message === MERCHANT_ROLE);
+  return invalidInput(error, merchant ? MERCHANT_ROLE : message);
 }
 
 /** Calls identity and turns its reply into the form's result; transport failures become a 500. */
@@ -78,7 +98,7 @@ export async function createRoleAction(input: unknown): Promise<ActionResult> {
   const refused = await allowed();
   if (refused) return refused;
   const parsed = createInput.safeParse(input);
-  if (!parsed.success) return invalidInput(parsed.error, "Check the role's details");
+  if (!parsed.success) return refuse(parsed.error, "Check the role's details");
   const value = parsed.data;
   return send(
     () =>
@@ -95,7 +115,7 @@ export async function updateRoleAction(input: unknown): Promise<ActionResult> {
   const refused = await allowed();
   if (refused) return refused;
   const parsed = updateInput.safeParse(input);
-  if (!parsed.success) return invalidInput(parsed.error, "Check the role's details");
+  if (!parsed.success) return refuse(parsed.error, "Check the role's details");
   const value = parsed.data;
   return send(
     () =>
@@ -112,7 +132,7 @@ export async function grantRolePermissionAction(input: unknown): Promise<ActionR
   const refused = await allowed();
   if (refused) return refused;
   const parsed = permissionInput.safeParse(input);
-  if (!parsed.success) return invalidInput(parsed.error, "Choose a permission");
+  if (!parsed.success) return refuse(parsed.error, "Choose a permission");
   const value = parsed.data;
   return send(
     () => staffApi.grantRolePermission(value.code, value.permissionCode),
@@ -124,7 +144,7 @@ export async function revokeRolePermissionAction(input: unknown): Promise<Action
   const refused = await allowed();
   if (refused) return refused;
   const parsed = permissionInput.safeParse(input);
-  if (!parsed.success) return invalidInput(parsed.error, "Choose a permission");
+  if (!parsed.success) return refuse(parsed.error, "Choose a permission");
   const value = parsed.data;
   return send(
     () => staffApi.revokeRolePermission(value.code, value.permissionCode),

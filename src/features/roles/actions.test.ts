@@ -108,6 +108,41 @@ describe("role actions", () => {
     expect(fakes.createRole).not.toHaveBeenCalled();
   });
 
+  it("refuse a new role with a MERCHANT_ code, which would land as a merchant role", async () => {
+    const result = await createRoleAction({ code: "MERCHANT_AUDITOR", name: "Merchant auditor" });
+    expect(result).toMatchObject({ success: false, resultCode: 422 });
+    expect(result.fieldErrors?.code).toMatch(/merchant/i);
+    expect(fakes.createRole).not.toHaveBeenCalled();
+  });
+
+  it("refuse to change a MERCHANT_ role's details or permissions before asking the API", async () => {
+    const update = await updateRoleAction({
+      code: "MERCHANT_ADMIN",
+      name: "Merchant administrator",
+      updatedAt,
+    });
+    expect(update).toMatchObject({ success: false, resultCode: 422 });
+    expect(update.message).toMatch(/merchant/i);
+
+    const grant = await grantRolePermissionAction({
+      code: "MERCHANT_ADMIN",
+      permissionCode: "psp.staff.manage",
+    });
+    expect(grant).toMatchObject({ success: false, resultCode: 422 });
+    expect(grant.message).toMatch(/merchant/i);
+
+    const revoke = await revokeRolePermissionAction({
+      code: "MERCHANT_ADMIN",
+      permissionCode: "merchant.user.manage",
+    });
+    expect(revoke).toMatchObject({ success: false, resultCode: 422 });
+    expect(revoke.message).toMatch(/merchant/i);
+
+    expect(fakes.updateRole).not.toHaveBeenCalled();
+    expect(fakes.grantRolePermission).not.toHaveBeenCalled();
+    expect(fakes.revokeRolePermission).not.toHaveBeenCalled();
+  });
+
   it("validate a role update's version stamp before asking the API", async () => {
     const result = await updateRoleAction({ code: "FIELD_AGENT", name: "Field agent" });
     expect(result).toMatchObject({ resultCode: 422 });
