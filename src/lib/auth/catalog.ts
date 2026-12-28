@@ -287,3 +287,12 @@ export const PERMISSION_NAMES: Readonly<Record<PermissionCode, string>> = {
   "merchant.webhook.manage": "Manage webhook URLs",
   "merchant.apikey.manage": "Manage API keys",
 };
+
+/** The platform's permissions, grouped into areas for display, e.g. in the role editor. */
+export const PERMISSION_AREAS: { label: string; permissions: readonly PermissionCode[] }[] = [
+  { label: "Views", permissions: views },
+  { label: "Business operations", permissions: businessOps },
+  { label: "Operations", permissions: operations },
+  { label: "Finance operations", permissions: financeOps },
+  { label: "Administration", permissions: administration },
+];
