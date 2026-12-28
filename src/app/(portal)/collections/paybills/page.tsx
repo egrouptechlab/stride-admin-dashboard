@@ -7,7 +7,7 @@ import { configApi } from "@/features/collections/config/api";
 import { Paybills } from "@/features/collections/config/components/paybills";
 import { lookupApi } from "@/features/collections/service/api";
 
-/** Paybills and payment providers in collection-service; changes need `psp.provider.manage`. */
+/** Paybills and payment providers in collection-service; changes need `backoffice.provider.manage`. */
 export default async function PaybillsPage() {
   const session = await requireSession();
   if (!hasPermission(session.grants, PERMISSIONS.collectionView)) notFound();

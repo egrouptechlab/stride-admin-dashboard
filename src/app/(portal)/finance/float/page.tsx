@@ -7,7 +7,7 @@ import { financeReportsApi } from "@/features/finance/service/api";
 import { ReportProblem } from "@/features/finance/service/components/cells";
 import { FloatView } from "@/features/finance/service/components/float-view";
 
-/** Money held at providers beside what they last reported, live; `psp.ledger.view`. Whoever holds `psp.float.fund` can also record deposits and withdrawals. */
+/** Money held at providers beside what they last reported, live; `backoffice.ledger.view`. Whoever holds `backoffice.float.fund` can also record deposits and withdrawals. */
 export default async function FloatPage() {
   const session = await requireSession();
   if (!hasPermission(session.grants, PERMISSIONS.ledgerView)) notFound();

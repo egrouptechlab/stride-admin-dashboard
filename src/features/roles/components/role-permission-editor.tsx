@@ -385,7 +385,7 @@ export function RolePermissionEditor({ roles, onToggle }: RolePermissionEditorPr
     if (!hasPending || saving) return;
     setSaving(true);
     setNotice("");
-    // One change at a time, never in parallel: two simultaneous revokes of `psp.role.manage`
+    // One change at a time, never in parallel: two simultaneous revokes of `backoffice.role.manage`
     // could both pass identity's "last holder" check; in sequence, the second sees the first.
     const outcomes: { change: PendingChange; success: boolean; message: string }[] = [];
     for (const change of pendingChanges) {

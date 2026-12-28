@@ -9,7 +9,7 @@ import {
   ControlsView,
 } from "@/features/finance/service/components/controls-view";
 
-/** The ledger's integrity checks, always fresh from finance-service; `psp.ledger.view`. */
+/** The ledger's integrity checks, always fresh from finance-service; `backoffice.ledger.view`. */
 export default async function LedgerControlsPage() {
   const session = await requireSession();
   if (!hasPermission(session.grants, PERMISSIONS.ledgerView)) notFound();

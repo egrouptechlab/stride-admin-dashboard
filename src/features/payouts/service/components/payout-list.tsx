@@ -71,7 +71,7 @@ export function PayoutList({
   counts: PayoutCounts;
   /** payout-service's merchants to narrow by; null when they couldn't be loaded. */
   merchants: FilterOption[] | null;
-  /** Whether the viewer may export the list (psp.report.view). */
+  /** Whether the viewer may export the list (backoffice.report.view). */
   canExport: boolean;
 }) {
   const router = useRouter();

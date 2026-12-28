@@ -15,7 +15,7 @@ beforeEach(() => {
 });
 
 describe("provider and paybill actions (COL-06)", () => {
-  it("refuse without psp.provider.manage, and without a reason, before any API call", async () => {
+  it("refuse without backoffice.provider.manage, and without a reason, before any API call", async () => {
     signInAs("samuel.kariuki"); // the CEO reads, changes nothing
     expect(
       await setPaybillStatusAction({

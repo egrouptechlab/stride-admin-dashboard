@@ -33,7 +33,7 @@ beforeEach(() => {
 });
 
 describe("charge report export action", () => {
-  it("refuses without psp.collection.view and psp.report.view", async () => {
+  it("refuses without backoffice.collection.view and backoffice.report.view", async () => {
     signInAs("john.doe");
     expect(await exportChargeReportAction(defaultChargeReportQuery())).toMatchObject({
       success: false,

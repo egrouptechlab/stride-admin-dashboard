@@ -26,16 +26,16 @@ describe("payout model (PAY-01)", () => {
 
   it("lets the CEO and CBO read payouts without operating them (decided 2026-11-13)", () => {
     const actions = [
-      "psp.payout.upload",
-      "psp.payout.status_query",
-      "psp.payout.approve",
-      "psp.screening.review",
-      "psp.beneficiary.manage",
-      "psp.route.manage",
+      "backoffice.payout.upload",
+      "backoffice.payout.status_query",
+      "backoffice.payout.approve",
+      "backoffice.screening.review",
+      "backoffice.beneficiary.manage",
+      "backoffice.route.manage",
     ];
     for (const code of ["BACKOFFICE_CEO", "BACKOFFICE_CBO"]) {
       const role = ROLES.find((candidate) => candidate.code === code)!;
-      expect(role.permissions, code).toContain("psp.payout.view");
+      expect(role.permissions, code).toContain("backoffice.payout.view");
       expect(
         role.permissions.filter((permission) => actions.includes(permission)),
         code

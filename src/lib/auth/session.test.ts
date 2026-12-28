@@ -25,7 +25,7 @@ const johnDoe = {
     username: "john.doe",
     password_change_required: false,
   },
-  grants: [{ permissionCode: "psp.staff.manage" }],
+  grants: [{ permissionCode: "backoffice.staff.manage" }],
   roles: ["Admin"],
 };
 

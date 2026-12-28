@@ -45,7 +45,7 @@ beforeEach(() => {
 });
 
 describe("merchants export action", () => {
-  it("refuses without psp.merchant.view and psp.report.view", async () => {
+  it("refuses without backoffice.merchant.view and backoffice.report.view", async () => {
     signInAs("john.doe");
     expect(await exportMerchantsAction({})).toMatchObject({ success: false });
     expect(fakes.list).not.toHaveBeenCalled();

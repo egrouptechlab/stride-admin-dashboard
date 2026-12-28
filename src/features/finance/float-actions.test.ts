@@ -43,7 +43,7 @@ const sent = () => {
 };
 
 beforeEach(() => {
-  can.codes = new Set(["psp.float.fund"]);
+  can.codes = new Set(["backoffice.float.fund"]);
   vi.stubEnv("FINANCE_SERVICE_BASE_URL", "https://finance.test");
   vi.stubEnv("FINANCE_SERVICE_OPS_TOKEN", "ops-token");
   fetchMock = vi.fn(async () => ok(`{"journalEntryId":991}`));
@@ -61,7 +61,7 @@ afterEach(() => {
 
 describe("recording float", () => {
   it("refuses someone without the permission and calls nothing", async () => {
-    can.codes = new Set(["psp.ledger.view"]);
+    can.codes = new Set(["backoffice.ledger.view"]);
     expect(await recordFloatMovementAction(input)).toMatchObject({ resultCode: 403 });
     expect(fetchMock).not.toHaveBeenCalled();
   });

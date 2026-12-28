@@ -55,21 +55,21 @@ export const RESULT_GROUPS: readonly { kind: ResultKind; label: string }[] = [
 export const RESULT_PAGES: Partial<
   Record<ResultKind, { href: (id: string) => string; permission: string }>
 > = {
-  MERCHANT: { href: (id) => `/onboarding/merchants/${id}`, permission: "psp.merchant.view" },
+  MERCHANT: { href: (id) => `/onboarding/merchants/${id}`, permission: "backoffice.merchant.view" },
   PAYMENT_REQUEST: {
     href: (id) => `/collections/requests/${encodeURIComponent(id)}`,
-    permission: "psp.collection.view",
+    permission: "backoffice.collection.view",
   },
   RECEIVED_PAYMENT: {
     href: (id) => `/collections/payments/${encodeURIComponent(id)}`,
-    permission: "psp.collection.view",
+    permission: "backoffice.collection.view",
   },
   LEDGER_ENTRY: {
     href: (id) => `/finance/entries/${encodeURIComponent(id)}`,
-    permission: "psp.ledger.view",
+    permission: "backoffice.ledger.view",
   },
   PAYOUT: {
     href: (id) => `/payouts/list/${encodeURIComponent(id)}`,
-    permission: "psp.payout.view",
+    permission: "backoffice.payout.view",
   },
 };

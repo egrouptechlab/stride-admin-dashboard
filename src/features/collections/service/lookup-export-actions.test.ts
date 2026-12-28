@@ -34,7 +34,7 @@ beforeEach(() => {
 });
 
 describe("collection lookup export action", () => {
-  it("refuses without psp.collection.view and psp.report.view", async () => {
+  it("refuses without backoffice.collection.view and backoffice.report.view", async () => {
     signInAs("john.doe");
     expect(await exportLookupAction(defaultListQuery("requests"))).toMatchObject({
       success: false,

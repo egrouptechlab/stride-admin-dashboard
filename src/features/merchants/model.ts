@@ -62,7 +62,7 @@ export interface PersonView {
   middleName: string | null;
   lastName: string;
   idType: string | null;
-  /** Shown in full to holders of psp.merchant.view (spec X-04). */
+  /** Shown in full to holders of backoffice.merchant.view (spec X-04). */
   idNumber: string | null;
   phone: string | null;
   email: string | null;

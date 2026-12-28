@@ -15,7 +15,7 @@ import {
 const known = (labels: Record<string, string>, value: unknown) =>
   typeof value === "string" && value in labels ? value : "";
 
-/** Every ledger account with its live balance; `psp.ledger.view`. */
+/** Every ledger account with its live balance; `backoffice.ledger.view`. */
 export default async function LedgerAccountsPage({ searchParams }: PageProps<"/finance/accounts">) {
   const session = await requireSession();
   if (!hasPermission(session.grants, PERMISSIONS.ledgerView)) notFound();

@@ -116,7 +116,7 @@ afterEach(() => {
 });
 
 describe("preparing an adjustment", () => {
-  it("refuses anyone without psp.ledger.adjust before calling Finance", async () => {
+  it("refuses anyone without backoffice.ledger.adjust before calling Finance", async () => {
     const reply = await prepareAdjustmentAction({ draft: draft(), idempotencyKey: reference });
     expect(reply).toMatchObject({ success: false, resultCode: 403, adjustmentId: null });
     expect(fetchMock).not.toHaveBeenCalled();

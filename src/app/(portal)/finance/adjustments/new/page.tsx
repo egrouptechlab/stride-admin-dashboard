@@ -9,7 +9,7 @@ import { financeReportsApi } from "@/features/finance/service/api";
 import { AdjustmentEditor } from "@/features/finance/components/adjustment-editor";
 
 /**
- * FIN-06: prepare an adjustment; `psp.ledger.adjust`. It waits for another person in Finance and
+ * FIN-06: prepare an adjustment; `backoffice.ledger.adjust`. It waits for another person in Finance and
  * posts only when they approve. `?corrects=` starts the reference, e.g. from an entry.
  */
 export default async function NewAdjustmentPage({

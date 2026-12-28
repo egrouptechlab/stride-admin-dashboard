@@ -3,9 +3,9 @@
  * Writes to a service's dashboard configuration (`/config/**`): collection-service's, or
  * payout-service's when the input says `service: "payout"` (the screens send it from
  * ConfigServiceProvider). Every action checks its permission first: merchant settings, services
- * and webhooks need `psp.merchant.edit`; charge types, fee plans, bands and service charges
- * `psp.fee.manage` (`psp.payout.fee_manage` for payouts); paybills, links, countries and
- * currencies `psp.provider.manage`. Amounts are whole units, refused rather than rounded.
+ * and webhooks need `backoffice.merchant.edit`; charge types, fee plans, bands and service charges
+ * `backoffice.fee.manage` (`backoffice.payout.fee_manage` for payouts); paybills, links, countries and
+ * currencies `backoffice.provider.manage`. Amounts are whole units, refused rather than rounded.
  */
 import { revalidatePath } from "next/cache";
 import { unstable_rethrow } from "next/navigation";

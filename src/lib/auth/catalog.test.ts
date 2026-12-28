@@ -17,7 +17,7 @@ const holders = (permission: PermissionCode) =>
     .map((role) => role.code)
     .sort();
 
-const STAFF_CODES = Object.values(P).filter((code) => code.startsWith("psp.")) as PermissionCode[];
+const STAFF_CODES = Object.values(P).filter((code) => code.startsWith("backoffice.")) as PermissionCode[];
 const VIEWS = [P.merchantView, P.collectionView, P.payoutView, P.ledgerView, P.reportView];
 
 describe("platform roles", () => {
@@ -92,10 +92,10 @@ describe("platform roles", () => {
   it("let Operations and Finance propose platform payments, and only Finance approve them", () => {
     expect(holders(P.platformPropose)).toEqual([...holders(P.refundPropose), "BACKOFFICE_FINANCE"].sort());
     expect(holders(P.platformApprove)).toEqual(holders(P.refundApprove));
-    expect(P.platformPropose).toBe("psp.platform.propose");
-    expect(P.platformApprove).toBe("psp.platform.approve");
-    expect(PERMISSION_NAMES["psp.platform.propose"]).toBe("Propose platform payments");
-    expect(PERMISSION_NAMES["psp.platform.approve"]).toBe("Approve platform payments");
+    expect(P.platformPropose).toBe("backoffice.platform.propose");
+    expect(P.platformApprove).toBe("backoffice.platform.approve");
+    expect(PERMISSION_NAMES["backoffice.platform.propose"]).toBe("Propose platform payments");
+    expect(PERMISSION_NAMES["backoffice.platform.approve"]).toBe("Approve platform payments");
   });
 
   it("keep payouts maker-checker across roles: the COO prepares, Finance approves", () => {
@@ -123,7 +123,7 @@ describe("platform roles", () => {
     for (const role of ROLES)
       expect(
         role.permissions.every((code) =>
-          code.startsWith(role.audience === "STAFF" ? "psp." : "merchant.")
+          code.startsWith(role.audience === "STAFF" ? "backoffice." : "merchant.")
         )
       ).toBe(true);
   });

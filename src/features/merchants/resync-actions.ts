@@ -2,7 +2,7 @@
 /**
  * On-demand resync of one merchant to Collection, Payout and Finance. identity re-sends its own
  * copy and reports what each service said; the portal only starts the call and shows that visit's
- * outcome, the same way reference delivery works. Needs identity's `psp.merchant.sync`; identity
+ * outcome, the same way reference delivery works. Needs identity's `backoffice.merchant.sync`; identity
  * checks it again and records the request in its audit log.
  */
 import { z } from "zod";

@@ -142,7 +142,7 @@ export async function takeCaseAction(input: unknown) {
   );
 }
 
-/** psp.suspense.resolve: the payment goes to an eligible merchant service and the case closes. */
+/** backoffice.suspense.resolve: the payment goes to an eligible merchant service and the case closes. */
 export async function allocateCaseAction(input: unknown) {
   return act(
     P.suspenseResolve,
@@ -158,7 +158,7 @@ export async function allocateCaseAction(input: unknown) {
   );
 }
 
-/** psp.suspense.resolve: a reversal back to the customer; the case waits for it. */
+/** backoffice.suspense.resolve: a reversal back to the customer; the case waits for it. */
 export async function reverseCaseAction(input: unknown) {
   return act(
     P.suspenseResolve,
@@ -171,7 +171,7 @@ export async function reverseCaseAction(input: unknown) {
   );
 }
 
-/** psp.suspense.resolve: closes the case without moving the money, with a reason. */
+/** backoffice.suspense.resolve: closes the case without moving the money, with a reason. */
 export async function writeOffCaseAction(input: unknown) {
   return act(
     P.suspenseResolve,

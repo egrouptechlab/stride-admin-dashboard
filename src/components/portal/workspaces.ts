@@ -374,7 +374,7 @@ export const WORKSPACE_FEATURES: Readonly<Record<WorkspaceId, readonly Workspace
       id: "FIN-08",
       name: "Revenue and costs",
       summary: "Fee revenue, provider fees, excise duty and commission for a period",
-      // Ledger figures: psp.ledger.view, like the rest of Finance. Export needs psp.report.view.
+      // Ledger figures: backoffice.ledger.view, like the rest of Finance. Export needs backoffice.report.view.
       opensWith: [P.ledgerView],
       href: "/finance/revenue",
     },

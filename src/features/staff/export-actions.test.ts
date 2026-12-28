@@ -25,7 +25,7 @@ beforeEach(() => {
 });
 
 describe("staff export action", () => {
-  it("refuses without psp.staff.manage", async () => {
+  it("refuses without backoffice.staff.manage", async () => {
     signInAs("peter.kamau");
     const result = await exportStaffAction({ page: 1, pageSize: 25 });
     expect(result.success).toBe(false);

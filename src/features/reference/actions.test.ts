@@ -25,7 +25,7 @@ afterEach(() => {
 
 describe("deliverReferenceAction", () => {
   it("needs identity's REFERENCE_SYNC before calling identity", async () => {
-    mocks.grants = [{ permissionCode: "psp.staff.manage" }];
+    mocks.grants = [{ permissionCode: "backoffice.staff.manage" }];
     expect(
       await deliverReferenceAction({ kind: "countries", code: "KE", idempotencyKey: key })
     ).toMatchObject({ success: false, resultCode: 403 });

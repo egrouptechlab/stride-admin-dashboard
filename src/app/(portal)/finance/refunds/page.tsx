@@ -10,7 +10,7 @@ import { listPendingRefunds, refundsClient } from "@/features/finance/refunds-ap
 
 /**
  * Refunds waiting for a second person, and the history by status. Operations propose
- * (`psp.refund.propose`); Finance approves (`psp.refund.approve`). Whoever proposed a refund sees
+ * (`backoffice.refund.propose`); Finance approves (`backoffice.refund.approve`). Whoever proposed a refund sees
  * why they can't approve it.
  */
 export default async function RefundsPage({ searchParams }: PageProps<"/finance/refunds">) {

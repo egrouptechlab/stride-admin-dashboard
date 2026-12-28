@@ -197,7 +197,7 @@ export async function ChargeTypesScreen({ service }: { service: ConfigService })
   );
 }
 
-/** Countries and currencies, switchable with `psp.provider.manage`, plus a count of charge types. */
+/** Countries and currencies, switchable with `backoffice.provider.manage`, plus a count of charge types. */
 export async function ConfigurationScreen({ service }: { service: ConfigService }) {
   const { can } = await viewer(service);
   const data = await (await configLookupApi(service)).configuration();

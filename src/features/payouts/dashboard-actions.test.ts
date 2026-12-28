@@ -60,7 +60,7 @@ beforeEach(() => {
 });
 
 describe("payouts dashboard action (PAY-11)", () => {
-  it("refuses without psp.payout.view, and days in the wrong form or order", async () => {
+  it("refuses without backoffice.payout.view, and days in the wrong form or order", async () => {
     signInAs("john.doe");
     expect(await loadPayoutDashboardAction(last30Days())).toMatchObject({
       success: false,

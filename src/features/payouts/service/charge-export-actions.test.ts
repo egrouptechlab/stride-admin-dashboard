@@ -32,7 +32,7 @@ beforeEach(() => {
 });
 
 describe("payout charges export action", () => {
-  it("refuses without psp.payout.view and psp.report.view", async () => {
+  it("refuses without backoffice.payout.view and backoffice.report.view", async () => {
     signInAs("john.doe");
     expect(await exportPayoutChargesAction(defaultChargeQuery())).toMatchObject({
       success: false,

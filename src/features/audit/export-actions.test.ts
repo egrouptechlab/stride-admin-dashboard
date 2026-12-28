@@ -29,7 +29,7 @@ beforeEach(() => {
 });
 
 describe("audit export action", () => {
-  it("refuses without psp.audit.view and psp.report.view", async () => {
+  it("refuses without backoffice.audit.view and backoffice.report.view", async () => {
     signInAs("peter.kamau");
     expect(await exportAuditAction({ page: 1, pageSize: 10 })).toMatchObject({ success: false });
     expect(fakeList).not.toHaveBeenCalled();

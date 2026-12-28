@@ -36,7 +36,7 @@ export function AdjustmentDetail({
   canAdjust,
 }: {
   adjustment: Adjustment;
-  /** The caller holds `psp.ledger.adjust`. */
+  /** The caller holds `backoffice.ledger.adjust`. */
   canAdjust: boolean;
 }) {
   const router = useRouter();

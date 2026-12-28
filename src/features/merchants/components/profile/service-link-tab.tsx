@@ -39,7 +39,7 @@ export function ServiceLinkTab({
   link: ServiceLink | null;
   /** Whether the viewer may open the service's merchant screen. */
   canOpen: boolean;
-  /** psp.merchant.sync: whether the Resync button above is there to point at. */
+  /** backoffice.merchant.sync: whether the Resync button above is there to point at. */
   canResync: boolean;
 }) {
   if (!link)

@@ -19,7 +19,7 @@ import {
 
 /**
  * Payments to platforms waiting for a second person, and the history by status. Operations and
- * Finance propose (`psp.platform.propose`); Finance approves (`psp.platform.approve`). Whoever proposed a payment sees
+ * Finance propose (`backoffice.platform.propose`); Finance approves (`backoffice.platform.approve`). Whoever proposed a payment sees
  * why they can't approve it.
  */
 export default async function PlatformPaymentsPage({

@@ -64,19 +64,19 @@ describe("role actions", () => {
     });
 
     expect(
-      await grantRolePermissionAction({ code: "FIELD_AGENT", permissionCode: "psp.staff.manage" })
+      await grantRolePermissionAction({ code: "FIELD_AGENT", permissionCode: "backoffice.staff.manage" })
     ).toMatchObject({ success: true, resultCode: 200 });
-    expect(fakes.grantRolePermission).toHaveBeenCalledWith("FIELD_AGENT", "psp.staff.manage");
+    expect(fakes.grantRolePermission).toHaveBeenCalledWith("FIELD_AGENT", "backoffice.staff.manage");
 
     expect(
-      await revokeRolePermissionAction({ code: "FIELD_AGENT", permissionCode: "psp.staff.manage" })
+      await revokeRolePermissionAction({ code: "FIELD_AGENT", permissionCode: "backoffice.staff.manage" })
     ).toMatchObject({ success: true, resultCode: 200 });
-    expect(fakes.revokeRolePermission).toHaveBeenCalledWith("FIELD_AGENT", "psp.staff.manage");
+    expect(fakes.revokeRolePermission).toHaveBeenCalledWith("FIELD_AGENT", "backoffice.staff.manage");
 
     expect(revalidatePath).toHaveBeenCalledWith("/admin/roles");
   });
 
-  it("refuse a user without psp.role.manage before asking the API", async () => {
+  it("refuse a user without backoffice.role.manage before asking the API", async () => {
     signInAs("samuel.kariuki");
     expect(await createRoleAction({ code: "FIELD_AGENT", name: "Field agent" })).toMatchObject({
       success: false,
@@ -86,10 +86,10 @@ describe("role actions", () => {
       await updateRoleAction({ code: "FIELD_AGENT", name: "Field agent", updatedAt })
     ).toMatchObject({ success: false, resultCode: 403 });
     expect(
-      await grantRolePermissionAction({ code: "FIELD_AGENT", permissionCode: "psp.staff.manage" })
+      await grantRolePermissionAction({ code: "FIELD_AGENT", permissionCode: "backoffice.staff.manage" })
     ).toMatchObject({ success: false, resultCode: 403 });
     expect(
-      await revokeRolePermissionAction({ code: "FIELD_AGENT", permissionCode: "psp.staff.manage" })
+      await revokeRolePermissionAction({ code: "FIELD_AGENT", permissionCode: "backoffice.staff.manage" })
     ).toMatchObject({ success: false, resultCode: 403 });
     expect(fakes.createRole).not.toHaveBeenCalled();
     expect(fakes.updateRole).not.toHaveBeenCalled();
@@ -126,7 +126,7 @@ describe("role actions", () => {
 
     const grant = await grantRolePermissionAction({
       code: "MERCHANT_ADMIN",
-      permissionCode: "psp.staff.manage",
+      permissionCode: "backoffice.staff.manage",
     });
     expect(grant).toMatchObject({ success: false, resultCode: 422 });
     expect(grant.message).toMatch(/merchant/i);
@@ -162,10 +162,10 @@ describe("role actions", () => {
       expected
     );
     expect(
-      await grantRolePermissionAction({ code: "BACKOFFICE_ADMIN", permissionCode: "psp.staff.manage" })
+      await grantRolePermissionAction({ code: "BACKOFFICE_ADMIN", permissionCode: "backoffice.staff.manage" })
     ).toMatchObject(expected);
     expect(
-      await revokeRolePermissionAction({ code: "BACKOFFICE_ADMIN", permissionCode: "psp.staff.manage" })
+      await revokeRolePermissionAction({ code: "BACKOFFICE_ADMIN", permissionCode: "backoffice.staff.manage" })
     ).toMatchObject(expected);
   });
 });

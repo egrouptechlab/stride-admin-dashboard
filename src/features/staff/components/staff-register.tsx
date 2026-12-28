@@ -133,7 +133,7 @@ const SORT_VALUES: SortValues<StaffView> = {
 const sortable = withSortValues(SORT_VALUES, columns);
 
 /**
- * Staff accounts (`psp.staff.manage`): who can use the back office, with which platform roles, and
+ * Staff accounts (`backoffice.staff.manage`): who can use the back office, with which platform roles, and
  * whether their access is suspended or blocked. Opening a row shows its details and actions.
  */
 export function StaffRegister({
@@ -147,7 +147,7 @@ export function StaffRegister({
   initial: StaffPage;
   initialQuery: StaffListQuery;
   selfId: number;
-  /** Whether the viewer may export the list (psp.report.view). */
+  /** Whether the viewer may export the list (backoffice.report.view). */
   canExport: boolean;
   identityMode?: boolean;
   /** Whether the drawer shows the account's History (audit rows). */

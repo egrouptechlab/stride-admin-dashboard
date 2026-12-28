@@ -1,9 +1,9 @@
 "use server";
 /**
  * Server Actions for the roles & permissions editor (contract → Roles). Each re-checks the
- * session and `psp.role.manage`, validates its input and calls identity through the staff API
+ * session and `backoffice.role.manage`, validates its input and calls identity through the staff API
  * client; identity enforces the same rules again (locked roles, the last holder of
- * `psp.role.manage`) and writes the audit row.
+ * `backoffice.role.manage`) and writes the audit row.
  */
 import { revalidatePath } from "next/cache";
 import { z, type ZodError } from "zod";

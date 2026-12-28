@@ -38,7 +38,7 @@ beforeEach(() => {
 });
 
 describe("staff actions", () => {
-  it("refuse a user without psp.staff.manage before asking the BFF", async () => {
+  it("refuse a user without backoffice.staff.manage before asking the BFF", async () => {
     signInAs("samuel.kariuki");
     expect(await createStaffAction(form)).toMatchObject({ success: false, resultCode: 403 });
     expect(fakes.create).not.toHaveBeenCalled();
@@ -136,7 +136,7 @@ describe("staff actions", () => {
     );
   });
 
-  it("refuse a credentials reset without psp.staff.manage", async () => {
+  it("refuse a credentials reset without backoffice.staff.manage", async () => {
     signInAs("samuel.kariuki");
     expect(
       await resetStaffCredentialsAction({

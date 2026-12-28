@@ -199,7 +199,7 @@ export function MerchantRegister({
   initialQuery: MerchantListQuery;
   options: MerchantOptions;
   canCapture: boolean;
-  /** Whether the viewer may export the table (psp.report.view). */
+  /** Whether the viewer may export the table (backoffice.report.view). */
   canExport: boolean;
 }) {
   const router = useRouter();

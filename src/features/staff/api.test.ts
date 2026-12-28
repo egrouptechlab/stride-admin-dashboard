@@ -14,7 +14,7 @@ const roleBody = {
   name: "Administrator",
   description: "Runs the back office",
   audience: "STAFF",
-  permissions: ["psp.staff.manage"],
+  permissions: ["backoffice.staff.manage"],
   locked: false,
   updated_at: "2026-12-28T09:00:00Z",
 };
@@ -36,7 +36,7 @@ describe("staff api roles", () => {
         name: "Administrator",
         description: "Runs the back office",
         audience: "STAFF",
-        permissions: ["psp.staff.manage"],
+        permissions: ["backoffice.staff.manage"],
         locked: false,
         updatedAt: "2026-12-28T09:00:00Z",
       },
@@ -95,14 +95,14 @@ describe("staff api role writes", () => {
   it("grants a permission with POST /roles/:code/permissions", async () => {
     const request = answering(roleBody);
     const api = createStaffApi(clientWith(request), "token");
-    await api.grantRolePermission("STAFF_ADMIN", "psp.staff.manage");
+    await api.grantRolePermission("STAFF_ADMIN", "backoffice.staff.manage");
     expect(request).toHaveBeenCalledWith(
       expect.objectContaining({
         method: "POST",
         path: "/roles/STAFF_ADMIN/permissions",
         routeTemplate: "/roles/:code/permissions",
         token: "token",
-        body: { permission_code: "psp.staff.manage" },
+        body: { permission_code: "backoffice.staff.manage" },
         idempotencyKey: expect.any(String),
       }),
       expect.anything()
@@ -112,11 +112,11 @@ describe("staff api role writes", () => {
   it("revokes a permission with DELETE /roles/:code/permissions/:permissionCode", async () => {
     const request = answering(roleBody);
     const api = createStaffApi(clientWith(request), "token");
-    await api.revokeRolePermission("STAFF_ADMIN", "psp.staff.manage");
+    await api.revokeRolePermission("STAFF_ADMIN", "backoffice.staff.manage");
     expect(request).toHaveBeenCalledWith(
       expect.objectContaining({
         method: "DELETE",
-        path: "/roles/STAFF_ADMIN/permissions/psp.staff.manage",
+        path: "/roles/STAFF_ADMIN/permissions/backoffice.staff.manage",
         routeTemplate: "/roles/:code/permissions/:permissionCode",
         token: "token",
         idempotencyKey: expect.any(String),

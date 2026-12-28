@@ -27,7 +27,7 @@ beforeEach(() => {
 });
 
 describe("suspense actions (COL-04)", () => {
-  it("refuse resolving without psp.suspense.resolve, before any API call", async () => {
+  it("refuse resolving without backoffice.suspense.resolve, before any API call", async () => {
     signInAs("samuel.kariuki"); // the CEO reads, changes nothing
     const common = { caseId: 1, updatedAt: "2026-01-01T00:00:00Z", idempotencyKey: key() };
     expect(

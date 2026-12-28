@@ -54,7 +54,7 @@ export function StaffDrawer({
   onClose: () => void;
   onChanged: (message: string) => void;
   identityMode?: boolean;
-  /** Whether History is offered: in identity mode it needs psp.audit.view. */
+  /** Whether History is offered: in identity mode it needs backoffice.audit.view. */
   showHistory?: boolean;
 }) {
   const { data: staff, error, loading, reload } = useRecordDetail(staffId, loadStaffAction);

@@ -16,7 +16,7 @@ const key = "4f9a2a5e-5d0e-4c52-9b1a-6a7e1d2c3b40";
 
 beforeEach(() => {
   vi.stubEnv("IDENTITY_API_BASE_URL", "http://identity.test/api/v1");
-  mocks.grants = [{ permissionCode: "psp.merchant.sync" }];
+  mocks.grants = [{ permissionCode: "backoffice.merchant.sync" }];
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -24,8 +24,8 @@ afterEach(() => {
 });
 
 describe("resyncMerchantAction", () => {
-  it("needs identity's psp.merchant.sync before calling identity", async () => {
-    mocks.grants = [{ permissionCode: "psp.merchant.edit" }];
+  it("needs identity's backoffice.merchant.sync before calling identity", async () => {
+    mocks.grants = [{ permissionCode: "backoffice.merchant.edit" }];
     expect(await resyncMerchantAction({ merchantId: 101, idempotencyKey: key })).toMatchObject({
       success: false,
       resultCode: 403,

@@ -1,7 +1,7 @@
 "use server";
 /**
  * Server Actions for staff administration (contract → Staff and roles). Each re-checks the
- * session and `psp.staff.manage`, validates its input and sends the form's idempotency key; the
+ * session and `backoffice.staff.manage`, validates its input and sends the form's idempotency key; the
  * BFF enforces the same rules again (no self-changes, staff roles only) and writes the audit row.
  */
 import { revalidatePath } from "next/cache";

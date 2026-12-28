@@ -100,7 +100,7 @@ export function AuditRegister({
   actorName: string | null;
   /** The action filter's choices. */
   actions: readonly string[];
-  /** Whether the viewer may export the log (psp.report.view). */
+  /** Whether the viewer may export the log (backoffice.report.view). */
   canExport: boolean;
 }) {
   const list = usePagedList(initial, initialQuery, loadAuditPageAction);

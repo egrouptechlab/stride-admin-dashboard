@@ -15,7 +15,7 @@ import {
 
 /**
  * Where providers' balances and the ledger disagree, live from finance-service's
- * reconciliation; `psp.ledger.view`. The float position names each finding's account.
+ * reconciliation; `backoffice.ledger.view`. The float position names each finding's account.
  */
 export default async function ReconciliationPage({
   searchParams,

@@ -33,14 +33,14 @@ const create = {
 };
 
 beforeEach(() => {
-  can.codes = new Set(["psp.payout.fee_manage"]);
+  can.codes = new Set(["backoffice.payout.fee_manage"]);
   for (const fn of Object.values(api)) fn.mockReset().mockResolvedValue({ ok: true, id: 4 });
   vi.mocked(revalidatePath).mockClear();
 });
 
 describe("provider tariff actions", () => {
   it("changingTariffsNeedsFeeManage", async () => {
-    can.codes = new Set(["psp.payout.view"]);
+    can.codes = new Set(["backoffice.payout.view"]);
     const replies = [
       await createProviderTariffAction(create),
       await updateProviderTariffAction({ id: 1, ...create }),

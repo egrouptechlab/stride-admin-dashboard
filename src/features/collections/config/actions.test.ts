@@ -47,7 +47,7 @@ beforeEach(() => {
 
 describe("collection configuration actions", () => {
   it("refuse without the area's permission, before calling the service", async () => {
-    can.codes = new Set(["psp.collection.view", "psp.fee.manage"]);
+    can.codes = new Set(["backoffice.collection.view", "backoffice.fee.manage"]);
     expect(
       await saveMerchantSettingsAction({ merchantId: 1, merchantCode: "ACME", industryMcc: "5411" })
     ).toMatchObject({ resultCode: 403 });
@@ -59,7 +59,7 @@ describe("collection configuration actions", () => {
   });
 
   it("send a merchant code in capitals and refresh the merchant's page", async () => {
-    can.codes = new Set(["psp.merchant.edit"]);
+    can.codes = new Set(["backoffice.merchant.edit"]);
     const reply = await saveMerchantSettingsAction({
       merchantId: 3,
       merchantCode: " kilele ",
@@ -74,7 +74,7 @@ describe("collection configuration actions", () => {
   });
 
   it("send the system merchant flag to payout-service, and never to collection-service", async () => {
-    can.codes = new Set(["psp.merchant.edit"]);
+    can.codes = new Set(["backoffice.merchant.edit"]);
     await saveMerchantSettingsAction({
       service: "payout",
       merchantId: 4,
@@ -103,7 +103,7 @@ describe("collection configuration actions", () => {
   });
 
   it("refuse fractions and send whole amounts as exact strings", async () => {
-    can.codes = new Set(["psp.merchant.edit"]);
+    can.codes = new Set(["backoffice.merchant.edit"]);
     const refused = await createServiceAction({
       merchantId: 1,
       serviceCode: "sales",
@@ -133,7 +133,7 @@ describe("collection configuration actions", () => {
   });
 
   it("leave a band's optional upper limits empty as null", async () => {
-    can.codes = new Set(["psp.fee.manage"]);
+    can.codes = new Set(["backoffice.fee.manage"]);
     await saveTierAction({
       feePlanId: 2,
       feeType: "PERCENT",
@@ -156,7 +156,7 @@ describe("collection configuration actions", () => {
   });
 
   it("send a charge's East Africa Time dates to collection-service in UTC", async () => {
-    can.codes = new Set(["psp.fee.manage"]);
+    can.codes = new Set(["backoffice.fee.manage"]);
     await assignChargeAction({
       merchantId: 1,
       serviceId: 4,
@@ -192,7 +192,7 @@ describe("collection configuration actions", () => {
   });
 
   it("chargeDatesGoToPayoutInNairobiTime", async () => {
-    can.codes = new Set(["psp.payout.fee_manage"]);
+    can.codes = new Set(["backoffice.payout.fee_manage"]);
     await assignChargeAction({
       service: "payout",
       merchantId: 1,
@@ -216,7 +216,7 @@ describe("collection configuration actions", () => {
   });
 
   it("put the service's validation errors on the form's fields", async () => {
-    can.codes = new Set(["psp.merchant.edit"]);
+    can.codes = new Set(["backoffice.merchant.edit"]);
     api.updateMerchantSettings.mockResolvedValue({
       ok: false,
       status: 400,
@@ -237,7 +237,7 @@ describe("collection configuration actions", () => {
   });
 
   it("explain a refused dashboard key as the portal's problem, not the user's", async () => {
-    can.codes = new Set(["psp.provider.manage"]);
+    can.codes = new Set(["backoffice.provider.manage"]);
     api.linkPaybill.mockResolvedValue({
       ok: false,
       status: 401,
@@ -265,13 +265,13 @@ describe("payout-service configuration through the same actions", () => {
   };
 
   it("needs the payout fee permission, not the collection one", async () => {
-    can.codes = new Set(["psp.fee.manage"]);
+    can.codes = new Set(["backoffice.fee.manage"]);
     expect(await saveTierAction(band)).toMatchObject({ resultCode: 403 });
     expect(api.saveTier).not.toHaveBeenCalled();
   });
 
   it("saves to payout-service and refreshes the Payouts pages", async () => {
-    can.codes = new Set(["psp.payout.fee_manage"]);
+    can.codes = new Set(["backoffice.payout.fee_manage"]);
     expect(await saveTierAction(band)).toMatchObject({ success: true });
     expect(served.services).toEqual(["payout"]);
     expect(vi.mocked(revalidatePath).mock.calls.map(([path]) => path)).toEqual([
@@ -282,7 +282,7 @@ describe("payout-service configuration through the same actions", () => {
   });
 
   it("refuses settings payout-service doesn't have", async () => {
-    can.codes = new Set(["psp.provider.manage", "psp.merchant.edit"]);
+    can.codes = new Set(["backoffice.provider.manage", "backoffice.merchant.edit"]);
     expect(
       await linkPaybillAction({ service: "payout", merchantId: 1, collectionAccountId: 2 })
     ).toMatchObject({ resultCode: 400 });
@@ -314,7 +314,7 @@ describe("the provider fee category", () => {
   };
 
   it("providerCategoryIsPayoutOnly", async () => {
-    can.codes = new Set(["psp.fee.manage", "psp.payout.fee_manage"]);
+    can.codes = new Set(["backoffice.fee.manage", "backoffice.payout.fee_manage"]);
     expect(await createChargeTypeAction(chargeType)).toMatchObject({
       resultCode: 422,
       fieldErrors: { category: "Provider fees are set on Payout only" },
@@ -330,7 +330,7 @@ describe("the provider fee category", () => {
   });
 
   it("aSignInRedirectIsNotSwallowed", async () => {
-    can.codes = new Set(["psp.payout.fee_manage"]);
+    can.codes = new Set(["backoffice.payout.fee_manage"]);
     api.createChargeType.mockImplementation(async () => redirect("/login"));
     await expect(
       createChargeTypeAction({ ...chargeType, service: "payout" })
@@ -338,7 +338,7 @@ describe("the provider fee category", () => {
   });
 
   it("providerCategoryIsRefusedForCollectionOnUpdate", async () => {
-    can.codes = new Set(["psp.fee.manage", "psp.payout.fee_manage"]);
+    can.codes = new Set(["backoffice.fee.manage", "backoffice.payout.fee_manage"]);
     const update = { id: 3, ...chargeType, status: "ACTIVE" };
     delete (update as { code?: string }).code;
     expect(await updateChargeTypeAction(update)).toMatchObject({

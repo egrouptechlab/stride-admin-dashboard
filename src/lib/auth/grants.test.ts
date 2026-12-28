@@ -4,17 +4,17 @@ import { describe, expect, it } from "vitest";
 import { hasAnyPermission, hasPermission } from "./grants";
 
 describe("client-safe grant checks", () => {
-  const grants = [{ permissionCode: "psp.payout.view" }, { permissionCode: "psp.payout.upload" }];
+  const grants = [{ permissionCode: "backoffice.payout.view" }, { permissionCode: "backoffice.payout.upload" }];
 
   it("match a permission code exactly", () => {
-    expect(hasPermission(grants, "psp.payout.view")).toBe(true);
-    expect(hasPermission(grants, "psp.payout.approve")).toBe(false);
-    expect(hasPermission(grants, "psp.payout")).toBe(false);
+    expect(hasPermission(grants, "backoffice.payout.view")).toBe(true);
+    expect(hasPermission(grants, "backoffice.payout.approve")).toBe(false);
+    expect(hasPermission(grants, "backoffice.payout")).toBe(false);
   });
 
   it("open a page that any one of several codes opens", () => {
-    expect(hasAnyPermission(grants, ["psp.ledger.view", "psp.payout.view"])).toBe(true);
-    expect(hasAnyPermission(grants, ["psp.ledger.view"])).toBe(false);
+    expect(hasAnyPermission(grants, ["backoffice.ledger.view", "backoffice.payout.view"])).toBe(true);
+    expect(hasAnyPermission(grants, ["backoffice.ledger.view"])).toBe(false);
     expect(hasAnyPermission(grants, [])).toBe(false);
   });
 

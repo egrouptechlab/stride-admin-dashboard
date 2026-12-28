@@ -226,7 +226,7 @@ export function ChargeReportView({
   /** Null when the lists couldn't be loaded; the filter then says so. */
   merchants: FilterOption[] | null;
   chargeTypes: FilterOption[] | null;
-  /** Whether the viewer may export the report (psp.report.view). */
+  /** Whether the viewer may export the report (backoffice.report.view). */
   canExport: boolean;
 }) {
   const router = useRouter();

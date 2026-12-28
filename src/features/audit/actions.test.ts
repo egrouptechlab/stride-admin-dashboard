@@ -21,7 +21,7 @@ beforeEach(() => {
 });
 
 describe("audit actions", () => {
-  it("open the audit log only with psp.audit.view", async () => {
+  it("open the audit log only with backoffice.audit.view", async () => {
     signInAs("ian.mugo");
     expect((await loadAuditPageAction({})).success).toBe(true);
     signInAs("mercy.wambui");

@@ -1,7 +1,7 @@
 "use server";
 /**
  * Provider and paybill status (spec COL-06; contract → Providers and paybills). Checks the session
- * and `psp.provider.manage`, then the input, before any API call; sends the idempotency key and the
+ * and `backoffice.provider.manage`, then the input, before any API call; sends the idempotency key and the
  * version. A reason is required both to disable and to re-enable (decided 2026-11-12).
  */
 import { revalidatePath } from "next/cache";

@@ -66,7 +66,7 @@ export function PayoutsMade({
   error: ServiceError | null;
   query: PayoutQuery;
   merchants: FilterOption[] | null;
-  /** Whether the viewer may export the report (psp.report.view). */
+  /** Whether the viewer may export the report (backoffice.report.view). */
   canExport: boolean;
 }) {
   const router = useRouter();

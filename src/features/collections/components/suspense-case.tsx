@@ -36,7 +36,7 @@ type Dialog = "take" | "allocate" | "reverse" | "write-off" | null;
 
 /**
  * One suspense case (COL-04): the money, what the customer typed, the SLA, and the actions the
- * caller's role allows. Working a case (`psp.suspense.work`) takes it; resolving (`psp.suspense.resolve`) allocates, reverses or writes it off.
+ * caller's role allows. Working a case (`backoffice.suspense.work`) takes it; resolving (`backoffice.suspense.resolve`) allocates, reverses or writes it off.
  */
 export function SuspenseCaseView({
   subject,

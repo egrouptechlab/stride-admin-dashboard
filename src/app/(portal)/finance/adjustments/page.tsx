@@ -25,7 +25,7 @@ const VIEWS = {
 
 /**
  * FIN-06: adjustments waiting for a second person, posted or rejected, and the reversals posted.
- * Ledger viewers read; Finance (`psp.ledger.adjust`) prepares and decides.
+ * Ledger viewers read; Finance (`backoffice.ledger.adjust`) prepares and decides.
  */
 export default async function AdjustmentsPage({ searchParams }: PageProps<"/finance/adjustments">) {
   const session = await requireSession();

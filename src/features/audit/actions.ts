@@ -1,6 +1,6 @@
 "use server";
 /**
- * The audit log (`psp.audit.view`) and History tabs (spec X-05). A History tab reads one record's
+ * The audit log (`backoffice.audit.view`) and History tabs (spec X-05). A History tab reads one record's
  * rows with the record page's own permission; the BFF decides which permission covers which
  * entity, so the action only needs a session for that read.
  */

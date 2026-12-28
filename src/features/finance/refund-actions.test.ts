@@ -81,14 +81,14 @@ afterEach(() => {
 
 describe("proposing a refund", () => {
   it("refuses a proposal without the permission and calls nothing", async () => {
-    can.codes = new Set(["psp.refund.approve"]);
+    can.codes = new Set(["backoffice.refund.approve"]);
     const reply = await proposeRefundAction({ receiptId, amount: "1500", reason: "Paid twice" });
     expect(reply).toMatchObject({ resultCode: 403, message: "You can't propose refunds" });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("sends the session user as the actor, reads the view back and refreshes", async () => {
-    can.codes = new Set(["psp.refund.propose"]);
+    can.codes = new Set(["backoffice.refund.propose"]);
     answer(ok(200, PENDING));
     const reply = await proposeRefundAction({ receiptId, amount: "1500", reason: " Paid twice " });
     expect(reply).toMatchObject({
@@ -104,7 +104,7 @@ describe("proposing a refund", () => {
   });
 
   it("refuses an actor in the input", async () => {
-    can.codes = new Set(["psp.refund.propose"]);
+    can.codes = new Set(["backoffice.refund.propose"]);
     const reply = await proposeRefundAction({
       receiptId,
       amount: "1500",
@@ -116,7 +116,7 @@ describe("proposing a refund", () => {
   });
 
   it("takes grouped whole amounts and refuses fractions before any call", async () => {
-    can.codes = new Set(["psp.refund.propose"]);
+    can.codes = new Set(["backoffice.refund.propose"]);
     await proposeRefundAction({ receiptId, amount: "1,500", reason: "x" });
     expect(sent().body).toMatchObject({ amount: "1500" });
     fetchMock.mockClear();
@@ -129,7 +129,7 @@ describe("proposing a refund", () => {
   });
 
   it("aZeroAmountIsRefusedBeforeAnyCall", async () => {
-    can.codes = new Set(["psp.refund.propose"]);
+    can.codes = new Set(["backoffice.refund.propose"]);
     for (const amount of ["0", "000"]) {
       expect(await proposeRefundAction({ receiptId, amount, reason: "x" })).toMatchObject({
         resultCode: 422,
@@ -143,7 +143,7 @@ describe("proposing a refund", () => {
   });
 
   it("carries Finance's refusal in plain words with its code", async () => {
-    can.codes = new Set(["psp.refund.propose"]);
+    can.codes = new Set(["backoffice.refund.propose"]);
     answer(refused(409, "REFUND_EXCEEDS_REFUNDABLE", "amount exceeds refundable"));
     expect(
       await proposeRefundAction({ receiptId, amount: "5000", reason: "Paid twice" })
@@ -157,13 +157,13 @@ describe("proposing a refund", () => {
 
 describe("rejecting a refund", () => {
   it("needs a reason to reject", async () => {
-    can.codes = new Set(["psp.refund.approve"]);
+    can.codes = new Set(["backoffice.refund.approve"]);
     expect(await rejectRefundAction({ refundId, reason: "" })).toMatchObject({ resultCode: 422 });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("rejectWithoutAPermissionSaysYouCantDecide", async () => {
-    can.codes = new Set(["psp.collection.view"]);
+    can.codes = new Set(["backoffice.collection.view"]);
     expect(await rejectRefundAction({ refundId, reason: "Wrong payment" })).toMatchObject({
       resultCode: 403,
       message: "You can't decide refunds",
@@ -172,7 +172,7 @@ describe("rejecting a refund", () => {
   });
 
   it("lets a proposer reject, reading Finance's view back", async () => {
-    can.codes = new Set(["psp.refund.propose"]);
+    can.codes = new Set(["backoffice.refund.propose"]);
     answer(ok(200, REJECTED));
     expect(await rejectRefundAction({ refundId, reason: "Wrong payment" })).toMatchObject({
       success: true,
@@ -187,7 +187,7 @@ describe("rejecting a refund", () => {
 
 describe("approving a refund", () => {
   beforeEach(() => {
-    can.codes = new Set(["psp.refund.approve"]);
+    can.codes = new Set(["backoffice.refund.approve"]);
   });
 
   it("maps the proposer approving their own refund to plain words with the code", async () => {

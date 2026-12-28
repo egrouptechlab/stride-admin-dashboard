@@ -32,15 +32,15 @@ export interface ProfileAccess {
   edit: boolean;
   review: boolean;
   approve: boolean;
-  /** psp.payout.view: opens the beneficiary register from the merchant profile. */
+  /** backoffice.payout.view: opens the beneficiary register from the merchant profile. */
   payoutView: boolean;
   /** Identity mode: KYB documents may be recorded as test references (no storage yet). */
   testDocuments?: boolean;
-  /** psp.collection.view: opens the merchant's collection setup screen. */
+  /** backoffice.collection.view: opens the merchant's collection setup screen. */
   collectionView?: boolean;
-  /** Whether the History tab is offered: in identity mode it needs psp.audit.view. */
+  /** Whether the History tab is offered: in identity mode it needs backoffice.audit.view. */
   history?: boolean;
-  /** psp.merchant.sync: an on-demand resync to Collection, Payout and Finance. */
+  /** backoffice.merchant.sync: an on-demand resync to Collection, Payout and Finance. */
   resync: boolean;
   /** The signed-in staff member, for the KYB maker-checker hint. */
   selfId: number;
@@ -203,7 +203,7 @@ export function MerchantProfileView({
       ),
     },
   ]
-    // History reads identity's audit log, which needs psp.audit.view there.
+    // History reads identity's audit log, which needs backoffice.audit.view there.
     .filter((item) => item.id !== "history" || can.history !== false);
 
   return (

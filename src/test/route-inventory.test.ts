@@ -130,9 +130,9 @@ describe("root route", () => {
       user: { id: 14 },
       // Works in Payouts (upload) and reads Finance: two workspaces of their own.
       grants: [
-        { permissionCode: "psp.payout.view" },
-        { permissionCode: "psp.payout.upload" },
-        { permissionCode: "psp.ledger.view" },
+        { permissionCode: "backoffice.payout.view" },
+        { permissionCode: "backoffice.payout.upload" },
+        { permissionCode: "backoffice.ledger.view" },
       ],
     });
     const { default: Home } = await import("@/app/page");
@@ -142,7 +142,7 @@ describe("root route", () => {
   it("sends a user with a single workspace straight into it", async () => {
     getSession.mockResolvedValue({
       user: { id: 6 },
-      grants: [{ permissionCode: "psp.collection.view" }],
+      grants: [{ permissionCode: "backoffice.collection.view" }],
     });
     const { default: Home } = await import("@/app/page");
     await expect(Home()).rejects.toThrow("REDIRECT:/collections");

@@ -131,9 +131,9 @@ export function Suspense({
   initial: SuspenseCasePage | null;
   initialError: string | null;
   initialQuery: SuspenseCaseQuery;
-  /** psp.suspense.work: can propose a resolution. */
+  /** backoffice.suspense.work: can propose a resolution. */
   canPropose: boolean;
-  /** psp.suspense.resolve: can approve or reject a pending proposal. */
+  /** backoffice.suspense.resolve: can approve or reject a pending proposal. */
   canResolve: boolean;
 }) {
   const [query, setQuery] = useState(initialQuery);

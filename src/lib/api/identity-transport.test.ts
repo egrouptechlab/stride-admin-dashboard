@@ -55,7 +55,7 @@ describe("IdentityTransport", () => {
           email: "a@example.test",
         },
         roles: ["STAFF_ADMIN"],
-        grants: [{ permissionCode: "psp.staff.manage" }],
+        grants: [{ permissionCode: "backoffice.staff.manage" }],
       })
     );
     vi.stubGlobal("fetch", fetchSpy);
@@ -75,7 +75,7 @@ describe("IdentityTransport", () => {
       })
     );
     expect(reply.data.user.first_name).toBe("Amina");
-    expect(reply.data.grants[0].permissionCode).toBe("psp.staff.manage");
+    expect(reply.data.grants[0].permissionCode).toBe("backoffice.staff.manage");
     expect(String(fetchSpy.mock.calls[0][0])).toBe("http://localhost:8080/api/v1/identity/auth/me");
   });
 

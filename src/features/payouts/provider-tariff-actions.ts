@@ -1,7 +1,7 @@
 "use server";
 /**
  * Writes to payout-service's provider tariffs (`/config/provider-tariffs`). Every action needs
- * `psp.payout.fee_manage`. Payout reads a tariff's zoneless dates in Nairobi time (its TimeConfig
+ * `backoffice.payout.fee_manage`. Payout reads a tariff's zoneless dates in Nairobi time (its TimeConfig
  * zone), so the East Africa Time typed in the form goes as it is, with seconds added. Input is
  * strict: a field the form doesn't have (an actor, a status) is refused.
  */

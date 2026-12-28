@@ -101,7 +101,7 @@ describe("featuresFor", () => {
     featuresFor(workspace, grants).map((feature) => feature.id);
 
   it("lists only the features the user's permissions allow, in the spec's terms", () => {
-    // Collections reads collection-service live: its pages open with psp.collection.view, and
+    // Collections reads collection-service live: its pages open with backoffice.collection.view, and
     // the screens the service has no route for (COL-02 to COL-06, COL-08) are hidden.
     expect(featureIds("collections", grantsOf("BACKOFFICE_COO"))).toEqual(["COL-01", "COL-07", "COL-CR"]);
     expect(featureIds("collections", grantsOf("BACKOFFICE_CBO"))).toContain("COL-07");
@@ -187,15 +187,15 @@ describe("navigation", () => {
     expect(hrefs("/payouts", grantsOf("BACKOFFICE_CBO"))).toContain("/payouts/fee-plans");
     expect(hrefs("/payouts", grantsOf("BACKOFFICE_COO"))).not.toContain("/payouts/fee-plans");
     expect(hrefs("/payouts", grantsOf("BACKOFFICE_ADMIN"))).not.toContain("/payouts/accounts");
-    // Payment requests read with psp.collection.view; STK pushes are hidden while
+    // Payment requests read with backoffice.collection.view; STK pushes are hidden while
     // collection-service has no route for them.
     expect(hrefs("/collections", grantsOf("BACKOFFICE_COO"))).toContain("/collections/requests");
     expect(hrefs("/collections", grantsOf("BACKOFFICE_COO"))).not.toContain("/collections/pushes");
     expect(hrefs("/collections", grantsOf("BACKOFFICE_ADMIN"))).not.toContain("/collections/requests");
-    // Reconciliation (FIN-04) reads with psp.ledger.view only, not with payout view.
+    // Reconciliation (FIN-04) reads with backoffice.ledger.view only, not with payout view.
     expect(hrefs("/finance", grantsOf("BACKOFFICE_FINANCE"))).toContain("/finance/reconciliation");
     expect(hrefs("/finance", grantsWith(P.payoutView))).not.toContain("/finance/reconciliation");
-    // Float (FIN-07): ledger viewers read the page; the card is Finance's (psp.float.fund).
+    // Float (FIN-07): ledger viewers read the page; the card is Finance's (backoffice.float.fund).
     expect(hrefs("/finance", grantsOf("BACKOFFICE_CEO"))).toContain("/finance/float");
     expect(
       featuresFor("finance", grantsOf("BACKOFFICE_FINANCE")).find((feature) => feature.id === "FIN-07")
@@ -222,7 +222,7 @@ describe("navigation", () => {
       ).toContain("/finance/platform-payments");
     expect(hrefs("/finance", grantsWith(P.ledgerView))).not.toContain("/finance/platform-payments");
 
-    // Revenue and costs (FIN-08) reads with psp.ledger.view; report view alone doesn't open it.
+    // Revenue and costs (FIN-08) reads with backoffice.ledger.view; report view alone doesn't open it.
     expect(hrefs("/finance", grantsOf("BACKOFFICE_CEO"))).toContain("/finance/revenue");
     expect(hrefs("/finance", grantsWith(P.reportView))).not.toContain("/finance/revenue");
     expect(

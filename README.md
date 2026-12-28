@@ -60,7 +60,7 @@ All variables are read on the server at request time, so the same build or Docke
 - Identity sends a merchant to Collection, Payout and Finance itself when it is captured, edited or approved; the portal triggers nothing. A merchant's Collection and Payout setup stays in those services' own sections.
 - Administration → Reference data delivers identity's countries and currencies to Collection, Payout and Finance (needs identity's `REFERENCE_SYNC`).
 - KYB documents are recorded as test references (type and size, a placeholder URL, no file bytes) until document storage is connected; preview is off. Allowed in development, or with `IDENTITY_TEST_DOCUMENTS=true`.
-- The audit log and History tabs read identity's `/audit-logs` and need `psp.audit.view` (identity's User administrator role holds it). Without it, both stay hidden.
+- The audit log and History tabs read identity's `/audit-logs` and need `backoffice.audit.view` (identity's User administrator role holds it). Without it, both stay hidden.
 - Identity doesn't version merchant edits, document reviews, KYB decisions or API key writes, and refuses unknown fields. The portal leaves `updated_at` out of those requests (`UNVERSIONED_WRITES` in `src/lib/api/identity-transport.ts`); merchant user and back office user writes still send it.
 - Phone numbers are sent as digits with their country code and no "+" (`254712345678`), whatever the user types (`0712 345 678`, `+256 …`).
 - identity-service doesn't honour `Idempotency-Key` yet; the portal sends it, and disables buttons while a write runs.
@@ -188,7 +188,7 @@ Tokens are stored in HTTP-only cookies. `src/proxy.ts` redirects requests withou
 
 ### Permissions and workspaces
 
-- Permission codes follow `psp.<area>.<action>` and come from platform roles (`src/lib/auth/catalog.ts`, from the spec's role table). The portal never creates roles.
+- Permission codes follow `backoffice.<area>.<action>` and come from platform roles (`src/lib/auth/catalog.ts`, from the spec's role table). The portal never creates roles.
 - A workspace opens when the user holds its view permission; a menu item shows when they hold one of its permissions; pages the user can't open return "Page not found", and every Server Action checks again on the server.
 - After sign-in, a user with one workspace goes straight in; anyone else picks at `/workspaces`.
 

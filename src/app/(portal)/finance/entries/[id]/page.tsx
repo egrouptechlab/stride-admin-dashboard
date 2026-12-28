@@ -7,7 +7,7 @@ import { financeReportsApi } from "@/features/finance/service/api";
 import { ReportProblem } from "@/features/finance/service/components/cells";
 import { EntryView } from "@/features/finance/service/components/entry-view";
 
-/** One journal entry and its lines, live from the ledger; `psp.ledger.view`. */
+/** One journal entry and its lines, live from the ledger; `backoffice.ledger.view`. */
 export default async function JournalEntryPage({ params }: PageProps<"/finance/entries/[id]">) {
   const session = await requireSession();
   if (!hasPermission(session.grants, PERMISSIONS.ledgerView)) notFound();

@@ -94,11 +94,11 @@ afterEach(() => {
 
 describe("proposing a platform payment", () => {
   beforeEach(() => {
-    can.codes = new Set(["psp.platform.propose"]);
+    can.codes = new Set(["backoffice.platform.propose"]);
   });
 
   it("refuses a proposal without the permission and calls nothing", async () => {
-    can.codes = new Set(["psp.platform.approve"]);
+    can.codes = new Set(["backoffice.platform.approve"]);
     expect(await proposePlatformPaymentAction(mpesa)).toMatchObject({
       resultCode: 403,
       message: "You can't propose platform payments",
@@ -291,7 +291,7 @@ describe("proposing a platform payment", () => {
 
 describe("rejecting a platform payment", () => {
   it("needs a reason of 3 to 200 characters", async () => {
-    can.codes = new Set(["psp.platform.approve"]);
+    can.codes = new Set(["backoffice.platform.approve"]);
     for (const reason of ["", "ab", "x".repeat(201)])
       expect(await rejectPlatformPaymentAction({ paymentId, reason })).toMatchObject({
         resultCode: 422,
@@ -300,7 +300,7 @@ describe("rejecting a platform payment", () => {
   });
 
   it("refuses someone with neither permission", async () => {
-    can.codes = new Set(["psp.ledger.view"]);
+    can.codes = new Set(["backoffice.ledger.view"]);
     expect(
       await rejectPlatformPaymentAction({ paymentId, reason: "Wrong platform" })
     ).toMatchObject({
@@ -310,7 +310,7 @@ describe("rejecting a platform payment", () => {
   });
 
   it("lets a proposer reject, naming them as the actor", async () => {
-    can.codes = new Set(["psp.platform.propose"]);
+    can.codes = new Set(["backoffice.platform.propose"]);
     answer(ok(200, view("REJECTED")));
     expect(
       await rejectPlatformPaymentAction({ paymentId, reason: "Wrong platform" })
@@ -328,11 +328,11 @@ describe("rejecting a platform payment", () => {
 
 describe("approving a platform payment", () => {
   beforeEach(() => {
-    can.codes = new Set(["psp.platform.approve"]);
+    can.codes = new Set(["backoffice.platform.approve"]);
   });
 
   it("is for approvers only", async () => {
-    can.codes = new Set(["psp.platform.propose"]);
+    can.codes = new Set(["backoffice.platform.propose"]);
     expect(await approvePlatformPaymentAction({ paymentId })).toMatchObject({
       resultCode: 403,
       message: "Only Finance approves platform payments",

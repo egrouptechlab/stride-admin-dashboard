@@ -75,7 +75,7 @@ beforeEach(() => {
 });
 
 describe("capturing a merchant", () => {
-  it("is refused without psp.merchant.edit, before the BFF is asked", async () => {
+  it("is refused without backoffice.merchant.edit, before the BFF is asked", async () => {
     signInAs("samuel.kariuki");
     expect(await captureMerchantAction({ ...capture, idempotencyKey: key() })).toMatchObject({
       resultCode: 403,
@@ -155,7 +155,7 @@ describe("KYB and features", () => {
     expect(result.message).toMatch(/\(KYB_MAKER_CHECKER\)$/);
   });
 
-  it("refuses a KYB decision without psp.kyb.approve", async () => {
+  it("refuses a KYB decision without backoffice.kyb.approve", async () => {
     signInAs("faith.njeri"); // the COO reads merchants
     expect(
       await decideKybAction({

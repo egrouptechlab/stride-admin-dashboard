@@ -14,8 +14,8 @@ export interface CaseActions {
 }
 
 /**
- * What the caller may do with a case. Holders of `psp.suspense.work` take OPEN cases; holders of
- * `psp.suspense.resolve` (the COO) resolve OPEN or IN_REVIEW ones (decided 2026-11-12). Allocation needs a
+ * What the caller may do with a case. Holders of `backoffice.suspense.work` take OPEN cases; holders of
+ * `backoffice.suspense.resolve` (the COO) resolve OPEN or IN_REVIEW ones (decided 2026-11-12). Allocation needs a
  * received payment. CLOSED is final, and REVERSAL_PENDING closes only when the reversal does.
  */
 export function caseActions(

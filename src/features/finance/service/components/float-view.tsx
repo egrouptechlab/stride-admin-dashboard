@@ -34,7 +34,7 @@ export function FloatView({
   canRecord = false,
 }: {
   data: FloatPosition;
-  /** Whether the viewer may record deposits and withdrawals (`psp.float.fund`). */
+  /** Whether the viewer may record deposits and withdrawals (`backoffice.float.fund`). */
   canRecord?: boolean;
 }) {
   const floats: SettlementFloat[] = data.floatAccounts.flatMap((item) => {

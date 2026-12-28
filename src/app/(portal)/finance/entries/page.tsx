@@ -8,7 +8,7 @@ import { financeReportsApi } from "@/features/finance/service/api";
 import { EntriesRegister } from "@/features/finance/service/components/entries-register";
 import { defaultEntriesQuery, type EntriesQuery } from "@/features/finance/service/model";
 
-/** The ledger's journal entries, newest first, live; `psp.ledger.view`. */
+/** The ledger's journal entries, newest first, live; `backoffice.ledger.view`. */
 export default async function JournalEntriesPage({ searchParams }: PageProps<"/finance/entries">) {
   const session = await requireSession();
   if (!hasPermission(session.grants, PERMISSIONS.ledgerView)) notFound();
