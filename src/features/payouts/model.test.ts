@@ -33,7 +33,7 @@ describe("payout model (PAY-01)", () => {
       "psp.beneficiary.manage",
       "psp.route.manage",
     ];
-    for (const code of ["PSP_CEO", "PSP_CBO"]) {
+    for (const code of ["BACKOFFICE_CEO", "BACKOFFICE_CBO"]) {
       const role = ROLES.find((candidate) => candidate.code === code)!;
       expect(role.permissions, code).toContain("psp.payout.view");
       expect(

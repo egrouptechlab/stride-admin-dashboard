@@ -122,14 +122,14 @@ const merchantViewer = [
 
 export const ROLES: readonly RoleDefinition[] = [
   {
-    code: "PSP_CEO",
+    code: "BACKOFFICE_CEO",
     name: "CEO",
     audience: "STAFF",
     description: "Sees every area, its dashboards and reports, and the audit log; changes nothing",
     permissions: [...views, P.auditView],
   },
   {
-    code: "PSP_COO",
+    code: "BACKOFFICE_COO",
     name: "COO",
     audience: "STAFF",
     description:
@@ -137,7 +137,7 @@ export const ROLES: readonly RoleDefinition[] = [
     permissions: [...views, ...operations],
   },
   {
-    code: "PSP_CBO",
+    code: "BACKOFFICE_CBO",
     name: "CBO",
     audience: "STAFF",
     description:
@@ -145,7 +145,7 @@ export const ROLES: readonly RoleDefinition[] = [
     permissions: [...views, ...businessOps],
   },
   {
-    code: "PSP_FINANCE",
+    code: "BACKOFFICE_FINANCE",
     name: "Finance",
     audience: "STAFF",
     description:
@@ -153,7 +153,7 @@ export const ROLES: readonly RoleDefinition[] = [
     permissions: [...views, ...financeOps],
   },
   {
-    code: "PSP_SUPER_ADMIN",
+    code: "BACKOFFICE_SUPER_ADMIN",
     name: "Super admin",
     audience: "STAFF",
     description:
@@ -163,14 +163,14 @@ export const ROLES: readonly RoleDefinition[] = [
     ],
   },
   {
-    code: "PSP_ADMIN",
+    code: "BACKOFFICE_ADMIN",
     name: "Admin",
     audience: "STAFF",
     description: "Manages users and roles and reads the audit log; never changes their own access",
     permissions: administration,
   },
   {
-    code: "PSP_PAYOUT",
+    code: "BACKOFFICE_PAYOUT",
     name: "Payouts",
     audience: "STAFF",
     description:
@@ -178,14 +178,14 @@ export const ROLES: readonly RoleDefinition[] = [
     permissions: [...views, P.payoutUpload, P.payoutStatusQuery, P.beneficiaryManage],
   },
   {
-    code: "PSP_COLLECTIONS",
+    code: "BACKOFFICE_COLLECTIONS",
     name: "Collections",
     audience: "STAFF",
     description: "Works collection suspense and resends collection webhooks",
     permissions: [...views, P.suspenseWork, P.suspenseResolve, P.webhookResend],
   },
   {
-    code: "PSP_ONBOARDING",
+    code: "BACKOFFICE_ONBOARDING",
     name: "Onboarding",
     audience: "STAFF",
     description: "Captures merchants and reviews their KYB; approval stays with the CBO",

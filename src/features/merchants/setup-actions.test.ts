@@ -61,7 +61,7 @@ describe("user and API key actions (ONB-09, ONB-10)", () => {
       email: "amani.juma@mail.example",
       phoneNumber: "",
       jobTitle: "",
-      roles: ["PSP_ADMIN"],
+      roles: ["BACKOFFICE_ADMIN"],
       idempotencyKey: key(),
     });
     expect(result.resultCode).toBe(422);

@@ -1,11 +1,24 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Lock, Pencil, PlusCircle, Search } from "lucide-react";
+import {
+  Briefcase,
+  Eye,
+  Landmark,
+  Lock,
+  MoreHorizontal,
+  Pencil,
+  PlusCircle,
+  Search,
+  Settings2,
+  ShieldCheck,
+  Store,
+  type LucideIcon,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { FilterSelect } from "@/components/data-table/list-toolbar";
 import { FormBanner } from "@/components/ui/form-banner";
-import { SegmentedFilter } from "@/components/ui/segmented-filter";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { MERCHANT_PERMISSION_AREAS, PERMISSION_AREAS, PERMISSION_NAMES } from "@/lib/auth/catalog";
 import type { RoleOption } from "@/features/staff/model";
@@ -14,6 +27,24 @@ import { RoleFormDialog } from "./role-form-dialog";
 
 /** A permission code's readable name; codes the portal doesn't know show as they are. */
 const permissionName = (code: string) => (PERMISSION_NAMES as Record<string, string>)[code] ?? code;
+
+/**
+ * A small icon per permission area heading, tinted so each area is also distinguishable by colour
+ * while scanning a long list, not just by its label. Colours are drawn from tokens the app already
+ * uses for exactly this — categorical distinction (the chart series palette) or an area with its
+ * own established identity elsewhere (the merchant workspace colour) — never from the
+ * success/danger tokens the Granted/Not-granted state itself uses, so the two meanings never mix.
+ * "Other permissions" stays uncoloured: a catch-all has no identity of its own.
+ */
+const AREA_ICONS: Record<string, { icon: LucideIcon; color: string }> = {
+  Views: { icon: Eye, color: "text-psp-series-blue" },
+  "Business operations": { icon: Briefcase, color: "text-psp-series-teal" },
+  Operations: { icon: Settings2, color: "text-psp-series-orange" },
+  "Finance operations": { icon: Landmark, color: "text-psp-series-amber" },
+  Administration: { icon: ShieldCheck, color: "text-psp-series-violet" },
+  "Merchant portal": { icon: Store, color: "text-psp-workspace-merchant" },
+  "Other permissions": { icon: MoreHorizontal, color: "text-psp-muted" },
+};
 
 const GRANT_FILTERS = [
   { value: "", label: "All" },
@@ -58,7 +89,9 @@ function PermissionSwitch({
       className={cn(
         "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
-        granted ? "bg-primary" : "bg-psp-neutral-soft"
+        // The same green StatusBadge uses for a locked role's "Granted" pill, so granted reads
+        // the same whether the role is editable or read-only.
+        granted ? "bg-psp-success" : "bg-psp-line-strong"
       )}
     >
       <span
@@ -88,6 +121,17 @@ function areasFor(role: RoleOption): { label: string; permissions: readonly stri
 /** Whether a role or permission's text matches a search term. */
 const matches = (term: string, ...values: string[]) =>
   !term || values.some((value) => value.toLowerCase().includes(term));
+
+/**
+ * Groups items two at a time, in order (the last group may hold just one): how a two-column
+ * permission list is striped by visual row rather than by grid cell, so the band runs under both
+ * columns of one row instead of checkering individual cells.
+ */
+function pairs<T>(items: readonly T[]): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += 2) out.push(items.slice(i, i + 2));
+  return out;
+}
 
 /**
  * The unsaved draft: per role, each toggled permission's intended state once saved (true to
@@ -153,6 +197,55 @@ function leavingLink(event: MouseEvent): HTMLAnchorElement | null {
   return anchor;
 }
 
+/** One row in the role list: its name, lock state, code and permission count. */
+function RoleListItem({
+  role,
+  active,
+  onSelect,
+}: {
+  role: RoleOption;
+  active: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <li>
+      <button
+        type="button"
+        aria-pressed={active}
+        onClick={onSelect}
+        className={cn(
+          "flex w-full items-start justify-between gap-2 rounded-[10px] px-3 py-2.5 text-left",
+          active
+            ? "bg-psp-pastel-sky font-semibold text-psp-accent-strong"
+            : "text-psp-body hover:bg-psp-surface hover:text-psp-ink"
+        )}
+      >
+        <span className="flex min-w-0 flex-col">
+          <span className="flex items-center gap-1.5 truncate">
+            {role.name}
+            {isReadOnly(role) && (
+              <>
+                <Lock size={13} aria-hidden="true" className="shrink-0 text-psp-muted" />
+                <span className="sr-only">
+                  {role.audience === "STAFF" ? "(built-in, locked)" : "(merchant role, read-only)"}
+                </span>
+              </>
+            )}
+          </span>
+          <span className="truncate font-mono text-note text-psp-muted">{role.code}</span>
+        </span>
+        <span
+          className="shrink-0 text-note tabular-nums text-psp-faint"
+          title={`${role.permissions.length} permission${role.permissions.length === 1 ? "" : "s"} granted`}
+        >
+          {role.permissions.length}
+          <span className="sr-only"> permissions</span>
+        </span>
+      </button>
+    </li>
+  );
+}
+
 /**
  * The two-pane role & permission editor: a searchable list of every role on the left, and the
  * selected role's permissions — grouped into the platform's areas — on the right. An unlocked
@@ -199,8 +292,18 @@ export function RolePermissionEditor({ roles, onToggle }: RolePermissionEditorPr
 
   const term = search.trim().toLowerCase();
   const shown = roles.filter((role) => matches(term, role.name, role.code));
+  // Editable roles first (what an admin is here to change), locked ones grouped below, so the
+  // list doesn't read as a single undifferentiated pile of system and custom roles.
+  const editableShown = shown.filter((role) => !isReadOnly(role));
+  const lockedShown = shown.filter((role) => isReadOnly(role));
 
-  const selected = roles.find((role) => role.code === selectedCode) ?? shown[0] ?? null;
+  // With nothing picked yet, land on the first editable role rather than whichever sorts first —
+  // otherwise the page can open on a locked role and look read-only everywhere.
+  const selected =
+    roles.find((role) => role.code === selectedCode) ??
+    shown.find((role) => !isReadOnly(role)) ??
+    shown[0] ??
+    null;
   const readOnly = selected ? isReadOnly(selected) : true;
 
   const isGranted = (role: RoleOption, code: string) =>
@@ -335,7 +438,11 @@ export function RolePermissionEditor({ roles, onToggle }: RolePermissionEditorPr
         <div
           role="region"
           aria-label="Review & save"
-          className="flex flex-col gap-3 rounded-xl border border-psp-brand-line bg-psp-pastel-sky/40 p-4"
+          // Sticky to the top, not the bottom: this bar sits at the very start of the page, above
+          // a permission grid that can run well past one screen, so a `top` stick is what keeps it
+          // in view while scrolling down through it — `bottom` only ever catches an element on its
+          // way out through the bottom edge, which an element this high up never does.
+          className="sticky top-4 z-20 flex flex-col gap-3 rounded-xl border border-psp-brand-line bg-psp-pastel-sky/95 p-4 shadow-[0_14px_32px_-10px_rgba(20,26,58,.35)] backdrop-blur-sm"
         >
           <h4 className="font-heading text-body font-bold text-psp-ink">Review & save</h4>
           <ul className="flex flex-col gap-1.5">
@@ -384,50 +491,39 @@ export function RolePermissionEditor({ roles, onToggle }: RolePermissionEditorPr
             {shown.length === 0 ? (
               <li className="px-3.5 py-3 text-note text-psp-muted">No roles match this search.</li>
             ) : (
-              shown.map((role) => {
-                const active = role.code === selected?.code;
-                return (
-                  <li key={role.code}>
-                    <button
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setSelectedCode(role.code)}
-                      className={cn(
-                        "flex w-full items-start justify-between gap-2 rounded-[10px] px-3 py-2.5 text-left",
-                        active
-                          ? "bg-psp-pastel-sky font-semibold text-psp-accent-strong"
-                          : "text-psp-body hover:bg-psp-surface hover:text-psp-ink"
-                      )}
-                    >
-                      <span className="flex min-w-0 flex-col">
-                        <span className="flex items-center gap-1.5 truncate">
-                          {role.name}
-                          {isReadOnly(role) && (
-                            <>
-                              <Lock
-                                size={13}
-                                aria-hidden="true"
-                                className="shrink-0 text-psp-muted"
-                              />
-                              <span className="sr-only">
-                                {role.audience === "STAFF"
-                                  ? "(built-in, locked)"
-                                  : "(merchant role, read-only)"}
-                              </span>
-                            </>
-                          )}
-                        </span>
-                        <span className="truncate font-mono text-note text-psp-muted">
-                          {role.code}
-                        </span>
-                      </span>
-                      <span className="shrink-0 text-note tabular-nums text-psp-faint">
-                        {role.permissions.length}
-                      </span>
-                    </button>
+              <>
+                {editableShown.length > 0 && (
+                  <li className="px-3 pb-1 pt-1.5 text-note font-semibold uppercase tracking-wide text-psp-muted">
+                    Editable roles
                   </li>
-                );
-              })
+                )}
+                {editableShown.map((role) => (
+                  <RoleListItem
+                    key={role.code}
+                    role={role}
+                    active={role.code === selected?.code}
+                    onSelect={() => setSelectedCode(role.code)}
+                  />
+                ))}
+                {lockedShown.length > 0 && (
+                  <li
+                    className={cn(
+                      "px-3 pb-1 pt-1.5 text-note font-semibold uppercase tracking-wide text-psp-muted",
+                      editableShown.length > 0 && "mt-2 border-t border-psp-line pt-3"
+                    )}
+                  >
+                    Locked roles
+                  </li>
+                )}
+                {lockedShown.map((role) => (
+                  <RoleListItem
+                    key={role.code}
+                    role={role}
+                    active={role.code === selected?.code}
+                    onSelect={() => setSelectedCode(role.code)}
+                  />
+                ))}
+              </>
             )}
           </ul>
           <button
@@ -466,6 +562,9 @@ export function RolePermissionEditor({ roles, onToggle }: RolePermissionEditorPr
                     )}
                   </h3>
                   <span className="font-mono text-note text-psp-muted">{selected.code}</span>
+                  {selected.description && (
+                    <p className="max-w-prose text-body text-psp-body">{selected.description}</p>
+                  )}
                 </div>
                 {!readOnly && (
                   <Button
@@ -506,12 +605,13 @@ export function RolePermissionEditor({ roles, onToggle }: RolePermissionEditorPr
                   />
                   <Search size={16} aria-hidden="true" className="shrink-0 text-psp-faint" />
                 </label>
-                <SegmentedFilter
-                  label="Grant state"
-                  value={grantFilter}
-                  onChange={setGrantFilter}
-                  options={GRANT_FILTERS}
-                />
+                <FilterSelect label="Grant state" value={grantFilter} onChange={setGrantFilter}>
+                  {GRANT_FILTERS.map((filter) => (
+                    <option key={filter.value} value={filter.value}>
+                      {filter.label}
+                    </option>
+                  ))}
+                </FilterSelect>
               </div>
               <div className="flex flex-col gap-5">
                 {areasFor(selected).map((area) => {
@@ -522,40 +622,58 @@ export function RolePermissionEditor({ roles, onToggle }: RolePermissionEditorPr
                     return matches(permTerm, permissionName(code), code);
                   });
                   if (codes.length === 0) return null;
+                  const areaIcon = AREA_ICONS[area.label];
                   return (
                     <div key={area.label} className="flex flex-col gap-2">
-                      <h4 className="text-note font-semibold uppercase tracking-wide text-psp-muted">
+                      <h4 className="flex items-center gap-1.5 text-note font-semibold uppercase tracking-wide text-psp-muted">
+                        {areaIcon && (
+                          <areaIcon.icon
+                            size={13}
+                            aria-hidden="true"
+                            className={cn("shrink-0", areaIcon.color)}
+                          />
+                        )}
                         {area.label}
                       </h4>
-                      <ul className="grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
-                        {codes.map((code) => {
-                          const granted = isGranted(selected, code);
-                          const name = permissionName(code);
-                          return (
-                            <li
-                              key={code}
-                              className="flex items-center justify-between gap-3 rounded-[10px] px-3 py-2 hover:bg-psp-surface"
-                            >
-                              <span className="flex min-w-0 flex-col">
-                                <span className="truncate text-body text-psp-ink">{name}</span>
-                                <span className="truncate font-mono text-note text-psp-muted">
-                                  {code}
-                                </span>
-                              </span>
-                              {readOnly ? (
-                                <StatusBadge tone={granted ? "success" : "neutral"}>
-                                  {granted ? "Granted" : "Not granted"}
-                                </StatusBadge>
-                              ) : (
-                                <PermissionSwitch
-                                  granted={granted}
-                                  label={name}
-                                  onClick={() => toggle(selected, code)}
-                                />
-                              )}
-                            </li>
-                          );
-                        })}
+                      <ul className="flex flex-col gap-1">
+                        {pairs(codes).map((row, rowIndex) => (
+                          <li
+                            key={row[0]}
+                            className={cn(
+                              "grid gap-x-6 gap-y-2.5 rounded-[10px] py-0.5 sm:grid-cols-2",
+                              rowIndex % 2 === 1 && "bg-psp-neutral-soft/60"
+                            )}
+                          >
+                            {row.map((code) => {
+                              const granted = isGranted(selected, code);
+                              const name = permissionName(code);
+                              return (
+                                <div
+                                  key={code}
+                                  className="flex items-center justify-between gap-3 rounded-[10px] px-3 py-1.5 hover:bg-psp-surface"
+                                >
+                                  <span className="flex min-w-0 flex-col">
+                                    <span className="truncate text-body text-psp-ink">{name}</span>
+                                    <span className="truncate font-mono text-note text-psp-muted">
+                                      {code}
+                                    </span>
+                                  </span>
+                                  {readOnly ? (
+                                    <StatusBadge tone={granted ? "success" : "neutral"}>
+                                      {granted ? "Granted" : "Not granted"}
+                                    </StatusBadge>
+                                  ) : (
+                                    <PermissionSwitch
+                                      granted={granted}
+                                      label={name}
+                                      onClick={() => toggle(selected, code)}
+                                    />
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </li>
+                        ))}
                       </ul>
                     </div>
                   );

@@ -40,6 +40,8 @@ export function RoleFormDialog({
           : "Give the role a code, name and description, then grant its permissions once it's created."
       }
       error={submit.error}
+      dock="right"
+      drawerWidth="wide"
     >
       {open && <RoleForm role={role} submit={submit} onClose={onClose} />}
     </ActionDialog>

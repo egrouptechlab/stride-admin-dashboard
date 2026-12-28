@@ -21,6 +21,8 @@ export function ActionDialog({
   description,
   error,
   size = "default",
+  dock = "center",
+  drawerWidth = "default",
   icon,
   tone = "default",
   className,
@@ -41,8 +43,12 @@ export function ActionDialog({
   /** What happens, in the body under the summary. */
   description: ReactNode;
   error?: string;
-  /** "wide" (720px) suits two-column forms; "large" (840px) suits longer ones. */
+  /** "wide" (720px) suits two-column forms; "large" (840px) suits longer ones. Ignored when `dock` is "right" — use `drawerWidth` instead. */
   size?: "default" | "wide" | "large";
+  /** "right" docks the dialog as a full-height panel flush with the viewport's right edge, like the record drawer; "center" (default) keeps the floating centered dialog. */
+  dock?: "center" | "right";
+  /** Only with `dock: "right"`: "default" (600px) or "wide" (750px). */
+  drawerWidth?: "default" | "wide";
   className?: string;
   children: ReactNode;
 }) {
@@ -55,9 +61,16 @@ export function ActionDialog({
     >
       <DialogContent
         className={cn(
-          "flex max-h-[calc(100dvh-3rem)] flex-col gap-0 overflow-hidden p-0",
-          size === "wide" && "sm:max-w-[720px]",
-          size === "large" && "sm:max-w-[840px]",
+          "flex flex-col gap-0 overflow-hidden p-0",
+          dock === "center" && [
+            "max-h-[calc(100dvh-3rem)]",
+            size === "wide" && "sm:max-w-[720px]",
+            size === "large" && "sm:max-w-[840px]",
+          ],
+          dock === "right" && [
+            "left-auto right-0 top-0 h-dvh max-h-none max-w-none translate-x-0 translate-y-0 rounded-none shadow-[-20px_0_50px_-20px_rgba(20,26,58,.35)] sm:max-w-none",
+            drawerWidth === "wide" ? "w-[min(750px,100vw)]" : "w-[min(600px,100vw)]",
+          ],
           className
         )}
       >

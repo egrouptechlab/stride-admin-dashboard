@@ -27,14 +27,14 @@ const AREAS = ["onboarding", "collections", "payouts", "finance"];
 
 describe("workspaces", () => {
   it("open every area to the CEO, COO, CBO and Finance, and Administration to the CEO (decided 2026-11-13)", () => {
-    expect(ids(grantsOf("PSP_CEO"))).toEqual([...AREAS, "admin"]);
-    for (const role of ["PSP_COO", "PSP_CBO", "PSP_FINANCE"])
+    expect(ids(grantsOf("BACKOFFICE_CEO"))).toEqual([...AREAS, "admin"]);
+    for (const role of ["BACKOFFICE_COO", "BACKOFFICE_CBO", "BACKOFFICE_FINANCE"])
       expect(ids(grantsOf(role)), role).toEqual(AREAS);
   });
 
   it("open only Administration to the Admin, and everything to the Super admin", () => {
-    expect(ids(grantsOf("PSP_ADMIN"))).toEqual(["admin"]);
-    expect(ids(grantsOf("PSP_SUPER_ADMIN"))).toEqual([...AREAS, "admin"]);
+    expect(ids(grantsOf("BACKOFFICE_ADMIN"))).toEqual(["admin"]);
+    expect(ids(grantsOf("BACKOFFICE_SUPER_ADMIN"))).toEqual([...AREAS, "admin"]);
   });
 
   it("open for the team whose view permission the user holds, and its read-only neighbours", () => {
@@ -57,7 +57,7 @@ describe("isMerchantOnlySession", () => {
   });
 
   it("is false for staff, even a role that opens only one area", () => {
-    expect(isMerchantOnlySession(grantsOf("PSP_ADMIN"))).toBe(false);
+    expect(isMerchantOnlySession(grantsOf("BACKOFFICE_ADMIN"))).toBe(false);
     expect(isMerchantOnlySession(grantsWith(P.collectionView))).toBe(false);
   });
 
@@ -74,7 +74,7 @@ describe("isMerchantOnlySession", () => {
 
 describe("landingPath", () => {
   it("goes straight into a user's only workspace", () => {
-    expect(landingPath(grantsOf("PSP_ADMIN"))).toBe("/admin");
+    expect(landingPath(grantsOf("BACKOFFICE_ADMIN"))).toBe("/admin");
     expect(landingPath(grantsWith(P.merchantView))).toBe("/onboarding");
   });
 
@@ -86,7 +86,7 @@ describe("landingPath", () => {
   });
 
   it("opens the first of several workspaces (no picker), and explains when there is nothing", () => {
-    for (const role of ["PSP_CEO", "PSP_COO", "PSP_CBO", "PSP_FINANCE", "PSP_SUPER_ADMIN"])
+    for (const role of ["BACKOFFICE_CEO", "BACKOFFICE_COO", "BACKOFFICE_CBO", "BACKOFFICE_FINANCE", "BACKOFFICE_SUPER_ADMIN"])
       expect(landingPath(grantsOf(role)), role).not.toBe("/workspaces");
     expect(landingPath([])).toBe("/workspaces");
   });
@@ -103,29 +103,29 @@ describe("featuresFor", () => {
   it("lists only the features the user's permissions allow, in the spec's terms", () => {
     // Collections reads collection-service live: its pages open with psp.collection.view, and
     // the screens the service has no route for (COL-02 to COL-06, COL-08) are hidden.
-    expect(featureIds("collections", grantsOf("PSP_COO"))).toEqual(["COL-01", "COL-07", "COL-CR"]);
-    expect(featureIds("collections", grantsOf("PSP_CBO"))).toContain("COL-07");
-    expect(featureIds("collections", grantsOf("PSP_ADMIN"))).toEqual([]);
+    expect(featureIds("collections", grantsOf("BACKOFFICE_COO"))).toEqual(["COL-01", "COL-07", "COL-CR"]);
+    expect(featureIds("collections", grantsOf("BACKOFFICE_CBO"))).toContain("COL-07");
+    expect(featureIds("collections", grantsOf("BACKOFFICE_ADMIN"))).toEqual([]);
   });
 
   it("keeps approval and posting screens from users who can't act on them", () => {
-    expect(featureIds("payouts", grantsOf("PSP_COO"))).toEqual(["PAY-11", "PAY-01", "PAY-TAR"]);
-    expect(featureIds("payouts", grantsOf("PSP_CBO"))).toContain("PAY-09");
-    expect(featureIds("payouts", grantsOf("PSP_COO"))).not.toContain("PAY-09");
+    expect(featureIds("payouts", grantsOf("BACKOFFICE_COO"))).toEqual(["PAY-11", "PAY-01", "PAY-TAR"]);
+    expect(featureIds("payouts", grantsOf("BACKOFFICE_CBO"))).toContain("PAY-09");
+    expect(featureIds("payouts", grantsOf("BACKOFFICE_COO"))).not.toContain("PAY-09");
     expect(
-      featuresFor("payouts", grantsOf("PSP_COO")).find((feature) => feature.id === "PAY-TAR")?.href
+      featuresFor("payouts", grantsOf("BACKOFFICE_COO")).find((feature) => feature.id === "PAY-TAR")?.href
     ).toBe("/payouts/provider-tariffs");
     expect(
-      featuresFor("payouts", grantsOf("PSP_CBO")).find((feature) => feature.id === "PAY-09")?.href
+      featuresFor("payouts", grantsOf("BACKOFFICE_CBO")).find((feature) => feature.id === "PAY-09")?.href
     ).toBe("/payouts/fee-plans");
-    expect(featureIds("finance", grantsOf("PSP_FINANCE"))).toContain("FIN-06");
-    expect(featureIds("finance", grantsOf("PSP_CEO"))).not.toContain("FIN-06");
-    expect(featureIds("onboarding", grantsOf("PSP_CBO"))).toContain("ONB-05");
-    expect(featureIds("onboarding", grantsOf("PSP_COO"))).not.toContain("ONB-05");
+    expect(featureIds("finance", grantsOf("BACKOFFICE_FINANCE"))).toContain("FIN-06");
+    expect(featureIds("finance", grantsOf("BACKOFFICE_CEO"))).not.toContain("FIN-06");
+    expect(featureIds("onboarding", grantsOf("BACKOFFICE_CBO"))).toContain("ONB-05");
+    expect(featureIds("onboarding", grantsOf("BACKOFFICE_COO"))).not.toContain("ONB-05");
   });
 
   it("is empty for a workspace the user can't open", () => {
-    expect(featureIds("finance", grantsOf("PSP_ADMIN"))).toEqual([]);
+    expect(featureIds("finance", grantsOf("BACKOFFICE_ADMIN"))).toEqual([]);
   });
 
   it("lists Merchant's three features for any merchant role, all three now built", () => {
@@ -138,7 +138,7 @@ describe("featuresFor", () => {
 
   it("shows payout viewers only Finance's balances and holds, linked (decided 2026-11-13)", () => {
     expect(featureIds("finance", grantsWith(P.payoutView))).toEqual(["FIN-01", "FIN-05"]);
-    const built = featuresFor("finance", grantsOf("PSP_CEO"));
+    const built = featuresFor("finance", grantsOf("BACKOFFICE_CEO"));
     expect(
       Object.fromEntries(built.filter((feature) => feature.href).map((f) => [f.id, f.href]))
     ).toEqual({
@@ -150,7 +150,7 @@ describe("featuresFor", () => {
       "FIN-08": "/finance/revenue",
     });
     expect(
-      featuresFor("finance", grantsOf("PSP_FINANCE")).find((feature) => feature.id === "FIN-06")
+      featuresFor("finance", grantsOf("BACKOFFICE_FINANCE")).find((feature) => feature.id === "FIN-06")
         ?.href
     ).toBe("/finance/adjustments");
   });
@@ -179,33 +179,33 @@ describe("navigation", () => {
         .filter((section) => section.id === id)
         .flatMap((section) => section.items.map((item) => item.href));
     };
-    expect(hrefs("/admin", grantsOf("PSP_ADMIN"))).toContain("/admin/users");
-    expect(hrefs("/admin", grantsOf("PSP_CEO"))).toContain("/audit");
-    expect(hrefs("/admin", grantsOf("PSP_COO"))).toEqual([]);
-    expect(hrefs("/payouts", grantsOf("PSP_FINANCE"))).toContain("/payouts/accounts");
-    expect(hrefs("/payouts", grantsOf("PSP_COO"))).toContain("/payouts/charges");
-    expect(hrefs("/payouts", grantsOf("PSP_CBO"))).toContain("/payouts/fee-plans");
-    expect(hrefs("/payouts", grantsOf("PSP_COO"))).not.toContain("/payouts/fee-plans");
-    expect(hrefs("/payouts", grantsOf("PSP_ADMIN"))).not.toContain("/payouts/accounts");
+    expect(hrefs("/admin", grantsOf("BACKOFFICE_ADMIN"))).toContain("/admin/users");
+    expect(hrefs("/admin", grantsOf("BACKOFFICE_CEO"))).toContain("/audit");
+    expect(hrefs("/admin", grantsOf("BACKOFFICE_COO"))).toEqual([]);
+    expect(hrefs("/payouts", grantsOf("BACKOFFICE_FINANCE"))).toContain("/payouts/accounts");
+    expect(hrefs("/payouts", grantsOf("BACKOFFICE_COO"))).toContain("/payouts/charges");
+    expect(hrefs("/payouts", grantsOf("BACKOFFICE_CBO"))).toContain("/payouts/fee-plans");
+    expect(hrefs("/payouts", grantsOf("BACKOFFICE_COO"))).not.toContain("/payouts/fee-plans");
+    expect(hrefs("/payouts", grantsOf("BACKOFFICE_ADMIN"))).not.toContain("/payouts/accounts");
     // Payment requests read with psp.collection.view; STK pushes are hidden while
     // collection-service has no route for them.
-    expect(hrefs("/collections", grantsOf("PSP_COO"))).toContain("/collections/requests");
-    expect(hrefs("/collections", grantsOf("PSP_COO"))).not.toContain("/collections/pushes");
-    expect(hrefs("/collections", grantsOf("PSP_ADMIN"))).not.toContain("/collections/requests");
+    expect(hrefs("/collections", grantsOf("BACKOFFICE_COO"))).toContain("/collections/requests");
+    expect(hrefs("/collections", grantsOf("BACKOFFICE_COO"))).not.toContain("/collections/pushes");
+    expect(hrefs("/collections", grantsOf("BACKOFFICE_ADMIN"))).not.toContain("/collections/requests");
     // Reconciliation (FIN-04) reads with psp.ledger.view only, not with payout view.
-    expect(hrefs("/finance", grantsOf("PSP_FINANCE"))).toContain("/finance/reconciliation");
+    expect(hrefs("/finance", grantsOf("BACKOFFICE_FINANCE"))).toContain("/finance/reconciliation");
     expect(hrefs("/finance", grantsWith(P.payoutView))).not.toContain("/finance/reconciliation");
     // Float (FIN-07): ledger viewers read the page; the card is Finance's (psp.float.fund).
-    expect(hrefs("/finance", grantsOf("PSP_CEO"))).toContain("/finance/float");
+    expect(hrefs("/finance", grantsOf("BACKOFFICE_CEO"))).toContain("/finance/float");
     expect(
-      featuresFor("finance", grantsOf("PSP_FINANCE")).find((feature) => feature.id === "FIN-07")
+      featuresFor("finance", grantsOf("BACKOFFICE_FINANCE")).find((feature) => feature.id === "FIN-07")
         ?.href
     ).toBe("/finance/float");
-    expect(featuresFor("finance", grantsOf("PSP_CEO")).map((feature) => feature.id)).not.toContain(
+    expect(featuresFor("finance", grantsOf("BACKOFFICE_CEO")).map((feature) => feature.id)).not.toContain(
       "FIN-07"
     );
     // Adjustments (FIN-06): ledger viewers read the list; Finance prepares and decides.
-    expect(hrefs("/finance", grantsOf("PSP_CEO"))).toContain("/finance/adjustments");
+    expect(hrefs("/finance", grantsOf("BACKOFFICE_CEO"))).toContain("/finance/adjustments");
     expect(hrefs("/finance", grantsWith(P.payoutView))).not.toContain("/finance/adjustments");
 
     // Refunds: anyone who proposes or approves them; ledger viewers alone don't get the card.
@@ -223,7 +223,7 @@ describe("navigation", () => {
     expect(hrefs("/finance", grantsWith(P.ledgerView))).not.toContain("/finance/platform-payments");
 
     // Revenue and costs (FIN-08) reads with psp.ledger.view; report view alone doesn't open it.
-    expect(hrefs("/finance", grantsOf("PSP_CEO"))).toContain("/finance/revenue");
+    expect(hrefs("/finance", grantsOf("BACKOFFICE_CEO"))).toContain("/finance/revenue");
     expect(hrefs("/finance", grantsWith(P.reportView))).not.toContain("/finance/revenue");
     expect(
       featuresFor("finance", grantsWith(P.reportView)).map((feature) => feature.id)
@@ -233,8 +233,8 @@ describe("navigation", () => {
   it("lists every section the user may open in one sidebar, whatever the page", () => {
     const sections = (grants: EffectiveGrant[]) =>
       navigationFor(grants).map((section) => section.id);
-    expect(sections(grantsOf("PSP_ADMIN"))).toEqual(["admin"]);
-    expect(sections(grantsOf("PSP_FINANCE"))).toEqual(
+    expect(sections(grantsOf("BACKOFFICE_ADMIN"))).toEqual(["admin"]);
+    expect(sections(grantsOf("BACKOFFICE_FINANCE"))).toEqual(
       expect.arrayContaining(["payouts", "finance"])
     );
     expect(sections([])).toEqual([]);
@@ -277,15 +277,15 @@ describe("workspaceAccess", () => {
 
 describe("builtFeatures", () => {
   it("lists only the pages that exist: a workspace home shows no 'coming soon' cards", () => {
-    const all = featuresFor("finance", grantsOf("PSP_FINANCE"));
-    const built = builtFeatures("finance", grantsOf("PSP_FINANCE"));
+    const all = featuresFor("finance", grantsOf("BACKOFFICE_FINANCE"));
+    const built = builtFeatures("finance", grantsOf("BACKOFFICE_FINANCE"));
     expect(built.length).toBeGreaterThan(0);
     expect(built.every((feature) => feature.href)).toBe(true);
     expect(built).toEqual(all.filter((feature) => feature.href));
   });
 
   it("lists nothing for a workspace the user can't open", () => {
-    expect(builtFeatures("admin", grantsOf("PSP_FINANCE"))).toEqual([]);
+    expect(builtFeatures("admin", grantsOf("BACKOFFICE_FINANCE"))).toEqual([]);
   });
 });
 

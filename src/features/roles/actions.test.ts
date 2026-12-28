@@ -158,14 +158,14 @@ describe("role actions", () => {
     expect(await createRoleAction({ code: "FIELD_AGENT", name: "Field agent" })).toMatchObject(
       expected
     );
-    expect(await updateRoleAction({ code: "PSP_ADMIN", name: "Admin", updatedAt })).toMatchObject(
+    expect(await updateRoleAction({ code: "BACKOFFICE_ADMIN", name: "Admin", updatedAt })).toMatchObject(
       expected
     );
     expect(
-      await grantRolePermissionAction({ code: "PSP_ADMIN", permissionCode: "psp.staff.manage" })
+      await grantRolePermissionAction({ code: "BACKOFFICE_ADMIN", permissionCode: "psp.staff.manage" })
     ).toMatchObject(expected);
     expect(
-      await revokeRolePermissionAction({ code: "PSP_ADMIN", permissionCode: "psp.staff.manage" })
+      await revokeRolePermissionAction({ code: "BACKOFFICE_ADMIN", permissionCode: "psp.staff.manage" })
     ).toMatchObject(expected);
   });
 });

@@ -12,7 +12,7 @@ const pageOf = (first: number, count: number, total: number) => ({
     name: `Staff ${first + i}`,
     username: `staff.${first + i}`,
     email: null,
-    roles: [{ code: "PSP_ADMIN", name: "Admin" }],
+    roles: [{ code: "BACKOFFICE_ADMIN", name: "Admin" }],
     backOffice: "ACTIVE",
     status: "ACTIVE",
     updatedAt: "2026-01-01T00:00:00Z",

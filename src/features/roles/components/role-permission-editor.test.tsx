@@ -25,7 +25,7 @@ beforeEach(() => {
 
 function role(overrides: Partial<RoleOption> = {}): RoleOption {
   return {
-    code: "PSP_ONBOARDING",
+    code: "BACKOFFICE_ONBOARDING",
     name: "Onboarding",
     description: "Captures merchants and reviews their KYB",
     audience: "STAFF",
@@ -39,7 +39,7 @@ function role(overrides: Partial<RoleOption> = {}): RoleOption {
 describe("RolePermissionEditor", () => {
   it("shows a locked role's permissions read-only, with an explanation and no toggle controls", () => {
     const locked = role({
-      code: "PSP_ADMIN",
+      code: "BACKOFFICE_ADMIN",
       name: "Admin",
       locked: true,
       permissions: [PERMISSIONS.staffManage, PERMISSIONS.roleManage, PERMISSIONS.auditView],
@@ -56,7 +56,7 @@ describe("RolePermissionEditor", () => {
   it("shows one toggle per permission for an unlocked STAFF role, reflecting its current grants, and defers saving to onToggle", () => {
     const onToggle = vi.fn();
     const unlocked = role({
-      code: "PSP_ONBOARDING",
+      code: "BACKOFFICE_ONBOARDING",
       name: "Onboarding",
       locked: false,
       permissions: [PERMISSIONS.merchantView, PERMISSIONS.merchantEdit],
@@ -80,7 +80,7 @@ describe("RolePermissionEditor", () => {
 
     fireEvent.click(grantedSwitch);
     // Toggling calls back rather than saving anything itself.
-    expect(onToggle).toHaveBeenCalledWith("PSP_ONBOARDING", PERMISSIONS.merchantView);
+    expect(onToggle).toHaveBeenCalledWith("BACKOFFICE_ONBOARDING", PERMISSIONS.merchantView);
     expect(onToggle).toHaveBeenCalledTimes(1);
     // The visible state flips locally, layered over the role's actual permissions.
     expect(grantedSwitch).toHaveAttribute("aria-checked", "false");
@@ -95,7 +95,7 @@ describe("RolePermissionEditor", () => {
       locked: false,
       permissions: [PERMISSIONS.merchantDashboardView],
     });
-    const staff = role({ code: "PSP_ONBOARDING", name: "Onboarding", audience: "STAFF" });
+    const staff = role({ code: "BACKOFFICE_ONBOARDING", name: "Onboarding", audience: "STAFF" });
     render(<RolePermissionEditor roles={[staff, merchant]} onToggle={vi.fn()} />);
 
     // Still listed alongside the STAFF roles, not filtered out.
@@ -176,7 +176,7 @@ describe("RolePermissionEditor", () => {
     fireEvent.click(screen.getByRole("button", { name: /Edit role/ }));
     expect(screen.getByText("Edit Onboarding")).toBeTruthy();
 
-    rerender(<RolePermissionEditor roles={[role({ code: "PSP_CBO", name: "CBO" })]} />);
+    rerender(<RolePermissionEditor roles={[role({ code: "BACKOFFICE_CBO", name: "CBO" })]} />);
 
     // Never a create form in its place...
     expect(screen.queryByRole("button", { name: "Create role" })).toBeNull();
@@ -235,7 +235,7 @@ describe("RolePermissionEditor", () => {
 
   it("on a partial save failure, clears the succeeded change and leaves the failed one pending with its message", async () => {
     const unlocked = role({
-      code: "PSP_ONBOARDING",
+      code: "BACKOFFICE_ONBOARDING",
       name: "Onboarding",
       locked: false,
       permissions: [PERMISSIONS.merchantView, PERMISSIONS.merchantEdit],
@@ -261,11 +261,11 @@ describe("RolePermissionEditor", () => {
 
     await waitFor(() => {
       expect(fakes.revokeRolePermissionAction).toHaveBeenCalledWith({
-        code: "PSP_ONBOARDING",
+        code: "BACKOFFICE_ONBOARDING",
         permissionCode: PERMISSIONS.merchantView,
       });
       expect(fakes.grantRolePermissionAction).toHaveBeenCalledWith({
-        code: "PSP_ONBOARDING",
+        code: "BACKOFFICE_ONBOARDING",
         permissionCode: PERMISSIONS.staffManage,
       });
     });
@@ -296,7 +296,7 @@ describe("RolePermissionEditor", () => {
 
   it("discards every pending toggle without calling any action", () => {
     const unlocked = role({
-      code: "PSP_ONBOARDING",
+      code: "BACKOFFICE_ONBOARDING",
       name: "Onboarding",
       locked: false,
       permissions: [PERMISSIONS.merchantView, PERMISSIONS.merchantEdit],
@@ -322,7 +322,7 @@ describe("RolePermissionEditor", () => {
 
   it("guards against navigating away only while a draft is pending", () => {
     const unlocked = role({
-      code: "PSP_ONBOARDING",
+      code: "BACKOFFICE_ONBOARDING",
       name: "Onboarding",
       locked: false,
       permissions: [PERMISSIONS.merchantView, PERMISSIONS.merchantEdit],
