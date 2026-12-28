@@ -22,6 +22,9 @@ export const API_ROUTE_TEMPLATES = [
   "/roles",
   "/roles/:id",
   "/roles/permissions",
+  "/roles/:code",
+  "/roles/:code/permissions",
+  "/roles/:code/permissions/:permissionCode",
   // identity-service reference delivery (stride-identity-service ReferenceDeliveryController).
   "/reference/currencies/:code/deliver",
   "/reference/countries/:code/deliver",

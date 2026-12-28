@@ -41,6 +41,10 @@ export interface RoleOption {
   description: string | null;
   audience: string;
   permissions: string[];
+  /** Built-in roles the editor must leave alone. */
+  locked: boolean;
+  /** The version an edit sends back (contract → Versions). */
+  updatedAt: string;
 }
 
 export interface StaffPage {

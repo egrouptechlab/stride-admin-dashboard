@@ -34,11 +34,32 @@ const roleRow = z.object({
   description: z.string().nullable(),
   audience: z.string(),
   permissions: z.array(z.string()),
+  locked: z.boolean().optional(),
+  updated_at: z.string().optional(),
 });
 const writeReply = createEnvelopeSchema(z.union([staffRow, z.null()]));
+const roleWriteReply = createEnvelopeSchema(z.union([roleRow, z.null()]));
 
 export type StaffRow = z.infer<typeof staffRow>;
 export type StaffWriteReply = z.infer<typeof writeReply>;
+export type RoleRow = z.infer<typeof roleRow>;
+export type RoleWriteReply = z.infer<typeof roleWriteReply>;
+
+/**
+ * Locked roles are read as locked and a missing version stamp as empty, so a role the portal
+ * can't vouch for is never offered for editing without a version to send back.
+ */
+export function toRoleOption(row: RoleRow): RoleOption {
+  return {
+    code: row.code,
+    name: row.name,
+    description: row.description,
+    audience: row.audience,
+    permissions: row.permissions,
+    locked: row.locked ?? true,
+    updatedAt: row.updated_at ?? "",
+  };
+}
 
 export function toStaffView(row: StaffRow): StaffView {
   const backOffice = row.channel_access.find((access) => access.channel === "BACK_OFFICE");
@@ -83,6 +104,21 @@ export function createStaffApi(client: ApiClient, token: string) {
     idempotencyKey: string,
     body?: Body
   ) => client.request({ method, path, routeTemplate, token, body, idempotencyKey }, writeReply);
+  // Same shape as `write`, but a role comes back, not a staff row.
+  const writeRole = (
+    method: "POST" | "PATCH" | "DELETE",
+    path: string,
+    routeTemplate:
+      | "/roles"
+      | "/roles/:code"
+      | "/roles/:code/permissions"
+      | "/roles/:code/permissions/:permissionCode",
+    body?: Body
+  ) =>
+    client.request(
+      { method, path, routeTemplate, token, body, idempotencyKey: crypto.randomUUID() },
+      roleWriteReply
+    );
 
   return {
     async list(query: StaffListQuery): Promise<StaffPage> {
@@ -128,8 +164,29 @@ export function createStaffApi(client: ApiClient, token: string) {
         createEnvelopeSchema(z.union([z.array(roleRow), z.null()]))
       );
       if (!reply.success || !reply.data) throw new Error(reply.message);
-      return reply.data;
+      return reply.data.map(toRoleOption);
     },
+    createRole: (body: { code: string; name: string; description?: string }) =>
+      writeRole("POST", "/roles", "/roles", body),
+    updateRole: (code: string, body: { name: string; description?: string; updatedAt: string }) =>
+      writeRole("PATCH", `/roles/${encodeURIComponent(code)}`, "/roles/:code", {
+        name: body.name,
+        description: body.description,
+        updated_at: body.updatedAt,
+      }),
+    grantRolePermission: (code: string, permissionCode: string) =>
+      writeRole(
+        "POST",
+        `/roles/${encodeURIComponent(code)}/permissions`,
+        "/roles/:code/permissions",
+        { permission_code: permissionCode }
+      ),
+    revokeRolePermission: (code: string, permissionCode: string) =>
+      writeRole(
+        "DELETE",
+        `/roles/${encodeURIComponent(code)}/permissions/${encodeURIComponent(permissionCode)}`,
+        "/roles/:code/permissions/:permissionCode"
+      ),
     create: (body: Body, key: string) => write("POST", "/users", "/users", key, body),
     update: (id: number, body: Body, key: string) =>
       write("PATCH", `/users/${id}`, "/users/:id", key, body),
@@ -155,4 +212,14 @@ export function createStaffApi(client: ApiClient, token: string) {
 export const staffApi = {
   list: async (query: StaffListQuery) => (await withSessionApi(createStaffApi)).list(query),
   roles: async () => (await withSessionApi(createStaffApi)).roles(),
+  createRole: async (body: { code: string; name: string; description?: string }) =>
+    (await withSessionApi(createStaffApi)).createRole(body),
+  updateRole: async (
+    code: string,
+    body: { name: string; description?: string; updatedAt: string }
+  ) => (await withSessionApi(createStaffApi)).updateRole(code, body),
+  grantRolePermission: async (code: string, permissionCode: string) =>
+    (await withSessionApi(createStaffApi)).grantRolePermission(code, permissionCode),
+  revokeRolePermission: async (code: string, permissionCode: string) =>
+    (await withSessionApi(createStaffApi)).revokeRolePermission(code, permissionCode),
 };
