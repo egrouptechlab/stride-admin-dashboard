@@ -86,18 +86,151 @@ describe("RolePermissionEditor", () => {
     expect(grantedSwitch).toHaveAttribute("aria-checked", "false");
   });
 
-  it("excludes MERCHANT-audience roles from the editable role list", () => {
+  it("lists MERCHANT-audience roles read-only, showing what they grant with no toggle controls", () => {
     const merchant = role({
       code: "MERCHANT_VIEWER",
       name: "Merchant viewer",
       audience: "MERCHANT",
-      permissions: [],
+      // A merchant role is never `locked` by identity's rule alone; it's read-only by audience.
+      locked: false,
+      permissions: [PERMISSIONS.merchantDashboardView],
     });
     const staff = role({ code: "PSP_ONBOARDING", name: "Onboarding", audience: "STAFF" });
-    render(<RolePermissionEditor roles={[merchant, staff]} onToggle={vi.fn()} />);
+    render(<RolePermissionEditor roles={[staff, merchant]} onToggle={vi.fn()} />);
 
-    expect(screen.queryByText("Merchant viewer")).toBeNull();
-    expect(screen.getByRole("button", { name: /Onboarding/ })).toBeTruthy();
+    // Still listed alongside the STAFF roles, not filtered out.
+    fireEvent.click(screen.getByRole("button", { name: /Merchant viewer/ }));
+
+    expect(screen.getByText(/This is a merchant role/i)).toBeTruthy();
+    expect(screen.getByText(/can.t be edited here/i)).toBeTruthy();
+    expect(screen.queryAllByRole("switch")).toHaveLength(0);
+    expect(screen.queryByRole("button", { name: /Edit role/ })).toBeNull();
+    // What it grants still shows, just without a control.
+    expect(screen.getByText(PERMISSION_NAMES[PERMISSIONS.merchantDashboardView])).toBeTruthy();
+  });
+
+  it("keeps the draft's intended target, so a refresh that already applied it drops it rather than inverting it", () => {
+    const before = role({ permissions: [PERMISSIONS.merchantView] });
+    const { rerender } = render(<RolePermissionEditor roles={[before]} />);
+    fireEvent.click(screen.getByRole("button", { name: /Onboarding/ }));
+
+    fireEvent.click(
+      screen.getByRole("switch", { name: PERMISSION_NAMES[PERMISSIONS.staffManage] })
+    );
+    const reviewBar = screen.getByRole("region", { name: "Review & save" });
+    expect(within(reviewBar).getByText(/Grant/)).toBeTruthy();
+
+    // A refresh lands showing the permission already granted server-side (e.g. the succeeded half
+    // of an earlier save, or another admin's concurrent edit).
+    const after = role({ permissions: [PERMISSIONS.merchantView, PERMISSIONS.staffManage] });
+    rerender(<RolePermissionEditor roles={[after]} />);
+
+    // Nothing left to save — and certainly no pending revoke in the wrong direction.
+    expect(screen.queryByRole("region", { name: "Review & save" })).toBeNull();
+    expect(screen.queryByText(/Revoke/)).toBeNull();
+    expect(
+      screen.getByRole("switch", { name: PERMISSION_NAMES[PERMISSIONS.staffManage] })
+    ).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("clears an earlier success notice once a later save only partly succeeds", async () => {
+    fakes.grantRolePermissionAction.mockResolvedValue({ success: true, message: "OK" });
+    render(<RolePermissionEditor roles={[role()]} />);
+    fireEvent.click(screen.getByRole("button", { name: /Onboarding/ }));
+
+    fireEvent.click(
+      screen.getByRole("switch", { name: PERMISSION_NAMES[PERMISSIONS.staffManage] })
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(screen.getByText("Permission saved")).toBeTruthy());
+
+    fakes.grantRolePermissionAction.mockResolvedValue({
+      success: false,
+      message: "Could not grant the permission",
+    });
+    fakes.revokeRolePermissionAction.mockResolvedValue({ success: true, message: "OK" });
+    fireEvent.click(screen.getByRole("switch", { name: PERMISSION_NAMES[PERMISSIONS.auditView] }));
+    fireEvent.click(
+      screen.getByRole("switch", { name: PERMISSION_NAMES[PERMISSIONS.merchantView] })
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => expect(screen.getByText("Could not grant the permission")).toBeTruthy());
+    expect(screen.queryByText("Permission saved")).toBeNull();
+    expect(screen.queryByText("Permissions saved")).toBeNull();
+  });
+
+  it("disables editing a role's details when identity sent no version stamp for it", () => {
+    render(<RolePermissionEditor roles={[role({ updatedAt: "" })]} />);
+    fireEvent.click(screen.getByRole("button", { name: /Onboarding/ }));
+
+    expect(screen.getByRole("button", { name: /Edit role/ })).toBeDisabled();
+    expect(screen.getByText(/details can.t be edited/i)).toBeTruthy();
+    // Its permissions are still editable: grant and revoke send no version stamp.
+    expect(screen.getAllByRole("switch").length).toBeGreaterThan(0);
+  });
+
+  it("closes the edit dialog, rather than turning it into a New role form, when the role disappears", async () => {
+    const { rerender } = render(<RolePermissionEditor roles={[role()]} />);
+    fireEvent.click(screen.getByRole("button", { name: /Onboarding/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Edit role/ }));
+    expect(screen.getByText("Edit Onboarding")).toBeTruthy();
+
+    rerender(<RolePermissionEditor roles={[role({ code: "PSP_CBO", name: "CBO" })]} />);
+
+    // Never a create form in its place...
+    expect(screen.queryByRole("button", { name: "Create role" })).toBeNull();
+    expect(screen.queryByLabelText(/^Code/)).toBeNull();
+    // ...and the dialog closes.
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("asks before a same-origin link navigates away from a pending draft, and only then", () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const link = document.createElement("a");
+    link.href = "/merchants";
+    link.textContent = "Merchants";
+    document.body.appendChild(link);
+    // Stands in for the router: records whether the click got through, then stops jsdom from
+    // attempting a real navigation.
+    const reached = vi.fn((event: Event) => event.preventDefault());
+    document.addEventListener("click", reached);
+    try {
+      render(<RolePermissionEditor roles={[role()]} />);
+      fireEvent.click(screen.getByRole("button", { name: /Onboarding/ }));
+      reached.mockClear();
+
+      // Nothing pending: the link goes through untouched.
+      fireEvent.click(link);
+      expect(confirm).not.toHaveBeenCalled();
+      expect(reached).toHaveBeenCalledTimes(1);
+
+      fireEvent.click(
+        screen.getByRole("switch", { name: PERMISSION_NAMES[PERMISSIONS.merchantView] })
+      );
+      reached.mockClear();
+
+      // A modified click (new tab) is the browser's, not a navigation away: left alone.
+      fireEvent.click(link, { metaKey: true });
+      expect(confirm).not.toHaveBeenCalled();
+      expect(reached).toHaveBeenCalledTimes(1);
+      reached.mockClear();
+
+      // Pending, and the admin cancels: the click never reaches the link's handlers.
+      fireEvent.click(link);
+      expect(confirm).toHaveBeenCalledTimes(1);
+      expect(reached).not.toHaveBeenCalled();
+
+      // Pending, and the admin confirms: it goes through.
+      confirm.mockReturnValue(true);
+      fireEvent.click(link);
+      expect(confirm).toHaveBeenCalledTimes(2);
+      expect(reached).toHaveBeenCalledTimes(1);
+    } finally {
+      document.removeEventListener("click", reached);
+      link.remove();
+      confirm.mockRestore();
+    }
   });
 
   it("on a partial save failure, clears the succeeded change and leaves the failed one pending with its message", async () => {

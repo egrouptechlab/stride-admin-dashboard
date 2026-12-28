@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { FormBanner } from "@/components/ui/form-banner";
 import { SegmentedFilter } from "@/components/ui/segmented-filter";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { PERMISSION_AREAS, PERMISSION_NAMES } from "@/lib/auth/catalog";
+import { MERCHANT_PERMISSION_AREAS, PERMISSION_AREAS, PERMISSION_NAMES } from "@/lib/auth/catalog";
 import type { RoleOption } from "@/features/staff/model";
 import { grantRolePermissionAction, revokeRolePermissionAction } from "../actions";
 import { RoleFormDialog } from "./role-form-dialog";
@@ -22,17 +22,23 @@ const GRANT_FILTERS = [
 ];
 
 export interface RolePermissionEditorProps {
-  /** The identity-service role catalogue; only `STAFF`-audience roles are editable here. */
+  /**
+   * The identity-service role catalogue. Every role is listed; only unlocked `STAFF`-audience
+   * roles are editable, the rest (locked and `MERCHANT` roles) show read-only.
+   */
   roles: RoleOption[];
   /**
-   * Called when a permission's toggle is clicked, after this component has already flipped its
-   * own local (unsaved) state. It does not save anything itself — a caller (Task 10's
-   * save/discard bar) decides what to do with the change.
+   * Called when a permission's toggle is clicked, after the toggle is added to (or taken out of)
+   * the editor's draft. A toggle saves nothing by itself: the draft is saved or discarded from the
+   * editor's own "Review & save" bar.
    */
   onToggle?: (roleCode: string, permissionCode: string) => void;
 }
 
-/** A toggle switch for one permission; omitted entirely for a locked role (read-only). */
+/** Whether a role is shown without controls: built-in (locked) roles, and every merchant role. */
+const isReadOnly = (role: RoleOption) => role.locked || role.audience !== "STAFF";
+
+/** A toggle switch for one permission; omitted for a read-only (locked or merchant) role. */
 function PermissionSwitch({
   granted,
   label,
@@ -66,11 +72,53 @@ function PermissionSwitch({
   );
 }
 
+/**
+ * The areas a role's permissions show under: the back-office areas for a STAFF role, the merchant
+ * portal's for a MERCHANT one. Any permission the role holds outside them (a code the portal
+ * doesn't know) shows under "Other permissions", so nothing it grants is hidden — or, on an
+ * editable role, beyond revoking.
+ */
+function areasFor(role: RoleOption): { label: string; permissions: readonly string[] }[] {
+  const areas = role.audience === "STAFF" ? PERMISSION_AREAS : MERCHANT_PERMISSION_AREAS;
+  const known = new Set<string>(areas.flatMap((area) => area.permissions));
+  const other = role.permissions.filter((code) => !known.has(code));
+  return other.length > 0 ? [...areas, { label: "Other permissions", permissions: other }] : areas;
+}
+
 /** Whether a role or permission's text matches a search term. */
 const matches = (term: string, ...values: string[]) =>
   !term || values.some((value) => value.toLowerCase().includes(term));
 
-/** One unsaved grant or revoke, derived from {@link RolePermissionEditor}'s `flipped` state. */
+/**
+ * The unsaved draft: per role, each toggled permission's intended state once saved (true to
+ * grant, false to revoke). The target is fixed when toggled, never recomputed from the role's
+ * current permissions, so a refresh that lands mid-draft can't silently flip a grant into a revoke.
+ */
+type Draft = Record<string, Map<string, boolean>>;
+
+/**
+ * Drops what a draft no longer needs against the latest roles: entries already in their target
+ * state (saved, or changed by someone else) and roles that are gone or no longer editable.
+ * Returns the same draft when nothing changed.
+ */
+function pruneDraft(draft: Draft, roles: RoleOption[]): Draft {
+  let changed = false;
+  const next: Draft = {};
+  for (const [roleCode, targets] of Object.entries(draft)) {
+    const role = roles.find((r) => r.code === roleCode);
+    const kept = new Map(
+      role && !isReadOnly(role)
+        ? [...targets].filter(([code, grant]) => grant !== role.permissions.includes(code))
+        : []
+    );
+    if (kept.size !== targets.size) changed = true;
+    if (kept.size > 0) next[roleCode] = kept;
+    else changed = true;
+  }
+  return changed ? next : draft;
+}
+
+/** One unsaved grant or revoke, derived from {@link RolePermissionEditor}'s draft. */
 interface PendingChange {
   roleCode: string;
   roleName: string;
@@ -84,26 +132,46 @@ const changeKey = (roleCode: string, permissionCode: string) => `${roleCode}:${p
 
 /** A generic message for a save that threw rather than resolving with a result. */
 const SAVE_FAILED = "Could not save this change. Please try again.";
+const LEAVE_WITH_DRAFT = "You have unsaved permission changes. Leave this page and discard them?";
 
 /**
- * The two-pane role & permission editor: a searchable list of back-office roles on the left, and
- * the selected role's permissions — grouped into the platform's five areas — on the right. A
- * locked (built-in) role shows read-only; any other STAFF role gets a toggle per permission.
- * Toggling only changes this component's own local state and reports the change through
- * `onToggle`; nothing is saved here (Task 10 wires the save/discard flow).
+ * The in-app link a click would follow away from this page, if any: a same-origin `<a href>`
+ * clicked plainly (no modifier key, no new tab or download), going somewhere other than here.
+ */
+function leavingLink(event: MouseEvent): HTMLAnchorElement | null {
+  if (event.defaultPrevented || event.button !== 0) return null;
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null;
+  const anchor = event.target instanceof Element ? event.target.closest("a[href]") : null;
+  if (!(anchor instanceof HTMLAnchorElement)) return null;
+  if (anchor.hasAttribute("download")) return null;
+  if (anchor.target && anchor.target !== "_self") return null;
+  const url = new URL(anchor.href, window.location.href);
+  if (url.origin !== window.location.origin) return null;
+  // A link to this same page (or just a fragment of it) doesn't leave the editor.
+  if (url.pathname === window.location.pathname && url.search === window.location.search)
+    return null;
+  return anchor;
+}
+
+/**
+ * The two-pane role & permission editor: a searchable list of every role on the left, and the
+ * selected role's permissions — grouped into the platform's areas — on the right. An unlocked
+ * STAFF role gets a toggle per permission; a locked (built-in) role or a MERCHANT role shows
+ * read-only. Toggles build a draft, listed in a "Review & save" bar: saving sends one grant or
+ * revoke per change, one after another, and reports each one's outcome; discarding drops the
+ * draft. While a draft is pending, closing the tab or following an in-app link asks first.
  */
 export function RolePermissionEditor({ roles, onToggle }: RolePermissionEditorProps) {
   const router = useRouter();
-  const staffRoles = useMemo(() => roles.filter((role) => role.audience === "STAFF"), [roles]);
   const [search, setSearch] = useState("");
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
   const [permissionSearch, setPermissionSearch] = useState("");
   const [grantFilter, setGrantFilter] = useState("");
-  // Local, unsaved toggles: permission codes flipped away from the role's actual grant. Keyed by
-  // role code so switching roles doesn't lose in-progress changes.
-  const [flipped, setFlipped] = useState<Record<string, Set<string>>>({});
+  // Local, unsaved toggles (see Draft), keyed by role code so switching roles doesn't lose
+  // in-progress changes.
+  const [draft, setDraft] = useState<Draft>({});
   // Messages from the last save attempt, for pending changes that failed; keyed by changeKey().
-  // A change that saved is cleared from both this and `flipped`; one that failed stays in both.
+  // A change that saved is cleared from both this and `draft`; one that failed stays in both.
   const [saveErrors, setSaveErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
@@ -113,60 +181,87 @@ export function RolePermissionEditor({ roles, onToggle }: RolePermissionEditorPr
     null
   );
   const dialogRole =
-    dialog?.mode === "edit" ? staffRoles.find((r) => r.code === dialog.code) : undefined;
+    dialog?.mode === "edit" ? roles.find((r) => r.code === dialog.code) : undefined;
+
+  // Fresh roles (a `router.refresh()`) settle the draft against them: whatever already took
+  // effect leaves the pending list. Adjusted while rendering, React's pattern for state derived
+  // from a changed prop.
+  const [settledRoles, setSettledRoles] = useState(roles);
+  if (settledRoles !== roles) {
+    setSettledRoles(roles);
+    setDraft((prev) => pruneDraft(prev, roles));
+  }
+  // An edit dialog whose role went away (deleted or renamed by someone else), became read-only
+  // or lost its version stamp closes, rather than quietly becoming a "New role" form.
+  if (dialog?.mode === "edit" && (!dialogRole || isReadOnly(dialogRole) || !dialogRole.updatedAt)) {
+    setDialog(null);
+  }
 
   const term = search.trim().toLowerCase();
-  const shown = staffRoles.filter((role) => matches(term, role.name, role.code));
+  const shown = roles.filter((role) => matches(term, role.name, role.code));
 
-  const selected = staffRoles.find((role) => role.code === selectedCode) ?? shown[0] ?? null;
+  const selected = roles.find((role) => role.code === selectedCode) ?? shown[0] ?? null;
+  const readOnly = selected ? isReadOnly(selected) : true;
 
-  const isGranted = (role: RoleOption, code: string) => {
-    const actual = role.permissions.includes(code);
-    const isFlipped = flipped[role.code]?.has(code) ?? false;
-    return isFlipped ? !actual : actual;
-  };
+  const isGranted = (role: RoleOption, code: string) =>
+    draft[role.code]?.get(code) ?? role.permissions.includes(code);
 
   // Every unsaved toggle across every role touched since the last save or discard — not just the
-  // selected role, since an admin can switch roles mid-edit without losing earlier changes.
+  // selected role, since an admin can switch roles mid-edit without losing earlier changes. An
+  // entry already matching the role's current permissions has nothing left to save.
   const pendingChanges = useMemo<PendingChange[]>(() => {
     const changes: PendingChange[] = [];
-    for (const role of staffRoles) {
-      const codes = flipped[role.code];
-      if (!codes) continue;
-      for (const code of codes) {
-        changes.push({
-          roleCode: role.code,
-          roleName: role.name,
-          permissionCode: code,
-          grant: !role.permissions.includes(code),
-        });
+    for (const role of roles) {
+      const targets = draft[role.code];
+      if (!targets || isReadOnly(role)) continue;
+      for (const [code, grant] of targets) {
+        if (grant === role.permissions.includes(code)) continue;
+        changes.push({ roleCode: role.code, roleName: role.name, permissionCode: code, grant });
       }
     }
     return changes;
-  }, [flipped, staffRoles]);
+  }, [draft, roles]);
+  const hasPending = pendingChanges.length > 0;
 
-  // Warns before the tab closes or reloads while a draft is pending; scoped to this component,
-  // there's no app-wide "unsaved changes" guard to extend here.
+  // While a draft is pending, warns before the tab closes or reloads, and asks before an in-app
+  // link (the sidebar's `<Link>`s) navigates away. The click is caught on `document` in the
+  // capture phase, before it reaches any link's own handler. Scoped to this component: there's no
+  // app-wide "unsaved changes" guard to extend here.
   useEffect(() => {
-    if (pendingChanges.length === 0) return;
-    const handler = (event: BeforeUnloadEvent) => {
+    if (!hasPending) return;
+    const beforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = "";
     };
-    window.addEventListener("beforeunload", handler);
-    return () => window.removeEventListener("beforeunload", handler);
-  }, [pendingChanges.length]);
+    const click = (event: MouseEvent) => {
+      if (!leavingLink(event) || window.confirm(LEAVE_WITH_DRAFT)) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    window.addEventListener("beforeunload", beforeUnload);
+    document.addEventListener("click", click, true);
+    return () => {
+      window.removeEventListener("beforeunload", beforeUnload);
+      document.removeEventListener("click", click, true);
+    };
+  }, [hasPending]);
 
   const toggle = (role: RoleOption, code: string) => {
-    if (role.locked) return;
-    setFlipped((prev) => {
+    if (isReadOnly(role)) return;
+    // The target is fixed now, from what the admin sees now; toggling back to the role's
+    // current state takes the entry out of the draft.
+    const target = !isGranted(role, code);
+    setDraft((prev) => {
+      const targets = new Map(prev[role.code]);
+      if (target === role.permissions.includes(code)) targets.delete(code);
+      else targets.set(code, target);
       const next = { ...prev };
-      const set = new Set(next[role.code] ?? []);
-      if (set.has(code)) set.delete(code);
-      else set.add(code);
-      next[role.code] = set;
+      if (targets.size > 0) next[role.code] = targets;
+      else delete next[role.code];
       return next;
     });
+    // A new toggle makes an earlier "saved" notice out of date.
+    setNotice("");
     // Re-toggling clears any earlier failure shown for this permission, win or lose.
     setSaveErrors((prev) => {
       const key = changeKey(role.code, code);
@@ -179,35 +274,40 @@ export function RolePermissionEditor({ roles, onToggle }: RolePermissionEditorPr
   };
 
   const handleDiscard = () => {
-    setFlipped({});
+    setDraft({});
     setSaveErrors({});
   };
 
   const handleSave = async () => {
-    if (pendingChanges.length === 0 || saving) return;
+    if (!hasPending || saving) return;
     setSaving(true);
-    const outcomes = await Promise.all(
-      pendingChanges.map(async (change) => {
-        const action = change.grant ? grantRolePermissionAction : revokeRolePermissionAction;
-        try {
-          const result = await action({
-            code: change.roleCode,
-            permissionCode: change.permissionCode,
-          });
-          return { change, success: result.success, message: result.message };
-        } catch {
-          return { change, success: false, message: SAVE_FAILED };
-        }
-      })
-    );
+    setNotice("");
+    // One change at a time, never in parallel: two simultaneous revokes of `psp.role.manage`
+    // could both pass identity's "last holder" check; in sequence, the second sees the first.
+    const outcomes: { change: PendingChange; success: boolean; message: string }[] = [];
+    for (const change of pendingChanges) {
+      const action = change.grant ? grantRolePermissionAction : revokeRolePermissionAction;
+      try {
+        const result = await action({
+          code: change.roleCode,
+          permissionCode: change.permissionCode,
+        });
+        outcomes.push({ change, success: result.success, message: result.message });
+      } catch {
+        outcomes.push({ change, success: false, message: SAVE_FAILED });
+      }
+    }
     setSaving(false);
     // Clear the saved changes from the draft; a failed one stays pending so it can be retried or
     // discarded on its own, never silently dropped alongside the ones that worked.
-    setFlipped((prev) => {
-      const next: Record<string, Set<string>> = {};
-      for (const [roleCode, codes] of Object.entries(prev)) next[roleCode] = new Set(codes);
+    setDraft((prev) => {
+      const next: Draft = {};
+      for (const [roleCode, targets] of Object.entries(prev)) next[roleCode] = new Map(targets);
       for (const outcome of outcomes) {
         if (outcome.success) next[outcome.change.roleCode]?.delete(outcome.change.permissionCode);
+      }
+      for (const roleCode of Object.keys(next)) {
+        if (next[roleCode].size === 0) delete next[roleCode];
       }
       return next;
     });
@@ -231,7 +331,7 @@ export function RolePermissionEditor({ roles, onToggle }: RolePermissionEditorPr
   return (
     <div className="flex flex-col gap-4">
       {notice && <FormBanner tone="success">{notice}</FormBanner>}
-      {pendingChanges.length > 0 && (
+      {hasPending && (
         <div
           role="region"
           aria-label="Review & save"
@@ -302,14 +402,18 @@ export function RolePermissionEditor({ roles, onToggle }: RolePermissionEditorPr
                       <span className="flex min-w-0 flex-col">
                         <span className="flex items-center gap-1.5 truncate">
                           {role.name}
-                          {role.locked && (
+                          {isReadOnly(role) && (
                             <>
                               <Lock
                                 size={13}
                                 aria-hidden="true"
                                 className="shrink-0 text-psp-muted"
                               />
-                              <span className="sr-only">(built-in, locked)</span>
+                              <span className="sr-only">
+                                {role.audience === "STAFF"
+                                  ? "(built-in, locked)"
+                                  : "(merchant role, read-only)"}
+                              </span>
                             </>
                           )}
                         </span>
@@ -347,20 +451,29 @@ export function RolePermissionEditor({ roles, onToggle }: RolePermissionEditorPr
                 <div className="flex flex-col gap-1">
                   <h3 className="flex items-center gap-2 font-heading text-figure font-bold text-psp-ink">
                     {selected.name}
-                    {selected.locked && (
+                    {selected.audience !== "STAFF" ? (
                       <StatusBadge tone="neutral">
                         <Lock size={12} aria-hidden="true" className="shrink-0" />
-                        Locked
+                        Merchant
                       </StatusBadge>
+                    ) : (
+                      selected.locked && (
+                        <StatusBadge tone="neutral">
+                          <Lock size={12} aria-hidden="true" className="shrink-0" />
+                          Locked
+                        </StatusBadge>
+                      )
                     )}
                   </h3>
                   <span className="font-mono text-note text-psp-muted">{selected.code}</span>
                 </div>
-                {!selected.locked && (
+                {!readOnly && (
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
+                    // Without a version stamp an edit can't be sent back (identity refuses it).
+                    disabled={!selected.updatedAt}
                     onClick={() => setDialog({ mode: "edit", code: selected.code })}
                   >
                     <Pencil size={14} aria-hidden="true" />
@@ -368,9 +481,17 @@ export function RolePermissionEditor({ roles, onToggle }: RolePermissionEditorPr
                   </Button>
                 )}
               </div>
-              {selected.locked && (
+              {readOnly && (
                 <p className="rounded-[10px] bg-psp-neutral-soft px-3.5 py-2.5 text-note text-psp-body">
-                  This is a built-in role. Its permissions can&apos;t be edited here.
+                  {selected.audience === "STAFF"
+                    ? "This is a built-in role. Its permissions can't be edited here."
+                    : "This is a merchant role. Its permissions can't be edited here."}
+                </p>
+              )}
+              {!readOnly && !selected.updatedAt && (
+                <p className="text-note text-psp-muted">
+                  identity-service sent no version for this role, so its details can&apos;t be
+                  edited here. Its permissions still can.
                 </p>
               )}
               <div className="flex flex-wrap items-center gap-3">
@@ -393,7 +514,7 @@ export function RolePermissionEditor({ roles, onToggle }: RolePermissionEditorPr
                 />
               </div>
               <div className="flex flex-col gap-5">
-                {PERMISSION_AREAS.map((area) => {
+                {areasFor(selected).map((area) => {
                   const codes = area.permissions.filter((code) => {
                     const granted = isGranted(selected, code);
                     if (grantFilter === "granted" && !granted) return false;
@@ -421,7 +542,7 @@ export function RolePermissionEditor({ roles, onToggle }: RolePermissionEditorPr
                                   {code}
                                 </span>
                               </span>
-                              {selected.locked ? (
+                              {readOnly ? (
                                 <StatusBadge tone={granted ? "success" : "neutral"}>
                                   {granted ? "Granted" : "Not granted"}
                                 </StatusBadge>
